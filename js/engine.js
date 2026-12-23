@@ -697,7 +697,7 @@ class Match {
         if (S.d < 15) reach -= (15 - S.d) * 0.045; // in tight there is no time and no angle left to cut
         if (off * moving > 0 && Math.abs(moving) > 4) reach -= 0.55; // sliding the wrong way
         // a hand has further to go to the top corners than a pad along the ice. Between his legs he is open until he is down, and longer on the move
-        const legs = S.z < 0.9 && Math.abs(off) < 0.6; const gl = off * (g.a.left ? 1 : -1) > 0; reach += S.z > 2.4 ? (gl ? -0.26 : -0.02) : S.z < 0.9 ? (gl ? 0.05 : 0.15) : 0.2; S.spot = legs ? 'Five-hole' : (S.z > 2 ? 'Top shelf' : 'Low') + (gl ? ', glove side' : ', blocker side');
+        const legs = S.z < 0.9 && Math.abs(off) < 0.6; const gl = off * (g.a.left ? 1 : -1) > 0; reach += S.z > 2.4 ? (gl ? -0.35 : -0.12) : S.z < 0.9 ? (gl ? -0.04 : 0.06) : 0.1; S.spot = legs ? 'Five-hole' : (S.z > 2 ? 'Top shelf' : 'Low') + (gl ? ', glove side' : ', blocker side');
         const hole = legs ? clamp(0.36 - t * 0.55, 0.1, 0.27) + (Math.abs(moving) > 4 ? 0.2 : 0) : 0.045 + (Math.abs(moving) > 6 ? 0.07 : 0), miss = clamp((Math.abs(off) - reach) / 0.55, 0, 1);
         g.down = 0.55; if (!S.read) { S.read = true; g.sv = { k: this.saveKind(g, off, S.z), off: clamp(off, -3.4, 3.4), z: S.z, t0: this.t, hit: 0 }; }
         if (this.rand() > Math.max(miss, hole)) { this.save(g, S, off, v); return true; }

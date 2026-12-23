@@ -42,7 +42,11 @@ The person often has more than one Claude thread open on this project.
 - The puck carrier `puck.c` can be a goalie. He is not in `T.sk`, he does not skate with `move()` but with `mind()`, and `g.how` says what he is doing: `glove`, `stick` or `cover` (whistle on its way). `take()` gives him the puck, `freeze()` makes him cover it.
 - The net is solid: use `caged()` for anything that reaches for the puck.
 - `p.shT` is a player's own shift clock, `T.lineT` the average of the five.
-- `View.rig()` and `View.guard()` work out the poses for both views; `side.js` only adds height. A change there shows in both.
+- `View.rig()` and `View.guard()` work out the poses for both views; `side.js` only adds height. A change there shows in both. The same goes for `View.cage()` (shape of the net and where the puck pushes it), `gear()` (each player's stick and tape), `yoke()` and the painted parts (`sprite`, `head`, `mitt`, `trapper`).
+- The top-down view has a slight perspective: `View.up(x, y, z)` leans whatever is above the ice away from the middle of the picture, as from a camera `HC` feet up. The ice itself is flat, so `toWorld()` and taps are unaffected.
+- The puck has height: `pk.z`, `pk.vz`, and `pk.wob` (wobble, looks only). `loft()` sends a shot up so that it reaches the goal line at `shot.z`. Above 4.12 it goes over, 3.9 to 4.12 is the crossbar, and nobody can play a loose puck above 2.4. Ice friction also acts on a flying puck, because `HockeyAI.path()` knows nothing of height.
+- `shot.spot` says where a shot was heading ("Top shelf, glove side"), and a goal carries `x`, `z` and `spot` for the banner. Keys in `CLIPS` have an optional last number, the lift of the front foot.
+- `View.men()` adds two linesmen and two referees. They are only drawn: the engine does not know them, and nothing can hit them.
 - In `side.js` the camera only turns and tilts, never rolls, so each row of pixels is one straight line on the ice. `floor()` depends on that.
 - Defence in `ai.js`: `dzone()` own zone, `box()` own zone a man down, `neutral()` between the lines, `wait()` a man down anywhere else, `forecheck()` deep in their end. `mark()` takes a man, `meet()` stands up the carrier, and `p.mark` makes a player follow small moves instead of resting in his spot.
 - When a pass is in the air, defenders in their own zone go by the man it is going to, not by the puck.
@@ -59,6 +63,11 @@ The person often has more than one Claude thread open on this project.
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
 - The person's controls stay at pass and shoot. Outside the zone the shoot button becomes "Dump in", in the own half "Clear", and "Cover" when the person's goalie has the puck in his crease.
+- Tapping the net aims: left, middle or right, its roof for a high shot, the crease in front for a low one, low in the middle for between the legs. The Shoot button leaves it to the shooter.
+- Goals go in about where real ones do: over half up high, about one in ten between the legs. The glove-side top corner is a little easier than the blocker side.
+- Officials are on the ice, as on TV. They keep out of the way and are drawn under the players.
+- After a goal the scorer peels off with his arms up and the others skate to him. A high goal knocks the water bottle off the net.
+- The wrist shot is keyed from the person's slow-motion clip: puck dragged behind the hip, weight on the stick-side leg, other skate tucked up behind, stick wrapped round the far side.
 - A slap shot cannot be picked up by a blocker: it bounces off as a loose puck.
 - Goalies give up rebounds: only the glove and the chest really hold on to a puck, about one save in six in all.
 - No whistle straight on a save. With an opponent on top of him the goalie covers it and the whistle comes 0.6-0.95 s later. Otherwise he has `G.hold` (3.5 s) to play it, then he covers it. Opponents hang back at first instead of running at him.
@@ -85,13 +94,14 @@ The person often has more than one Claude thread open on this project.
 Run from the project folder. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
 
 Node only:
-- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, after the defence changes, Normal was about 2.4 goals for and 1.3 against, Hard about 1.5 and 1.6. Use 100 games or more: 25 can be off by half a goal
+- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, Normal was about 2.3 goals for and 1.2 against (102 games). Use 100 games or more: 25 can be off by half a goal
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
 - `test/shape.js <games>`: is the man in the slot checked, do forwards come back in lanes, does a team a man down stay home, does a free carrier go to the net
 - `test/hold.js <games> <-1|0|1>`: saves held, time to the whistle, rebounds, and what comes of it when a goalie has the puck. Mode 1 is a person who never touches the goalie
 - `test/net.js`: loose pucks at the goalie, missed slap shots, reaching through the net, who leaves for a change and when
+- `test/where.js <games> <shots>`: where in the net goals go, shots over it and off the crossbar, and what aiming at each spot gives
 - `test/copy.js`: replays identical to the live game
 - `test/pp.js`, `tac.js`, `change.js`, `savemix.js`, `point.js`, `range.js`, `breakaway.js`, `sense.js`, `jerk.js`, `human.js`, `chem.js`, `queue.js`: power plays, tactics, line changes, saves, point shots, scoring by distance, breakaways, senseless choices, smoothness, a slow player, chemistry, queued taps
 - `test/league.js`, `market.js`: season rules and twenty years of clubs
@@ -102,6 +112,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `practice.js`: the 5 on 4 and 5 on 3 practice, and that nothing of it is left in a normal game
 - `sound.js <seconds>`: the recordings load, sit at the right level and vary
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
+- `wrist.js`: the wrist shot step by step, from above and from the side
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
 ## Ideas not done yet
