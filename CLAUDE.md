@@ -43,6 +43,9 @@ The person often has more than one Claude thread open on this project.
 - `p.shT` is a player's own shift clock, `T.lineT` the average of the five.
 - `View.rig()` and `View.guard()` work out the poses for both views; `side.js` only adds height. A change there shows in both.
 - In `side.js` the camera only turns and tilts, never rolls, so each row of pixels is one straight line on the ice. `floor()` depends on that.
+- Defence in `ai.js`: `dzone()` own zone, `box()` own zone a man down, `neutral()` between the lines, `wait()` a man down anywhere else, `forecheck()` deep in their end. `mark()` takes a man, `meet()` stands up the carrier, and `p.mark` makes a player follow small moves instead of resting in his spot.
+- When a pass is in the air, defenders in their own zone go by the man it is going to, not by the puck.
+- `HockeyAI.room()` says how far the carrier can skate straight at the net before somebody is in the way (99: all beaten). It decides both `c.alone` and "up the middle".
 - `window.claude` exists only when the game runs as a claude.ai artifact. Everywhere else the season is in localStorage only.
 - Penalties last about 25 s whatever the period length (`minor` in `engine.js`). Teams score so often here that longer ones push power plays far above the real 20%; penalty killing tactics alone barely move it.
 - `G.carry` is the top speed with the puck, as a share of without it.
@@ -64,6 +67,10 @@ The person often has more than one Claude thread open on this project.
 - Icing is hybrid. Clears are safe with time, but hurried ones can go all the way. The offending five stay on the ice.
 - Skating, stick handling and shots should look like the real thing: snapshots, one-timers from one knee, snow on hard stops.
 - Do not copy club logos or marks. Centre ice shows the club's name in a design of our own.
+- Defenders play the man: the nearest one between the carrier and the net steps out to him in the slot, the others each have a man, held tighter the nearer he is to the net.
+- Forwards come back in lanes of their own, goal side of the puck. Only one chases the carrier.
+- A man down, at most one player goes over the far blue line. The next waits at centre ice, the defencemen at their own line. The same with the puck: one forward goes along, the defencemen stay back.
+- A carrier with open ice in front of him takes it, straight up the middle. Pulling up, kicking wide and turning back are for when somebody is in the way.
 - "Press hard" should pay off: more goals for than Balanced, at the price of tired legs. Computer clubs all play Balanced.
 - Pressing Shoot answers at once, however long the shot takes: a click, a ring, and the button stays lit until the shot goes or the press runs out. The picture stays still when the person shoots: a jump along the shot was tried on 23 Dec 2026 and felt like lag. No vibration: the person plays on an iPhone, where browsers don't offer it.
 - The goal banner shows goals and assists in this game, and season totals in a season game.
@@ -75,10 +82,11 @@ The person often has more than one Claude thread open on this project.
 Run from the project folder. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
 
 Node only:
-- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, after the goalie changes, Normal was about 2.5 goals for and 1.4 against, Hard about 1.6 and 1.9
+- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, after the defence changes, Normal was about 2.4 goals for and 1.3 against, Hard about 1.5 and 1.6. Use 100 games or more: 25 can be off by half a goal
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
+- `test/shape.js <games>`: is the man in the slot checked, do forwards come back in lanes, does a team a man down stay home, does a free carrier go to the net
 - `test/hold.js <games> <-1|0|1>`: saves held, time to the whistle, rebounds, and what comes of it when a goalie has the puck. Mode 1 is a person who never touches the goalie
 - `test/net.js`: loose pucks at the goalie, missed slap shots, reaching through the net, who leaves for a change and when
 - `test/copy.js`: replays identical to the live game
