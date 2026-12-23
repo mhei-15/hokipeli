@@ -139,6 +139,7 @@ Node only:
 With Playwright (pictures go to `test/`, ignored by git):
 - `rink.js`, `icepic.js`, `hud.js`, `play.js`, `replay.js`, `season.js`, `shop.js`, `score.js`, `cloud.js`, `dumppic.js`
 - `brk.js [upright|sideways]`: breakaways in a real game: strips of the camera's way down and back, taps, a goal and its replay, the switch, and a tied game going to a shootout
+- `tied.js`: a season game decided by a shootout: the table, the save, nobody's goals counted, none in the playoffs
 - `duel.js <seed>`: the shootout on an upright phone and on its side: taps, both cameras, pause, the end, and a normal game afterwards
 - `goaliepic.js`: the person's goalie with the puck, and the taps for him
 - `practice.js`: the 5 on 4 and 5 on 3 practice, and that nothing of it is left in a normal game

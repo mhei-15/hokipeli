@@ -74,7 +74,7 @@ function duelFrame(dt) {
   acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'duel') roll(); for (const e of M.ev) { if (mode === 'duel') sound.event(e, M); view.event(e, M); if (e.k === 'shot') shotN = n; if (e.k === 'goal') { goalN = n; goalE = M.teams[e.team].dir; } if (e.k === 'save') duel.how = SAVES[e.how]; if (e.k === 'done') said(e); } M.ev.length = 0; }
   if (mode === 'duel') {
     sound.frame(M, dt); set('s0', String(M.teams[0].score)); set('s1', String(M.teams[1].score)); set('per', 'Round'); set('clk', String(M.log.length ? Math.ceil((M.log.length + (M.phase === 'after' ? 0 : 1)) / 2) : 1)); if (callT > 0 && (callT -= dt) <= 0) $('call').classList.remove('on');
-    if (M.res === 'goal' && opts.rep && tape.length && !duel.seen && M.phT > 1.8) { duel.seen = true; replay(); return; } if (M.phase === 'after' && M.phT > (M.res === 'goal' ? 3 : 2.2)) after();
+    if (M.res === 'goal' && opts.rep && tape.length && !duel.seen && M.phT > 1.8) { duel.seen = true; replay(); return; } if (M.phase === 'after' && M.phT > (M.res === 'goal' ? 3 : 2.2)) { after(); if (!duel) return; } // decided, and back in the game it was for
   }
   cam.follow(M.solo, dt); cam.frame(M, M.solo, dt, acc);
 }
