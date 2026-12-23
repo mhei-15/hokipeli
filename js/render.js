@@ -1,9 +1,10 @@
 // Drawing. The ice is painted once, skate marks pile up on their own layer, and players are posed every frame.
 (function (root) {
 'use strict';
-const { RINK, clamp, lerp, hyp, sgn, angDiff, board, CLIPS, clipAt, BODY } = root.Hockey;
+const { RINK, clamp, lerp, hyp, sgn, angDiff, board, BODY } = root.Hockey;
 const TAU = Math.PI * 2, PADX = 10, PADY = 17, S = BODY; // players are drawn larger than life so they read on a phone
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+const TIP = 0.17; // and it is tipped a little, looking up the ice from behind your team, so that you see backs and legs and not just helmets
 const HC = 105; // the camera hangs this many feet above the ice: whatever is up in the air leans away from the middle of the picture, as from the rafters
 const smooth = q => q * q * (3 - 2 * q), rot = (a, x, y) => { const c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; };
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
@@ -18,7 +19,7 @@ class View {
     const q = clamp(this.k * d, 6, 13); if (!this.ice || Math.abs(q - this.q) > 0.6) { this.q = q; this.paintIce(); }
   }
   // how far a foot of height moves a point on the picture, and a point at a height
-  tilt(x, y) { const h = HC / this.zoom; return [(x - this.cam.x) / h, (y - this.cam.y) / h]; }
+  tilt(x, y) { const h = HC / this.zoom; return [(x - this.cam.x) / h, (y - this.cam.y) / h + TIP]; }
   up(x, y, z) { const t = this.tilt(x, y); return [x + t[0] * z, y + t[1] * z]; }
   toWorld(cx, cy) { return [(cx - this.w / 2) / this.k + this.cam.x, this.cam.y - (cy - this.h / 2) / this.k]; }
   toScreen(x, y) { return [(x - this.cam.x) * this.k + this.w / 2, this.h / 2 - (y - this.cam.y) * this.k]; }
@@ -116,57 +117,6 @@ class View {
   yoke(K) { return K.zebra ? K.body : K.white || K.num !== '#ffffff' ? K.trim : K.dark; }
   // every player tapes and picks his own stick
   gear(p) { const n = p.a.num, K = p.T.def.kit; return { tape: n % 3 === 0 ? '#f1f3f4' : '#0c0e11', shaft: n % 4 === 1 ? '#e9ecee' : '#1a1d22', brand: n % 2 ? K.trim : '#c9d2d9' }; }
-  // x forward, y to the player's right. A yoke over the shoulders, the name under it, then the number and the stripes at the hem
-  sprite(p) {
-    const T = p.T.def, K = T.kit, G = p.pos === 'G'; return this.part(T.short + p.a.num + (G ? 'G' : ''), 4.4, 4.4, 40, g => {
-      const w = G ? 1.18 : 1, h = G ? 1.12 : 1, yoke = this.yoke(K), font = '"Sofia Sans Extra Condensed",sans-serif';
-      const body = () => {
-        g.beginPath(); g.moveTo(0.52, -0.4 * w); g.bezierCurveTo(0.54, -0.9 * w, 0.36, -1.27 * w, 0.02, -1.27 * w); g.bezierCurveTo(-0.3, -1.27 * w, -0.42, -1.05 * w, -0.62, -0.86 * w);
-        g.bezierCurveTo(-0.84, -0.7 * h, -1.12, -0.74 * h, -1.3, -0.56 * h); g.bezierCurveTo(-1.44, -0.28, -1.44, 0.28, -1.3, 0.56 * h); g.bezierCurveTo(-1.12, 0.74 * h, -0.84, 0.7 * h, -0.62, 0.86 * w); g.bezierCurveTo(-0.42, 1.05 * w, -0.3, 1.27 * w, 0.02, 1.27 * w); g.bezierCurveTo(0.36, 1.27 * w, 0.54, 0.9 * w, 0.52, 0.4 * w); g.closePath();
-      };
-      body(); g.fillStyle = K.body; g.fill(); g.save(); body(); g.clip();
-      if (K.zebra) { g.fillStyle = '#16191d'; for (let y = -1.35; y < 1.4; y += 0.36) g.fillRect(-2, y, 3, 0.18); }
-      else {
-        g.fillStyle = yoke; g.beginPath(); g.moveTo(1, -2); g.lineTo(-0.02, -2); g.quadraticCurveTo(-0.02, -0.95 * w, -0.15, -0.62 * w); g.quadraticCurveTo(-0.16, 0, -0.15, 0.62 * w); g.quadraticCurveTo(-0.02, 0.95 * w, -0.02, 2); g.lineTo(1, 2); g.fill(); g.strokeStyle = K.white ? K.dark : K.trim; g.lineWidth = 0.045; g.stroke();
-        g.fillStyle = K.trim; g.fillRect(-1.3, -2, 0.13, 4); g.fillStyle = K.white ? K.dark : K.light; g.fillRect(-1.13, -2, 0.06, 4);
-      }
-      // light from the roof on the shoulders, folds in the cloth, dark towards the edges
-      const lamp = (x, y, r, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-2, -2, 4, 4); }; for (const e of [-1, 1]) lamp(0.12, e * 0.82 * w, 0.5, K.white ? 0.55 : 0.32); lamp(-0.6, 0, 0.75, K.white ? 0.3 : 0.13);
-      g.lineWidth = 0.09; for (const [x0, y0, x1, y1, x2, y2] of [[0.02, 0.72, -0.4, 0.62, -0.86, 0.66], [-0.3, 0.86, -0.62, 0.5, -1.2, 0.44], [-0.95, 0.2, -1.1, 0.26, -1.3, 0.2], [0.3, 0.3, 0.12, 0.42, 0.1, 0.62]]) for (const e of [-1, 1]) { g.strokeStyle = K.white ? 'rgba(60,78,98,.17)' : 'rgba(0,0,0,.2)'; g.beginPath(); g.moveTo(x0, y0 * e); g.quadraticCurveTo(x1, y1 * e, x2, y2 * e); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(x0, y0 * e - 0.07); g.quadraticCurveTo(x1, y1 * e - 0.07, x2, y2 * e - 0.07); g.stroke(); }
-      body(); for (const [a, l] of [[0.1, 0.5], [0.12, 0.26], [0.16, 0.12]]) { g.strokeStyle = `rgba(10,18,30,${a})`; g.lineWidth = l; g.stroke(); } g.restore();
-      body(); g.strokeStyle = 'rgba(14,20,30,.62)'; g.lineWidth = 0.05; g.stroke(); // collar
-      g.fillStyle = K.zebra ? '#16191d' : K.white ? K.dark : K.trim; g.beginPath(); g.ellipse(0.4, 0, 0.2, 0.34, 0, 0, TAU); g.fill(); if (K.zebra) return;
-      g.save(); g.rotate(Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; const nm = String(p.a.name || '').split(' ').pop().toUpperCase(), out = K.num === '#ffffff' ? K.dark : K.trim;
-      if (nm) { g.font = '800 0.27px ' + font; g.fillStyle = K.num; const l = g.measureText(nm).width; g.save(); g.translate(0, 0.33); g.scale(Math.min(1, 1.25 / l), 1); g.fillText(nm, 0, 0); g.restore(); }
-      g.font = '800 0.86px ' + font; g.lineWidth = 0.1; g.strokeStyle = out; g.fillStyle = K.num; g.strokeText(p.a.num, 0, 0.82); g.fillText(p.a.num, 0, 0.82); g.restore();
-    });
-  }
-  head(p) {
-    const T = p.T.def, K = T.kit, G = p.pos === 'G'; return this.part(T.short + (G ? 'mask' : 'lid'), 1.8, 1.8, 72, g => {
-      const oval = (x, y, a, b, r0 = 0, r1 = TAU) => { g.beginPath(); g.ellipse(x, y, a, b, 0, r0, r1); };
-      g.fillStyle = 'rgba(10,14,22,.36)'; oval(-0.07, 0.06, 0.58, 0.52); g.fill();
-      if (G) { // a painted mask: the cage in front, the club's colours sweeping back over the crown, the plate behind
-        g.fillStyle = '#2a3038'; oval(-0.3, 0, 0.26, 0.33); g.fill(); g.fillStyle = '#20262d'; oval(0.3, 0, 0.29, 0.3); g.fill(); g.strokeStyle = '#d5dce1'; g.lineWidth = 0.035; for (const y of [-0.2, -0.07, 0.07, 0.2]) { g.beginPath(); g.moveTo(0.26, y * 1.15); g.quadraticCurveTo(0.5, y * 1.1, 0.6, y * 0.7); g.stroke(); } oval(0.28, 0, 0.3, 0.3, -1.3, 1.3); g.stroke(); oval(0.24, 0, 0.24, 0.3, -1.3, 1.3); g.stroke();
-        const shell = () => { g.beginPath(); g.moveTo(0.34, -0.3); g.bezierCurveTo(0.1, -0.47, -0.4, -0.45, -0.46, 0); g.bezierCurveTo(-0.4, 0.45, 0.1, 0.47, 0.34, 0.3); g.bezierCurveTo(0.22, 0.16, 0.22, -0.16, 0.34, -0.3); g.closePath(); }; shell(); g.fillStyle = K.helmet; g.fill(); g.save(); shell(); g.clip(); g.fillStyle = K.white ? K.trim : K.body; for (const e of [-1, 1]) { g.beginPath(); g.moveTo(0.4, e * 0.12); g.quadraticCurveTo(0, e * 0.1, -0.5, e * 0.02); g.lineTo(-0.5, e * 0.2); g.quadraticCurveTo(0, e * 0.34, 0.34, e * 0.24); g.fill(); } g.fillStyle = K.white ? K.dark : K.trim; g.fillRect(-0.5, -0.03, 0.8, 0.06); const l = g.createRadialGradient(0.02, -0.12, 0, 0, 0, 0.5); l.addColorStop(0, 'rgba(255,255,255,.6)'); l.addColorStop(0.35, 'rgba(255,255,255,.08)'); l.addColorStop(1, 'rgba(0,0,0,.32)'); g.fillStyle = l; g.fillRect(-1, -1, 2, 2); g.restore(); shell(); g.strokeStyle = 'rgba(12,18,26,.6)'; g.lineWidth = 0.04; g.stroke(); return;
-      }
-      // face under the visor, ears, then the shell with its ridges and vents
-      g.fillStyle = '#d9a98a'; oval(0.24, 0, 0.27, 0.25); g.fill(); g.fillStyle = 'rgba(120,70,48,.45)'; oval(0.42, 0, 0.07, 0.07); g.fill(); g.fillStyle = K.zebra ? 'rgba(200,220,232,.4)' : 'rgba(150,186,208,.42)'; oval(0.2, 0, 0.42, 0.38, -1.2, 1.2); g.quadraticCurveTo(0.22, 0, 0.33, -0.35); g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 0.035; oval(0.2, 0, 0.41, 0.37, -0.95, -0.15); g.stroke(); g.strokeStyle = 'rgba(30,44,58,.55)'; g.lineWidth = 0.022; oval(0.2, 0, 0.43, 0.39, -1.2, 1.2); g.stroke();
-      for (const e of [-1, 1]) { g.fillStyle = K.dark; oval(0.02, e * 0.36, 0.15, 0.09); g.fill(); }
-      const shell = () => { g.beginPath(); g.moveTo(0.3, 0); g.bezierCurveTo(0.31, -0.28, 0.1, -0.4, -0.12, -0.39); g.bezierCurveTo(-0.4, -0.37, -0.5, -0.2, -0.5, 0); g.bezierCurveTo(-0.5, 0.2, -0.4, 0.37, -0.12, 0.39); g.bezierCurveTo(0.1, 0.4, 0.31, 0.28, 0.3, 0); g.closePath(); }; shell(); g.fillStyle = K.helmet; g.fill(); g.save(); shell(); g.clip(); const l = g.createRadialGradient(-0.02, -0.12, 0.02, -0.08, 0, 0.55); l.addColorStop(0, 'rgba(255,255,255,.75)'); l.addColorStop(0.3, 'rgba(255,255,255,.12)'); l.addColorStop(0.65, 'rgba(0,0,0,0)'); l.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = l; g.fillRect(-1, -1, 2, 2);
-      g.strokeStyle = 'rgba(8,12,18,.3)'; g.lineWidth = 0.03; for (const e of [-1, 1]) { g.beginPath(); g.moveTo(0.26, e * 0.12); g.quadraticCurveTo(-0.1, e * 0.17, -0.48, e * 0.1); g.stroke(); g.beginPath(); g.moveTo(0.2, e * 0.27); g.quadraticCurveTo(-0.1, e * 0.31, -0.4, e * 0.24); g.stroke(); } g.fillStyle = 'rgba(6,9,14,.75)'; for (const e of [-1, 1]) for (const [x, y, a] of [[0.1, 0.2, 0.3], [-0.14, 0.23, 0], [-0.34, 0.17, -0.4]]) { g.save(); g.translate(x, y * e); g.rotate(a * e); oval(0, 0, 0.075, 0.022); g.fill(); g.restore(); } g.restore(); shell(); g.strokeStyle = 'rgba(12,18,26,.6)'; g.lineWidth = 0.035; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 0.025; oval(-0.1, 0, 0.36, 0.35, -2.6, -0.5); g.stroke();
-    });
-  }
-  // a glove round a shaft: flared cuff, padded rolls over the back of the hand, thumb on the inside
-  mitt(p) {
-    const K = p.T.def.kit; return this.part(p.T.def.short + 'mitt', 1, 1, 64, g => {
-      const box = (x, y, w, h, r, c) => { rr(g, x, y, w, h, r); g.fillStyle = c; g.fill(); }; box(-0.4, -0.3, 0.8, 0.6, 0.18, 'rgba(12,16,24,.55)'); box(-0.37, -0.28, 0.26, 0.56, 0.08, K.trim); box(-0.34, -0.26, 0.11, 0.52, 0.05, K.glove); box(-0.02, -0.33, 0.24, 0.14, 0.07, K.glove);
-      for (const [x, w] of [[-0.15, 0.17], [0.0, 0.16], [0.14, 0.13], [0.25, 0.12]]) { box(x, -0.245, w, 0.49, 0.055, K.glove); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x + 0.03, -0.2, 0.035, 0.4); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + w - 0.03, -0.22, 0.025, 0.44); } g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 0.02; for (const y of [-0.08, 0.08]) { g.beginPath(); g.moveTo(-0.1, y); g.lineTo(0.36, y); g.stroke(); }
-    });
-  }
-  boot() {
-    return this.part('boot', 1.6, 0.6, 64, g => { g.fillStyle = 'rgba(20,28,38,.4)'; rr(g, -0.7, -0.05, 1.48, 0.1, 0.05); g.fill(); g.fillStyle = '#dfe7ec'; rr(g, -0.68, -0.035, 1.44, 0.07, 0.035); g.fill(); g.fillStyle = '#f4f7f9'; rr(g, -0.52, -0.09, 1.06, 0.18, 0.06); g.fill();
-      g.fillStyle = '#101317'; g.beginPath(); g.moveTo(-0.5, -0.14); g.quadraticCurveTo(-0.6, 0, -0.5, 0.14); g.lineTo(0.14, 0.19); g.quadraticCurveTo(0.58, 0.17, 0.6, 0); g.quadraticCurveTo(0.58, -0.17, 0.14, -0.19); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 0.025; g.beginPath(); g.moveTo(-0.44, -0.1); g.lineTo(0.14, -0.145); g.quadraticCurveTo(0.44, -0.14, 0.52, -0.04); g.stroke(); g.fillStyle = '#2b3138'; rr(g, -0.18, -0.1, 0.5, 0.2, 0.08); g.fill(); g.strokeStyle = '#f2f5f7'; g.lineWidth = 0.03; for (const x of [-0.06, 0.05, 0.16, 0.27]) { g.beginPath(); g.moveTo(x, -0.1); g.lineTo(x + 0.05, 0.1); g.stroke(); } });
-  }
   // the catching glove, open towards the shooter: cuff, thumb, fingers, and the laced pocket between them. y points away from the body
   trapper(p) {
     const K = p.T.def.kit, A = K.white ? K.trim : K.body; return this.part(p.T.def.short + 'trap', 1.6, 1.6, 64, g => {
@@ -226,7 +176,7 @@ class View {
     // from the back of the picture to the front: men behind a net, the net with the puck in it, everybody else
     const deep = p => Math.abs(p.y) > 91 && Math.abs(p.x) < 7, flat = pk.z < 0.5; this.snow(dt); if (!pk.hidden && !pk.inNet && flat && deep(pk)) this.drawPuck(M, dt); for (const p of men) if (deep(p)) this.player(p, M, fr);
     this.net(0, dt, false); this.net(1, dt, false); if (!pk.hidden && pk.inNet) this.drawPuck(M, dt); this.net(0, dt, true); this.net(1, dt, true);
-    if (!pk.hidden && !pk.inNet && flat && !deep(pk)) this.drawPuck(M, dt); for (const p of men) if (p.pos !== 'G' && !deep(p)) this.player(p, M, fr); for (const p of men) if (p.pos === 'G' && !deep(p)) this.player(p, M, fr);
+    if (!pk.hidden && !pk.inNet && flat && !deep(pk)) this.drawPuck(M, dt); for (const p of men.filter(p => !deep(p)).sort((a, b) => b.y - a.y + (a.pos === 'O' ? -4 : 0) + (b.pos === 'O' ? 4 : 0))) this.player(p, M, fr);
     if (!pk.hidden && !pk.inNet && !flat) this.drawPuck(M, dt); this.marksman(dt);
     if (pk.hidden && M.state === 'faceoff') { g.fillStyle = '#14171b'; g.beginPath(); g.arc(pk.x, pk.y, 0.5, 0, TAU); g.fill(); }
     if (this.tactics) this.labels(M);
@@ -241,7 +191,7 @@ class View {
       if (p.brake > 0.25) { m.strokeStyle = `rgba(255,255,255,${0.2 * p.brake})`; m.lineWidth = 0.8; for (let i = 0; i < 2; i++) { m.beginPath(); m.moveTo(...L[i]); m.lineTo(...F[i]); m.stroke(); } m.strokeStyle = `rgba(92,124,150,${0.2 * p.brake})`; m.lineWidth = 0.1; for (let i = 0; i < 2; i++) for (const o of [-0.38, 0.38]) { m.beginPath(); m.moveTo(L[i][0] + nx * o, L[i][1] + ny * o); m.lineTo(F[i][0] + nx * o, F[i][1] + ny * o); m.stroke(); }
         // the spray leaves the blades in the direction of travel
         const n = Math.min(8, s * 0.3) * p.brake; for (let i = 0; i < n; i++) { const q = (Math.random() - 0.5) * 1.1, v = s * (0.95 + Math.random() * 0.8); this.parts.push({ x: p.x + nx * q * 1.8 + p.vx / s * 1.7, y: p.y + ny * q * 1.8 + p.vy / s * 1.7, vx: Math.cos(a + q * 0.7) * v, vy: Math.sin(a + q * 0.7) * v, t: 0, l: 0.22 + Math.random() * 0.42, r: 0.08 + Math.random() * 0.24 }); }
-      } else for (let i = 0; i < 2; i++) { const w = i ? -ph : ph, push = Math.max(0, w) * p.pushing; m.strokeStyle = `rgba(88,122,148,${0.1 + push * 0.2})`; m.lineWidth = 0.09; m.beginPath(); m.moveTo(...L[i]); m.lineTo(...F[i]); m.stroke(); m.strokeStyle = `rgba(255,255,255,${0.22 + push * 0.3})`; m.lineWidth = 0.1 + push * 0.12; m.beginPath(); m.moveTo(L[i][0] + 0.09, L[i][1] + 0.09); m.lineTo(F[i][0] + 0.09, F[i][1] + 0.09); m.stroke(); }
+      } else for (let i = 0; i < 2; i++) { if (q && q.ft && q.ft[i][3] > 0.05) continue; const w = i ? -ph : ph, push = Math.max(0, w) * p.pushing; m.strokeStyle = `rgba(88,122,148,${0.1 + push * 0.2})`; m.lineWidth = 0.09; m.beginPath(); m.moveTo(...L[i]); m.lineTo(...F[i]); m.stroke(); m.strokeStyle = `rgba(255,255,255,${0.22 + push * 0.3})`; m.lineWidth = 0.1 + push * 0.12; m.beginPath(); m.moveTo(L[i][0] + 0.09, L[i][1] + 0.09); m.lineTo(F[i][0] + 0.09, F[i][1] + 0.09); m.stroke(); }
     }
     this.feet.set(p, F);
   }
@@ -312,116 +262,17 @@ class View {
     for (const x of [-3.05, 3.05]) pipe([P(x, 0, 0), P(x, 0, H)], 0.27, '#c51f2e', 'rgba(255,170,170,.55)'); pipe([P(-3.05, 0, H), P(3.05, 0, H)], 0.3, '#d3273a', 'rgba(255,190,190,.65)');
   }
 
-  // ---------- a player, seen from the rafters ----------
-  // The pose is worked out in feet around the player: feet and hips from the skating, chest, arms and stick from what he is doing.
-  // Everything runs through springs, so one motion always flows into the next.
-  rig(p, M, dt) {
-    const hs = p.a.left ? 1 : -1, pk = M.puck, mine = pk.c === p, H = p.hip, T = p.face, amp = p.pushing, br = p.brake, sp = hyp(p.vx, p.vy); let q = this.rigs.get(p); const fresh = !q;
-    if (fresh) this.rigs.set(p, q = { ft: [[0, 0, 0, 0], [0, 0, 0, 0]], bv: [0, 0], one: 0, cr: 0.6, head: T, w: 0, hx: 0, hy: 0, kn: 0, z: 0, gl: 0 });
-    const D = fresh ? 1 : dt, ease = r => 1 - Math.exp(-D * r), c = p.clip, C = c && CLIPS[c.k], ct = c ? M.t - c.t0 : 0, wind = p.wind > 0;
-    // how much of the shooting motion is blended in
-    let w = 0, K = null; if (C && ct > -C.pre && ct < C.post) { K = clipAt(C, ct); w = Math.min(1, smooth(clamp((ct + C.pre) / 0.1, 0, 1)), smooth(clamp((C.post - ct) / 0.22, 0, 1))); } q.w = w;
-    const A = c ? c.a : 0, aim = (x, y) => { const v = rot(A, x, y * hs); return [v[0] * S, v[1] * S]; };
-
-    // ---- feet
-    const cyc = (p.stride / TAU) % 1, alat = -p.ax * Math.sin(H) + p.ay * Math.cos(H), t = sgn(alat), cx = clamp((Math.abs(alat) - 9) / 11, 0, 1) * amp * (p.bk ? 0 : 1);
-    for (let i = 0; i < 2; i++) {
-      const sd = i ? -1 : 1, u = (cyc + (i ? 0.5 : 0)) % 1; let x, y, r, z = 0;
-      if (p.bk) { const a = u * TAU, o = Math.max(0, Math.sin(a)); x = 0.1 + 0.5 * Math.cos(a); y = 0.46 + 0.55 * o; r = -0.55 * Math.sin(a) * Math.cos(a) - 0.25 * o; } // C-cuts
-      else if (u < 0.42) { const e = smooth(u / 0.42); x = lerp(0.45, -1.2, e); y = lerp(0.22, 1.36, e); r = lerp(0.12, 0.8, e); }          // push out and back to full extension
-      else if (u < 0.54) { const e = (u - 0.42) / 0.12; x = lerp(-1.2, -1.55, e); y = lerp(1.36, 1.2, e); r = 0.85; z = e * 0.35; }            // toe leaves the ice
-      else { const e = smooth((u - 0.54) / 0.46); x = lerp(-1.55, 0.45, e); y = lerp(1.2, 0.22, Math.min(1, e * 1.35)); r = lerp(0.85, 0.12, e); z = 0.35 * (1 - e); } // low recovery under the body
-      let fx = lerp(0.14 * sd * (Math.floor(p.seed) % 2 ? 1 : -1), x, amp), fy = sd * lerp(0.44, y, amp), fr = sd * lerp(0.05, r, amp);
-      if (cx > 0) { let X, Y; if (sd === -t) { X = u < 0.42 ? lerp(0.5, -0.5, u / 0.42) : 0.5; Y = u < 0.42 ? lerp(t * 0.35, -t * 0.95, smooth(u / 0.42)) : lerp(-t * 0.95, t * 0.6, smooth((u - 0.42) / 0.58)); } else { X = u < 0.42 ? lerp(0.1, -0.85, u / 0.42) : lerp(-0.85, 0.15, (u - 0.42) / 0.58); Y = u < 0.42 ? lerp(t * 0.5, -t * 0.65, smooth(u / 0.42)) : lerp(-t * 0.65, t * 0.5, smooth((u - 0.42) / 0.58)); } fx = lerp(fx, X, cx); fy = lerp(fy, Y, cx); fr = lerp(fr, t * 0.3, cx); } // crossovers
-      if (br > 0) { fx = lerp(fx, 0.24 * sd, br); fy = lerp(fy, sd * 0.72, br); fr = lerp(fr, 0, br); z *= 1 - br; }
-      let W = rot(H, fx * S, fy * S), ang = H + fr;
-      if (K && w) { const front = sd === -hs, V = front ? aim(K[9], K[10]) : aim(K[11], K[12]), a2 = front ? A + hs * (0.25 - (K[17] || 0) * 0.2) : A + hs * (0.35 + K[16] * 0.55); W = [lerp(W[0], V[0], w), lerp(W[1], V[1], w)]; ang += angDiff(a2, ang) * w; z = lerp(z, front ? K[17] || 0 : K[13], w); }
-      const f = q.ft[i], k = ease(w ? 45 : 30); f[0] += (W[0] - f[0]) * k; f[1] += (W[1] - f[1]) * k; f[2] = fresh ? ang : f[2] + angDiff(ang, f[2]) * k; f[3] += (z - f[3]) * k;
-    }
-    // ---- upper body: leans into turns and starts, sits back in a stop, rolls over the gliding leg
-    const roll = Math.sin(cyc * TAU), lx = clamp(p.ax * 0.04, -1.1, 1.1), ly = clamp(p.ay * 0.04, -1.1, 1.1), sway = rot(H, 0.18 * S * amp + (p.bk ? -0.1 : 0), -0.27 * S * amp * roll);
-    let ux = lx + sway[0], uy = ly + sway[1]; if (K) { const V = aim(K[5], K[6]); ux = lerp(ux, V[0], w); uy = lerp(uy, V[1], w); }
-    const ku = ease(w ? 30 : 13); q.ux = fresh ? ux : q.ux + (ux - q.ux) * ku; q.uy = fresh ? uy : q.uy + (uy - q.uy) * ku;
-    q.T = T + 0.1 * amp * roll * (p.bk ? -0.5 : 1) + (p.stun > 0 ? Math.sin(p.stun * 19) * 0.3 : 0);
-    q.cr += (lerp(0.8, 1, clamp(Math.max(amp, w, br, mine ? 0.75 : 0, sp / 26), 0, 1)) - q.cr) * ease(7); q.kn = K ? K[16] * w : 0; q.kx = K ? aim(K[14], K[15]) : [0, 0];
-    // eyes on the puck, or on the net while shooting
-    const wantH = K && ct > -0.05 ? A : Math.atan2(pk.y - p.y, pk.x - p.x), la = q.T + clamp(angDiff(mine && !K ? (sp > 3 ? Math.atan2(p.vy, p.vx) : T) : wantH, q.T), -1.15, 1.15); q.head = fresh ? la : q.head + angDiff(la, q.head) * ease(9);
-
-    // ---- stick blade
-    const Q = (x, y) => { const v = rot(q.T, x * S, y * S); return [v[0] + q.ux, v[1] + q.uy]; }, dx = pk.x - p.x, dy = pk.y - p.y, dp = hyp(dx, dy), P = pk.pass; let tb, rate = 13, solo = 0, z = 0, cup = 0;
-    if (mine && !wind) { // blade sits behind the puck and hops over it when the direction changes
-      const n = Math.sin(T), o = Math.cos(T), lat = -dx * n + dy * o, dl = (lat - (q.lat === undefined ? lat : q.lat)) / Math.max(D, 0.008); q.lat = lat; q.dl = (q.dl || 0) + (dl - (q.dl || 0)) * ease(18); cup = -clamp(q.dl * 0.05, -1, 1) * 0.52; const v = rot(T, -0.12 * S, cup); tb = [dx + v[0], dy + v[1]]; rate = 60; if (Math.abs(q.dl) < 5 && p.rush < 0.4) z = 0.12; solo = p.rush > 0.6 ? 0.55 : 0;
-    } else {
-      q.lat = undefined; const idle = 0.25 * Math.sin(M.t * 1.1 + p.seed), race = amp > 0.55 && sp > 15 && dp > 13 && !p.bk; solo = race ? 1 : p.bk ? 0.75 : 0;
-      tb = race ? Q(2.35, hs * 0.5 - 0.75 * roll) : p.bk ? Q(2.75, -hs * 0.25 + idle) : Q(2.6, hs * 0.8 + idle - 0.3 * amp * roll);
-      if (P && P.to === p && dp < 22 && !p.one) { const v = hyp(pk.vx, pk.vy) || 1, al = clamp(-(dx * pk.vx + dy * pk.vy) / v, 0, dp), mx = dx + pk.vx / v * al, my = dy + pk.vy / v * al, l = hyp(mx, my) || 1, m = clamp(l, 2.4 * S * 0.8, 3 * S) / l; tb = [mx * m, my * m]; rate = 20; solo = 0; } // present the blade for the pass
-      else if (!P && !pk.c && dp < 8 && p.role === 'puck race') { const m = Math.min(1, 3.1 * S / dp); tb = [dx * m, dy * m]; rate = 18; }
-      else if (c && c.k === 'poke' && ct < 0.3) { const e = Math.sin(clamp(ct / 0.3, 0, 1) * Math.PI), m = 3.3 * S / (hyp(c.x - p.x, c.y - p.y) || 1), v = [(c.x - p.x) * Math.min(1, m), (c.y - p.y) * Math.min(1, m)]; tb = [lerp(tb[0], v[0], e), lerp(tb[1], v[1], e)]; rate = 34; solo = Math.max(solo, e); }
-      else if (!p.T.has && pk.c && dp < 15) { const m = 2.95 * S / dp; tb = [lerp(tb[0], dx * m, 0.75), lerp(tb[1], dy * m, 0.75)]; rate = 14; solo = Math.max(solo, 0.6); } // stick in the lane
-      if (c && c.k === 'pass' && ct < 0.34) { const e = ct < 0.06 ? ct / 0.06 : 1 - smooth((ct - 0.06) / 0.28), v = rot(A, 3.05 * S, 0); tb = [lerp(tb[0], v[0], e), lerp(tb[1], v[1], e)]; rate = 40; solo = 0; z = ct > 0.05 ? 0.3 * e : 0; }
-    }
-    const yay = !K && M.state === 'dead' && M.why === 'goal' && M.scored === p.T.id && M.goals.length ? (M.goals[M.goals.length - 1].who === p.a ? 1 : 0.75) : 0; q.yay = (q.yay || 0) + ((yay ? yay : 0) - (q.yay || 0)) * ease(6);
-    if (q.yay > 0.05) { const v = Q(1.5 + 0.2 * Math.sin(M.t * 7 + p.seed), hs * -1.75); tb = [lerp(tb[0], v[0], q.yay), lerp(tb[1], v[1], q.yay)]; z = lerp(z, 1.05, q.yay); solo = Math.max(solo, q.yay); } // stick in the air
-    const kb = ease(rate); if (fresh) { q.bx = tb[0]; q.by = tb[1]; } else { q.bx += (tb[0] - q.bx) * kb; q.by += (tb[1] - q.by) * kb; }
-    if (K) { const V = aim(K[2], K[3]), e = Math.max(w, wind ? 1 : 0) * (ct > C.post - 0.3 ? w : 1); q.bx = lerp(q.bx, V[0], e); q.by = lerp(q.by, V[1], e); z = lerp(z, K[4], w); solo = 0; }
-    q.z += (z - q.z) * ease(30); q.one += (solo - q.one) * ease(9);
-    // ---- hands: top hand by the hip, bottom hand down the shaft or swinging free
-    const n = rot(-q.T, q.bx - q.ux, q.by - q.uy), bl = clamp(n[1] / S, -3, 3); let th = q.yay > 0.4 ? Q(0.75, -hs * 1.35) : Q(0.98 - Math.abs(bl) * 0.07, -hs * 0.52 + bl * 0.16); if (K) { const V = aim(K[7], K[8]); th = [lerp(th[0], V[0], w), lerp(th[1], V[1], w)]; }
-    if (fresh) { q.hx = th[0]; q.hy = th[1]; } const kh = ease(w ? 60 : 26); q.hx += (th[0] - q.hx) * kh; q.hy += (th[1] - q.hy) * kh;
-    { const f = K ? w * Math.exp(-(((ct + 0.012) / 0.05) ** 2)) * (c.k === 'snap' ? 0.62 : 1) : 0; q.fx = [Math.cos(A) * f, Math.sin(A) * f]; } // the shaft bows towards the target as he leans on it
-    const lo = [lerp(q.hx, q.bx, 0.36), lerp(q.hy, q.by, 0.36)], fr = q.yay > 0.05 ? Q(lerp(0.35, 0.9, q.yay), hs * lerp(1.12, 1.55, q.yay)) : Q(0.35 + 0.75 * roll * amp * hs, hs * 1.12); q.lx = lerp(lo[0], fr[0], q.one); q.ly = lerp(lo[1], fr[1], q.one); q.hs = hs; return q;
-  }
-
-  // tapered limb with a dark edge, base colour and a lit side
-  limb(ax, ay, bx, by, ra, rb, col, hi, k = 1) {
-    const g = this.g, a = Math.atan2(by - ay, bx - ax); g.beginPath(); g.arc(ax, ay, ra, a + Math.PI / 2, a - Math.PI / 2); g.arc(bx, by, rb, a - Math.PI / 2, a + Math.PI / 2); g.closePath(); g.strokeStyle = 'rgba(14,20,30,.62)'; g.lineWidth = 0.14 * k; g.stroke(); g.fillStyle = col; g.fill(); g.lineCap = 'round'; g.strokeStyle = 'rgba(8,16,28,.2)'; g.lineWidth = Math.min(ra, rb) * 0.6; g.beginPath(); g.moveTo(ax + ra * 0.42, ay - ra * 0.46); g.lineTo(bx + rb * 0.42, by - rb * 0.46); g.stroke();
-    if (hi) { g.strokeStyle = hi; g.lineWidth = Math.min(ra, rb) * 0.55; g.lineCap = 'round'; g.beginPath(); g.moveTo(ax - ra * 0.25, ay + ra * 0.3); g.lineTo(bx - rb * 0.25, by + rb * 0.3); g.stroke(); }
-  }
-  joint(ax, ay, bx, by, l1, l2, px, py) { // two-bone reach, bending towards (px, py)
-    const dx = bx - ax, dy = by - ay, d = Math.max(0.01, hyp(dx, dy)), k = Math.max(1, d / (l1 + l2) * 1.02); l1 *= k; l2 *= k; const m = clamp((d * d + l1 * l1 - l2 * l2) / (2 * d), 0, l1), h = Math.min(0.62 * S, Math.sqrt(Math.max(0, l1 * l1 - m * m))), nx = -dy / d, ny = dx / d, sg = nx * px + ny * py > 0 ? 1 : -1; return [ax + dx / d * m + nx * h * sg, ay + dy / d * m + ny * h * sg];
+  // ---------- a player ----------
+  rig(p, M, dt) { return root.HockeyBody.pose(this, p, M, dt); }
+  // how he is seen from up here (see Painter in body.js)
+  lens(x, y, tx, ty) {
+    const S = BODY * 1.08, kx = tx / S, ky = ty / S, l = hyp(kx, ky, 1), E = [-kx / l, -ky / l, 1 / l];
+    return { g: this.g, s: S, px: S, R: [1, 0, kx], D: [0, 1, ky], E, P: (a, b, z) => [x + (a + kx * z) * S, y + (b + ky * z) * S, S, -(a * E[0] + b * E[1] + z * E[2])], hull: L => this.hull(L), yoke: K => this.yoke(K), gear: p => this.gear(p), part: (...a) => this.part(...a) };
   }
 
   player(p, M, fr) {
     if (p.pos === 'G') return this.goalie(p, M);
-    const q = this.rigs.get(p); if (!q) return; const g = this.g, K = p.T.def.kit, hs = q.hs, white = !!K.white, sock = K.sock || K.body, lit = white ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.17)', second = white ? K.dark : '#fff';
-    const [tx, ty] = this.tilt(p.x, p.y), L = (v, z) => [v[0] + tx * z, v[1] + ty * z]; // the taller the part of him, the further it leans out
-    g.save(); g.translate(p.x + p.vx * fr, p.y + p.vy * fr); g.lineJoin = 'round';
-    const low = rot(p.hip, -0.42 * S * q.cr, 0), hz = 2.2 - q.kn * 0.8, hip = L([low[0] + q.ux * 0.45, low[1] + q.uy * 0.45], hz), fwd = rot(p.hip, 1, 0);
-    // two rings round a limb
-    const bands = (a, b, ra, rb, B) => { const l = hyp(b[0] - a[0], b[1] - a[1]); if (l < 0.4) return; const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l; g.lineCap = 'butt'; for (const [t, w, c] of B) { const x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t), r = lerp(ra, rb, t); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - uy * r, y + ux * r); g.quadraticCurveTo(x + ux * r * 0.35, y + uy * r * 0.35, x + uy * r, y - ux * r); g.stroke(); } };
-    // legs: pants to the knee with a stripe down the side, striped sock and skate; a dropped knee puts the shin flat on the ice
-    for (let i = 0; i < 2; i++) {
-      const sd = i ? -1 : 1, f = q.ft[i], j = rot(p.hip, 0, sd * 0.36 * S), a = [hip[0] + j[0], hip[1] + j[1]], back = sd === hs, z = f[3], F = L(f, z * 1.4); let kn = this.joint(a[0], a[1], F[0], F[1], 0.8 * S, 0.78 * S, fwd[0] + j[0] * 0.25, fwd[1] + j[1] * 0.25);
-      if (q.kn > 0 && back) kn = [lerp(kn[0], q.kx[0], q.kn), lerp(kn[1], q.kx[1], q.kn)];
-      const n = Math.cos(f[2]), o = Math.sin(f[2]); g.fillStyle = `rgba(22,42,62,${0.26 - z * 0.2})`; g.beginPath(); g.ellipse(f[0] + 0.5 * z + 0.1, f[1] - 0.6 * z - 0.14, 1.05, 0.36, f[2], 0, TAU); g.fill();
-      g.save(); g.translate(F[0], F[1]); g.rotate(f[2]); g.scale(S, S); g.drawImage(this.boot(), -0.8, -0.3, 1.6, 0.6); g.restore();
-      const an = [F[0] - n * 0.28 * S + tx * 0.5, F[1] - o * 0.28 * S + ty * 0.5]; this.limb(kn[0], kn[1], an[0], an[1], 0.27 * S, 0.19 * S, sock, lit); bands(kn, an, 0.27 * S, 0.19 * S, [[0.4, 0.17, second], [0.56, 0.3, K.trim], [0.72, 0.17, second]]);
-      this.limb(a[0], a[1], kn[0], kn[1], 0.43 * S, 0.33 * S, K.pants, 'rgba(255,255,255,.13)');
-      { const v = rot(p.hip, 0, sd), c = K.trim === K.pants ? K.body : K.trim; g.strokeStyle = c; g.lineWidth = 0.15; g.lineCap = 'butt'; g.beginPath(); g.moveTo(a[0] + v[0] * 0.3 * S, a[1] + v[1] * 0.3 * S); g.lineTo(kn[0] + v[0] * 0.2 * S, kn[1] + v[1] * 0.2 * S); g.stroke(); }
-    }
-    g.fillStyle = K.pants; g.beginPath(); g.ellipse(hip[0], hip[1], 0.5 * S, 0.72 * S, p.hip, 0, TAU); g.fill();
-    const high = q.z > 0.55, sz = 3.5 - q.kn * 0.9, sh = rot(q.T, 0.1 * S, 0); sh[0] += q.ux; sh[1] += q.uy; const Sh = L(sh, sz), hz2 = 2.5 - q.kn * 0.6 + q.z * 0.8 + q.yay * 2, top = L([q.hx, q.hy], hz2), bot = L([q.lx, q.ly], lerp(1.7, 2.6, q.one) + (q.yay > 0.05 ? q.yay * 3.4 : q.z * 1.2)), tip = L([q.bx, q.by], q.z * 3.4);
-    const stick = () => {
-      if (K.zebra) return; const [hx, hy] = top, [bx, by] = tip, ba = Math.atan2(by - hy, bx - hx), n = Math.cos(ba), o = Math.sin(ba), e = ba - hs * 0.5, [fx, fy] = q.fx, { tape, shaft, brand } = this.gear(p);
-      // its shadow on the ice, then the shaft: a long thin box, taped knob at the top, bowing when he shoots
-      g.strokeStyle = `rgba(22,42,62,${0.24 - q.z * 0.1})`; g.lineCap = 'round'; g.lineWidth = 0.26; g.beginPath(); g.moveTo(lerp(q.hx, q.bx, 0.3) + 0.5, lerp(q.hy, q.by, 0.3) - 0.6); g.lineTo(q.bx + 0.1 + q.z, q.by - 0.12 - 1.2 * q.z); g.lineTo(q.bx + 0.1 + q.z + Math.cos(e) * 1.1, q.by - 0.12 - 1.2 * q.z + Math.sin(e) * 1.1); g.stroke();
-      const x0 = hx - n * 0.55, y0 = hy - o * 0.55, x1 = bx - n * 0.35, y1 = by - o * 0.35, mx = (x0 + x1) / 2 + fx * 1.5, my = (y0 + y1) / 2 + fy * 1.5, at = t => [(1 - t) ** 2 * x0 + 2 * t * (1 - t) * mx + t * t * x1, (1 - t) ** 2 * y0 + 2 * t * (1 - t) * my + t * t * y1], run = (a, b) => { g.beginPath(); for (let i = 0; i <= 6; i++) g.lineTo(...at(lerp(a, b, i / 6))); };
-      g.lineCap = 'butt'; run(0, 1); g.strokeStyle = 'rgba(8,10,14,.6)'; g.lineWidth = 0.35; g.stroke(); g.strokeStyle = shaft; g.lineWidth = 0.24; g.stroke(); run(0.5, 0.86); g.strokeStyle = brand; g.lineWidth = 0.13; g.stroke(); run(0, 1); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 0.05; g.stroke(); g.lineCap = 'round'; run(0, 0.09); g.strokeStyle = '#f3f5f6'; g.lineWidth = 0.34; g.stroke();
-      // blade: heel, a curve to the forehand, rounded toe; tape wound round it
-      const B = (u, v) => { const c = u * u * 0.34, X = u * 1.72, Y = -hs * (c + v); return [x1 + Math.cos(e + hs * 0.18) * X - Math.sin(e + hs * 0.18) * Y, y1 + Math.sin(e + hs * 0.18) * X + Math.cos(e + hs * 0.18) * Y]; };
-      g.beginPath(); g.moveTo(...B(-0.06, -0.15)); for (const u of [0.25, 0.5, 0.75, 0.94]) g.lineTo(...B(u, -0.17)); g.quadraticCurveTo(...B(1.08, 0), ...B(0.92, 0.17)); for (const u of [0.7, 0.45, 0.2]) g.lineTo(...B(u, 0.16)); g.lineTo(...B(-0.06, 0.12)); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,10,14,.75)'; g.lineWidth = 0.13; g.stroke(); g.fillStyle = tape; g.fill();
-      g.strokeStyle = tape === '#0c0e11' ? 'rgba(255,255,255,.2)' : 'rgba(20,28,38,.35)'; g.lineWidth = 0.05; g.beginPath(); for (const u of [0.18, 0.34, 0.5, 0.66, 0.82]) { g.moveTo(...B(u, -0.16)); g.lineTo(...B(u + 0.05, 0.15)); } g.stroke(); g.strokeStyle = 'rgba(255,255,255,.42)'; g.beginPath(); g.moveTo(...B(0.05, 0.12)); g.lineTo(...B(0.5, 0.13)); g.lineTo(...B(0.9, 0.13)); g.stroke();
-    };
-    const arm = (sd, [hx, hy]) => {
-      const a = L(rot(q.T, 0.06 * S, sd * 0.93 * S), sz); a[0] += q.ux; a[1] += q.uy; const out = rot(q.T, -0.2, sd), e = this.joint(a[0], a[1], hx, hy, 0.82 * S, 0.8 * S, out[0], out[1]), f = Math.atan2(hy - e[1], hx - e[0]), w = [hx - Math.cos(f) * 0.3, hy - Math.sin(f) * 0.3];
-      this.limb(a[0], a[1], e[0], e[1], 0.43 * S, 0.35 * S, K.body, lit); this.limb(e[0], e[1], w[0], w[1], 0.35 * S, 0.27 * S, K.body, lit); if (K.zebra) { bands(a, e, 0.4 * S, 0.33 * S, [[0.35, 0.2, '#16191d'], [0.8, 0.2, '#16191d']]); bands(e, w, 0.33 * S, 0.25 * S, [[0.3, 0.2, '#16191d'], [0.75, 0.2, '#16191d']]); if (K.arm) bands(a, e, 0.41 * S, 0.34 * S, [[0.6, 0.42, K.arm]]); this.limb(w[0], w[1], hx, hy, 0.2, 0.24, '#d9a98a'); return; }
-      bands(e, w, 0.35 * S, 0.27 * S, [[0.34, 0.12, second], [0.52, 0.26, K.trim], [0.7, 0.12, second]]);
-      g.save(); g.translate(hx, hy); g.rotate(f); g.scale(S, S * sd); g.drawImage(this.mitt(p), -0.5, -0.5, 1, 1); g.restore();
-    };
-    const torso = () => { g.save(); g.translate(Sh[0], Sh[1]); g.rotate(q.T); g.scale(S * q.cr, -S); g.drawImage(this.sprite(p), -2.2, -2.2, 4.4, 4.4); g.restore(); };
-    const upper = () => { stick(); arm(-hs, top); arm(hs, bot); };
-    if (high) { torso(); upper(); } else { upper(); torso(); }
-    const hd = L(rot(q.T, 0.5 * S * q.cr, 0), 0.9); g.save(); g.translate(Sh[0] + hd[0] + q.ux * 0.25, Sh[1] + hd[1] + q.uy * 0.25); g.rotate(q.head); g.scale(S, -S); g.drawImage(this.head(p), -0.9, -0.9, 1.8, 1.8); g.restore(); g.restore();
+    const q = this.rigs.get(p); if (q) new root.HockeyBody.Painter(this.lens(p.x + p.vx * fr, p.y + p.vy * fr, ...this.tilt(p.x, p.y)), p).player(q);
   }
 
   // what the goalie is doing, for both views: how far into a save, how low, which pad, how far he reaches
@@ -442,7 +293,7 @@ class View {
   goalie(p, M) {
     const g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad } = this.guard(p, M), [u0, u1] = rot(-p.face, ...this.tilt(p.x, p.y).map(q => q / S)), P = (x, y, z) => [x + u0 * z, y + u1 * z], EDGE = 'rgba(14,20,30,.6)', one = K.white ? K.trim : K.body, two = K.white ? K.dark : K.trim;
     const quad = (L, c) => { g.beginPath(); for (const q of L) g.lineTo(...q); g.closePath(); g.fillStyle = c; g.fill(); };
-    g.save(); g.translate(p.x, p.y); g.rotate(p.face); g.scale(S, S); g.lineJoin = g.lineCap = 'round';
+    this.flat = g.getTransform(); g.save(); g.translate(p.x, p.y); g.rotate(p.face); g.scale(S, S); g.lineJoin = g.lineCap = 'round';
     // Leg pads, 38 by 11 inches: standing, the faces look at the shooter and lean back; down in the butterfly they lie along the ice from the knees
     // out, with the face still to him; one is kicked out to a low shot, or laid along the post
     const pads = [1, -1].map(sd => {
@@ -456,7 +307,9 @@ class View {
       face(0.1, 0.2, one); face(0.36, 0.5, one); face(0.5, 0.55, two); face(0.8, 0.88, two); lip(0.985, 1, 'rgba(20,30,42,.3)');
       g.strokeStyle = 'rgba(40,56,74,.3)'; g.lineWidth = 0.035; g.beginPath(); for (const t of [0.27, 0.32, 0.64, 0.7]) { g.moveTo(...c(t, -1, 1)); g.lineTo(...c(t, 1, 1)); g.lineTo(...c(t, 1, -1)); } g.moveTo(...c(0, 0.62, 1)); g.lineTo(...c(1, 0.62, 1)); g.stroke();
     }
-    const by = lean * 0.45, sz = lerp(3.9, 2.9, dn), hold = 1.75 - dn * 0.5, S0 = sd => P(0.06, by + sd * 0.95, sz), arm = (h, sd) => { const a = S0(sd), e = this.joint(a[0], a[1], h[0], h[1], 0.62, 0.6, -0.4, sd); this.limb(...a, ...e, 0.36, 0.31, K.body, 'rgba(255,255,255,.22)', 0.62); this.limb(...e, ...h, 0.31, 0.24, K.body, 'rgba(255,255,255,.22)', 0.62); g.strokeStyle = K.trim; g.lineWidth = 0.13; g.lineCap = 'butt'; const m = [lerp(e[0], h[0], 0.45), lerp(e[1], h[1], 0.45)], l = hyp(h[0] - e[0], h[1] - e[1]) || 1, nx = -(h[1] - e[1]) / l * 0.32, ny = (h[0] - e[0]) / l * 0.32; g.beginPath(); g.moveTo(m[0] - nx, m[1] - ny); g.lineTo(m[0] + nx, m[1] + ny); g.stroke(); g.lineCap = 'round'; };
+    // chest, arms and mask are drawn the way the skaters are; W turns his own x and y into the rink's
+    const base = this.flat, B3 = new root.HockeyBody.Painter(this.lens(p.x, p.y, ...this.tilt(p.x, p.y)), p), W = (x, y, z) => [...rot(p.face, x, y), z], solid = fn => { g.save(); g.setTransform(base); fn(); g.restore(); }, pk = M.puck, look = sad ? p.face : p.face + clamp(angDiff(Math.atan2(pk.y - p.y, pk.x - p.x), p.face), -1, 1);
+    const hold = 1.75 - dn * 0.5, body = B3.trunk(W(-0.42, lean * 0.3, lerp(2.35, 1.35, dn)), p.face, lerp(0.62, sad ? 0.8 : 0.42, dn), lean * 0.3, look, sad ? 0.7 : 0.18), arm = (h, sd) => { const o = rot(p.face, -0.4, sd); solid(() => B3.sleeve(body.sho(sd), h, [o[0], o[1], -0.7])); };
     // hands: x, y and height. They go where the puck is going, as high as it is
     const bh = [0.86, -hs * (1.2 + dn * 0.22) + lean * 0.4, hold + 0.7], ch = [0.7 + dn * 0.1, hs * (1.28 + dn * 0.32) + lean * 0.4, hold + 1.1], vz = v && v.z !== undefined ? clamp(v.z, 1, 4.2) : 3;
     if (k === 'glove') { ch[0] = lerp(ch[0], 0.85, ex); ch[1] = lerp(ch[1], hs * Math.max(1.5, reach), ex); ch[2] = lerp(ch[2], vz, ex); } if (k === 'blocker') { bh[0] = lerp(bh[0], 0.95, ex); bh[1] = lerp(bh[1], -hs * Math.max(1.45, reach), ex); bh[2] = lerp(bh[2], vz, ex); }
@@ -468,10 +321,9 @@ class View {
     g.lineCap = 'butt'; path([mid, H], 0.42, EDGE); path([mid, H], 0.33, '#f6f8f9'); path([[lerp(mid[0], H[0], 0.2), lerp(mid[1], H[1], 0.2)], [lerp(mid[0], H[0], 0.72), lerp(mid[1], H[1], 0.72)]], 0.12, one); g.lineCap = 'round';
     { const n = [(toe[0] + H[0]) / 2 - 0.05, (toe[1] + H[1]) / 2], blade = (w, c) => { g.beginPath(); g.moveTo(...H); g.quadraticCurveTo(...n, ...toe); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }; blade(0.36, EDGE); blade(0.27, '#f3f5f6'); g.lineCap = 'butt'; g.setLineDash([0.07, 0.05]); blade(0.25, 'rgba(22,28,36,.85)'); g.setLineDash([]); g.lineCap = 'round'; }
     // blocker: a board on the back of the hand, fifteen inches by eight, its face to the shooter
-    arm(B, -hs); { const t = hs * (0.2 + up * 0.35), w = 0.3, h = 0.5, c = (x, y) => [B[0] + x * Math.cos(t) - y * Math.sin(t), B[1] + x * Math.sin(t) + y * Math.cos(t)], lift = [u0 * 1.1, u1 * 1.1], F = [c(0.06, -h * 0.8), c(0.06, h * 0.8), c(w, h * 0.8), c(w, -h * 0.8)], T = F.map(q => [q[0] + lift[0], q[1] + lift[1]]); g.beginPath(); this.hull(F.concat(T)); g.strokeStyle = EDGE; g.lineWidth = 0.2; g.stroke(); g.strokeStyle = g.fillStyle = '#fafbfc'; g.lineWidth = 0.1; g.stroke(); g.fill(); quad([c(0.12, -h * 0.72), c(0.12, -h * 0.1), c(w * 0.9, -h * 0.1), c(w * 0.9, -h * 0.72)], one); quad([c(0.12, h * 0.05), c(0.12, h * 0.25), c(w * 0.9, h * 0.25), c(w * 0.9, h * 0.05)], two); g.save(); g.translate(...c(-0.12, 0)); g.rotate(t); g.fillStyle = K.white ? K.dark : K.glove; rr(g, -0.17, -0.26, 0.34, 0.52, 0.12); g.fill(); g.restore(); }
-    const glove = () => { arm([C[0] - 0.3, C[1] - hs * 0.12], hs); const s = 1.12 + (k === 'glove' ? 0.08 * ex : 0); g.save(); g.translate(...C); g.rotate(hs * (0.5 - (k === 'glove' ? ex * 0.35 : 0))); g.scale(s, s * hs); g.drawImage(this.trapper(p), -0.8, -0.8, 1.6, 1.6); g.restore(); }; if (k !== 'chest') glove();
-    const O = P(-0.2, by, sz * 0.92), hang = sad ? 0.35 : 0, N = P(0.36 + hang + dn * 0.12, lean * 0.6, sz + (sad ? 0.3 : 0.9)); g.save(); g.translate(...O); g.rotate(-lean * 0.22); g.scale(1, -1); g.drawImage(this.sprite(p), -2, -2, 4, 4); g.restore(); if (k === 'chest') glove();
-    g.save(); g.translate(...N); { const a = sad ? 0 : clamp(angDiff(Math.atan2(M.puck.y - p.y, M.puck.x - p.x), p.face), -1, 1); g.rotate(a * 0.8); } g.scale(1.06, -1.06); g.drawImage(this.head(p), -0.9, -0.9, 1.8, 1.8); g.restore(); g.restore();
+    arm(W(...bh), -hs); { const t = hs * (0.2 + up * 0.35), w = 0.3, h = 0.5, c = (x, y) => [B[0] + x * Math.cos(t) - y * Math.sin(t), B[1] + x * Math.sin(t) + y * Math.cos(t)], lift = [u0 * 1.1, u1 * 1.1], F = [c(0.06, -h * 0.8), c(0.06, h * 0.8), c(w, h * 0.8), c(w, -h * 0.8)], T = F.map(q => [q[0] + lift[0], q[1] + lift[1]]); g.beginPath(); this.hull(F.concat(T)); g.strokeStyle = EDGE; g.lineWidth = 0.2; g.stroke(); g.strokeStyle = g.fillStyle = '#fafbfc'; g.lineWidth = 0.1; g.stroke(); g.fill(); quad([c(0.12, -h * 0.72), c(0.12, -h * 0.1), c(w * 0.9, -h * 0.1), c(w * 0.9, -h * 0.72)], one); quad([c(0.12, h * 0.05), c(0.12, h * 0.25), c(w * 0.9, h * 0.25), c(w * 0.9, h * 0.05)], two); g.save(); g.translate(...c(-0.12, 0)); g.rotate(t); g.fillStyle = K.white ? K.dark : K.glove; rr(g, -0.17, -0.26, 0.34, 0.52, 0.12); g.fill(); g.restore(); }
+    const glove = () => { arm(W(ch[0] - 0.3, ch[1] - hs * 0.12, ch[2]), hs); const s = 1.12 + (k === 'glove' ? 0.08 * ex : 0); g.save(); g.translate(...C); g.rotate(hs * (0.5 - (k === 'glove' ? ex * 0.35 : 0))); g.scale(s, s * hs); g.drawImage(this.trapper(p), -0.8, -0.8, 1.6, 1.6); g.restore(); }; if (k !== 'chest') glove();
+    solid(() => B3.jersey(body)); if (k === 'chest') glove(); solid(() => B3.head(body)); g.restore();
   }
 }
 root.HockeyView = View;
