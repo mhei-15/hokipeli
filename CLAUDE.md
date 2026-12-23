@@ -61,6 +61,7 @@ The person often has more than one Claude thread open on this project.
 - Skating, stick handling and shots should look like the real thing: snapshots, one-timers from one knee, snow on hard stops.
 - Do not copy club logos or marks. Centre ice shows the club's name in a design of our own.
 - "Press hard" should pay off: more goals for than Balanced, at the price of tired legs. Computer clubs all play Balanced.
+- Pressing Shoot answers at once, however long the shot takes: a click, a ring, and the button stays lit until the shot goes or the press runs out. The picture then jumps along the shot, least for a snapshot and most for a one-timer (`KICK` in `main.js`), only for the person's own shots and never in replays. No vibration: the person plays on an iPhone, where browsers don't offer it.
 - The goal banner shows goals and assists in this game, and season totals in a season game.
 - The TV camera stands at centre ice and turns, as measured from real broadcasts (about 106 ft back, 30-40 ft up). On an upright phone it is higher up, or the ice would be a thin band. Goal replays can be set to Side, Above or Off.
 - Text in the game is plain English.
@@ -81,6 +82,7 @@ Node only:
 
 With Playwright (pictures go to `test/`, ignored by git):
 - `rink.js`, `icepic.js`, `hud.js`, `play.js`, `replay.js`, `season.js`, `shop.js`, `score.js`, `cloud.js`, `dumppic.js`
+- `feel.js`: what a press on Shoot gives back, for each kind of shot
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
 ## Ideas not done yet
