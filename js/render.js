@@ -206,6 +206,8 @@ class View {
   rings(M, ui) {
     const g = this.g, u = M.user; if (u < 0 || !ui) return; const T = M.teams[u], c = M.puck.c, live = M.state === 'play';
     for (const p of T.sk) { if (!live) break; const on = p === c; g.lineWidth = on ? 0.42 : 0.16; g.globalAlpha = on ? 0.95 : T.has ? 0.5 : 0.22; g.strokeStyle = T.def.color; g.beginPath(); g.arc(p.x, p.y, on ? 3.3 + Math.sin(this.time * 7) * 0.1 : 2.9, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+    // your goalie has the puck: the ring runs out like a clock, and then he covers it
+    if (live && c === T.g && c.how !== 'cover') { const left = M.crease(c) ? clamp(1 - (M.t - c.heldT) / root.Hockey.G.hold, 0, 1) : 1; g.lineWidth = 0.16; g.globalAlpha = 0.4; g.strokeStyle = T.def.color; g.beginPath(); g.arc(c.x, c.y, 4.2, 0, TAU); g.stroke(); g.globalAlpha = 0.95; g.lineWidth = 0.5; g.beginPath(); g.arc(c.x, c.y, 4.2, Math.PI / 2, Math.PI / 2 + TAU * left); g.stroke(); g.globalAlpha = 1; }
     const q = M.queue; if (q) { const x = q.k === 'pass' ? q.to.x : 0, y = q.k === 'pass' ? q.to.y : 89 * T.dir, r = 3.7 + Math.sin(this.time * 16) * 0.5; g.setLineDash([1.1, 0.8]); g.lineWidth = 0.4; g.strokeStyle = '#111820'; g.beginPath(); g.arc(x, y, q.k === 'pass' ? r : r + 1.5, 0, TAU); g.stroke(); g.setLineDash([]); }
     for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += 1 / 60; if (f.t > 0.32) { this.fx.splice(i, 1); continue; } const x = f.p ? f.p.x : f.x, y = f.p ? f.p.y : f.y; g.strokeStyle = `rgba(17,24,32,${1 - f.t / 0.32})`; g.lineWidth = 0.36; g.beginPath(); g.arc(x, y, 2.4 + f.t * 11, 0, TAU); g.stroke(); }
   }
@@ -330,7 +332,7 @@ class View {
 
   // what the goalie is doing, for both views: how far into a save, how low, which pad, how far he reaches
   guard(p, M) {
-    const v = p.sv, age = v ? M.t - v.t0 : 9, keep = v && (v.held ? 1.5 : 0.5), sad = p.sad !== undefined && M.state === 'goal' && M.t - p.sad < 6;
+    const v = p.sv, age = v ? M.t - v.t0 : 9, keep = v && (v.held ? 3.2 : v.keep || 0.5), sad = p.sad !== undefined && M.state === 'goal' && M.t - p.sad < 6;
     // how far into the save he is: out fast, held, then back to his stance
     const ex = age < 0 || age > keep + 0.35 ? 0 : age < 0.13 ? 1 - (1 - age / 0.13) ** 2 : age < keep ? 1 : 1 - (age - keep) / 0.35, k = ex > 0 ? v.k : '', low = k === 'pad' || k === 'stick' || k === 'cover';
     const post = p.post ? sgn(-p.post * Math.sin(p.face)) || 1 : 0; p.pz = lerp(p.pz || 0, post, 0.2);

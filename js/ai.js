@@ -125,7 +125,7 @@ const AI = {
   attack(X, lead) {
     const { M, T, px, py, s } = X, pk = M.puck;
     if (X.pp && py > 25.3 && T.entryT > 1.6) { this.umbrella(X, lead); return; } T.spot = null;
-    if (pk.c === lead) this.carry(X, lead); else this.chase(X, lead);
+    const G = lead.pos === 'G'; if (G) { } else if (pk.c === lead) this.carry(X, lead); else this.chase(X, lead);
     const F = T.sk.filter(p => isF(p) && p !== lead), D = T.sk.filter(p => !isF(p) && p !== lead), lf = isF(lead);
     let fs, ds, urg = 0.85, loose = 0;
     if (py < -24) { // ---- breakout
@@ -134,6 +134,7 @@ const AI = {
       if (!lf) fs = [W, C, X2];
       else if (lead.pos === 'C') fs = [W, X2]; else fs = [C, Math.abs(px) > 12 ? X2 : W];
       ds = lf ? [[s * 20, clamp(py - 15, -84, -34), 'D support'], [-s * 15, clamp(py - 13, -80, -36), 'D safety']] : [[deep ? -s * 19 : -s * 17, clamp(py - 3, -86, -38), 'D to D']];
+      if (G) { fs = [[-34, -57, 'outlet wall'], [34, -57, 'outlet wall'], [0, -46, 'stretch']]; ds = [[-23, -68, 'outlet'], [23, -68, 'outlet']]; } // the goalie has it: a man open on both sides
       urg = 0.9; loose = 5;
     } else if (py < 25.3 || T.entryT < 2.3) { // ---- rush: fill three lanes, one D joins, one stays home
       const inz = py >= 25.3, ln = px < -13 ? -1 : px > 13 ? 1 : 0, L = [-1, 0, 1].filter(v => v !== ln);
@@ -156,7 +157,7 @@ const AI = {
         ds = [[Math.abs(px) < 9 ? -s * 23 : -s * 11, 31, 'point']];
       }
     }
-    const Z = spots('with', py < 25.3 ? 'mid' : T.entryT < 2.3 ? 'go' : 'set', lf, px, py, s);
+    const Z = G ? null : spots('with', py < 25.3 ? 'mid' : T.entryT < 2.3 ? 'go' : 'set', lf, px, py, s);
     if (Z && Z[0].length === F.length && Z[1].length === D.length) { [fs, ds] = Z; if (py >= 25.3) loose = Math.min(loose, 5); else fs = fs.map(([x, y, r]) => [x, Math.max(y + 9, Math.min(py + 6, y + 18)), r]); } // a little further ahead than real forwards: passing up ice is all the player can do
     if (py > 40) ds = ds.map(([x, y, r]) => [x, Math.max(y, 30), r]);
     // The cycle: while the puck is on the wall, one forward works low behind the carrier on the same side and one goes to the net
@@ -360,8 +361,10 @@ const AI = {
   // Deep in their end: 1-2-2. F1 hunts, F2 takes the strong wall, F3 stays high in the middle, D hold the line. Trailing late: 2-1-2.
   forecheck(X, F, D, busy) {
     const { M, T, px, py, s, O } = X, me = X.me, taken = new Set(), down = O.score - T.score, late = down > 0 && (M.period >= 3 || down > 1), tac = T.def.tac === undefined ? 1 : T.def.tac, push = late, trap = tac === 0 && !late; // chasing the game overrides the coach's plan
-    const ff = [...F];
-    if (!busy) { ff.sort((a, b) => { const q = p => hyp(me(p).x - px, me(p).y - py) - (T.press === p ? 6 : 0); return q(a) - q(b); }); const f1 = ff.shift(); T.press = f1; this.pressure(X, f1, true, 'F1 forecheck'); }
+    const ff = [...F], g = M.puck.c, wait = g && g.pos === 'G' && M.crease(g) && M.t - g.heldT < (tac === 2 ? 1.2 : 2.6); // running at a goalie in his crease only makes him cover it, so they hang back at first
+    if (!busy) { ff.sort((a, b) => { const q = p => hyp(me(p).x - px, me(p).y - py) - (T.press === p ? 6 : 0); return q(a) - q(b); }); const f1 = ff.shift(); T.press = f1;
+      if (wait) { const l = me(f1), q = me(g), dx = l.x - q.x, dy = Math.min(l.y - q.y, -6), w = hyp(dx, dy); this.go(X, f1, q.x + dx / w * 20, q.y + dy / w * 20, 0.75, 'stand off'); }
+      else this.pressure(X, f1, true, 'F1 forecheck'); }
     if (tac === 2 && !late) { T.hunt = true; for (const p of F) p.hunt = true; if (busy) busy.hunt = true; }
     if (tac === 2 && !late && ff.length > 1 && py > 34) { // pressing, 2-1-2: the second man sits on the best way out, the third stays above it all and takes the next one
       const c = X.M.puck.c, L = o => { const l = me(o), q = hyp(l.x - px, l.y - py); return q < 7 ? -1 : lane(M, O, X.M.puck.x, X.M.puck.y, o.x, o.y, 65) * 0.4 - q * 0.011 + (py - l.y) * 0.004 + (T.outlet === o ? 0.12 : 0); };
@@ -369,7 +372,7 @@ const AI = {
       if (o) { const q = me(o), qx = q.x + q.vx * 0.3, qy = q.y + q.vy * 0.3; ff.sort((a, b) => hyp(me(a).x - qx, me(a).y - qy) - hyp(me(b).x - qx, me(b).y - qy)); const f2 = ff.shift(), l = hyp(px - qx, py - qy) || 1, k = Math.min(5, l * 0.3); taken.add(o); this.go(X, f2, qx + (px - qx) / l * k, qy + (py - qy) / l * k - 1.5, 1, 'F2 press'); }
       if (ff.length) { const f3 = ff.shift(); this.cover(X, f3, [px * 0.35, clamp(py - 26, 30, 58), 'F3 high'], 0.6, taken, 1); }
     }
-    const strong = [s * 31, clamp(py - 24, 30, 62), 'F2 wall'], mid = [-s * 5, clamp(py - 32, 24, 54), 'F3 high'], Z = spots('without', 'mid', true, px, py, s), zs = Z && !push && !trap && ff.length <= 2 ? Z[0] 
+    const strong = [s * 31, clamp(py - 24, 30, 62), 'F2 wall'], mid = [-s * 5, clamp(py - 32, 24, 54), 'F3 high'], Z = spots('without', 'mid', true, px, py, s), zs = wait ? [strong, mid] : Z && !push && !trap && ff.length <= 2 ? Z[0]
       : trap ? [[s * 24, clamp(py - 40, 12, 46), 'F2 trap'], [-s * 12, clamp(py - 44, 10, 44), 'F3 trap'], [0, 14, 'F3 trap']] : push ? [[-s * 18, clamp(py - 4, 40, 86), 'F2 forecheck'], [s * 10, 48, 'F3 high'], strong] : [strong, mid, [-s * 24, 44, 'F2 wall']];
     const a = assign(ff, pad(zs, Math.max(2, ff.length), s, py), (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]) + (side(p) && sgn(z[0]) !== side(p) ? 5 : 0) - (p.slot === z[2] ? 6 : 0); });
     ff.forEach((p, i) => this.cover(X, p, pad(zs, 4, s, py)[a[i]], 0.35, taken)); const dz = Z && D.length === 2 ? assign(D, Z[1], (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]); }) : null;
@@ -386,7 +389,15 @@ const AI = {
   },
 
   // ================= decisions (for the computer's carrier) =================
+  // The goalie: a short, safe one to a free man, a defenceman if he can. With nobody open he holds on to it.
+  keeper(M, g) {
+    const T = g.T, d = T.dir, pk = M.puck, home = M.crease(g); if (g.how === 'cover' || M.t - g.heldT < (home ? 0.7 : 0.25)) return;
+    let m = null, bv = home ? 0.6 : 0.35; for (const q of T.sk) { const L = hyp(q.x - pk.x, q.y - pk.y); if (q.y * d > -28 || L < 8 || L > 58 || M.netWay(g, q.x, q.y)) continue; let sep = 99; for (const o of M.teams[1 - T.id].sk) sep = Math.min(sep, hyp(o.x - q.x, o.y - q.y)); const w = lane(M, T, pk.x, pk.y, q.x, q.y, 42) - Math.max(0, L - 20) * 0.012 + (q.pos[1] === 'D' ? 0.08 : 0) - clamp(12 - sep, 0, 12) * 0.05; if (w > bv) { bv = w; m = q; } }
+    if (m) M.pass(g, m, null, clamp(27 + hyp(m.x - pk.x, m.y - pk.y) * 0.42, 31, 50));
+  },
+
   decide(M, c) {
+    if (c.pos === 'G') { this.keeper(M, c); return; }
     const T = c.T, X = T.ctx, me = X.me(c), d = X.d, pk = M.puck, O = X.O.sk, held = M.t - c.gotT, noise = () => M.gauss() * 0.009 * (T.id === M.user ? 1 : M.fuzz);
     let near = 99, ahead = 0; for (const o of O) { const l = X.me(o), q = hyp(l.x - me.x, l.y - me.y); near = Math.min(near, q); if (l.y > me.y - 2 && q < 24) ahead++; }
     const press = clamp(1 - (near - 3) / 11, 0, 1);
@@ -424,7 +435,7 @@ const AI = {
     }
     if (me.y < -30 && press > 0.6 && ahead >= 1) { const v = -0.012 + noise(); if (v > best.v) best = { k: 'clear', v, pt: [sgn(me.x || 1) * 41, -4 + M.rand() * 16] }; }
     // hemmed in on tired legs, or hanging on to a lead late: any way out will do, even all the way down
-    if (me.y < -45 && press > 0.45 && X.up >= 0 && !X.O.out) { const lead = T.score - X.O.score, late = M.period === 3 && M.clock < M.periodLen * 0.25 && lead > 0, tired = clamp((T.lineT - 26) / 20, 0, 1); if (best.k !== 'shoot' && M.rand() < (late ? 0.3 : 0.05) + tired * 0.22) { M.dumpIn(c, true); return; } }
+    if (me.y < -45 && press > 0.45 && X.up >= 0 && !X.O.out) { const lead = T.score - X.O.score, late = M.period === 3 && M.clock < M.periodLen * 0.25 && lead > 0, tired = clamp((T.lineT - 26) / 20, 0, 1); if (best.k !== 'shoot' && M.rand() < (late ? 0.3 : 0.05) + tired * 0.18) { M.dumpIn(c, true); return; } }
     if (best.k === 'shoot') M.shoot(c, 0);
     else if (best.k === 'pass') { pk.lastPasser = c; M.pass(c, best.m); }
     else if (best.k === 'dump' || best.k === 'ice') M.dumpIn(c);
