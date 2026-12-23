@@ -901,6 +901,17 @@ class Match {
   // A pass into the zone while someone is still in there waits until he is out, and one from the goalie behind his net until he has walked clear of it
   early(c, q) { if (c.pos === 'G' && q.k === 'pass' && !this.crease(c) && this.netWay(c, q.to.x, q.to.y)) return true; return q.k === 'pass' && !c.T.wasIn && q.to.y * c.T.dir > 24.5 && this.inside(c); }
 
+  // A second tap on the man a pass is going to is a one-timer: the finger need not leave him. Finds him, or null if the tap means something else.
+  // Counts while the puck is on its way, while the pass to him is still waiting for its turn (then), and for a moment after he has got it.
+  // He wins over a teammate beside him, more so if the finger has not moved (same). Out of the zone it does nothing.
+  again(x, y, same) {
+    if (this.user < 0 || this.state !== 'play') return null; const T = this.teams[this.user], pk = this.puck, c = pk.c, P = pk.pass, q = this.queue, L = [];
+    if (q && q.k === 'pass' && q.to !== c) L.push({ to: q.to, then: true }); if (!c && P && P.to && P.by.team === T.id && !P.fo && P.to.pos !== 'G') L.push({ to: P.to }); if (c && c.team === T.id && c.pos !== 'G' && c.viaPass && this.t - c.gotT < 0.5 && c.wind <= 0) L.push({ to: c, late: true });
+    const D = p => segNear(p.x - p.vx * 0.5, p.y - p.vy * 0.5, p.x + p.vx * 0.12, p.y + p.vy * 0.12, x, y)[1]; let best = null, bd = 8; for (const o of L) { const d = o.to === same ? Math.min(D(o.to), 1) : D(o.to); if (d < bd) { bd = d; best = o; } }
+    if (!best || T.sk.some(p => !L.some(o => o.to === p) && D(p) + 3 < bd)) return null; const ly = best.to.y * T.dir; best.on = ly > 26 && ly < 87; return best.late && !best.on ? null : best;
+  }
+  tapThen() { const q = this.queue; if (q && q.k === 'pass') { q.then = true; q.until = Math.max(q.until, this.t + 1.5); } return q; }
+
   tapShoot(aim, high) {
     if (this.user < 0 || this.state !== 'play') return null;
     const T = this.teams[this.user], c = this.puck.c, cmd = { k: 'shoot', aim, high };
@@ -945,7 +956,7 @@ class Match {
     const c = this.puck.c; if (!c || c.team !== this.user) return;
     if (q.k === 'pass' && q.to === c || q.k === 'shoot' && c.pos === 'G') { this.queue = null; return; }
     if (this.early(c, q)) return;
-    this.queue = null; this.exec(c, q, c.oneHit && this.t - c.gotT < 0.12);
+    this.queue = null; this.exec(c, q, c.oneHit && this.t - c.gotT < 0.12); if (q.then && this.puck.pass && this.puck.pass.to === q.to) this.queue = { k: 'shoot', aim: 0, until: this.t + 1.5 };
   }
 }
 

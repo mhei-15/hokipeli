@@ -30,6 +30,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 #shoot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:6px solid var(--sky);opacity:0;pointer-events:none}#shoot.pop::after{animation:pop .32s ease-out}#shoot.pop2::after{animation:pop2 .32s ease-out}@keyframes pop{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.38)}}@keyframes pop2{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.38)}}
 #who{position:fixed;left:12px;bottom:16px;font:800 25px/1.05 var(--big);color:#fff;background:#12161bd9;border-radius:5px;padding:5px 11px 6px;pointer-events:none;transition:opacity .2s}
 #who.off{opacity:0}
+.lefty #shoot{right:auto;left:max(14px,env(safe-area-inset-left))}.lefty #who,.lefty #pull{left:auto;right:12px}
 #call{position:fixed;left:0;right:0;top:36%;text-align:center;font:800 44px/1 var(--big);color:var(--ink);pointer-events:none;opacity:0;transition:opacity .15s}
 #call.on{opacity:1}#call b:empty{display:none}#call b{display:inline-block;max-width:92vw;background:var(--ice);padding:7px 18px 9px;border-radius:5px;box-shadow:0 5px 18px #0006;font-weight:800}
 #goal{position:fixed;left:0;right:0;top:34%;background:var(--maroon);color:#fff;padding:14px 18px 16px;text-align:center;pointer-events:none;transform:translateX(-101%);transition:transform .28s cubic-bezier(.2,.9,.3,1)}
@@ -59,7 +60,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 </style>
 <section class="sheet" id="menu"><div>
 <h1>Kaukalo</h1>
-<p><b>Tap a teammate</b> to pass. <b>Tap the net</b>, or Shoot, to shoot: its corners pick the side, its roof goes high, the crease goes low. Your players do the skating. Tap early, while a pass is on its way, for a one-touch pass or a one-timer. When your goalie has the puck, pass it or tap Cover.</p>
+<p><b>Tap a teammate</b> to pass. <b>Tap the net</b>, or Shoot, to shoot: its corners pick the side, its roof goes high, the crease goes low. Your players do the skating. <b>Tap the receiver again</b> while the puck is on its way for a one-timer, or tap someone else for a one-touch pass. When your goalie has the puck, pass it or tap Cover.</p>
 <div class="opt"><span>Opponent</span><div class="seg" id="lvl"><button data-v="0">Easy</button><button data-v="1">Normal</button><button data-v="2">Hard</button></div></div>
 <div class="opt"><span>Periods</span><div class="seg" id="len"><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="240">4 min</button></div></div>
 <button class="big" id="season">Season</button>
@@ -70,6 +71,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 <section class="sheet" id="paused" hidden><div>
 <h2>Paused</h2>
 <div class="opt"><span>Sound</span><div class="seg" id="snd"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+<div class="opt"><span>Shoot button</span><div class="seg" id="hand"><button data-v="1">Left</button><button data-v="0">Right</button></div></div>
 <div class="opt"><span>Goal replays</span><div class="seg" id="rep-seg"><button data-v="1">Side</button><button data-v="2">Above</button><button data-v="0">Off</button></div></div>
 <div class="opt"><span>Show roles and skating targets</span><div class="seg" id="tac"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
 <button class="big" id="resume">Back to the game</button>

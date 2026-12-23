@@ -64,6 +64,7 @@ The person often has more than one Claude thread open on this project.
 - Defence is played live, not skipped or simulated.
 - The person's controls stay at pass and shoot. Outside the zone the shoot button becomes "Dump in", in the own half "Clear", and "Cover" when the person's goalie has the puck in his crease.
 - Tapping the net aims: left, middle or right, its roof for a high shot, the crease in front for a low one, low in the middle for between the legs. The Shoot button leaves it to the shooter.
+- A second tap on the man a pass is going to is a one-timer, so the finger need not go to the button: the person misclicked one-timers that way. `Match.again()` decides whether a tap counts; he wins over a teammate beside him, and out of the zone it does nothing. The Shoot button can sit on the left (pause screen). Pass and flick was offered and set aside: easy to trigger by accident.
 - Goals go in about where real ones do: nearly half in the top corners, a bit less along the ice, a bit under one in ten between the legs.
 - Officials are on the ice, as on TV. They keep out of the way and are drawn under the players.
 - After a goal the scorer peels off with his arms up and the others skate to him. A high goal knocks the water bottle off the net.
@@ -112,6 +113,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `practice.js`: the 5 on 4 and 5 on 3 practice, and that nothing of it is left in a normal game
 - `sound.js <seconds>`: the recordings load, sit at the right level and vary
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
+- `again.js`: the second tap on a receiver, and the Shoot button on the left
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
