@@ -14,6 +14,20 @@ function sides(user) {
   if (game) return [game.teams, game.crest]; const L = HockeyLeague, S = office.S || (sides.S = sides.S || L.create(6, 1)), n = S.clubs.length, any = no => { let i; do i = Math.floor(Math.random() * n); while (i === no); return i; }; // your own club, or KalPa before you have picked one
   const i = user >= 0 ? S.my : any(-1), a = L.def(S.clubs[i]); return [[a, L.def(S.clubs[any(i)], true)], a];
 }
+// ---------- power play practice ----------
+// One power play after another against 4 or 3 men, each as long as in a game and starting from a faceoff in their zone. It ends with a goal, or when the
+// penalties have run out and the attack is over. Stoppages in between are played as usual. The engine knows nothing of it: the match only gets
+// men in the box, no fouls, a clock that never runs out, and an even score, as teams play differently when behind.
+let drill = null;
+function advantage() { // the next one, from the coming faceoff
+  const O = M.teams[1], L = O.def.lines, D = O.def.pairs, men = [L[L.length - 1][0], D[D.length - 1][1]], s = ++drill.tries % 2 ? -1 : 1; drill.over = 0;
+  O.box = men.slice(0, drill.men).map(a => ({ a, kind: '', t: M.minor })); for (const T of M.teams) { T.score = 0; for (const p of T.all) p.shT = 0; } M.why = ''; M.offender = -1; M.next = [22 * s, 69 * M.teams[0].dir];
+}
+function drilled(e) { if (e.k === 'goal') { drill.goals[e.team]++; advantage(); } else if (e.k === 'release' && !drill.over) drill.over = M.t; }
+function drillEnd() { // time is up: let the attack finish first
+  if (!drill.over || M.state !== 'play') { if (drill.over && M.state === 'dead') advantage(); return; } const pk = M.puck, up = pk.y * M.teams[0].dir;
+  if (!pk.shot && (up < 25 || pk.c && pk.c.team === 1 || M.t > drill.over + 6)) { M.whistle('over', 0, 0); advantage(); call('Power play over'); }
+}
 // ---------- goal replays ----------
 // While you play, a copy of the match is kept every half second with the taps that followed. After a goal the latest useful copy is played out
 // again with the same taps, and slowed down around the shot. It is shown from the TV camera at the side, or from above.
@@ -33,16 +47,19 @@ function replayFrame(dt) {
   view.zoom += ((r.n > r.shot - 90 ? 1.5 : 1.12) - view.zoom) * Math.min(1, dt * 2.6); sound.frame(R, dt); film(R, dt, dt * r.sp, r.acc, r.n > r.shot - 90); if (r.n >= r.end) replayEnd();
 }
 function replayEnd() { view.rigs = rep.rigs; view.feet = rep.feet; rep = null; view.zoom = 1; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('rep').hidden = true; mode = 'play'; screen(null); if (M.state === 'dead') M.stateT = Math.min(M.stateT, 0.05); view.camera(M, 0, true); fade = 1; }
-function begin(user) { n = 0; cut(); repT = 0; view.zoom = 1; $('rep').hidden = true;  const [teams, home] = sides(user); view.dress(home, teams); if (mode === 'play') theme(teams[0]); document.documentElement.style.setProperty('--away', teams[1].color); $('n0').textContent = teams[0].short; $('n1').textContent = teams[1].short; M = new Match({ teams, user, level: opts.lvl, period: mode === 'menu' ? 600 : opts.len }); view.zamboni(); view.feet.clear(); view.rigs.clear(); view.lamp = [0, 0]; acc = 0; shown = {}; $('goal').classList.remove('on'); $('call').classList.remove('on'); view.camera(M, 0, true); }
+function begin(user) { n = 0; cut(); repT = 0; view.zoom = 1; $('rep').hidden = true;  const [teams, home] = sides(user); view.dress(home, teams); if (mode === 'play') theme(teams[0]); document.documentElement.style.setProperty('--away', teams[1].color); $('n0').textContent = teams[0].short; $('n1').textContent = teams[1].short; M = new Match({ teams, user, level: opts.lvl, period: mode === 'menu' ? 600 : opts.len, fouls: drill ? 0 : 1 }); if (drill) { M.ev.length = 0; M.clock = 1e6; advantage(); M.setupFaceoff(...M.next); } view.zamboni(); view.feet.clear(); view.rigs.clear(); view.lamp = [0, 0]; acc = 0; shown = {}; $('goal').classList.remove('on'); $('call').classList.remove('on'); view.camera(M, 0, true); }
 function screen(id) { for (const s of ['menu', 'paused', 'end', 'lab', 'office']) $(s).hidden = s !== id; const g = !id; $('bug').hidden = id === 'menu' || id === 'lab' || id === 'office'; $('pause').hidden = !g; $('shoot').hidden = $('pull').hidden = !(g && M && M.user >= 0); $('strip').hidden = !g; $('who').hidden = !g; view.padT = id === 'menu' ? 6 : 50; view.padB = id === 'menu' ? $('menu').offsetHeight : 6; }
 
 const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
 const cls = (id, c, on) => { if (shown[id + c] !== on) { shown[id + c] = on; $(id).classList.toggle(c, on); } };
 const ORD = ['', '1st', '2nd', '3rd'];
-function hud() {
-  strip();
+function hudClock() {
   set('s0', String(M.teams[0].score)); set('s1', String(M.teams[1].score)); set('per', M.period > 3 ? 'OT' : ORD[M.period]);
   const s = Math.max(0, M.clock), m = Math.floor(s / 60); set('clk', s < 10 ? s.toFixed(1) : m + ':' + String(Math.floor(s % 60)).padStart(2, '0'));
+}
+function hud() {
+  strip();
+  if (drill) { set('s0', String(drill.goals[0])); set('s1', String(drill.goals[1])); set('per', 'Try'); set('clk', String(drill.tries)); } else hudClock();
   if (M.user >= 0) {
     const T = M.teams[M.user], c = M.puck.c, up = M.puck.y * T.dir, r = M.puck.pass && M.puck.pass.by.team === T.id ? M.puck.pass.to : null, p = c && c.team === T.id ? c : r;
     const O = M.teams[1 - M.user], gk = c === T.g, home = gk && M.crease(c), live = M.state === 'play' && (gk ? home : up > -22); cls('shoot', 'off', !live); if (live) set('shoot', gk ? 'Cover' : up > 25 || (O.out && up > -8) ? 'Shoot' : up > 0 ? 'Dump in' : 'Clear');
@@ -70,7 +87,7 @@ function events() {
   for (const e of M.ev) {
     if (mode !== 'menu') sound.event(e, M); view.event(e, M);
     if (e.k === 'shot') shotN = n; if (e.k === 'setup') { cut(); fade = 1; view.camera(M, 0, true); }
-    if (mode === 'menu') continue;
+    if (mode === 'menu') continue; if (drill) drilled(e);
     if (e.k === 'whistle' && WHY[e.why]) call(WHY[e.why]);
     if (e.k === 'waved') wavT = 1.4;
     if (e.k === 'penalty') call(e.kind + ', ' + M.teams[e.team].def.short + ' ' + e.a.num + ' ' + e.a.name, 2.2);
@@ -91,7 +108,7 @@ function frame(t) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
   if (mode === 'paused') { view.draw(M, 0, 0, false); return; }
   if (mode === 'replay') { replayFrame(dt); veil(dt); return; }
-  acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'play') roll(); if (M.ev.length) events(); }
+  acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'play') roll(); if (M.ev.length) events(); if (drill && mode === 'play') drillEnd(); }
   if (repT > 0 && mode === 'play' && (repT -= dt) <= 0) { replay(); return; }
   if (mode !== 'menu') { hud(); sound.frame(M, dt); }
   if (wavT > 0) wavT -= dt;
@@ -126,14 +143,14 @@ seg('len', 'len'); seg('lvl', 'lvl'); seg('stick', 'sticks', v => sound.choose('
 for (const b of document.querySelectorAll('.lab')) b.onclick = () => { from = mode === 'paused' ? 'paused' : 'menu'; sound.start(); screen('lab'); };
 $('back').onclick = () => { if (from === 'menu') sound.quiet(); screen(from); };
 seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('tac', 'tac', v => { view.tactics = !!v; });
-function play(user) { sound.start(); mode = 'play'; begin(user); screen(null); view.camera(M, 0, true); }
+function play(user, men) { sound.start(); mode = 'play'; drill = men ? { men, tries: 0, goals: [0, 0], over: 0 } : null; begin(user); if (men) call('5 on ' + (5 - men), 1.6); screen(null); view.camera(M, 0, true); }
 function pause() { $('quit').textContent = game ? 'Leave, game won\u2019t count' : 'Quit to menu'; mode = 'paused'; sound.quiet(); screen('paused'); }
 function resume() { mode = 'play'; if (sound.ctx) sound.ctx.resume(); screen(null); last = performance.now(); }
-function openOffice() { game = null; own(); mode = 'menu'; sound.quiet(); begin(-1); screen('office'); office.show(); }
+function openOffice() { game = drill = null; own(); mode = 'menu'; sound.quiet(); begin(-1); screen('office'); office.show(); }
 const office = new HockeyOffice($('office'), { theme, exit: () => menu(), playing: () => !!game, changed: () => { theme(HockeyLeague.def(office.club)); if (!$('menu').hidden) $('season').textContent = 'Continue season ' + office.S.year; }, play: m => { game = m; play(0); } });
 function own() { theme(HockeyLeague.def(office.S ? office.club : (sides.S = sides.S || HockeyLeague.create(6, 1)).clubs[6])); }
-function menu() { game = null; mode = 'menu'; sound.quiet(); own(); $('season').textContent = office.S ? 'Continue season ' + office.S.year : 'Start a season'; screen('menu'); begin(-1); }
-$('play').onclick = () => { game = null; play(0); }; $('watch').onclick = () => { game = null; play(-1); }; $('again').onclick = () => game ? openOffice() : play(M.user); $('season').onclick = () => { sound.start(); openOffice(); }; $('tomenu').onclick = menu; $('quit').onclick = () => game ? openOffice() : menu(); $('pause').onclick = pause; $('resume').onclick = resume;
+function menu() { game = drill = null; mode = 'menu'; sound.quiet(); own(); $('season').textContent = office.S ? 'Continue season ' + office.S.year : 'Start a season'; screen('menu'); begin(-1); }
+$('play').onclick = () => { game = null; play(0); }; for (const men of [1, 2]) $('pp' + (5 - men)).onclick = () => { game = null; play(0, men); }; $('watch').onclick = () => { game = null; play(-1); }; $('again').onclick = () => game ? openOffice() : play(M.user); $('season').onclick = () => { sound.start(); openOffice(); }; $('tomenu').onclick = menu; $('quit').onclick = () => game ? openOffice() : menu(); $('pause').onclick = pause; $('resume').onclick = resume;
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); if (sound.ctx) document.hidden ? sound.ctx.suspend() : sound.ctx.resume(); });
 
 view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
