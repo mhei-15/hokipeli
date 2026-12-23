@@ -76,7 +76,7 @@ The person often has more than one Claude thread open on this project.
 - Pressing Shoot answers at once, however long the shot takes: a click, a ring, and the button stays lit until the shot goes or the press runs out. The picture stays still when the person shoots: a jump along the shot was tried on 23 Dec 2026 and felt like lag. No vibration: the person plays on an iPhone, where browsers don't offer it.
 - The goal banner shows goals and assists in this game, and season totals in a season game.
 - The TV camera stands at centre ice and turns, as measured from real broadcasts (about 106 ft back, 30-40 ft up). On an upright phone it is higher up, or the ice would be a thin band. Goal replays can be set to Side, Above or Off.
-- Sticks, shots, skates, boards and post hits are real recordings, picked by the person by ear: synthesised ones sounded silly. Several takes of each, never the same twice running. `data/sounds/cut.py` says where they come from; the person's own video stays out of the repository. Do not use NHL broadcasts, or fetch from Freesound (its robots.txt bars Claude). Saves, stick clashes and bodies are still synthesised: no recording yet.
+- Sticks, shots, skates, boards and post hits are real recordings, picked by the person by ear: synthesised ones sounded silly. Several takes of each, never the same twice running. `data/sounds/cut.py` says where they come from; the person's own video stays out of the repository. Do not use NHL broadcasts, or fetch from Freesound (its robots.txt bars Claude). Sticks meeting (`clash`) are two of the recorded taps close together, pokes and tips (`knock`) one tap. Saves and bodies are still synthesised: no recording yet.
 - Text in the game is plain English.
 
 ## Tests

@@ -89,11 +89,17 @@ const synth = {
     for (let i = 0; i < o.length; i++) { e += o[i] * o[i]; if (i >= w) e -= o[i - w] * o[i - w]; m = Math.max(m, e); pk = Math.max(pk, Math.abs(o[i])); }
     const g = Math.min(loud / Math.sqrt(m / w), 1.2 / pk); for (let i = 0; i < o.length; i++) o[i] *= g; return o;
   },
+  // Two sounds as one: each at its own speed, the second a moment later
+  pair(sr, a, b, ra, rb, gap) {
+    const s = Math.floor(gap * sr), o = new Float32Array(Math.ceil(Math.max(a.length / ra, s + b.length / rb)) + 1), put = (x, r, at, g) => { for (let i = 0; i * r < x.length - 1; i++) { const p = i * r, j = Math.floor(p); o[at + i] += (x[j] + (x[j + 1] - x[j]) * (p - j)) * g; } };
+    put(a, ra, 0, 1); put(b, rb, s, 0.8); return o;
+  },
   // The recordings under the names the game plays, in three groups: always used, with the sticks, with the skates
   recorded(sr, D) {
-    const S = synth, all = (k, loud) => D[k].map(b => S.take(b, sr, loud)), stride = all('stride', 0.28), cut = Math.floor(sr * 0.08), g = D.glide[0];
+    const S = synth, all = (k, loud) => D[k].map(b => S.take(b, sr, loud)), stride = all('stride', 0.28), tap = all('tap', 0.14), cut = Math.floor(sr * 0.08), g = D.glide[0];
     return { rink: { boards: all('boards', 0.36), post: all('post', 0.36) },
-      stick: { tap: all('tap', 0.1), pass: all('pass', 0.14), catch: all('pass', 0.15), wrist: all('shot', 0.22), slap: all('shot', 0.27) },
+      // no recording of two sticks meeting: two different taps, a little higher, one right after the other
+      stick: { clash: tap.flatMap((a, i) => [1, 2].map(k => S.take(S.pair(sr, a, tap[(i + k) % tap.length], 1.12, 1.27, 0.014 + 0.008 * k), sr, 0.14))), knock: tap, tap: all('tap', 0.1), pass: all('pass', 0.14), catch: all('pass', 0.15), wrist: all('shot', 0.22), slap: all('shot', 0.27) },
       skate: { stride, stop: all('scrape', 0.42), glide: [S.level(S.loopable(g.slice(cut, g.length - cut), sr), 0.16)], bed: [S.wash(sr, stride)] } };
   },
   mix(...bs) { const n = Math.max(...bs.map(b => b.length)), o = new Float32Array(n); for (const b of bs) for (let i = 0; i < b.length; i++) o[i] += b[i]; return o; },
@@ -197,7 +203,7 @@ class Sound {
       case 'pad': case 'block': this.play('pad', Math.min(0.8, 0.25 + v / 160), e.x, 1.1, 0.4); break;
       case 'post': this.play('post', 0.95, e.x, 1, 0.8); this.mood = 1; break;
       case 'net': this.play('net', 0.3, e.x, 1, 0.2); this.play('thud', 0.25, e.x, 1.6, 0.2); break;
-      case 'battle': case 'poke': case 'deflect': case 'steal': case 'tip': this.play('clash', Math.min(0.6, 0.22 + v / 160), e.x, 1, 0.3); break;
+      case 'poke': case 'deflect': case 'steal': case 'tip': case 'battle': this.play(e.k !== 'battle' && this.real && this.stick === REAL ? 'knock' : 'clash', Math.min(0.6, 0.22 + v / 160), e.x, 1, 0.3); break;
       case 'faceoff': this.play('clash', 0.6, e.x, 0.9, 0.3); this.play('clash', 0.5, e.x, 1.1, 0.3, 0.05); break;
       case 'whistle': this.play('whistle', 0.4, e.x, 1, 0.6); break;
       case 'goal': this.play('net', 0.6, e.x, 1, 0.3); this.play('horn', M.user < 0 || e.team === M.user ? 0.6 : 0.2, 0, 1, 0.7, 0.35); this.mood = 1; this.cheer = M.user < 0 || e.team === M.user ? 4 : 1; break;
