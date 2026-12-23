@@ -80,11 +80,7 @@ class View {
     // crease: a half circle of six feet
     for (const e of [-1, 1]) { g.globalAlpha = 0.8; g.fillStyle = '#7fbde6'; g.beginPath(); g.arc(0, e * 89, 6, e > 0 ? Math.PI : 0, e > 0 ? TAU : Math.PI); g.closePath(); g.fill(); g.globalAlpha = 1; line(RED, 0.17, () => ring(0, e * 89, 6, e > 0 ? Math.PI : 0, e > 0 ? TAU : Math.PI)); line(RED, 0.17, () => { for (const a of [-1, 1]) { g.moveTo(a * 4, e * 85); g.lineTo(a * 4, e * 84.6); g.moveTo(a * 4, e * 85); g.lineTo(a * 3.6, e * 85); } }); line(RED, 0.17, () => seg(-6.2, e * 89, 6.2, e * 89)); }
     // centre circle with the home club's name painted in it
-    line(BLUE, 0.17, () => ring(0, 0, 15)); if (cr.name) {
-      g.fillStyle = '#f3f8fb'; g.beginPath(); g.arc(0, 0, 11.6, 0, TAU); g.fill(); const pale = root.HockeyOffice && root.HockeyOffice.lum(cr.trim) > 0.9, bar = pale ? cr.color : cr.trim, T = cr.name.toUpperCase();
-      g.save(); g.globalAlpha = 0.9; g.beginPath(); g.arc(0, 0, 11.2, 0, TAU); g.arc(0, 0, 10.5, 0, TAU, true); g.fillStyle = cr.color; g.fill(); g.beginPath(); g.arc(0, 0, 10.2, 0, TAU); g.arc(0, 0, 9.85, 0, TAU, true); g.fillStyle = bar; g.fill();
-      g.beginPath(); g.arc(0, 0, 9.4, 0, TAU); g.clip(); g.fillStyle = bar; g.fillRect(-10, -5.3, 20, 0.7); g.fillRect(-10, 4.6, 20, 0.7); g.fillStyle = cr.color; g.fillRect(-10, -4.3, 20, 8.6); g.fillStyle = '#ffffff'; g.font = '800 8.4px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.scale(Math.min(1.05, 16.4 / g.measureText(T).width), 1); g.fillText(T, 0, 0.45); g.restore();
-    }
+    line(BLUE, 0.17, () => ring(0, 0, 15)); this.emblem(g);
     // the ice above the paint: resurfacer lanes, grain, a day's worth of blades
     for (let i = -6; i <= 6; i++) { g.fillStyle = i % 2 ? 'rgba(120,152,178,.028)' : 'rgba(255,255,255,.07)'; g.fillRect(i * 6.6 - 3.3, -H, 6.6, H * 2); }
     { const n = 160, t = cv(n, n), tg = t.getContext('2d'), im = tg.createImageData(n, n); for (let i = 0; i < n * n; i++) { const v = rnd() < 0.5 ? 255 : 120; im.data[i * 4] = v; im.data[i * 4 + 1] = v + (v < 200 ? 24 : 0); im.data[i * 4 + 2] = v + (v < 200 ? 44 : 0); im.data[i * 4 + 3] = rnd() * 17; } tg.putImageData(im, 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(t, 'repeat'); g.fillRect(0, 0, c.width, c.height); g.restore(); }
@@ -99,6 +95,13 @@ class View {
     { const D = '18,22,27', fade = (x0, y0, x1, y1, X, Y, w, h) => { const f = g.createLinearGradient(x0, y0, x1, y1); f.addColorStop(0, `rgba(${D},1)`); f.addColorStop(0.35, `rgba(${D},.62)`); f.addColorStop(1, `rgba(${D},0)`); g.fillStyle = f; g.fillRect(X, Y, w, h); }; for (const e of [1, -1]) fade(0, e * H, 0, e * (H - 12), -W, e > 0 ? H - 12 : -H, W * 2, 12); for (const e of [1, -1]) fade(e * W, 0, e * (W - 4.5), 0, e > 0 ? W - 4.5 : -W, -H, 4.5, H * 2); }
     // light catching the glass
     g.save(); g.lineCap = 'round'; for (let i = 0; i < 46; i++) { const t0 = rnd(), n = 2 + Math.floor(rnd() * 6); g.strokeStyle = `rgba(255,255,255,${0.25 + rnd() * 0.5})`; g.lineWidth = 0.1; g.beginPath(); for (let j = 0; j <= n; j++) { const [x, y] = edge(t0 + j * 0.0016, 1.84); j ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } g.restore();
+  }
+  // the home club's name in the centre circle, in a design of our own
+  emblem(g) {
+      const cr = this.crest, FONT = '"Sofia Sans Extra Condensed",sans-serif'; if (!cr || !cr.name) return;
+      g.fillStyle = '#f3f8fb'; g.beginPath(); g.arc(0, 0, 11.6, 0, TAU); g.fill(); const pale = root.HockeyOffice && root.HockeyOffice.lum(cr.trim) > 0.9, bar = pale ? cr.color : cr.trim, T = cr.name.toUpperCase();
+      g.save(); g.globalAlpha = 0.9; g.beginPath(); g.arc(0, 0, 11.2, 0, TAU); g.arc(0, 0, 10.5, 0, TAU, true); g.fillStyle = cr.color; g.fill(); g.beginPath(); g.arc(0, 0, 10.2, 0, TAU); g.arc(0, 0, 9.85, 0, TAU, true); g.fillStyle = bar; g.fill();
+      g.beginPath(); g.arc(0, 0, 9.4, 0, TAU); g.clip(); g.fillStyle = bar; g.fillRect(-10, -5.3, 20, 0.7); g.fillRect(-10, 4.6, 20, 0.7); g.fillStyle = cr.color; g.fillRect(-10, -4.3, 20, 8.6); g.fillStyle = '#ffffff'; g.font = '800 8.4px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.scale(Math.min(1.05, 16.4 / g.measureText(T).width), 1); g.fillText(T, 0, 0.45); g.restore();
   }
   // the home club's crest and both kits; repaints only when they change
   dress(home, teams) { const k = home.name + home.color + teams[0].short + teams[1].short; this.kits = teams.map(t => t.kit); for (const T of teams) for (const q of Object.keys(this.sprites)) if (q.startsWith(T.short)) delete this.sprites[q]; this.crest = home; if (k !== this.crestKey) { this.crestKey = k; if (this.ice) this.paintIce(); } }
@@ -184,9 +187,13 @@ class View {
     this.feet.set(p, F);
   }
 
-  snow(dt) {
-    const g = this.g, P = this.parts; for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.t += dt; if (q.t > q.l) { P[i] = P[P.length - 1]; P.pop(); continue; } const f = Math.exp(-3.4 * dt); q.vx *= f; q.vy *= f; q.x += q.vx * dt; q.y += q.vy * dt; const b = board(q.x, q.y); if (b.d < 0) { q.x += b.nx * -b.d; q.y += b.ny * -b.d; q.vx *= 0.2; q.vy *= 0.2; } const u = q.t / q.l, r = q.r * (0.7 + u * 1.5), a = 1 - u; g.fillStyle = `rgba(146,174,196,${a * 0.5})`; g.beginPath(); g.arc(q.x + 0.08, q.y - 0.12, r, 0, TAU); g.fill(); g.fillStyle = `rgba(255,255,255,${a * 0.92})`; g.beginPath(); g.arc(q.x, q.y, r * 0.86, 0, TAU); g.fill(); }
+  // moves the loose snow and hands each flake over to be drawn
+  drift(dt, each) {
+    const P = this.parts; for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.t += dt; if (q.t > q.l) { P[i] = P[P.length - 1]; P.pop(); continue; } const f = Math.exp(-3.4 * dt); q.vx *= f; q.vy *= f; q.x += q.vx * dt; q.y += q.vy * dt; const b = board(q.x, q.y); if (b.d < 0) { q.x += b.nx * -b.d; q.y += b.ny * -b.d; q.vx *= 0.2; q.vy *= 0.2; } each(q); }
     if (P.length > 520) P.splice(0, P.length - 520);
+  }
+  snow(dt) {
+    const g = this.g; this.drift(dt, q => { const u = q.t / q.l, r = q.r * (0.7 + u * 1.5), a = 1 - u; g.fillStyle = `rgba(146,174,196,${a * 0.5})`; g.beginPath(); g.arc(q.x + 0.08, q.y - 0.12, r, 0, TAU); g.fill(); g.fillStyle = `rgba(255,255,255,${a * 0.92})`; g.beginPath(); g.arc(q.x, q.y, r * 0.86, 0, TAU); g.fill(); });
   }
 
   drawPuck(M, dt) {
@@ -321,12 +328,18 @@ class View {
     const hd = rot(q.T, 0.5 * S * q.cr, 0); g.save(); g.translate(sh[0] + hd[0] + q.ux * 0.25, sh[1] + hd[1] + q.uy * 0.25); g.rotate(q.head); g.scale(S, -S); g.drawImage(this.head(p), -0.9, -0.9, 1.8, 1.8); g.restore(); g.restore();
   }
 
-  goalie(p, M) {
-    const g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, v = p.sv, age = v ? M.t - v.t0 : 9, keep = v && (v.held ? 1.5 : 0.5), sad = p.sad !== undefined && M.state === 'goal' && M.t - p.sad < 6;
+  // what the goalie is doing, for both views: how far into a save, how low, which pad, how far he reaches
+  guard(p, M) {
+    const v = p.sv, age = v ? M.t - v.t0 : 9, keep = v && (v.held ? 1.5 : 0.5), sad = p.sad !== undefined && M.state === 'goal' && M.t - p.sad < 6;
     // how far into the save he is: out fast, held, then back to his stance
     const ex = age < 0 || age > keep + 0.35 ? 0 : age < 0.13 ? 1 - (1 - age / 0.13) ** 2 : age < keep ? 1 : 1 - (age - keep) / 0.35, k = ex > 0 ? v.k : '', low = k === 'pad' || k === 'stick' || k === 'cover';
     const post = p.post ? sgn(-p.post * Math.sin(p.face)) || 1 : 0; p.pz = lerp(p.pz || 0, post, 0.2);
     const dn = p.dn = lerp(p.dn || 0, p.down > 0.05 || p.slide > 0 || sad || (ex > 0 && low) ? 1 : ex > 0 ? 0.62 : Math.abs(p.pz) * 0.55, 0.3), sh = Math.sin(p.stride * 2.2) * clamp(hyp(p.vx, p.vy) / 9, 0, 1) * 0.13 * (1 - dn), kick = k === 'pad' ? sgn(v.off) * ex : p.slide > 0 ? -p.slideX * sgn(Math.sin(p.face) || 1) * -0.75 : 0, reach = v ? clamp(Math.abs(v.off) / S, 0.9, 2.5) : 1;
+    const lean = ex > 0 && v ? clamp(v.off / S, -1, 1) * ex * (k === 'chest' || k === 'cover' ? 0.2 : 0.75) : 0;
+    return { v, ex, k, dn, sh, kick, reach, lean, sad };
+  }
+  goalie(p, M) {
+    const g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad } = this.guard(p, M);
     g.save(); g.translate(p.x, p.y); g.rotate(p.face); g.scale(S, S);
     // pads: upright and narrow, spread in the butterfly, one kicked out to the shot, or flat along the post
     for (const sd of [1, -1]) {
@@ -337,7 +350,7 @@ class View {
       g.fillStyle = K.trim; g.fillRect(x0 + L * 0.34, -W / 2, 0.15, W); g.fillStyle = K.pants; g.fillRect(x0 + L * 0.52, -W / 2, 0.13, W); g.strokeStyle = 'rgba(18,24,34,.28)'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(x0 + 0.15, W * 0.2 * sd); g.lineTo(x0 + L - 0.2, W * 0.2 * sd); g.stroke();
       if (w > 0.4) { g.fillStyle = '#121519'; rr(g, x0 + L - 0.12, -0.17, 0.3, 0.34, 0.1); g.fill(); } g.restore();
     }
-    const lean = ex > 0 && v ? clamp(v.off / S, -1, 1) * ex * (k === 'chest' || k === 'cover' ? 0.2 : 0.75) : 0, sho = [0.1, lean * 0.5], arm = (h, sd) => { g.lineCap = 'round'; g.strokeStyle = 'rgba(18,24,34,.5)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(sho[0], sho[1] + sd * 0.72); g.lineTo(h[0] - 0.1, h[1]); g.stroke(); g.strokeStyle = K.body; g.lineWidth = 0.5; g.stroke(); };
+    const sho = [0.1, lean * 0.5], arm = (h, sd) => { g.lineCap = 'round'; g.strokeStyle = 'rgba(18,24,34,.5)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(sho[0], sho[1] + sd * 0.72); g.lineTo(h[0] - 0.1, h[1]); g.stroke(); g.strokeStyle = K.body; g.lineWidth = 0.5; g.stroke(); };
     // paddle, blocker, trapper
     const bh = [0.78, -hs * (1.18 + dn * 0.2) + lean * 0.4], ch = [0.62 + dn * 0.1, hs * (1.3 + dn * 0.35) + lean * 0.4];
     if (k === 'glove') { ch[0] = lerp(ch[0], 0.72, ex); ch[1] = lerp(ch[1], hs * Math.max(1.5, reach), ex); } if (k === 'blocker') { bh[0] = lerp(bh[0], 0.85, ex); bh[1] = lerp(bh[1], -hs * Math.max(1.45, reach), ex); }
