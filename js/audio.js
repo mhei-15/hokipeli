@@ -1,5 +1,5 @@
 // Sticks, shots, skates, the boards and the post are recordings (js/samples.js). Everything else is synthesised here at start-up,
-// and so are the older stick and skate sounds, still there to choose. synth.* are pure functions so they can be checked outside a browser.
+// and so are sticks and skates to play on with if the recordings do not load. synth.* are pure functions so they can be checked outside a browser.
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, SR = 44100;
@@ -48,17 +48,11 @@ const synth = {
   },
   level(b, rms) { let e = 0, k = 0; for (const v of b) if (Math.abs(v) > 1e-5) { e += v * v; k++; } const g = rms / Math.sqrt(e / (k || 1)); for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * g); return b; },
   loopable(b, sr) { const f = Math.floor(sr * 0.2), n = b.length - f, o = b.slice(0, n); for (let i = 0; i < f; i++) { const q = i / f; o[i] = b[i] * Math.sqrt(q) + b[n + i] * Math.sqrt(1 - q); } return o; },
-  // Three characters to choose from by ear
-  STICK: [
-    { modes: [[340, 0.06, 0.2], [560, 0.075, 0.32], [790, 0.08, 0.5], [1040, 0.078, 0.72], [1290, 0.072, 0.9], [1610, 0.066, 1], [1950, 0.06, 1], [2330, 0.052, 0.95], [2790, 0.045, 0.85], [3320, 0.037, 0.75], [3980, 0.03, 0.62], [4800, 0.023, 0.48], [5900, 0.017, 0.35], [7300, 0.012, 0.22]], contact: 0.00018, crack: 1.5, crackT: 0.0014, dry: 1.7 },
-    { modes: [[260, 0.09, 0.4], [430, 0.095, 0.62], [610, 0.092, 0.85], [820, 0.085, 1], [1060, 0.075, 1], [1340, 0.064, 0.9], [1680, 0.054, 0.75], [2100, 0.043, 0.6], [2650, 0.033, 0.45], [3400, 0.024, 0.32], [4500, 0.016, 0.2]], contact: 0.00034, crack: 0.8, crackT: 0.0015, dry: 0.6 },
-    { modes: [[720, 0.034, 0.3], [1080, 0.036, 0.5], [1500, 0.036, 0.75], [1950, 0.034, 1], [2480, 0.031, 1], [3050, 0.027, 1], [3750, 0.022, 0.9], [4600, 0.018, 0.75], [5700, 0.013, 0.55], [7200, 0.01, 0.4]], contact: 0.00013, crack: 2.6, crackT: 0.0021, dry: 1.3 }],
-  SKATE: [
-    { crunch: 1.25, cut: 1, air: 0.35, pitch: 1, density: 5200 },
-    { crunch: 0.45, cut: 1.15, air: 0.6, pitch: 1.3, density: 7500 },
-    { crunch: 1.7, cut: 0.7, air: 0.15, pitch: 0.74, density: 3600 }],
-  sticks(sr, style) {
-    const S = synth, k = S.STICK[style] || S.STICK[0], many = (c, f) => Array.from({ length: c }, f), n = S.norm, w = (o, len) => S.strike(sr, len || 0.16, Object.assign({}, k, o)), low = (g, L) => L.concat(k.modes.map(m => [m[0], m[1] * g, m[2]]));
+  // What they are made of when there are no recordings
+  STICK: { modes: [[340, 0.06, 0.2], [560, 0.075, 0.32], [790, 0.08, 0.5], [1040, 0.078, 0.72], [1290, 0.072, 0.9], [1610, 0.066, 1], [1950, 0.06, 1], [2330, 0.052, 0.95], [2790, 0.045, 0.85], [3320, 0.037, 0.75], [3980, 0.03, 0.62], [4800, 0.023, 0.48], [5900, 0.017, 0.35], [7300, 0.012, 0.22]], contact: 0.00018, crack: 1.5, crackT: 0.0014, dry: 1.7 },
+  SKATE: { crunch: 1.25, cut: 1, air: 0.35, pitch: 1, density: 5200 },
+  sticks(sr) {
+    const S = synth, k = S.STICK, many = (c, f) => Array.from({ length: c }, f), n = S.norm, w = (o, len) => S.strike(sr, len || 0.16, Object.assign({}, k, o)), low = (g, L) => L.concat(k.modes.map(m => [m[0], m[1] * g, m[2]]));
     return {
       pass: many(6, () => n(w({ again: [[0.006, 0.25]] }), 0.95)),                                                              // off the blade
       catch: many(6, () => n(w({ modes: low(1.15, [[190, 0.06, 0.4], [270, 0.06, 0.4]]), again: [[0.011, 0.34], [0.027, 0.13]] }, 0.2), 1)),       // smack into the other blade, with a little chatter
@@ -68,8 +62,8 @@ const synth = {
       slap: many(4, () => n(w({ modes: low(1.5, [[88, 0.14, 0.9], [142, 0.12, 1], [235, 0.1, 1]]), crack: k.crack * 2, crackT: k.crackT * 3, again: [[0.013, 1.25], [0.018, 0.5]] }, 0.36), 1))
     };
   },
-  skates(sr, style) {
-    const S = synth, k = S.SKATE[style] || S.SKATE[0], q = k.pitch, many = (c, f) => Array.from({ length: c }, f), R = Math.random;
+  skates(sr) {
+    const S = synth, k = S.SKATE, q = k.pitch, many = (c, f) => Array.from({ length: c }, f), R = Math.random;
     const push = u => u < 0.6 ? Math.pow(u / 0.6, 1.5) : u < 0.66 ? 1.15 : 1.15 * Math.pow(1 - (u - 0.66) / 0.34, 2.4); // weight builds through the push, a flick off the toe, gone
     const stride = many(8, () => S.level(S.ice(sr, 0.3 + R() * 0.07, { env: push, density: k.density, fine: 0.16 * k.air, rough: [38, 0.55], bands: [[430 * q, 620 * q, 1, 1.5 * k.crunch], [1500 * q, 2500 * q, 0.8, 1 * k.cut], [3900 * q, 4700 * q, 1.6, 0.5 * k.air]] }), 0.2));
     const stop = many(5, () => S.level(S.ice(sr, 0.62 + R() * 0.2, { env: u => u < 0.025 ? u / 0.025 : u < 0.3 ? 1 - (u - 0.025) * 0.5 : 0.86 * Math.pow(1 - (u - 0.3) / 0.7, 1.9), density: k.density * 2.2, fine: 0.3 * k.air + 0.05, rough: [52, 0.75], bands: [[760 * q, 330 * q, 0.9, 1.9 * k.crunch], [2700 * q, 1150 * q, 0.7, 1.1 * k.cut], [6200, 3400, 0.8, 0.7 * k.air]] }), 0.3));
@@ -132,12 +126,11 @@ const synth = {
   }
 };
 
-const REAL = 3; // the choice of sticks and skates that plays the recordings
 const clamp01 = v => Math.max(0, Math.min(1, v));
 class Sound {
-  constructor() { this.on = true; this.ctx = null; this.mood = 0; this.stick = REAL; this.skate = REAL; this.was = {}; this.lastStr = 0; }
+  constructor() { this.on = true; this.ctx = null; this.mood = 0; this.was = {}; this.lastStr = 0; }
   // The waveforms take a moment to compute, so they are made in small steps while the menu is up.
-  prepare() { this.decode(); const T = this.todo = [() => synth.bank(SR), () => synth.sticks(SR, this.stick), () => synth.skates(SR, this.skate), () => ({ room: synth.room(SR) })], go = () => { if (!T.length) return; this.step(); setTimeout(go, 60); }; setTimeout(go, 400); }
+  prepare() { this.decode(); const T = this.todo = [() => synth.bank(SR), () => synth.sticks(SR), () => synth.skates(SR), () => ({ room: synth.room(SR) })], go = () => { if (!T.length) return; this.step(); setTimeout(go, 60); }; setTimeout(go, 400); }
   decode() {
     const C = root.OfflineAudioContext || root.webkitOfflineAudioContext, H = root.HockeySamples; if (!C || !H) return;
     try {
@@ -145,10 +138,10 @@ class Sound {
       Promise.all(Object.keys(H).map(k => Promise.all(H[k].map(one)).then(L => { D[k] = L; }))).then(() => { this.real = synth.recorded(SR, D); if (this.ctx) this.record(); }).catch(() => {}); // without them the synthesised ones play on
     } catch (e) { }
   }
-  // put the recordings in place of the synthesised sounds, where chosen
+  // put the recordings in place of the synthesised sounds
   record() {
     const R = this.real; if (!R) return; this.load(R.rink); this.b.boards.wet = 0.3; // these were recorded in a rink and bring its echo along
-    if (this.stick === REAL) { this.load(R.stick); this.b.pass.wet = this.b.catch.wet = 0.4; } if (this.skate === REAL) { this.load(R.skate); if (this.edge) this.edges(); }
+    this.load(R.stick); this.b.pass.wet = this.b.catch.wet = 0.4; this.load(R.skate); if (this.edge) this.edges();
   }
   step() { const B = this.todo.shift()(); this.raw = Object.assign(this.raw || {}, B); }
   start() { // must be called from a tap
@@ -167,13 +160,6 @@ class Sound {
   load(B) { const c = this.ctx; for (const k in B) this.b[k] = B[k].map(a => { const b = c.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); return b; }); }
   loop(b, f, q, type) { const c = this.ctx, s = c.createBufferSource(); s.buffer = b; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(0, Math.random() * 3); return { g, fl, s }; }
   edges() { for (const l of [this.edge, this.bed]) if (l) { l.s.stop(); l.g.disconnect(); } this.edge = this.loop(this.b.glide[0], 5200, 0.5, 'lowpass'); this.bed = this.loop(this.b.bed[0], 3800, 0.5, 'lowpass'); }
-  // choose a character by ear; plays an example straight away
-  choose(kind, v) {
-    this[kind] = v; this.start(); const c = this.ctx; if (!c) return; if (kind === 'stick') this.load(synth.sticks(SR, v)); else { this.load(synth.skates(SR, v)); this.edges(); } this.record();
-    for (const x of this.demo || []) if (x) x.stop(); const D = this.demo = []; // a new choice cuts off the last example
-    const go = () => { if (D !== this.demo) return; if (kind === 'stick') for (let i = 0; i < 3; i++) D.push(this.play('pass', 0.95, -22, 1, 0.6, 0.08 + i * 0.95), this.play('catch', 1.15, 22, 1, 0.7, 0.5 + i * 0.95)); else { for (let i = 0; i < 6; i++) D.push(this.play('stride', 0.5, i % 2 ? 4 : -4, 1, 0.12, 0.08 + i * 0.4)); D.push(this.play('stop', 0.6, 0, 1, 0.25, 2.6)); } };
-    c.state === 'running' ? go() : c.resume().then(go);
-  }
   quiet() { const c = this.ctx; if (c) for (const l of [this.crowd, this.roar, this.edge, this.bed]) l.g.gain.setTargetAtTime(0, c.currentTime, 0.08); }
   set(on) { this.on = on; if (this.ctx) this.out.gain.setTargetAtTime(on ? 0.95 : 0, this.ctx.currentTime, 0.03); }
   play(k, vol, x, rate, wet, delay, far) {
@@ -191,19 +177,19 @@ class Sound {
       case 'stride': // the carrier up close, the two or three around him softer, the rest only in the background wash
         if (me) this.play('stride', 0.15 + e.push * 0.11, e.x, 0.92 + v * 0.007, 0.12); else if (d < 22 && this.ctx.currentTime - this.lastStr > 0.13) { this.lastStr = this.ctx.currentTime; this.play('stride', 0.15 / (1 + (d / 9) * (d / 9)) * (0.5 + e.push * 0.5), e.x, 0.9 + v * 0.007, 0.2, 0, d); } break;
       case 'stop': // one stop at a time, and only near the play
-        if ((me || d < 26) && this.ctx.currentTime - (this.lastStop || -1) > (me ? 0.15 : 0.6)) { this.lastStop = this.ctx.currentTime; this.play('stop', clamp01((v - 6) / 20) * (me ? 0.42 : 0.27 / (1 + (d / 14) * (d / 14))), e.x, 1.1 - v * 0.006, 0.25, 0, me ? 0 : d); if (this.real && this.skate === REAL && v > 14) this.play('stop', clamp01((v - 6) / 20) * (me ? 0.28 : 0.18 / (1 + (d / 14) * (d / 14))), e.x, 0.95, 0.25, 0.14, me ? 0 : d); } break; // the recorded scrapes are short: a hard stop takes two
+        if ((me || d < 26) && this.ctx.currentTime - (this.lastStop || -1) > (me ? 0.15 : 0.6)) { this.lastStop = this.ctx.currentTime; this.play('stop', clamp01((v - 6) / 20) * (me ? 0.42 : 0.27 / (1 + (d / 14) * (d / 14))), e.x, 1.1 - v * 0.006, 0.25, 0, me ? 0 : d); if (this.real && v > 14) this.play('stop', clamp01((v - 6) / 20) * (me ? 0.28 : 0.18 / (1 + (d / 14) * (d / 14))), e.x, 0.95, 0.25, 0.14, me ? 0 : d); } break; // the recorded scrapes are short: a hard stop takes two
       case 'tap': this.play('tap', 0.13 + v * 0.05, e.x, 1, 0.2); break;
       case 'wind': if (e.snap) this.play('drag', 0.22, e.x, 1, 0.15); else this.play('swish', 0.26, e.x, slow || 1, 0.2); break;
       case 'pass': this.play('pass', 0.62 + v / 210, e.x, 0.96 + v / 1400, 0.6); break;
       case 'catch': this.play(v < 24 ? 'tap' : 'catch', Math.min(1.25, 0.35 + v / 75), e.x, 0.94 + v / 1100, 0.7); break;
-      case 'shot': this.play(e.slap ? 'slap' : 'wrist', e.slap ? 1.3 : 0.95, e.x, e.slap ? 0.94 : 1, e.slap ? 0.75 : 0.5); if (e.slap && !(this.real && this.stick === REAL)) this.play('thud', 0.5, e.x, 0.8, 0.4); this.mood = Math.min(1, this.mood + 0.3); break;
+      case 'shot': this.play(e.slap ? 'slap' : 'wrist', e.slap ? 1.3 : 0.95, e.x, e.slap ? 0.94 : 1, e.slap ? 0.75 : 0.5); if (e.slap && !this.real) this.play('thud', 0.5, e.x, 0.8, 0.4); this.mood = Math.min(1, this.mood + 0.3); break;
       case 'boards': if (e.body) this.play('body', Math.min(0.5, v / 90) * q, e.x, 1.1, 0.6); else this.play('boards', Math.min(1, 0.1 + v / 75), e.x, 1.08 - v / 900, 0.7); break;
       case 'hit': if (e.boards) this.play('body', Math.min(1, 0.45 + v / 45), e.x, 1, 0.8); this.play('thud', Math.min(1, 0.4 + v / 50), e.x, 1, 0.4); this.mood = Math.min(1, this.mood + 0.25); break;
       case 'save': this.play('pad', e.how === 'glove' ? 1 : 0.95, e.x, { glove: 1.75, blocker: 1.5, stick: 1.35, chest: 0.72 }[e.how] || 1, 0.5); this.mood = Math.min(1, this.mood + 0.35); break;
       case 'pad': case 'block': this.play('pad', Math.min(0.8, 0.25 + v / 160), e.x, 1.1, 0.4); break;
       case 'post': this.play('post', 0.95, e.x, 1, 0.8); this.mood = 1; break;
       case 'net': this.play('net', 0.3, e.x, 1, 0.2); this.play('thud', 0.25, e.x, 1.6, 0.2); break;
-      case 'poke': case 'deflect': case 'steal': case 'tip': case 'battle': this.play(e.k !== 'battle' && this.real && this.stick === REAL ? 'knock' : 'clash', Math.min(0.6, 0.22 + v / 160), e.x, 1, 0.3); break;
+      case 'poke': case 'deflect': case 'steal': case 'tip': case 'battle': this.play(e.k !== 'battle' && this.real ? 'knock' : 'clash', Math.min(0.6, 0.22 + v / 160), e.x, 1, 0.3); break;
       case 'faceoff': this.play('clash', 0.6, e.x, 0.9, 0.3); this.play('clash', 0.5, e.x, 1.1, 0.3, 0.05); break;
       case 'whistle': this.play('whistle', 0.4, e.x, 1, 0.6); break;
       case 'goal': this.play('net', 0.6, e.x, 1, 0.3); this.play('horn', M.user < 0 || e.team === M.user ? 0.6 : 0.2, 0, 1, 0.7, 0.35); this.mood = 1; this.cheer = M.user < 0 || e.team === M.user ? 4 : 1; break;

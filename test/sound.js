@@ -9,5 +9,5 @@ const { chromium } = require('playwright'), path = require('path');
   await p.waitForTimeout(1000 * (+process.argv[2] || 25));
   const L = await p.evaluate(() => LOG), by = {}; for (const [k, i] of L) (by[k] = by[k] || []).push(i);
   for (const k in by) { let r = 0; for (let i = 1; i < by[k].length; i++) r += by[k][i] === by[k][i - 1]; console.log(k.padEnd(7), 'played', by[k].length, 'takes used', new Set(by[k]).size, 'same twice running', r); }
-  await p.evaluate(() => SND.choose('stick', 1)); console.log('Woody: takes of a pass', await p.evaluate(() => SND.b.pass.length)); await p.evaluate(() => SND.choose('stick', 3)); console.log('Real again:', await p.evaluate(() => SND.b.pass.length)); console.log('errors', errs); await b.close();
+  console.log('errors', errs); await b.close();
 })();
