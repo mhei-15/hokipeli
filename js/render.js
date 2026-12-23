@@ -249,7 +249,7 @@ class View {
       if (cx > 0) { let X, Y; if (sd === -t) { X = u < 0.42 ? lerp(0.5, -0.5, u / 0.42) : 0.5; Y = u < 0.42 ? lerp(t * 0.35, -t * 0.95, smooth(u / 0.42)) : lerp(-t * 0.95, t * 0.6, smooth((u - 0.42) / 0.58)); } else { X = u < 0.42 ? lerp(0.1, -0.85, u / 0.42) : lerp(-0.85, 0.15, (u - 0.42) / 0.58); Y = u < 0.42 ? lerp(t * 0.5, -t * 0.65, smooth(u / 0.42)) : lerp(-t * 0.65, t * 0.5, smooth((u - 0.42) / 0.58)); } fx = lerp(fx, X, cx); fy = lerp(fy, Y, cx); fr = lerp(fr, t * 0.3, cx); } // crossovers
       if (br > 0) { fx = lerp(fx, 0.24 * sd, br); fy = lerp(fy, sd * 0.72, br); fr = lerp(fr, 0, br); z *= 1 - br; }
       let W = rot(H, fx * S, fy * S), ang = H + fr;
-      if (K && w) { const front = sd === -hs, V = front ? aim(K[10], K[11]) : aim(K[12], K[13]), a2 = front ? A + hs * 0.25 : A + hs * (0.35 + K[17] * 0.55); W = [lerp(W[0], V[0], w), lerp(W[1], V[1], w)]; ang += angDiff(a2, ang) * w; z = lerp(z, front ? 0 : K[14], w); }
+      if (K && w) { const front = sd === -hs, V = front ? aim(K[9], K[10]) : aim(K[11], K[12]), a2 = front ? A + hs * 0.25 : A + hs * (0.35 + K[16] * 0.55); W = [lerp(W[0], V[0], w), lerp(W[1], V[1], w)]; ang += angDiff(a2, ang) * w; z = lerp(z, front ? 0 : K[13], w); }
       const f = q.ft[i], k = ease(w ? 45 : 30); f[0] += (W[0] - f[0]) * k; f[1] += (W[1] - f[1]) * k; f[2] = fresh ? ang : f[2] + angDiff(ang, f[2]) * k; f[3] += (z - f[3]) * k;
     }
     // ---- upper body: leans into turns and starts, sits back in a stop, rolls over the gliding leg
@@ -257,7 +257,7 @@ class View {
     let ux = lx + sway[0], uy = ly + sway[1]; if (K) { const V = aim(K[5], K[6]); ux = lerp(ux, V[0], w); uy = lerp(uy, V[1], w); }
     const ku = ease(w ? 30 : 13); q.ux = fresh ? ux : q.ux + (ux - q.ux) * ku; q.uy = fresh ? uy : q.uy + (uy - q.uy) * ku;
     q.T = T + 0.1 * amp * roll * (p.bk ? -0.5 : 1) + (p.stun > 0 ? Math.sin(p.stun * 19) * 0.3 : 0);
-    q.cr += (lerp(0.8, 1, clamp(Math.max(amp, w, br, mine ? 0.75 : 0, sp / 26), 0, 1)) - q.cr) * ease(7); q.kn = K ? K[17] * w : 0; q.kx = K ? aim(K[15], K[16]) : [0, 0];
+    q.cr += (lerp(0.8, 1, clamp(Math.max(amp, w, br, mine ? 0.75 : 0, sp / 26), 0, 1)) - q.cr) * ease(7); q.kn = K ? K[16] * w : 0; q.kx = K ? aim(K[14], K[15]) : [0, 0];
     // eyes on the puck, or on the net while shooting
     const wantH = K && ct > -0.05 ? A : Math.atan2(pk.y - p.y, pk.x - p.x), la = q.T + clamp(angDiff(mine && !K ? (sp > 3 ? Math.atan2(p.vy, p.vx) : T) : wantH, q.T), -1.15, 1.15); q.head = fresh ? la : q.head + angDiff(la, q.head) * ease(9);
 
