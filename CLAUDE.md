@@ -151,6 +151,16 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
+## The 3D trial (branch `claude/experiment-3d-skater` only)
+
+`skater3d.html` is a page of its own, to judge the look and the speed on the person's phone. The game's files are untouched, and it borrows the engine, `HockeyBody.pose()` / `solve()`, the ice of `View.paintIce()` and the net of `View.cage()`. WebGL 2 without a library: npm was out of reach when it was made.
+
+- `lab/model.js`: the skater, sculpted from distance functions and meshed as the page loads (about 75,000 triangles, 30,000 in the light one). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
+- `lab/gl.js`: shaders and drawing: shadow map, the rink mirrored in the ice at half size, lamps as a formula (`env()`)
+- `lab/arena.js`: boards, glass, stands, nets, puck. `lab/skater.js`: the page, the lone skater's routine (`moves()`), cameras, frame counter
+- Not there yet: goalies (a skater stands in for them), different faces, cloth that swings
+- `test/lab3d.js`: starts, buttons, fingers, two minutes of the routine. The container draws in software, so its frame rate says nothing about a phone
+
 ## Ideas not done yet
 
 - The side view for live play, with a toggle: needs a sideways layout and taps matched to the drawn bodies

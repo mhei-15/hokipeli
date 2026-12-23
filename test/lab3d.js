@@ -1,0 +1,14 @@
+// The 3D trial page on an upright phone: starts, answers its buttons and fingers, and keeps going. Pictures in test/lab3d-*.png
+const { chromium } = require('playwright'), path = require('path');
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })).newPage(), bad = []; let n = 0; const ok = (s, v) => { n++; console.log((v ? 'ok   ' : 'FAIL ') + s); if (!v) bad.push(s); };
+  p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (/GL_INVALID|WebGL: INVALID/.test(m.text())) bad.push(m.text().slice(0, 200)); });
+  await p.goto('file://' + path.resolve(__dirname, '../skater3d.html')); await p.waitForFunction(() => window.__3, null, { timeout: 30000, polling: 200 }); await p.waitForTimeout(3500); await p.screenshot({ path: __dirname + '/lab3d-close.png' });
+  const t = () => p.evaluate(() => __3.M.t), eye = () => p.evaluate(() => __3.S.eye.join()); const a = await t(); await p.waitForTimeout(800); ok('he skates', await t() > a); ok('the frame counter counts', +(await p.textContent('#fps b')) > 0);
+  ok('the buttons fit the screen', await p.evaluate(() => [...document.querySelectorAll('#bar button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.height >= 44; })));
+  const y0 = await p.evaluate(() => { const S = __3.S; return Math.atan2(S.eye[1] - S.at[1], S.eye[0] - S.at[0]); }); await p.mouse.move(200, 400); await p.mouse.down(); await p.mouse.move(320, 420, { steps: 3 }); await p.mouse.up(); await p.waitForTimeout(400); const y1 = await p.evaluate(() => { const S = __3.S; return Math.atan2(S.eye[1] - S.at[1], S.eye[0] - S.at[0]); }); ok('a finger turns the camera', Math.abs(Math.sin((y1 - y0) / 2)) > 0.2);
+  for (const [w, v] of [['cam', 'tv'], ['who', 'all'], ['cam', 'game'], ['det', '0'], ['cam', 'close'], ['who', 'one'], ['det', '1']]) { await p.tap(`#${w} [data-v="${v}"]`); await p.waitForTimeout(1200); await p.screenshot({ path: `${__dirname}/lab3d-${w}-${v}.png` }); ok(`${w} ${v}`, await p.evaluate(([w, v]) => String(__3.opts[w]) === v && __3.S.men.length > (__3.opts.who === 'all' ? 12 : 0), [w, v])); }
+  // the whole routine twice through, no broken numbers on the way
+  ok('the routine runs on for two minutes', await p.evaluate(() => { for (let i = 0; i < 1200; i++) { __3.step(12); const m = __3.me; if (![m.x, m.y, m.vx, __3.M.puck.x].every(isFinite)) return false; } return true; })); await p.waitForTimeout(500); ok('no broken bones', await p.evaluate(() => __3.S.men.every(m => m.bones.every(isFinite))));
+  console.log(bad.length ? 'Problems: ' + [...new Set(bad)].slice(0, 6).join(' | ') : `all ${n} fine`); await b.close(); process.exit(bad.length ? 1 : 0);
+})();
