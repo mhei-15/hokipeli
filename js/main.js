@@ -39,15 +39,15 @@ function roll() { n++; if (opts.rep && n % 60 === 0 && (M.state === 'play' || M.
 function replay() {
   const from = Math.min(shotN - 230, goalN - 300), t = tape.filter(x => x.n <= from).pop() || tape[0]; if (!t) return;
   rep = { M: t.m, n: t.n, taps: taps.slice(), shot: Math.max(shotN - 42, t.n), end: goalN + 78, acc: 0, sp: 1, on: 0, rigs: view.rigs, feet: view.feet, side: opts.rep === 1 }; mode = 'replay';
-  view.rigs = new Map(); view.feet = new Map(); view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('goal').classList.remove('on'); goalT = 0; $('rep').hidden = false; screen(null); for (const i of ['pause', 'shoot', 'pull', 'strip', 'who']) $(i).hidden = true; side.trail.length = 0; side.pz = 0; film(rep.M, 0, 0, 0, false, true); fade = 1;
+  view.rigs = new Map(); view.feet = new Map(); view.crew = null; view.bottle = [null, null]; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('goal').classList.remove('on'); goalT = 0; $('rep').hidden = false; screen(null); for (const i of ['pause', 'shoot', 'pull', 'strip', 'who']) $(i).hidden = true; side.trail.length = 0; side.pz = 0; film(rep.M, 0, 0, 0, false, true); fade = 1;
 }
 function replayFrame(dt) {
   const r = rep, R = r.M, slow = r.n >= r.shot && r.n < goalN + 40; r.on += dt; r.sp += ((slow ? 0.45 : 1) - r.sp) * Math.min(1, dt * 12); r.acc += dt * r.sp;
   while (r.acc >= STEP && r.n < r.end) { while (r.taps.length && r.taps[0].n <= r.n) { const t = r.taps.shift(); if (t.n === r.n) R[t.f](...t.a); } R.step(STEP); r.n++; r.acc -= STEP; for (const e of R.ev) { if (e.k === 'setup') continue; view.event(e, R); if (e.k === 'goal') sound.play('net', 0.6, e.x, 1, 0.3); else sound.event(e, R, r.n > r.shot - 8 ? 0.5 : 1); } R.ev.length = 0; }
   view.zoom += ((r.n > r.shot - 90 ? 1.5 : 1.12) - view.zoom) * Math.min(1, dt * 2.6); sound.frame(R, dt); film(R, dt, dt * r.sp, r.acc, r.n > r.shot - 90); if (r.n >= r.end) replayEnd();
 }
-function replayEnd() { view.rigs = rep.rigs; view.feet = rep.feet; rep = null; view.zoom = 1; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('rep').hidden = true; mode = 'play'; screen(null); if (M.state === 'dead') M.stateT = Math.min(M.stateT, 0.05); view.camera(M, 0, true); fade = 1; }
-function begin(user) { n = 0; cut(); repT = 0; view.zoom = 1; $('rep').hidden = true;  const [teams, home] = sides(user); view.dress(home, teams); if (mode === 'play') theme(teams[0]); document.documentElement.style.setProperty('--away', teams[1].color); $('n0').textContent = teams[0].short; $('n1').textContent = teams[1].short; M = new Match({ teams, user, level: opts.lvl, period: mode === 'menu' ? 600 : opts.len, fouls: drill ? 0 : 1 }); if (drill) { M.ev.length = 0; M.clock = 1e6; advantage(); M.setupFaceoff(...M.next); } view.zamboni(); view.feet.clear(); view.rigs.clear(); view.lamp = [0, 0]; acc = 0; shown = {}; $('goal').classList.remove('on'); $('call').classList.remove('on'); view.camera(M, 0, true); }
+function replayEnd() { view.rigs = rep.rigs; view.feet = rep.feet; rep = null; view.crew = null; view.bottle = [null, null]; view.zoom = 1; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('rep').hidden = true; mode = 'play'; screen(null); if (M.state === 'dead') M.stateT = Math.min(M.stateT, 0.05); view.camera(M, 0, true); fade = 1; }
+function begin(user) { n = 0; cut(); repT = 0; view.zoom = 1; $('rep').hidden = true;  const [teams, home] = sides(user); view.dress(home, teams); if (mode === 'play') theme(teams[0]); document.documentElement.style.setProperty('--away', teams[1].color); $('n0').textContent = teams[0].short; $('n1').textContent = teams[1].short; M = new Match({ teams, user, level: opts.lvl, period: mode === 'menu' ? 600 : opts.len, fouls: drill ? 0 : 1 }); if (drill) { M.ev.length = 0; M.clock = 1e6; advantage(); M.setupFaceoff(...M.next); } view.zamboni(); view.feet.clear(); view.rigs.clear(); view.crew = null; view.lamp = [0, 0]; acc = 0; shown = {}; $('goal').classList.remove('on'); $('call').classList.remove('on'); view.camera(M, 0, true); }
 function screen(id) { for (const s of ['menu', 'paused', 'end', 'lab', 'office']) $(s).hidden = s !== id; const g = !id; $('bug').hidden = id === 'menu' || id === 'lab' || id === 'office'; $('pause').hidden = !g; $('shoot').hidden = $('pull').hidden = !(g && M && M.user >= 0); $('strip').hidden = !g; $('who').hidden = !g; view.padT = id === 'menu' ? 6 : 50; view.padB = id === 'menu' ? $('menu').offsetHeight : 6; }
 
 const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
@@ -78,6 +78,7 @@ function strip() {
 function call(t, s) { $('call').firstElementChild.textContent = t; $('call').classList.add('on'); callT = s || 1.3; }
 // goals and assists of the men behind the goal: in this game, and in a season game also so far this season (that counter is only updated after the game)
 function scorers(g) {
+  $('spot').lastElementChild.textContent = g.spot || ''; $('dot').setAttribute('cx', (36 + Math.max(-2.8, Math.min(2.8, g.x)) * 10).toFixed(1)); $('dot').setAttribute('cy', (46 - Math.min(3.7, g.z) * 10 - 1.5).toFixed(1)); // where it went in, seen by the shooter
   const row = (tag, cells) => { const r = document.createElement('tr'); for (const c of cells) { const e = document.createElement(tag); e.textContent = c; r.append(e); } return r; }, pts = (n, a) => n + ' G  ' + a + ' A';
   const line = (a, t) => { const n = M.goals.filter(x => x.who === a).length, s = M.goals.filter(x => x.as.includes(a)).length; return row('td', [t + a.num + ' ' + a.name, pts(n, s)].concat(game ? [pts((a.g || 0) + n, (a.a || 0) + s)] : [])); };
   $('pts').replaceChildren(row('th', [g.as.length ? '' : 'Unassisted', 'This game'].concat(game ? ['Season'] : [])), line(g.who, ''), ...g.as.map(a => line(a, 'Assist: ')));
@@ -126,13 +127,14 @@ $('rink').addEventListener('pointerdown', e => {
   if (mode !== 'play' || M.user < 0) return; e.preventDefault(); sound.start();
   const [x, y] = view.toWorld(e.clientX, e.clientY), T = M.teams[M.user], ly = y * T.dir, up = M.puck.y * T.dir;
   const onMate = T.sk.some(p => p !== M.puck.c && Math.hypot(p.x - x, p.y - y) < 4);
-  if (up > -5 && ly > 85.5 && ly < 97 && Math.abs(x) < 9 && !onMate) { shoot(x > 0.9 ? 1 : x < -0.9 ? -1 : 0); view.fx.push({ x: Math.max(-3, Math.min(3, x)), y: 89 * T.dir, t: 0 }); return; }
+  // the net: left, middle or right of it, and its roof for a high shot, the ice in front for a low one. Low in the middle is between his legs
+  if (up > -5 && ly > 85 && ly < 98 && Math.abs(x) < 9.5 && !onMate) { const a = x > 1.5 ? 1 : x < -1.5 ? -1 : 0, h = ly > 91 ? 1 : ly < 88.4 ? -1 : 0; shoot(a, h); view.fx.push({ x: a * 2.4, y: 89 * T.dir, z: h > 0 ? 3.3 : h < 0 ? 0.4 : 1.9, t: 0 }); return; }
   const r = tap('tapPass', x, y); if (r) view.fx.push(r.k === 'space' ? { x: r.pt[0], y: r.pt[1], t: 0 } : { p: r.to, t: 0 });
 });
 $('pull').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play' && M.user >= 0) { const T = M.teams[M.user]; tap('pullUser', !T.out); } });
 // answers at once with a click and a ring round the button, whatever the shot itself has to wait for. The ring takes turns between two
 // identical animations, so it starts afresh on every press without making the browser lay out the page there and then
-function shoot(aim) { if (mode !== 'play' || M.user < 0 || !tap('tapShoot', aim)) return; sound.play('press', 0.6); const b = $('shoot').classList; b.toggle('pop2', !b.toggle('pop')); }
+function shoot(aim, high) { if (mode !== 'play' || M.user < 0 || !tap('tapShoot', aim, high)) return; sound.play('press', 0.6); const b = $('shoot').classList; b.toggle('pop2', !b.toggle('pop')); }
 $('shoot').addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); shoot(0); $('shoot').classList.add('hit'); });
 for (const k of ['pointerup', 'pointercancel', 'pointerleave']) $('shoot').addEventListener(k, () => $('shoot').classList.remove('hit'));
 addEventListener('keydown', e => { if (mode === 'replay' && (e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); replayEnd(); return; } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) shoot(0); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' ? pause() : mode === 'paused' && resume(); });

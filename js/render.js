@@ -113,10 +113,13 @@ class View {
 
   // ---------- things painted once per team ----------
   part(key, w, h, u, fn) { let c = this.sprites[key]; if (c) return c; c = cv(w * u, h * u); const g = c.getContext('2d'); g.setTransform(u, 0, 0, u, w * u / 2, h * u / 2); g.lineJoin = g.lineCap = 'round'; fn(g); return this.sprites[key] = c; }
+  yoke(K) { return K.zebra ? K.body : K.white || K.num !== '#ffffff' ? K.trim : K.dark; }
+  // every player tapes and picks his own stick
+  gear(p) { const n = p.a.num, K = p.T.def.kit; return { tape: n % 3 === 0 ? '#f1f3f4' : '#0c0e11', shaft: n % 4 === 1 ? '#e9ecee' : '#1a1d22', brand: n % 2 ? K.trim : '#c9d2d9' }; }
   // x forward, y to the player's right. A yoke over the shoulders, the name under it, then the number and the stripes at the hem
   sprite(p) {
     const T = p.T.def, K = T.kit, G = p.pos === 'G'; return this.part(T.short + p.a.num + (G ? 'G' : ''), 4.4, 4.4, 40, g => {
-      const w = G ? 1.18 : 1, h = G ? 1.12 : 1, yoke = K.white || K.num !== '#ffffff' ? K.trim : K.dark, font = '"Sofia Sans Extra Condensed",sans-serif';
+      const w = G ? 1.18 : 1, h = G ? 1.12 : 1, yoke = this.yoke(K), font = '"Sofia Sans Extra Condensed",sans-serif';
       const body = () => {
         g.beginPath(); g.moveTo(0.52, -0.4 * w); g.bezierCurveTo(0.54, -0.9 * w, 0.36, -1.27 * w, 0.02, -1.27 * w); g.bezierCurveTo(-0.3, -1.27 * w, -0.42, -1.05 * w, -0.62, -0.86 * w);
         g.bezierCurveTo(-0.84, -0.7 * h, -1.12, -0.74 * h, -1.3, -0.56 * h); g.bezierCurveTo(-1.44, -0.28, -1.44, 0.28, -1.3, 0.56 * h); g.bezierCurveTo(-1.12, 0.74 * h, -0.84, 0.7 * h, -0.62, 0.86 * w); g.bezierCurveTo(-0.42, 1.05 * w, -0.3, 1.27 * w, 0.02, 1.27 * w); g.bezierCurveTo(0.36, 1.27 * w, 0.54, 0.9 * w, 0.52, 0.4 * w); g.closePath();
@@ -134,7 +137,7 @@ class View {
       body(); g.strokeStyle = 'rgba(14,20,30,.62)'; g.lineWidth = 0.05; g.stroke(); // collar
       g.fillStyle = K.zebra ? '#16191d' : K.white ? K.dark : K.trim; g.beginPath(); g.ellipse(0.4, 0, 0.2, 0.34, 0, 0, TAU); g.fill(); if (K.zebra) return;
       g.save(); g.rotate(Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; const nm = String(p.a.name || '').split(' ').pop().toUpperCase(), out = K.num === '#ffffff' ? K.dark : K.trim;
-      if (nm) { g.font = '800 0.27px ' + font; g.fillStyle = K.white ? K.num : K.num; const l = g.measureText(nm).width; g.save(); g.translate(0, 0.32); g.scale(Math.min(1, 1.25 / l), 1); g.fillText(nm, 0, 0); g.restore(); }
+      if (nm) { g.font = '800 0.27px ' + font; g.fillStyle = K.num; const l = g.measureText(nm).width; g.save(); g.translate(0, 0.32); g.scale(Math.min(1, 1.25 / l), 1); g.fillText(nm, 0, 0); g.restore(); }
       g.font = '800 0.86px ' + font; g.lineWidth = 0.1; g.strokeStyle = out; g.fillStyle = K.num; g.strokeText(p.a.num, 0, 0.82); g.fillText(p.a.num, 0, 0.82); g.restore();
     });
   }
@@ -173,6 +176,23 @@ class View {
     });
   }
 
+  // ---------- the officials ----------
+  // Two linesmen on the blue lines and two referees, one deep at each end. They are only drawn: the engine knows nothing of them, so nothing can hit
+  // them. They keep to the boards, out of the way of play, and a linesman drops the puck.
+  men(M, dt) {
+    if (!this.crew) { const kit = arm => ({ body: '#f4f6f7', dark: '#16191d', trim: '#16191d', light: '#16191d', num: '#16191d', pants: '#17191e', sock: '#17191e', helmet: '#17191e', glove: '#d9a98a', white: 1, zebra: 1, arm }); this.crew = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([ref, e], i) => ({ pos: 'O', ref, e, T: { has: true, sk: [], def: { short: ref ? 'REF' : 'LIN', kit: kit(ref ? '#f07a1c' : '') } }, a: { left: i % 2 === 0, num: 0, name: '' }, x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, face: 0, hip: 0, stride: i, pushing: 0, brake: 0, stun: 0, wind: 0, rush: 0, role: '', seed: i * 2.3, bk: false, clip: null, one: null, fresh: 1 })); }
+    const pk = M.puck, fo = M.state === 'faceoff' && M.fo; for (const o of this.crew) {
+      const e = o.e, far = pk.y * e; let x, y; if (o.ref) { x = -e * 38; y = e * (far > 8 ? 81 : clamp(far + 42, 12, 74)); if (hyp(pk.x - x, pk.y - y) < 17) y = e * (pk.y * e > 74 ? 60 : 88); }
+      else { x = e * 39.6; y = e * (far > 14 ? 23 : clamp(far + 16, 3, 23)); if (hyp(pk.x - x, pk.y - y) < 11) y -= e * 9; if (fo && (fo[1] * e > 0 || fo[1] === 0 && e > 0)) { x = fo[0] + (fo[0] > 0 ? -4.4 : 4.4); y = fo[1]; } }
+      const b = board(x, y); if (b.d < 2.4) { x += b.nx * (2.4 - b.d); y += b.ny * (2.4 - b.d); } if (o.fresh || fo && !o.fo) { o.x = x; o.y = y; o.vx = o.vy = 0; o.fresh = 0; o.face = o.hip = Math.atan2(pk.y - y, pk.x - x); this.rigs.delete(o); this.feet.delete(o); } o.fo = !!fo; if (!(dt > 0)) continue;
+      // skates there without hurry, faster the further behind he is, and steps round the players
+      const dx = x - o.x, dy = y - o.y, d = hyp(dx, dy) || 1, rest = d < (o.still ? 5 : 1.2); o.still = rest; let v = rest ? 0 : Math.min(d * 1.5, 23), wx = dx / d * v, wy = dy / d * v; for (const p of M.players) { const ax = o.x - p.x, ay = o.y - p.y, l = hyp(ax, ay) || 1; if (l < 6) { wx += ax / l * (6 - l) * 5; wy += ay / l * (6 - l) * 5; } } const ac = 20 * dt, ux = clamp(wx - o.vx, -ac, ac), uy = clamp(wy - o.vy, -ac, ac); o.vx += ux; o.vy += uy; o.x += o.vx * dt; o.y += o.vy * dt; const k = 1 - Math.exp(-dt * 8); o.ax += (ux / dt - o.ax) * k; o.ay += (uy / dt - o.ay) * k;
+      const c = board(o.x, o.y); if (c.d < 1.6) { o.x += c.nx * (1.6 - c.d); o.y += c.ny * (1.6 - c.d); } const s = hyp(o.vx, o.vy), look = Math.atan2(pk.y - o.y, pk.x - o.x), va = Math.atan2(o.vy, o.vx); o.bk = s > 2.5 && Math.abs(angDiff(look, va)) > 1.9; const push = !rest && s > 1.5 ? clamp(v / 14, 0.3, 0.9) : 0; o.pushing += (push - o.pushing) * (1 - Math.exp(-dt * 6)); o.stride += dt * 8 * Math.min(1, o.pushing * 2);
+      const hip = s > 2.5 ? (o.bk ? va + Math.PI : va) : look; o.hip += clamp(angDiff(hip, o.hip), -5 * dt, 5 * dt); const f = o.hip + clamp(angDiff(look, o.hip), -1, 1); o.face += clamp(angDiff(f, o.face), -6 * dt, 6 * dt);
+    }
+    return M.players.concat(this.crew);
+  }
+
   // ---------- one frame ----------
   camera(M, dt, snap) {
     const p = M.puck, dir = M.user === 1 ? -1 : 1, zk = this.k * this.zoom, vy = this.h / zk / 2; let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + (this.padT - this.padB) / this.k / 2 + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.55, 0, 14) : 0); const top = this.padT / this.k, bot = this.padB / this.k;
@@ -191,7 +211,7 @@ class View {
   burst(x, y, vx, vy, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random() * sp; this.parts.push({ x, y, vx: vx + Math.cos(a) * s, vy: vy + Math.sin(a) * s, t: 0, l: 0.25 + Math.random() * 0.35, r: 0.18 + Math.random() * 0.3 }); } }
 
   draw(M, dt, fr, ui) {
-    const g = this.g, k = this.k * this.d * this.zoom, W = RINK.W + PADX, H = RINK.H + PADY, pk = M.puck; this.time = (this.time || 0) + dt;
+    const g = this.g, k = this.k * this.d * this.zoom, W = RINK.W + PADX, H = RINK.H + PADY, pk = M.puck, men = this.men(M, dt); this.time = (this.time || 0) + dt;
     this.shake = Math.max(0, this.shake - dt * 5); const jx = (Math.random() - 0.5) * this.shake * 0.5, jy = (Math.random() - 0.5) * this.shake * 0.5;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#12161b'; g.fillRect(0, 0, this.el.width, this.el.height);
     const base = () => g.setTransform(k, 0, 0, -k, this.el.width / 2 - (this.cam.x + jx) * k, this.el.height / 2 + (this.cam.y + jy) * k);
@@ -201,12 +221,12 @@ class View {
 
     this.rings(M, ui); if (this.tactics) this.plan(M);
     // soft shadows: the hall has many lamps, so each man throws several faint ones and a darker one right under him
-    for (const p of M.players) { const G = p.pos === 'G', q = G ? null : this.rig(p, M, dt), r = G ? 4.2 : 3.7 + q.kn * 0.5, ux = q ? q.ux * 0.6 : 0, uy = q ? q.uy * 0.6 : 0; g.drawImage(this.shadow(), p.x + ux - r, p.y + uy - r, r * 2, r * 2); }
-    if (dt > 0) for (const p of M.players) this.skates(p, dt); this.bottles(dt);
+    for (const p of men) { const G = p.pos === 'G', q = G ? null : this.rig(p, M, dt), r = G ? 4.2 : 3.7 + q.kn * 0.5, ux = q ? q.ux * 0.6 : 0, uy = q ? q.uy * 0.6 : 0; g.drawImage(this.shadow(), p.x + ux - r, p.y + uy - r, r * 2, r * 2); }
+    if (dt > 0) for (const p of men) this.skates(p, dt); this.bottles(dt);
     // from the back of the picture to the front: men behind a net, the net with the puck in it, everybody else
-    const deep = p => Math.abs(p.y) > 91 && Math.abs(p.x) < 7, flat = pk.z < 0.5; this.snow(dt); if (!pk.hidden && !pk.inNet && flat && deep(pk)) this.drawPuck(M, dt); for (const p of M.players) if (deep(p)) this.player(p, M, fr);
+    const deep = p => Math.abs(p.y) > 91 && Math.abs(p.x) < 7, flat = pk.z < 0.5; this.snow(dt); if (!pk.hidden && !pk.inNet && flat && deep(pk)) this.drawPuck(M, dt); for (const p of men) if (deep(p)) this.player(p, M, fr);
     this.net(0, dt, false); this.net(1, dt, false); if (!pk.hidden && pk.inNet) this.drawPuck(M, dt); this.net(0, dt, true); this.net(1, dt, true);
-    if (!pk.hidden && !pk.inNet && flat && !deep(pk)) this.drawPuck(M, dt); for (const p of M.players) if (p.pos !== 'G' && !deep(p)) this.player(p, M, fr); for (const p of M.players) if (p.pos === 'G' && !deep(p)) this.player(p, M, fr);
+    if (!pk.hidden && !pk.inNet && flat && !deep(pk)) this.drawPuck(M, dt); for (const p of men) if (p.pos !== 'G' && !deep(p)) this.player(p, M, fr); for (const p of men) if (p.pos === 'G' && !deep(p)) this.player(p, M, fr);
     if (!pk.hidden && !pk.inNet && !flat) this.drawPuck(M, dt); this.marksman(dt);
     if (pk.hidden && M.state === 'faceoff') { g.fillStyle = '#14171b'; g.beginPath(); g.arc(pk.x, pk.y, 0.5, 0, TAU); g.fill(); }
     if (this.tactics) this.labels(M);
@@ -216,9 +236,9 @@ class View {
 
   skates(p, dt) {
     const s = hyp(p.vx, p.vy), m = this.mg, a = s > 1 ? Math.atan2(p.vy, p.vx) : p.face, nx = -Math.sin(a), ny = Math.cos(a), ph = Math.sin(p.stride), q = this.rigs.get(p), F = q ? q.ft.map(f => [p.x + f[0], p.y + f[1]]) : [[p.x + nx * 0.6, p.y + ny * 0.6], [p.x - nx * 0.6, p.y - ny * 0.6]], L = this.feet.get(p);
-    if (q && q.kn > 0.6 && dt > 0) { const kx = p.x + q.kx[0], ky = p.y + q.kx[1]; if (q.lk && s > 1) { m.strokeStyle = 'rgba(255,255,255,.4)'; m.lineWidth = 0.9; m.beginPath(); m.moveTo(...q.lk); m.lineTo(kx, ky); m.stroke(); } else if (!q.lk) this.burst(kx, ky, p.vx * 0.5, p.vy * 0.5, 7, 6); q.lk = [kx, ky]; } else if (q) q.lk = null;
+    if (q && q.kn > 0.6 && dt > 0) { const kx = p.x + q.kx[0], ky = p.y + q.kx[1]; if (q.lk && s > 1) { m.strokeStyle = 'rgba(255,255,255,.22)'; m.lineWidth = 0.8; m.beginPath(); m.moveTo(...q.lk); m.lineTo(kx, ky); m.stroke(); } else if (!q.lk) this.burst(kx, ky, p.vx * 0.5, p.vy * 0.5, 7, 6); q.lk = [kx, ky]; } else if (q) q.lk = null;
     if (L && s > 3 && hyp(L[0][0] - F[0][0], L[0][1] - F[0][1]) < 3) {
-      if (p.brake > 0.25) { m.strokeStyle = `rgba(255,255,255,${0.32 * p.brake})`; m.lineWidth = 0.85; for (let i = 0; i < 2; i++) { m.beginPath(); m.moveTo(...L[i]); m.lineTo(...F[i]); m.stroke(); } m.strokeStyle = `rgba(92,124,150,${0.2 * p.brake})`; m.lineWidth = 0.1; for (let i = 0; i < 2; i++) for (const o of [-0.38, 0.38]) { m.beginPath(); m.moveTo(L[i][0] + nx * o, L[i][1] + ny * o); m.lineTo(F[i][0] + nx * o, F[i][1] + ny * o); m.stroke(); }
+      if (p.brake > 0.25) { m.strokeStyle = `rgba(255,255,255,${0.2 * p.brake})`; m.lineWidth = 0.8; for (let i = 0; i < 2; i++) { m.beginPath(); m.moveTo(...L[i]); m.lineTo(...F[i]); m.stroke(); } m.strokeStyle = `rgba(92,124,150,${0.2 * p.brake})`; m.lineWidth = 0.1; for (let i = 0; i < 2; i++) for (const o of [-0.38, 0.38]) { m.beginPath(); m.moveTo(L[i][0] + nx * o, L[i][1] + ny * o); m.lineTo(F[i][0] + nx * o, F[i][1] + ny * o); m.stroke(); }
         // the spray leaves the blades in the direction of travel
         const n = Math.min(8, s * 0.3) * p.brake; for (let i = 0; i < n; i++) { const q = (Math.random() - 0.5) * 1.1, v = s * (0.95 + Math.random() * 0.8); this.parts.push({ x: p.x + nx * q * 1.8 + p.vx / s * 1.7, y: p.y + ny * q * 1.8 + p.vy / s * 1.7, vx: Math.cos(a + q * 0.7) * v, vy: Math.sin(a + q * 0.7) * v, t: 0, l: 0.22 + Math.random() * 0.42, r: 0.08 + Math.random() * 0.24 }); }
       } else for (let i = 0; i < 2; i++) { const w = i ? -ph : ph, push = Math.max(0, w) * p.pushing; m.strokeStyle = `rgba(88,122,148,${0.1 + push * 0.2})`; m.lineWidth = 0.09; m.beginPath(); m.moveTo(...L[i]); m.lineTo(...F[i]); m.stroke(); m.strokeStyle = `rgba(255,255,255,${0.22 + push * 0.3})`; m.lineWidth = 0.1 + push * 0.12; m.beginPath(); m.moveTo(L[i][0] + 0.09, L[i][1] + 0.09); m.lineTo(F[i][0] + 0.09, F[i][1] + 0.09); m.stroke(); }
@@ -237,7 +257,10 @@ class View {
 
   drawPuck(M, dt) {
     const g = this.g, p = M.puck, v = hyp(p.vx, p.vy), T = this.trail, z = p.z, [x, y] = this.up(p.x, p.y, z); if (dt > 0) T.push([x, y]); const hot = p.shot && v > 100; while (T.length > (hot ? 13 : 9)) T.shift();
-    if (!p.c && v > 42 && T.length > 2) { const n = T.length; for (let i = 1; i < n; i++) { const q = i / n; g.strokeStyle = `rgba(24,30,38,${q * (hot ? 0.42 : 0.26)})`; g.lineWidth = (hot ? 0.95 : 0.7) * q; g.lineCap = 'round'; g.beginPath(); g.moveTo(...T[i - 1]); g.lineTo(...T[i]); g.stroke(); } }
+    if (!p.c && v > 42 && T.length > 2) { // one tapering streak, thin and faint where it began
+      const n = T.length, A = [], B = [], wd = hot ? 0.44 : 0.33; for (let i = 0; i < n; i++) { const a = T[Math.max(0, i - 1)], b = T[Math.min(n - 1, i + 1)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, w = wd * i / (n - 1), nx = -(b[1] - a[1]) / l * w, ny = (b[0] - a[0]) / l * w; A.push([T[i][0] + nx, T[i][1] + ny]); B.unshift([T[i][0] - nx, T[i][1] - ny]); }
+      const f = g.createLinearGradient(...T[0], ...T[n - 1]); f.addColorStop(0, 'rgba(24,30,38,0)'); f.addColorStop(1, `rgba(24,30,38,${hot ? 0.5 : 0.32})`); g.fillStyle = f; g.beginPath(); for (const q of A.concat(B)) g.lineTo(...q); g.closePath(); g.fill();
+    }
     // its shadow stays on the ice, wider and fainter the higher it flies, so the gap between the two tells how high it is
     const sr = 0.58 + z * 0.07; g.fillStyle = `rgba(22,42,62,${0.42 / (1 + z * 0.22)})`; g.beginPath(); g.ellipse(p.x + 0.12 + z * 0.1, p.y - 0.16 - z * 0.14, sr, sr, 0, 0, TAU); g.fill();
     // a flat disc with an edge. Off a stick or a skate it wobbles, and the picture of it narrows as it tips up
@@ -285,7 +308,7 @@ class View {
     }
     // roof twine, its white bar, the bottle, and the red pipe in front
     g.beginPath(); for (let x = -2.6; x < 2.7; x += 0.52) { const d = 1.62; g.moveTo(...P(x, 0, H)); g.lineTo(...P(clamp(x + 0.8, -2.8, 2.8), d, H)); g.moveTo(...P(x, 0, H)); g.lineTo(...P(clamp(x - 0.8, -2.8, 2.8), d, H)); } twine(0.85, 0.055); pipe(roof, 0.2, '#f1f5f7');
-    const b = this.bottle[i], at = b ? P(b.x, b.y, b.z) : P(0.5, 1.15, H + 0.1); if (!b || b.z > 0 || true) { g.save(); g.translate(...at); g.rotate(b ? b.a : 0.25); g.fillStyle = 'rgba(16,24,34,.45)'; rr(g, -0.24, -0.46, 0.48, 0.92, 0.16); g.fill(); g.fillStyle = '#f7fafb'; rr(g, -0.19, -0.41, 0.38, 0.7, 0.13); g.fill(); g.fillStyle = '#2f7d4a'; rr(g, -0.14, 0.18, 0.28, 0.24, 0.08); g.fill(); g.restore(); }
+    const b = this.bottle[i], at = b ? P(b.x, b.y, b.z) : P(0.5, 1.15, H + 0.1); { g.save(); g.translate(...at); g.rotate(b ? b.a : 0.25); g.fillStyle = 'rgba(16,24,34,.45)'; rr(g, -0.24, -0.46, 0.48, 0.92, 0.16); g.fill(); g.fillStyle = '#f7fafb'; rr(g, -0.19, -0.41, 0.38, 0.7, 0.13); g.fill(); g.fillStyle = '#2f7d4a'; rr(g, -0.14, 0.18, 0.28, 0.24, 0.08); g.fill(); g.restore(); }
     for (const x of [-3.05, 3.05]) pipe([P(x, 0, 0), P(x, 0, H)], 0.27, '#c51f2e', 'rgba(255,170,170,.55)'); pipe([P(-3.05, 0, H), P(3.05, 0, H)], 0.3, '#d3273a', 'rgba(255,190,190,.65)');
   }
 
@@ -377,7 +400,7 @@ class View {
     g.fillStyle = K.pants; g.beginPath(); g.ellipse(hip[0], hip[1], 0.5 * S, 0.72 * S, p.hip, 0, TAU); g.fill();
     const high = q.z > 0.55, sz = 3.5 - q.kn * 0.9, sh = rot(q.T, 0.1 * S, 0); sh[0] += q.ux; sh[1] += q.uy; const Sh = L(sh, sz), hz2 = 2.5 - q.kn * 0.6 + q.z * 0.8, top = L([q.hx, q.hy], hz2), bot = L([q.lx, q.ly], lerp(1.7, 2.6, q.one) + q.z * 1.2), tip = L([q.bx, q.by], q.z * 3.4);
     const stick = () => {
-      if (K.zebra) return; const [hx, hy] = top, [bx, by] = tip, ba = Math.atan2(by - hy, bx - hx), n = Math.cos(ba), o = Math.sin(ba), e = ba - hs * 0.5, [fx, fy] = q.fx, tape = p.a.num % 3 === 0 ? '#f1f3f4' : '#0c0e11', shaft = p.a.num % 4 === 1 ? '#e9ecee' : '#1a1d22', brand = p.a.num % 2 ? K.trim : '#c9d2d9';
+      if (K.zebra) return; const [hx, hy] = top, [bx, by] = tip, ba = Math.atan2(by - hy, bx - hx), n = Math.cos(ba), o = Math.sin(ba), e = ba - hs * 0.5, [fx, fy] = q.fx, { tape, shaft, brand } = this.gear(p);
       // its shadow on the ice, then the shaft: a long thin box, taped knob at the top, bowing when he shoots
       g.strokeStyle = `rgba(22,42,62,${0.24 - q.z * 0.1})`; g.lineCap = 'round'; g.lineWidth = 0.26; g.beginPath(); g.moveTo(lerp(q.hx, q.bx, 0.3) + 0.5, lerp(q.hy, q.by, 0.3) - 0.6); g.lineTo(q.bx + 0.1 + q.z, q.by - 0.12 - 1.2 * q.z); g.lineTo(q.bx + 0.1 + q.z + Math.cos(e) * 1.1, q.by - 0.12 - 1.2 * q.z + Math.sin(e) * 1.1); g.stroke();
       const x0 = hx - n * 0.55, y0 = hy - o * 0.55, x1 = bx - n * 0.35, y1 = by - o * 0.35, mx = (x0 + x1) / 2 + fx * 1.5, my = (y0 + y1) / 2 + fy * 1.5, at = t => [(1 - t) ** 2 * x0 + 2 * t * (1 - t) * mx + t * t * x1, (1 - t) ** 2 * y0 + 2 * t * (1 - t) * my + t * t * y1], run = (a, b) => { g.beginPath(); for (let i = 0; i <= 6; i++) g.lineTo(...at(lerp(a, b, i / 6))); };
@@ -389,7 +412,7 @@ class View {
     };
     const arm = (sd, [hx, hy]) => {
       const a = L(rot(q.T, 0.06 * S, sd * 0.93 * S), sz); a[0] += q.ux; a[1] += q.uy; const out = rot(q.T, -0.2, sd), e = this.joint(a[0], a[1], hx, hy, 0.82 * S, 0.8 * S, out[0], out[1]), f = Math.atan2(hy - e[1], hx - e[0]), w = [hx - Math.cos(f) * 0.3, hy - Math.sin(f) * 0.3];
-      this.limb(a[0], a[1], e[0], e[1], 0.43 * S, 0.35 * S, K.body, lit); this.limb(e[0], e[1], w[0], w[1], 0.35 * S, 0.27 * S, K.body, lit); if (K.zebra) { bands(a, e, 0.4 * S, 0.33 * S, [[0.35, 0.2, '#16191d'], [0.8, 0.2, '#16191d']]); bands(e, w, 0.33 * S, 0.25 * S, [[0.3, 0.2, '#16191d'], [0.75, 0.2, '#16191d']]); this.limb(w[0], w[1], hx, hy, 0.2, 0.24, '#d9a98a'); return; }
+      this.limb(a[0], a[1], e[0], e[1], 0.43 * S, 0.35 * S, K.body, lit); this.limb(e[0], e[1], w[0], w[1], 0.35 * S, 0.27 * S, K.body, lit); if (K.zebra) { bands(a, e, 0.4 * S, 0.33 * S, [[0.35, 0.2, '#16191d'], [0.8, 0.2, '#16191d']]); bands(e, w, 0.33 * S, 0.25 * S, [[0.3, 0.2, '#16191d'], [0.75, 0.2, '#16191d']]); if (K.arm) bands(a, e, 0.41 * S, 0.34 * S, [[0.6, 0.42, K.arm]]); this.limb(w[0], w[1], hx, hy, 0.2, 0.24, '#d9a98a'); return; }
       bands(e, w, 0.35 * S, 0.27 * S, [[0.34, 0.12, second], [0.52, 0.26, K.trim], [0.7, 0.12, second]]);
       g.save(); g.translate(hx, hy); g.rotate(f); g.scale(S, S * sd); g.drawImage(this.mitt(p), -0.5, -0.5, 1, 1); g.restore();
     };
