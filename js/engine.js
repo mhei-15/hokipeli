@@ -35,7 +35,7 @@ const rub = (tx, ty, vn, e) => { const t = Math.sqrt(tx * tx + ty * ty); return 
 // Speed after meeting the boards. The harder it hits, the more of it the boards swallow. The AI uses this too when it looks ahead.
 function bounce(vx, vy, nx, ny, dump) { const vn = vx * nx + vy * ny, tx = vx - vn * nx, ty = vy - vn * ny, e = dump ? 0.42 : clamp(0.55 + vn * 0.0035, 0.24, 0.52), q = rub(tx, ty, vn, e); return [tx * q - vn * e * nx, ty * q - vn * e * ny]; }
 // Is a net in the way between two points? Nobody reaches the puck through it.
-const caged = (x0, y0, x1, y1) => { for (const e of [-1, 1]) if ((y0 * e > 86 || y1 * e > 86) && segBox(x0, y0 * e, x1, y1 * e, 2.9, 89.2, 92.6)) return true; return false; };
+const caged = (x0, y0, x1, y1) => { for (const e of [-1, 1]) if ((y0 * e > 86 || y1 * e > 86) && segBox(x0, y0 * e, x1, y1 * e, 3.05, 89.2, 92.8)) return true; return false; };
 
 const POS = ['LW', 'C', 'RW', 'LD', 'RD'], ALL = [...POS, 'XF']; // XF: the extra attacker when the goalie is pulled
 const FOULS = ['Tripping', 'Hooking', 'Slashing', 'Holding', 'Interference'];
@@ -127,7 +127,8 @@ class Match {
 
   // Changing on the fly, the way a bench does it: one or two at a time, never both defencemen, and only while the puck is no danger. The
   // next line comes on man by man over a few such moments. If the other team gets the puck first, whoever is not nearly at the bench
-  // turns back. A whistle finishes a change that is half done.
+  // turns back. A whistle finishes a change that is half done. A defenceman never leaves the other end while his team has the puck there or
+  // is still fighting for it: he goes only from outside the line, behind a puck that has been dumped in, and comes back if his team wins it.
   nextUp(T, p) { const i = ALL.indexOf(p.pos), L = T.def.lines, R = T.def.pairs; return i < 3 ? L[(T.line + 1) % L.length][i] : i < 5 ? R[(T.line + 1) % R.length][i - 3] : null; }
   change(T) {
     const pk = this.puck, d = T.dir, py = pk.y * d, O = this.teams[1 - T.id], even = !T.box.length && !O.box.length && !T.out && this.period <= 3 && !this.delayed && this.state === 'play';
@@ -135,7 +136,7 @@ class Match {
     for (const p of T.sk) {
       if (!p.sub) continue; const D = far(p);
       if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = 0; T.subs = T.subs || { n: 0 }; T.subs.n++; this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
-      if (!even || pk.c === p || (pk.pass && pk.pass.to === p) || (theirs && D > (isD(p) ? 10 : 16)) || this.t - p.subT > 5) { p.sub = null; p.subT = this.t + 1.5; continue; }
+      if (!even || pk.c === p || (pk.pass && pk.pass.to === p) || (theirs && D > (isD(p) ? 10 : 16)) || (isD(p) && T.has && (pk.c || pk.pass) && py > 25 && D > 12) || this.t - p.subT > 5) { p.sub = null; p.subT = this.t + 1.5; continue; }
       p.tx = -40; p.ty = spot(p); p.urg = 1; p.thru = D > 9; p.rest = false; p.slot = null; p.role = 'line change';
     }
     if (T.subs && T.sk.every(p => p.a === this.nextUp(T, p))) { T.line++; T.subs = null; }
@@ -144,7 +145,7 @@ class Match {
     const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.map(p => p.a)); let pick = null, best = 23;
     for (const p of T.sk) {
       const a = this.nextUp(T, p), D = far(p); if (p === near || p.sub || !a || on.has(a) || p.shT < best || this.t < (p.subT || 0) || D > 72) continue;
-      if (isD(p) ? regroup || off.some(isD) || p.y * d > py - 8 : held || p.y * d > 72) continue; // a defenceman only with the puck deep at the other end, forwards not in the middle of an attack
+      if (isD(p) ? !dumped || !pk.dump || p.y * d > 25 || off.some(isD) : held || p.y * d > 72) continue; // forwards not in the middle of an attack
       best = p.shT; pick = p;
     }
     if (pick) { pick.sub = this.nextUp(T, pick); pick.subT = this.t; }
@@ -786,7 +787,7 @@ class Match {
       if (d < 2 && (v < 62 || !(pk.pass && pk.pass.to)) && !caged(g.x, g.y, pk.x, pk.y)) {
         const press = this.rushed(g); // in a scramble he does not always get on top of it
         if (press ? this.rand() < 0.7 : v < 30) { this.take(g, press ? 'cover' : 'stick'); return; } if (press) g.reb = this.t + 0.4;
-        const a = Math.atan2(pk.y - g.y, pk.x - g.x); pk.x = g.x + Math.cos(a) * 2.05; pk.y = g.y + Math.sin(a) * 2.05; const vn = pk.vx * Math.cos(a) + pk.vy * Math.sin(a); if (vn < 0) { pk.vx -= 1.3 * vn * Math.cos(a); pk.vy -= 1.3 * vn * Math.sin(a); pk.vx *= 0.35; pk.vy *= 0.35; pk.last = g; pk.pass = null; if (vn < -8) this.emit('pad', { v: -vn }); }
+        const a = Math.atan2(pk.y - g.y, pk.x - g.x); pk.x = g.x + Math.cos(a) * 2.05; pk.y = g.y + Math.sin(a) * 2.05; if (Math.abs(pk.x) < 3.25 && pk.y * ce > 88.6 && pk.y * ce < 92.9) pk.y = 88.6 * ce; /* out from under him, but never into his own net */ const vn = pk.vx * Math.cos(a) + pk.vy * Math.sin(a); if (vn < 0) { pk.vx -= 1.3 * vn * Math.cos(a); pk.vy -= 1.3 * vn * Math.sin(a); pk.vx *= 0.35; pk.vy *= 0.35; pk.last = g; pk.pass = null; if (vn < -8) this.emit('pad', { v: -vn }); }
       }
     }
     let best = null, bd = 1e9;

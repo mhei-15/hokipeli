@@ -87,6 +87,7 @@ The person often has more than one Claude thread open on this project.
 - The computer goalie's passes are short and go to a near teammate. Dumped pucks keep sliding round the boards.
 - Hard shots lose most of their speed on the boards. A goalie never leaves his net while a loose puck is heading for it.
 - Line changes in play: one or two at a time, never both defencemen, only when the puck is no danger. Whoever is not nearly at the bench turns back when the other team gets the puck. Whole lines change only at whistles.
+- The defencemen stay in while their team has the puck in the other end, or had it a moment ago: no line changes for them then, and their spots are inside the line (the measured ones are outside it just after an entry). They change behind a puck that has been dumped in, from outside the line, and come back if their team wins it. The person saw them retreat on 23 Dec 2026; four in five times it was a line change.
 - Icing is hybrid. Clears are safe with time, but hurried ones can go all the way. The offending five stay on the ice.
 - Skating, stick handling and shots should look like the real thing: snapshots, one-timers from one knee, snow on hard stops.
 - Do not copy club logos or marks. Centre ice shows the club's name in a design of our own.
@@ -113,7 +114,8 @@ Node only:
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
 - `test/shape.js <games>`: is the man in the slot checked, do forwards come back in lanes, does a team a man down stay home, does a free carrier go to the net
 - `test/hold.js <games> <-1|0|1>`: saves held, time to the whistle, rebounds, and what comes of it when a goalie has the puck. Mode 1 is a person who never touches the goalie
-- `test/net.js`: loose pucks at the goalie, missed slap shots, reaching through the net, who leaves for a change and when
+- `test/points.js <games> <first seed> <-1|0>`: how often a defenceman leaves the zone while his team has the puck in it, and why (about 0.4 times a game, 5 before), and how the puck gets out
+- `test/net.js <pucks> <games> <first seed>`: loose pucks at the goalie, missed slap shots, reaching through the net, who leaves for a change and when
 - `test/where.js <games> <shots>`: where in the net goals go, shots over it and off the crossbar, and what aiming at each spot gives
 - `test/tap.js <games> <first seed>`: a tap from the point against a held press in the same situations, and who has the puck after a practice faceoff. Run four of 25 games side by side: fewer than 2000 presses says little about goals
 - `test/copy.js <first> <games>`: replays identical to the live game
