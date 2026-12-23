@@ -87,7 +87,7 @@ class Match {
     this.user = opts.user === undefined ? 0 : opts.user;      // team index the person controls, or -1
     this.periodLen = opts.period || G.period;
     // the computer side: slower reads and softer sticks on easy, sharper on hard
-    const L = [[0.5, 0.52, 2.4, 0.95], [0.26, 0.68, 1.7, 0.52], [0.1, 0.86, 1.2, 0.37]][this.user < 0 || opts.level === undefined ? 2 : opts.level]; this.lag = L[0]; this.bite = this.user < 0 ? 1 : L[1]; this.fuzz = L[2]; this.soft = this.user < 0 ? 0 : L[3];
+    const L = [[0.5, 0.52, 2.4, 1.1], [0.2, 0.68, 1.5, 0.6], [0.06, 0.86, 1.1, 0.37]][this.user < 0 || opts.level === undefined ? 2 : opts.level]; this.lag = L[0]; this.bite = this.user < 0 ? 1 : L[1]; this.fuzz = L[2]; this.soft = this.user < 0 ? 0 : L[3];
     this.t = 0; this.clock = this.periodLen; this.period = 1;
     this.ev = [];
     this.teams = opts.teams.map((d, i) => ({
@@ -457,7 +457,8 @@ class Match {
     else if (home && this.t - g.heldT > G.hold) this.freeze(g, 'cover');
     else { // on his stick: back to the front of the net with it, in no hurry unless somebody is coming
       let near = 99; for (const o of this.teams[1 - T.id].sk) near = Math.min(near, hyp(o.x - g.x, o.y - g.y));
-      g.tx = home ? clamp(g.x, -2, 2) : 0; g.ty = -85.3 * d; const [rx, ry] = this.route(g), dx = rx - g.x, dy = ry - g.y, l = hyp(dx, dy) || 1, sp = home ? Math.min(7, l * 3) : this.queue && T.id === this.user ? 16 : lerp(17, 7, clamp((near - 14) / 24, 0, 1)); wx = dx / l * sp; wy = dy / l * sp; if (!home) face = Math.atan2(dy, dx);
+      const behind = g.y * d < -88; if (!behind) g.wrap = 0; else if (!g.wrap) g.wrap = sgn(g.vx || g.x || 1); // from behind the net he picks one way round and sticks to it
+      g.tx = home ? clamp(g.x, -2, 2) : behind ? g.wrap * 6 : 0; g.ty = -85.3 * d; const [rx, ry] = this.route(g), dx = rx - g.x, dy = ry - g.y, l = hyp(dx, dy) || 1, sp = home ? Math.min(7, l * 3) : this.queue && T.id === this.user ? 16 : lerp(17, 7, clamp((near - 14) / 24, 0, 1)); wx = dx / l * sp; wy = dy / l * sp; if (!home) face = Math.atan2(dy, dx);
     }
     const ac = 50 * dt; g.vx += clamp(wx - g.vx, -ac, ac); g.vy += clamp(wy - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4; g.face += clamp(angDiff(face, g.face), -6 * dt, 6 * dt);
     const b = board(g.x, g.y); if (b.d < 1.6) { g.x += b.nx * (1.6 - b.d); g.y += b.ny * (1.6 - b.d); } this.netPush(g);
@@ -618,7 +619,7 @@ class Match {
       const q = d > 0 ? clamp((gy - pk.y) / ((g.y - pk.y) || 1), 0, 3) : 1, gx = pk.x + (g.x - pk.x) * q; side = gx > 0 ? -1 : 1; if (Math.abs(gx) < 0.35) side = this.rand() < 0.5 ? -1 : 1;
     }
     let near = 99; for (const o of opp.sk) near = Math.min(near, hyp(o.x - c.x, o.y - c.y));
-    const tx = side * 2.45, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.014 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * (c.team === this.user ? 1 - this.soft * 0.5 : 1 + this.soft);
+    const tx = side * 2.45, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.014 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * (c.team === this.user ? 1 - this.soft * 0.5 : 1 + this.soft * 0.6);
     const a = Math.atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
     pk.c = null; pk.pass = null; pk.vx = Math.cos(a) * v; pk.vy = Math.sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
     pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: this.rand() < 0.62 ? 0.4 + this.rand() * 3 : 0, delay: 0, counted: false };
@@ -743,6 +744,7 @@ class Match {
     const P = pk.pass;
     if (pk.inNet) return;
     if (pk.shot && this.t - pk.shot.t0 < 1.2 && v > 55) return;
+    const ce = sgn(pk.y), ci = pk.y * ce; if (Math.abs(pk.x) < 3 && ci > 89 && ci < 92.9) { pk.y = 88.6 * ce; pk.vx = pk.vy = 0; } // squeezed in under the side of the net without crossing the line in front: nobody could reach it there
     // goalie smothers or stops slow pucks at the crease
     for (const T of this.teams) {
       const g = T.g; if (T.out || this.t < (g.reb || 0) || pk.pass && pk.pass.by === g) continue; const d = hyp(g.x - pk.x, g.y - pk.y);

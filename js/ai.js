@@ -212,7 +212,8 @@ const AI = {
   room(X, c) {
     const me = X.me(c), d = X.d, L = hyp(me.x, 81 - me.y) || 1, ux = -me.x / L, uy = (81 - me.y) / L, end = L - 9, line = [], S = []; let v = clamp(me.vx * ux + me.vy * uy, 6, 23), q = 0;
     for (let i = 0; i < 45 && q < end; i++) { line.push([(me.x + ux * q) * d, (me.y + uy * q) * d, 0]); S.push(q); v = Math.min(23, v + 1.2); q += v * 0.1; }
-    let r = 99; if (line.length) for (const o of X.O.sk) { const l = X.me(o); if (l.y < me.y - 1.5) continue; const i = Math.round(reach(o, line)[0] * 10); if (i < S.length) r = Math.min(r, S[i]); }
+    let r = 99; if (line.length) for (const o of X.O.sk) { const l = X.me(o); if (l.y < me.y - 1.5) continue; const i = Math.round(reach(o, line)[0] * 10); if (i < S.length) r = Math.min(r, S[i]);
+      const [k, w] = segNear(me.x, me.y, 0, 86, l.x, l.y); if (k > 0.05 && w < 5) r = Math.min(r, Math.max(0, k * L - 4)); } // and a body in front of the net is in the way, however little time he has
     return r;
   },
 
@@ -315,7 +316,7 @@ const AI = {
   // is, so nobody gets dragged away from the house by a man who cannot hurt from where he is.
   mark(X, p, o, z) {
     const { px, py } = X, l = X.me(o), gx = -l.x, gy = -89 - l.y, gl = hyp(gx, gy) || 1, hx = px - l.x, hy = py - l.y, hl = hyp(hx, hy) || 1, off = Math.min(3.2, gl * 0.3);
-    const k = clamp(1.2 - (gl - 16) / 42, 0.3, 0.95) * (!isF(p) && gl > 34 ? 0.6 : 1), x = lerp(z[0], l.x + l.vx * 0.3 + gx / gl * off + hx / hl * 1.8, k), y = lerp(z[1], l.y + l.vy * 0.3 + gy / gl * off + hy / hl * 1.8, k);
+    const k = clamp(1.12 - (gl - 16) / 42, 0.3, 0.88) * (!isF(p) && gl > 34 ? 0.6 : 1), x = lerp(z[0], l.x + l.vx * 0.3 + gx / gl * off + hx / hl * 1.8, k), y = lerp(z[1], l.y + l.vy * 0.3 + gy / gl * off + hy / hl * 1.8, k);
     const me = X.me(p), far = hyp(me.x - x, me.y - y); p.man = o; this.go(X, p, x, y, far > 11 ? 1 : far > 5 ? 0.92 : 0.78, z[2]); p.mark = k > 0.6;
   },
 
@@ -363,11 +364,12 @@ const AI = {
     const fs = F.length + (busy && isF(busy) ? 1 : 0) > 1 ? [[s * (high ? 8 : 11) + px * 0.14, low ? -65 : high ? -55 : -60, 'high'], [-s * 7 + px * 0.1, low ? -69 : -59, 'high']] : [[px * 0.35, -57, 'high']];
     const ds = [[s * (low ? 9 : 7) + px * 0.12, low ? -81 : -76, 'front'], [-s * 5, low ? -80 : -78, 'front']];
     const dist = (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]); }, af = assign(F, fs, dist), ad = assign(D, ds, dist), sp = new Map(); F.forEach((p, i) => sp.set(p, fs[af[i]])); D.forEach((p, i) => sp.set(p, ds[ad[i]]));
-    let st = null; if (!busy) { let b = 1e9; for (const p of free) { const q = dist(p, [px, py]) - (X.T.press === p ? 4 : 0) + (isF(p) ? (low && Math.abs(px) > 14 ? 9 : 0) : py > -62 ? 14 : 0); if (q < b) { b = q; st = p; } } X.T.press = st; const wall = Math.abs(px) > 31 || py < -86, l = dist(st, [px, py]); if ((wall && l < 20) || l < 10) this.pressure(X, st, true, 'pressure'); else { const gx = -px, gy = -89 - py, g = hyp(gx, gy) || 1, o = Math.min(8, g * 0.3); this.go(X, st, px + gx / g * o, py + gy / g * o, 0.95, 'block'); } }
+    const to = M.puck.pass && M.puck.pass.to, [cx, cy] = to ? [me(to).x, me(to).y] : [px, py], slot = Math.abs(cx) < 15 && cy < -50 && cy > -84; // a pass into the slot: the man it is going to is met there, not looked at
+    let st = null; if (!busy) { let b = 1e9; for (const p of free) { const l = me(p), q = dist(p, [cx, cy]) - (X.T.press === p ? 4 : 0) + (slot ? (hyp(l.x, l.y + 89) < hyp(cx, cy + 89) ? 0 : 5) : isF(p) ? (low && Math.abs(px) > 14 ? 9 : 0) : py > -62 ? 14 : 0); if (q < b) { b = q; st = p; } } X.T.press = st; const wall = Math.abs(px) > 31 || py < -86, l = dist(st, [cx, cy]); if ((wall && l < 20) || l < (slot ? 22 : 10)) this.pressure(X, st, true, 'pressure'); else { const gx = -px, gy = -89 - py, g = hyp(gx, gy) || 1, o = Math.min(8, g * 0.3); this.go(X, st, px + gx / g * o, py + gy / g * o, 0.95, 'block'); } }
     // the man in front of the net: one defenceman stands between him and the puck, a stick's length away
     const nt = X.O.sk.filter(o => o !== M.puck.c && me(o).y < -72 && Math.abs(me(o).x) < 11).sort((a, b) => me(a).y - me(b).y)[0], g = nt && D.filter(p => p !== st).sort((a, b) => hyp(me(a).x - me(nt).x, me(a).y - me(nt).y) - hyp(me(b).x - me(nt).x, me(b).y - me(nt).y))[0];
     if (g) { const q = me(nt), qx = q.x + q.vx * 0.25, qy = q.y + q.vy * 0.25, l = hyp(px - qx, py - qy) || 1, k = Math.min(3.2, l * 0.3); taken.add(nt); this.go(X, g, qx + (px - qx) / l * k, qy + (py - qy) / l * k, 1, 'front'); }
-    for (const p of [...D, ...F]) if (p !== st && p !== g) this.cover(X, p, sp.get(p), isF(p) ? 0.8 : 0.85, taken);
+    for (const p of [...D, ...F]) if (p !== st && p !== g) { this.cover(X, p, sp.get(p), isF(p) ? 0.8 : 0.85, taken); p.mark = true; }
   },
 
   // Between the blue lines: D hold the gap and give up the outside, forwards track back through the middle.
