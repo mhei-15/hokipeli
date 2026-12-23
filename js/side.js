@@ -13,7 +13,7 @@ const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b
 const smooth = q => q * q * (3 - 2 * q);
 
 class Side {
-  constructor(view) { this.v = view; this.cam = { tx: 0, ty: 0, wd: 60 }; this.trail = []; this.pz = 0; this.near = 1; this.time = 0; this.slow = 0; this.lite = false; this.outline(); this.people(); }
+  constructor(view) { this.v = view; this.cam = { tx: 0, ty: 0, wd: 60 }; this.trail = []; this.pz = 0; this.near = 1; this.Y = 0; this.thin = 1; this.time = 0; this.slow = 0; this.lite = false; this.outline(); this.people(); }
 
   // ---------- camera ----------
   // hot: the shot is close, so the camera closes in and keeps both the puck and the net at end e in the picture
@@ -33,12 +33,12 @@ class Side {
   }
   // world to screen: x, y, pixels per foot there, distance from the camera
   P(x, y, z) {
-    const dx = this.X - x, d = dx * this.c + y * this.n, a = y * this.c - dx * this.n, h = z - this.Z, w = Math.max(1, d * this.cp - h * this.sp), s = this.F / w;
+    const dx = this.X - x, dy = y - this.Y, d = dx * this.c + dy * this.n, a = dy * this.c - dx * this.n, h = z - this.Z, w = Math.max(1, d * this.cp - h * this.sp), s = this.F / w;
     return [this.ox + a * s, this.oy - (d * this.sp + h * this.cp) * s, s, w];
   }
   // distance over the ice for a row of pixels
   row(sy) { const r = (this.oy - sy) / this.F; return (this.Z * this.cp + r * this.Z * this.sp) / (this.sp - r * this.cp); }
-  away(o) { return (this.X - o.x) * o.nx - o.y * o.ny < 0; } // is this bit of the boards on the far side, its inside facing us?
+  away(o) { return (this.X - o.x) * o.nx - (o.y - this.Y) * o.ny < 0; } // is this bit of the boards on the far side, its inside facing us?
 
   // ---------- things made once ----------
   // the boards as posts and the seats behind them, all the way round
@@ -128,9 +128,9 @@ class Side {
   // The ice: every row of pixels is one line on the ice at one distance, so the sheet is first turned to face the camera and then laid out row by row
   floor() {
     const v = this.v, g = this.g, q = v.q, W = this.W, H = this.H, F = this.F, X0 = RINK.W + 10, Y0 = RINK.H + 17; // the painted sheets reach this far
-    let far = 0, nr = 1e9; for (const o of this.wall) { const d = (this.X - o.x) * this.c + o.y * this.n; if (d > far) far = d; if (d < nr) nr = d; } far += 0.5; nr -= 0.5; nr = Math.max(nr, this.row(H)); const wide = (far * this.cp + this.Z * this.sp) * W / F / 2 + 1, rb = Math.min(q, this.k) * (this.lite ? 0.7 : 1), bw = Math.ceil(wide * 2 * rb), bh = Math.ceil((far - nr) * rb) + 2;
-    let b = this.buf; if (!b || b.width < bw || b.height < bh) { b = this.buf = cv(Math.max(bw, b ? b.width : 0), Math.max(bh, b ? b.height : 0)); this.bg = b.getContext('2d', { alpha: false }); } const t = this.bg, e = rb / q, sheet = (c, x0, y0) => { t.setTransform(this.n * e, this.c * e, -this.c * e, this.n * e, ((-x0 - this.X) * this.n + y0 * this.c + wide) * rb, (far - (this.X + x0) * this.c - y0 * this.n) * rb); t.drawImage(c, 0, 0); };
-    t.setTransform(1, 0, 0, 1, 0, 0); t.fillStyle = '#12151a'; t.fillRect(0, 0, bw, bh); t.save(); t.beginPath(); for (const o of this.wall) { const x = o.x + o.nx * 0.4, y = o.y + o.ny * 0.4; t.lineTo(((x - this.X) * this.n + y * this.c + wide) * rb, (far - (this.X - x) * this.c - y * this.n) * rb); } t.closePath(); t.clip();
+    let far = 0, nr = 1e9; for (const o of this.wall) { const d = (this.X - o.x) * this.c + (o.y - this.Y) * this.n; if (d > far) far = d; if (d < nr) nr = d; } far += 0.5; nr -= 0.5; nr = Math.max(nr, this.row(H)); const wide = (far * this.cp + this.Z * this.sp) * W / F / 2 + 1, rb = Math.min(q, this.k) * (this.lite ? 0.7 : 1), bw = Math.ceil(wide * 2 * rb), bh = Math.ceil((far - nr) * rb) + 2;
+    let b = this.buf; if (!b || b.width < bw || b.height < bh) { b = this.buf = cv(Math.max(bw, b ? b.width : 0), Math.max(bh, b ? b.height : 0)); this.bg = b.getContext('2d', { alpha: false }); } const t = this.bg, e = rb / q, sheet = (c, x0, y0) => { t.setTransform(this.n * e, this.c * e, -this.c * e, this.n * e, ((-x0 - this.X) * this.n + (y0 - this.Y) * this.c + wide) * rb, (far - (this.X + x0) * this.c - (y0 - this.Y) * this.n) * rb); t.drawImage(c, 0, 0); };
+    t.setTransform(1, 0, 0, 1, 0, 0); t.fillStyle = '#12151a'; t.fillRect(0, 0, bw, bh); t.save(); t.beginPath(); for (const o of this.wall) { const x = o.x + o.nx * 0.4, y = o.y + o.ny * 0.4 - this.Y; t.lineTo(((x - this.X) * this.n + y * this.c + wide) * rb, (far - (this.X - x) * this.c - y * this.n) * rb); } t.closePath(); t.clip();
     sheet(v.ice, X0, Y0); sheet(this.logo, 13, 13); sheet(v.marks, X0, Y0); t.restore();
     const top = Math.max(0, Math.floor(this.oy - (far * this.sp - this.Z * this.cp) * F / (far * this.cp + this.Z * this.sp))), bot = Math.min(H, Math.ceil(this.oy - (nr * this.sp - this.Z * this.cp) * F / (nr * this.cp + this.Z * this.sp))), st = this.lite ? 8 : 4;
     for (let y = top; y < bot; y += st) { const y1 = Math.min(bot, y + st), d0 = this.row(y), d1 = this.row(y1), h = (this.row((y + y1) / 2) * this.cp + this.Z * this.sp) * W / F / 2; g.drawImage(b, (wide - h) * rb, (far - d0) * rb, h * 2 * rb, Math.max(0.5, (d0 - d1) * rb), 0, y, W, y1 - y); }
@@ -164,13 +164,13 @@ class Side {
     for (const A of parts) { band(BOARD, GLASS, 'rgba(176,196,208,.2)', A); g.strokeStyle = 'rgba(226,238,245,.62)'; g.lineWidth = 0.1 * this.k; g.beginPath(); for (const o of A) { const p = this.P(o.x, o.y, GLASS); g.lineTo(p[0], p[1]); } g.stroke(); g.lineCap = 'butt'; A.forEach((o, i) => { if (i % 3 && i !== A.length - 1) return; const p = this.P(o.x, o.y, BOARD), q = this.P(o.x, o.y, GLASS); g.strokeStyle = 'rgba(206,220,229,.6)'; g.lineWidth = 0.17 * p[2]; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }); }
     band(-2.6, 0, 'rgba(250,252,254,.22)'); band(-1.5, 0, 'rgba(250,252,254,.2)'); band(-0.72, 0, 'rgba(214,170,48,.24)'); band(0, BOARD, '#f4f6f8'); band(0, 0.72, '#e3b322'); band(0.72, 0.84, 'rgba(110,82,0,.35)'); band(BOARD - 0.36, BOARD, cr.color); band(-0.22, 0, 'rgba(40,62,84,.2)');
     // a mark where the lines meet the boards, and words between them
-    for (const [y, w, c] of [[-25.5, 0.5, '#1c4c9c'], [25.5, 0.5, '#1c4c9c'], [0, 0.5, '#c8202f']]) this.quad([[-RINK.W, y - w, 0], [-RINK.W, y + w, 0], [-RINK.W, y + w, BOARD - 0.36], [-RINK.W, y - w, BOARD - 0.36]], c);
+    for (const [y, w, c] of [[-25.5, 0.5, '#1c4c9c'], [25.5, 0.5, '#1c4c9c'], [0, 0.5, '#c8202f']]) for (const x of this.both ? [-RINK.W, RINK.W] : [-RINK.W]) if (this.P(x, y - w, 0)[3] > 3) this.quad([[x, y - w, 0], [x, y + w, 0], [x, y + w, BOARD - 0.36], [x, y - w, BOARD - 0.36]], c);
     if (!cr.name) return; const word = (T, o, col) => { const r = [o.ny, -o.nx, 0]; this.decal([o.x, o.y, 2.14], r, [0, 0, -1], g => { g.font = '800 2.15px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(T, 0, 0.08); }); };
-    for (let i = 6; i < n; i += 9) { const o = L[i]; if (!this.away(o) || Math.abs(o.nx) > 0.99 && Math.min(Math.abs(o.y), Math.abs(Math.abs(o.y) - 25.5)) < 5) continue; const p = this.P(o.x, o.y, 2); if (p[0] < -200 || p[0] > this.W + 200) continue; const face = ((o.x - this.X) * o.nx + o.y * o.ny) / hyp(o.x - this.X, o.y); if (face < 0.2) continue; (i / 3) % 2 ? word(cr.name.toUpperCase(), o, cr.color) : word('KAUKALO', o, '#59656f'); }
+    for (let i = 6; i < n; i += 9) { const o = L[i]; if (!this.away(o) || Math.abs(o.nx) > 0.99 && Math.min(Math.abs(o.y), Math.abs(Math.abs(o.y) - 25.5)) < 5) continue; const p = this.P(o.x, o.y, 2); if (p[3] < 4 || p[0] < -200 || p[0] > this.W + 200) continue; const face = ((o.x - this.X) * o.nx + (o.y - this.Y) * o.ny) / hyp(o.x - this.X, o.y - this.Y); if (face < 0.2) continue; (i / 3) % 2 ? word(cr.name.toUpperCase(), o, cr.color) : word('KAUKALO', o, '#59656f'); }
   }
   // red light on the ice and the glass behind a net that has just been scored on
   glow() {
-    const g = this.g; for (const e of [-1, 1]) { const on = this.v.lamp[e > 0 ? 1 : 0] > 0, p = this.P(0, e * 101.4, GLASS + 0.7), r = 0.55 * p[2]; g.fillStyle = on ? '#ff3b45' : '#5e1118'; g.beginPath(); g.arc(p[0], p[1], r, 0, TAU); g.fill(); if (!on) continue;
+    const g = this.g; for (const e of [-1, 1]) { const on = this.v.lamp[e > 0 ? 1 : 0] > 0, p = this.P(0, e * 101.4, GLASS + 0.7), r = 0.55 * p[2]; if (p[3] < 4) continue; g.fillStyle = on ? '#ff3b45' : '#5e1118'; g.beginPath(); g.arc(p[0], p[1], r, 0, TAU); g.fill(); if (!on) continue;
       const a = 0.5 + 0.3 * Math.sin(this.time * 14), R = 24 * p[2], s = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R); s.addColorStop(0, `rgba(255,60,66,${a})`); s.addColorStop(0.2, `rgba(240,40,50,${a * 0.4})`); s.addColorStop(1, 'rgba(232,38,48,0)'); g.fillStyle = s; g.fillRect(p[0] - R, p[1] - R, R * 2, R * 2); }
   }
   // the boards on our side: only the rail and thin glass, so the puck still shows through
@@ -183,7 +183,7 @@ class Side {
 
   disc(x, y, z) { const g = this.g, p = this.P(x, y, z), r = 0.4 * p[2], f = r * this.sp; g.fillStyle = '#07080a'; g.beginPath(); g.ellipse(p[0], p[1], r, f, 0, 0, TAU); g.ellipse(p[0], p[1] - 0.2 * p[2], r, f, 0, 0, TAU); g.fill(); g.fillRect(p[0] - r, p[1] - 0.2 * p[2], r * 2, 0.2 * p[2]); g.fillStyle = '#343a41'; g.beginPath(); g.ellipse(p[0], p[1] - 0.2 * p[2], r * 0.8, f * 0.75, 0, 0, TAU); g.fill(); }
   puck(M) {
-    const g = this.g, p = M.puck, v = hyp(p.vx, p.vy), T = this.trail, hot = p.shot && v > 100; if (!p.c && v > 42) { g.lineCap = 'butt'; for (let i = hot ? 1 : 4; i < T.length; i++) { const q = i / T.length; this.line(T[i - 1], T[i], (hot ? 0.62 : 0.45) * q, `rgba(24,30,38,${q * (hot ? 0.45 : 0.26)})`); } g.lineCap = 'round'; }
+    const g = this.g, p = M.puck, v = hyp(p.vx, p.vy), T = this.trail, hot = p.shot && v > 100; if (!p.c && v > 42) { g.lineCap = 'butt'; for (let i = hot ? 1 : 4; i < T.length; i++) { const q = i / T.length; this.line(T[i - 1], T[i], (hot ? 0.62 : 0.45) * q * this.thin, `rgba(24,30,38,${q * (hot ? 0.45 : 0.26)})`); } g.lineCap = 'round'; }
     if (this.pz > 0.15) { const s = this.P(p.x, p.y, 0); g.fillStyle = 'rgba(22,42,62,.36)'; g.beginPath(); g.ellipse(s[0], s[1], 0.42 * s[2], 0.42 * s[2] * this.sp, 0, 0, TAU); g.fill(); } this.disc(p.x, p.y, this.pz);
   }
   snow(dt, L) { const g = this.g; this.v.drift(dt, q => { const u = q.t / q.l, p = this.P(q.x, q.y, 4 * u * (1 - u) * (0.3 + q.r * 3)), r = q.r * (0.7 + u * 1.3) * p[2]; L.push({ w: p[3], f: () => { g.fillStyle = `rgba(150,178,200,${(1 - u) * 0.22})`; g.beginPath(); g.arc(p[0] + r * 0.15, p[1] + r * 0.25, r * 0.75, 0, TAU); g.fill(); g.fillStyle = `rgba(255,255,255,${(1 - u) * 0.7})`; g.beginPath(); g.arc(p[0], p[1], r * 0.66, 0, TAU); g.fill(); } }); }); }
