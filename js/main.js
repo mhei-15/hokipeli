@@ -4,8 +4,8 @@ const $ = id => document.getElementById(id), { Match, RINK } = window.Hockey, ST
 const view = new HockeyView($('rink')), side = new HockeySide(view), sound = new HockeySound();
 const store = { get(k, d) { try { const v = localStorage.getItem('kaukalo.' + k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo.' + k, v); } catch (e) { } } };
 let M, mode = 'menu', acc = 0, last = 0, fade = 0, callT = 0, goalT = 0, wavT = 0, shown = {};
-const opts = { stick: +store.get('stick', 0), skate: +store.get('skate', 0), lvl: +store.get('lvl', 1), len: +store.get('len', 120), snd: +store.get('snd', 1), tac: +store.get('tac', 0), rep: +store.get('rep', 1) };
-sound.on = !!opts.snd; sound.stick = opts.stick; sound.skate = opts.skate; sound.prepare(); view.tactics = !!opts.tac;
+const opts = { sticks: +store.get('sticks', 3), skates: +store.get('skates', 3), lvl: +store.get('lvl', 1), len: +store.get('len', 120), snd: +store.get('snd', 1), tac: +store.get('tac', 0), rep: +store.get('rep', 1) };
+sound.on = !!opts.snd; sound.stick = opts.sticks; sound.skate = opts.skates; sound.prepare(); view.tactics = !!opts.tac;
 
 // what is being played: the club game of the season, a quick game, or two computers
 let game = null;
@@ -122,7 +122,7 @@ addEventListener('keydown', e => { if (mode === 'replay' && (e.code === 'Space' 
 
 // ---------- menus ----------
 const seg = (id, key, fn) => { const el = $(id), show = () => { for (const b of el.children) b.setAttribute('aria-pressed', +b.dataset.v === opts[key]); }; el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; opts[key] = +b.dataset.v; store.set(key, opts[key]); show(); fn && fn(opts[key]); }); show(); };
-seg('len', 'len'); seg('lvl', 'lvl'); seg('stick', 'stick', v => sound.choose('stick', v)); seg('skate', 'skate', v => sound.choose('skate', v)); let from = 'menu';
+seg('len', 'len'); seg('lvl', 'lvl'); seg('stick', 'sticks', v => sound.choose('stick', v)); seg('skate', 'skates', v => sound.choose('skate', v)); let from = 'menu';
 for (const b of document.querySelectorAll('.lab')) b.onclick = () => { from = mode === 'paused' ? 'paused' : 'menu'; sound.start(); screen('lab'); };
 $('back').onclick = () => { if (from === 'menu') sound.quiet(); screen(from); };
 seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('tac', 'tac', v => { view.tactics = !!v; });

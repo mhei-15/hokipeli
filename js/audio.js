@@ -1,4 +1,5 @@
-// Every sound is synthesised here at start-up: no samples. synth.* are pure functions so they can be checked outside a browser.
+// Sticks, shots, skates, the boards and the post are recordings (js/samples.js). Everything else is synthesised here at start-up,
+// and so are the older stick and skate sounds, still there to choose. synth.* are pure functions so they can be checked outside a browser.
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, SR = 44100;
@@ -74,10 +75,26 @@ const synth = {
     const stop = many(5, () => S.level(S.ice(sr, 0.62 + R() * 0.2, { env: u => u < 0.025 ? u / 0.025 : u < 0.3 ? 1 - (u - 0.025) * 0.5 : 0.86 * Math.pow(1 - (u - 0.3) / 0.7, 1.9), density: k.density * 2.2, fine: 0.3 * k.air + 0.05, rough: [52, 0.75], bands: [[760 * q, 330 * q, 0.9, 1.9 * k.crunch], [2700 * q, 1150 * q, 0.7, 1.1 * k.cut], [6200, 3400, 0.8, 0.7 * k.air]] }), 0.3));
     const drag = many(3, () => S.level(S.ice(sr, 0.19, { env: u => Math.pow(u, 0.8) * (u > 0.9 ? (1 - u) * 10 : 1), density: 2600, fine: 0.25, rough: [60, 0.4], bands: [[900, 1500, 0.8, 1], [2600, 3800, 0.9, 0.5]] }), 0.16));
     const glide = [S.level(S.loopable(S.ice(sr, 3.2, { env: () => 1, density: k.density * 0.45, fine: 0.1, rough: [14, 0.6], bands: [[540 * q, 540 * q, 0.9, 0.8 * k.crunch], [2100 * q, 2100 * q, 0.7, 1 * k.cut]] }), sr), 0.16)];
-    // everyone else on the ice: pushes scattered at random, no single one standing out
-    const N = Math.floor(sr * 5), bed = new Float32Array(N); for (let i = 0; i < 46; i++) { const b = stride[i % 8], at = Math.floor(R() * N), g = 0.25 + R() * 0.75, r = 0.85 + R() * 0.25; for (let j = 0; j * r < b.length - 1; j++) bed[(at + j) % N] += b[Math.floor(j * r)] * g; }
+    return { stride, stop, drag, glide, bed: [S.wash(sr, stride)] };
+  },
+  // everyone else on the ice: pushes scattered at random, no single one standing out
+  wash(sr, stride) {
+    const S = synth, R = Math.random, N = Math.floor(sr * 5), bed = new Float32Array(N); for (let i = 0; i < 46; i++) { const b = stride[i % stride.length], at = Math.floor(R() * N), g = 0.25 + R() * 0.75, r = 0.85 + R() * 0.25; for (let j = 0; j * r < b.length - 1; j++) bed[(at + j) % N] += b[Math.floor(j * r)] * g; }
     let lp = 0; for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++) { lp += (bed[i] - lp) * 0.3; if (r) bed[i] = lp; }
-    return { stride, stop, drag, glide, bed: [S.level(bed, 0.16)] };
+    return S.level(bed, 0.16);
+  },
+  // A recording as decoded: without the silence MP3 puts in front, and with its loudest 50 ms at the given level, so that takes match each other and the synthesised sounds
+  take(b, sr, loud) {
+    let a = 0; while (a < sr * 0.08 && Math.abs(b[a]) < 0.004) a++; const o = b.slice(a), w = Math.floor(sr * 0.05); let e = 0, m = 1e-9, pk = 1e-9;
+    for (let i = 0; i < o.length; i++) { e += o[i] * o[i]; if (i >= w) e -= o[i - w] * o[i - w]; m = Math.max(m, e); pk = Math.max(pk, Math.abs(o[i])); }
+    const g = Math.min(loud / Math.sqrt(m / w), 1.2 / pk); for (let i = 0; i < o.length; i++) o[i] *= g; return o;
+  },
+  // The recordings under the names the game plays, in three groups: always used, with the sticks, with the skates
+  recorded(sr, D) {
+    const S = synth, all = (k, loud) => D[k].map(b => S.take(b, sr, loud)), stride = all('stride', 0.28), cut = Math.floor(sr * 0.08), g = D.glide[0];
+    return { rink: { boards: all('boards', 0.36), post: all('post', 0.36) },
+      stick: { tap: all('tap', 0.1), pass: all('pass', 0.14), catch: all('pass', 0.15), wrist: all('shot', 0.22), slap: all('shot', 0.27) },
+      skate: { stride, stop: all('scrape', 0.42), glide: [S.level(S.loopable(g.slice(cut, g.length - cut), sr), 0.16)], bed: [S.wash(sr, stride)] } };
   },
   mix(...bs) { const n = Math.max(...bs.map(b => b.length)), o = new Float32Array(n); for (const b of bs) for (let i = 0; i < b.length; i++) o[i] += b[i]; return o; },
   norm(b, peak) { let m = 0; for (const v of b) m = Math.max(m, Math.abs(v)); for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] / m * 1.25) / Math.tanh(1.25) * peak; return b; },
@@ -109,18 +126,31 @@ const synth = {
   }
 };
 
+const REAL = 3; // the choice of sticks and skates that plays the recordings
 const clamp01 = v => Math.max(0, Math.min(1, v));
 class Sound {
-  constructor() { this.on = true; this.ctx = null; this.mood = 0; this.stick = 0; this.skate = 0; this.lastStr = 0; }
+  constructor() { this.on = true; this.ctx = null; this.mood = 0; this.stick = REAL; this.skate = REAL; this.was = {}; this.lastStr = 0; }
   // The waveforms take a moment to compute, so they are made in small steps while the menu is up.
-  prepare() { const T = this.todo = [() => synth.bank(SR), () => synth.sticks(SR, this.stick), () => synth.skates(SR, this.skate), () => ({ room: synth.room(SR) })], go = () => { if (!T.length) return; this.step(); setTimeout(go, 60); }; setTimeout(go, 400); }
+  prepare() { this.decode(); const T = this.todo = [() => synth.bank(SR), () => synth.sticks(SR, this.stick), () => synth.skates(SR, this.skate), () => ({ room: synth.room(SR) })], go = () => { if (!T.length) return; this.step(); setTimeout(go, 60); }; setTimeout(go, 400); }
+  decode() {
+    const C = root.OfflineAudioContext || root.webkitOfflineAudioContext, H = root.HockeySamples; if (!C || !H) return;
+    try {
+      const c = new C(1, 1, SR), one = s => new Promise((ok, no) => c.decodeAudioData(Uint8Array.from(atob(s), x => x.charCodeAt(0)).buffer, b => ok(b.getChannelData(0)), no)), D = {};
+      Promise.all(Object.keys(H).map(k => Promise.all(H[k].map(one)).then(L => { D[k] = L; }))).then(() => { this.real = synth.recorded(SR, D); if (this.ctx) this.record(); }).catch(() => {}); // without them the synthesised ones play on
+    } catch (e) { }
+  }
+  // put the recordings in place of the synthesised sounds, where chosen
+  record() {
+    const R = this.real; if (!R) return; this.load(R.rink); this.b.boards.wet = 0.3; // these were recorded in a rink and bring its echo along
+    if (this.stick === REAL) { this.load(R.stick); this.b.pass.wet = this.b.catch.wet = 0.4; } if (this.skate === REAL) { this.load(R.skate); if (this.edge) this.edges(); }
+  }
   step() { const B = this.todo.shift()(); this.raw = Object.assign(this.raw || {}, B); }
   start() { // must be called from a tap
     if (this.ctx) { this.ctx.resume(); return; }
     const C = root.AudioContext || root.webkitAudioContext; if (!C) return;
     try {
       if (!this.todo) this.prepare(); while (this.todo.length) this.step();
-      const c = this.ctx = new C({ latencyHint: 'interactive' }), sr = c.sampleRate, room = this.raw.room; this.b = {}; delete this.raw.room; this.load(this.raw); this.raw = null;
+      const c = this.ctx = new C({ latencyHint: 'interactive' }), sr = c.sampleRate, room = this.raw.room; this.b = {}; delete this.raw.room; this.load(this.raw); this.raw = null; this.record();
       this.out = c.createGain(); this.out.gain.value = this.on ? 0.95 : 0; const lim = c.createDynamicsCompressor(); lim.threshold.value = -7; lim.ratio.value = 5; lim.attack.value = 0.004; lim.release.value = 0.12; const sg = c.createGain(), sh = c.createWaveShaper(), cu = new Float32Array(1025); sg.gain.value = 0.6; for (let i = 0; i < 1025; i++) cu[i] = Math.tanh((i / 512 - 1) * 1.7) / 0.935 * 0.95; sh.curve = cu; this.out.connect(lim); lim.connect(sg); sg.connect(sh); sh.connect(c.destination); // rounds off peaks instead of clipping
       this.dry = c.createGain(); this.dry.connect(this.out); this.wet = c.createGain(); this.wet.gain.value = 0.55; const cv = c.createConvolver(), [l, r] = room, ib = c.createBuffer(2, l.length, sr); ib.copyToChannel(l, 0); ib.copyToChannel(r, 1); cv.normalize = true; cv.buffer = ib; this.wet.connect(cv); cv.connect(this.out);
       // the crowd, the carrier's edges and the rest of the skaters run all the time, only their level moves
@@ -133,7 +163,7 @@ class Sound {
   edges() { for (const l of [this.edge, this.bed]) if (l) { l.s.stop(); l.g.disconnect(); } this.edge = this.loop(this.b.glide[0], 5200, 0.5, 'lowpass'); this.bed = this.loop(this.b.bed[0], 3800, 0.5, 'lowpass'); }
   // choose a character by ear; plays an example straight away
   choose(kind, v) {
-    this[kind] = v; this.start(); const c = this.ctx; if (!c) return; if (kind === 'stick') this.load(synth.sticks(SR, v)); else { this.load(synth.skates(SR, v)); this.edges(); }
+    this[kind] = v; this.start(); const c = this.ctx; if (!c) return; if (kind === 'stick') this.load(synth.sticks(SR, v)); else { this.load(synth.skates(SR, v)); this.edges(); } this.record();
     for (const x of this.demo || []) if (x) x.stop(); const D = this.demo = []; // a new choice cuts off the last example
     const go = () => { if (D !== this.demo) return; if (kind === 'stick') for (let i = 0; i < 3; i++) D.push(this.play('pass', 0.95, -22, 1, 0.6, 0.08 + i * 0.95), this.play('catch', 1.15, 22, 1, 0.7, 0.5 + i * 0.95)); else { for (let i = 0; i < 6; i++) D.push(this.play('stride', 0.5, i % 2 ? 4 : -4, 1, 0.12, 0.08 + i * 0.4)); D.push(this.play('stop', 0.6, 0, 1, 0.25, 2.6)); } };
     c.state === 'running' ? go() : c.resume().then(go);
@@ -141,7 +171,8 @@ class Sound {
   quiet() { const c = this.ctx; if (c) for (const l of [this.crowd, this.roar, this.edge, this.bed]) l.g.gain.setTargetAtTime(0, c.currentTime, 0.08); }
   set(on) { this.on = on; if (this.ctx) this.out.gain.setTargetAtTime(on ? 0.95 : 0, this.ctx.currentTime, 0.03); }
   play(k, vol, x, rate, wet, delay, far) {
-    const c = this.ctx; if (!c || !this.on || vol < 0.012) return; const L = this.b[k], s = c.createBufferSource(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = (rate || 1) * (0.95 + Math.random() * 0.1);
+    const c = this.ctx; if (!c || !this.on || vol < 0.012) return; const L = this.b[k], s = c.createBufferSource(), n = L.length; let i = Math.floor(Math.random() * n); if (n > 1 && i === this.was[k]) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; this.was[k] = i; s.buffer = L[i]; if (L.wet) wet *= L.wet; // never the same take twice in a row
+    s.playbackRate.value = (rate || 1) * (0.95 + Math.random() * 0.1);
     const g = c.createGain(); g.gain.value = vol; let o = g; if (far) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 9000 / (1 + far / 9); s.connect(f); f.connect(g); } else s.connect(g); if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-0.75, Math.min(0.75, (x || 0) / 55)); g.connect(p); o = p; }
     o.connect(this.dry); if (wet) { const w = c.createGain(); w.gain.value = wet; o.connect(w); w.connect(this.wet); } s.start(c.currentTime + (delay || 0)); return s;
   }
@@ -154,12 +185,12 @@ class Sound {
       case 'stride': // the carrier up close, the two or three around him softer, the rest only in the background wash
         if (me) this.play('stride', 0.15 + e.push * 0.11, e.x, 0.92 + v * 0.007, 0.12); else if (d < 22 && this.ctx.currentTime - this.lastStr > 0.13) { this.lastStr = this.ctx.currentTime; this.play('stride', 0.15 / (1 + (d / 9) * (d / 9)) * (0.5 + e.push * 0.5), e.x, 0.9 + v * 0.007, 0.2, 0, d); } break;
       case 'stop': // one stop at a time, and only near the play
-        if ((me || d < 26) && this.ctx.currentTime - (this.lastStop || -1) > (me ? 0.15 : 0.6)) { this.lastStop = this.ctx.currentTime; this.play('stop', clamp01((v - 6) / 20) * (me ? 0.42 : 0.27 / (1 + (d / 14) * (d / 14))), e.x, 1.1 - v * 0.006, 0.25, 0, me ? 0 : d); } break;
+        if ((me || d < 26) && this.ctx.currentTime - (this.lastStop || -1) > (me ? 0.15 : 0.6)) { this.lastStop = this.ctx.currentTime; this.play('stop', clamp01((v - 6) / 20) * (me ? 0.42 : 0.27 / (1 + (d / 14) * (d / 14))), e.x, 1.1 - v * 0.006, 0.25, 0, me ? 0 : d); if (this.real && this.skate === REAL && v > 14) this.play('stop', clamp01((v - 6) / 20) * (me ? 0.28 : 0.18 / (1 + (d / 14) * (d / 14))), e.x, 0.95, 0.25, 0.14, me ? 0 : d); } break; // the recorded scrapes are short: a hard stop takes two
       case 'tap': this.play('tap', 0.13 + v * 0.05, e.x, 1, 0.2); break;
       case 'wind': if (e.snap) this.play('drag', 0.22, e.x, 1, 0.15); else this.play('swish', 0.26, e.x, slow || 1, 0.2); break;
       case 'pass': this.play('pass', 0.62 + v / 210, e.x, 0.96 + v / 1400, 0.6); break;
       case 'catch': this.play(v < 24 ? 'tap' : 'catch', Math.min(1.25, 0.35 + v / 75), e.x, 0.94 + v / 1100, 0.7); break;
-      case 'shot': this.play(e.slap ? 'slap' : 'wrist', e.slap ? 1.3 : 0.95, e.x, e.slap ? 0.94 : 1, e.slap ? 0.75 : 0.5); if (e.slap) this.play('thud', 0.5, e.x, 0.8, 0.4); this.mood = Math.min(1, this.mood + 0.3); break;
+      case 'shot': this.play(e.slap ? 'slap' : 'wrist', e.slap ? 1.3 : 0.95, e.x, e.slap ? 0.94 : 1, e.slap ? 0.75 : 0.5); if (e.slap && !(this.real && this.stick === REAL)) this.play('thud', 0.5, e.x, 0.8, 0.4); this.mood = Math.min(1, this.mood + 0.3); break;
       case 'boards': if (e.body) this.play('body', Math.min(0.5, v / 90) * q, e.x, 1.1, 0.6); else this.play('boards', Math.min(1, 0.1 + v / 75), e.x, 1.08 - v / 900, 0.7); break;
       case 'hit': if (e.boards) this.play('body', Math.min(1, 0.45 + v / 45), e.x, 1, 0.8); this.play('thud', Math.min(1, 0.4 + v / 50), e.x, 1, 0.4); this.mood = Math.min(1, this.mood + 0.25); break;
       case 'save': this.play('pad', e.how === 'glove' ? 1 : 0.95, e.x, { glove: 1.75, blocker: 1.5, stick: 1.35, chest: 0.72 }[e.how] || 1, 0.5); this.mood = Math.min(1, this.mood + 0.35); break;
