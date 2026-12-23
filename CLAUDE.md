@@ -57,7 +57,7 @@ The person often has more than one Claude thread open on this project.
 - Defence in `ai.js`: `dzone()` own zone, `box()` own zone a man down, `neutral()` between the lines, `wait()` a man down anywhere else, `forecheck()` deep in their end. `mark()` takes a man, `meet()` stands up the carrier, and `p.mark` makes a player follow small moves instead of resting in his spot.
 - When a pass is in the air, defenders in their own zone go by the man it is going to, not by the puck.
 - `HockeyAI.room()` says how far the carrier can skate straight at the net before somebody is in the way (99: all beaten). It decides both `c.alone` and "up the middle".
-- Power play practice (`drill` in `main.js`) is set up from outside: the engine knows nothing of it. The score in the match stays 0-0 so that nobody plays as if behind; the goals shown are counted in `drill`.
+- Power play practice (`drill` in `main.js`) is set up from outside: the engine knows nothing of it. The person's team wins every faceoff there (option `wins` of the match). The score in the match stays 0-0 so that nobody plays as if behind; the goals shown are counted in `drill`.
 - `window.claude` exists only when the game runs as a claude.ai artifact. Everywhere else the season is in localStorage only.
 - Penalties last about 25 s whatever the period length (`minor` in `engine.js`). Teams score so often here that longer ones push power plays far above the real 20%; penalty killing tactics alone barely move it.
 - `G.carry` is the top speed with the puck, as a share of without it.
@@ -69,6 +69,8 @@ The person often has more than one Claude thread open on this project.
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
 - The person's controls stay at pass and shoot. Outside the zone the shoot button becomes "Dump in", in the own half "Clear", and "Cover" when the person's goalie has the puck in his crease.
+- A tap on Shoot or the net is always a quick wrist shot for the person, from the point too. Holding on makes it a slap shot, but only where one makes sense: more than 36 ft out with nobody within 6.5 ft (`bomb()`). Every shot starts as a wrist shot, so a tap never waits; if the finger is still down (`M.held`) when it would go, 0.18 s later, `move()` turns it into a slap shot. The computer still picks for itself.
+- The goalie reaches further on a shot that is long on its way, so a wrister from the point scores about as often as a slap shot (7%), not more. The slap shot gives a few more rebounds.
 - Tapping the net aims: left, middle or right, its roof for a high shot, the crease in front for a low one, low in the middle for between the legs. The Shoot button leaves it to the shooter.
 - A second tap on the man a pass is going to is a one-timer, so the finger need not go to the button: the person misclicked one-timers that way. `Match.again()` decides whether a tap counts; he wins over a teammate beside him, and out of the zone it does nothing. The Shoot button can sit on the left (pause screen). Pass and flick was offered and set aside: easy to trigger by accident.
 - Goals go in about where real ones do: nearly half in the top corners, a bit less along the ice, a bit under one in ten between the legs.
@@ -103,7 +105,7 @@ The person often has more than one Claude thread open on this project.
 Run from the project folder. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
 
 Node only:
-- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, Normal was about 2.3 goals for and 1.2 against (102 games), Hard about 1.6 and 1.8 (40 games). Use 100 games or more: 25 can be off by half a goal
+- `test/balance.js <games> <level> <range> <first seed>` (range is 42; use different first seeds to run several side by side): an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, Normal was about 2.3 goals for and 1.2 against (102 games), Hard about 1.6 and 1.8 (40 games). Use 100 games or more: 25 can be off by half a goal
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
@@ -111,6 +113,7 @@ Node only:
 - `test/hold.js <games> <-1|0|1>`: saves held, time to the whistle, rebounds, and what comes of it when a goalie has the puck. Mode 1 is a person who never touches the goalie
 - `test/net.js`: loose pucks at the goalie, missed slap shots, reaching through the net, who leaves for a change and when
 - `test/where.js <games> <shots>`: where in the net goals go, shots over it and off the crossbar, and what aiming at each spot gives
+- `test/tap.js <games> <first seed>`: a tap from the point against a held press in the same situations, and who has the puck after a practice faceoff. Run four of 25 games side by side: fewer than 2000 presses says little about goals
 - `test/copy.js`: replays identical to the live game
 - `test/pp.js`, `tac.js`, `change.js`, `savemix.js`, `point.js`, `range.js`, `breakaway.js`, `sense.js`, `jerk.js`, `human.js`, `chem.js`, `queue.js`: power plays, tactics, line changes, saves, point shots, scoring by distance, breakaways, senseless choices, smoothness, a slow player, chemistry, queued taps
 - `test/league.js`, `market.js`: season rules and twenty years of clubs
@@ -123,7 +126,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
 - `again.js`: the second tap on a receiver, and the Shoot button on the left
 - `limbs.js`: joints through real play: how often and in what situation one goes where none can, or too fast. `film.js <what> <seed>`: strips of real play following one man (pass, receive, shot, turn, stop, back). Look at these and not only at `moves.js`: the "flailing" the person saw on 23 Dec 2026 did not show in posed scenes
-- `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, slap, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
+- `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, slap, held, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
