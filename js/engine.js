@@ -7,7 +7,7 @@
 const RINK = { W: 42.5, H: 100, CR: 28, GL: 89, BL: 25, NW: 3, ND: 3.7 };
 const G = {
   passMin: 50, passMax: 86, wrist: 119, slap: 154, friction: 4.2,
-  accel: 21, brake: 27, turn: 30, vmax: 27,
+  accel: 21, brake: 27, turn: 30, vmax: 27, carry: 0.86, // carry: top speed with the puck, as a share of without it
   poke: 0.2, pickup: 3.1, period: 120
 };
 
@@ -90,8 +90,8 @@ class Match {
       variant: 0, variantT: 0, chaser: null, has: false, hasT: 0,
       st: { shots: 0, att: 0, hits: 0, fo: 0, pass: 0, passOk: 0, poss: 0, oz: 0, blocks: 0, take: 0, pp: 0, ppG: 0, pim: 0 }
     }));
-    // a minor is long enough to set up twice, whatever the period length
-    this.minor = clamp(this.periodLen * 0.3, 24, 80); this.foulRate = Math.pow(120 / this.periodLen, 0.6) * (opts.fouls === undefined ? 1 : opts.fouls); this.delayed = null;
+    // Goals come about as fast per second whatever the period length, so a minor lasts nearly the same too: about 25 s, or power plays score far too often
+    this.minor = clamp(20 + this.periodLen * 0.04, 22, 30); this.foulRate = Math.pow(120 / this.periodLen, 0.6) * (opts.fouls === undefined ? 1 : opts.fouls); this.delayed = null;
     for (const T of this.teams) { T.all = ALL.map(pos => this.mk(T, pos)); T.g = this.mk(T, 'G'); T.box = []; T.out = 0; T.sk = T.all.slice(0, 5); }
     for (const T of this.teams) { this.refit(T); this.dress(T); }
     this.puck = { x: 0, y: 0, vx: 0, vy: 0, z: 0, c: null, pass: null, shot: null, last: null, lastT: 0, from: null, spin: 0 };
@@ -249,7 +249,7 @@ class Match {
       else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = 0; T.lineT = 0; } this.emit('period', { period: this.period }); }
       return;
     }
-    for (const T of this.teams) { T.lineT += dt; T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
+    for (const T of this.teams) { T.lineT += dt * (T.hunt ? 1.7 : 1); /* pressing wears a line out */ T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
     for (const T of this.teams) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3) this.join(T, 40, 7 * T.dir, b.a); } }
     root.HockeyAI.update(this, dt);
@@ -283,7 +283,7 @@ class Match {
     if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } }
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : 0.34)) p.clip = null;
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : Math.cos(p.hip), hy = s > 1.5 ? p.vy / s : Math.sin(p.hip), va = s > 1.5 ? Math.atan2(p.vy, p.vx) : p.hip;
-    let max = G.vmax * p.a.speed * (1 - clamp((p.T.lineT - 24) / 260, 0, 0.09)) * (mine ? 0.92 : 1);
+    let max = G.vmax * p.a.speed * (1 - clamp((p.T.lineT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.hunt ? 1.07 : 1);
     if (p.bk) max *= 0.82; if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.one) max *= 0.6;
 
     // where to: a settled player drifts in his spot instead of chasing every small change of it
@@ -439,7 +439,7 @@ class Match {
   contact(a, b, rv, nx, ny) {
     const c = this.puck.c; if (c !== a && c !== b) return;
     const h = c === a ? b : a, sgnn = c === a ? -1 : 1; // direction from hitter to carrier
-    if (h.hitCool > 0 || h.stun > 0 || rv < 10.5) return;
+    if (h.hitCool > 0 || h.stun > 0 || rv < (h.hunt ? 8.5 : 10.5)) return;
     const hs = (h.vx * nx + h.vy * ny) * sgnn; if (hs < 6.5) return;   // the hitter has to be the one driving in
     h.hitCool = 1.6; h.T.st.hits++;
     c.vx += nx * sgnn * rv * 0.5; c.vy += ny * sgnn * rv * 0.5;
@@ -582,6 +582,7 @@ class Match {
 
   shotPath(ox, oy) {
     const pk = this.puck, S = pk.shot, T = S.by.T, D = this.teams[1 - T.id], g = D.g, v = hyp(pk.vx, pk.vy), ux = pk.vx / v, uy = pk.vy / v;
+    const kill = this.up(D) < 0; // a man down they go down in front of everything
     const left = 89 - pk.y * T.dir; pk.z = S.z * clamp(1 - left / S.d, 0, 1);
     if (left < -1) return false;
     for (const p of this.players) {
@@ -589,7 +590,7 @@ class Match {
       const rx = p.x - pk.x, ry = p.y - pk.y, al = rx * ux + ry * uy; if (al > 0.6 || al < -2.5) continue;
       S.seen.add(p); const off = Math.abs(-rx * uy + ry * ux);
       if (p.team === D.id) {
-        if (off < 1.35 && this.rand() < (p.role === 'block' || p.role === 'front' ? 0.62 : 0.5)) {
+        if (off < (kill ? 1.75 : 1.35) && this.rand() < (kill ? 0.75 : p.role === 'block' || p.role === 'front' ? 0.62 : 0.5)) {
           D.st.blocks++; this.emit('block', { v, hard: S.slap }); pk.shot = null; pk.last = p; pk.from = null;
           // it comes off him hard and anywhere but onto his stick; a slap shot also costs him a moment
           const a = Math.atan2(pk.vy, pk.vx) + Math.PI + (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 1.3), w = v * (0.2 + this.rand() * 0.2); pk.x += Math.cos(a) * 1.2; pk.y += Math.sin(a) * 1.2; pk.vx = Math.cos(a) * w; pk.vy = Math.sin(a) * w; pk.z = 0;
@@ -661,8 +662,8 @@ class Match {
     const d0 = hyp((pt ? pt[0] : m.x) - pk.x, (pt ? pt[1] : m.y) - pk.y);
     let v = clamp(44 + d0 * 0.62, G.passMin, G.passMax); if (pt) v = clamp(26 + d0 * 0.55, 30, 84); if (sp) v = sp;
     const [tx, ty] = pt || this.lead(c, m, v);
-    let near = 99; for (const o of opp.sk) near = Math.min(near, hyp(o.x - c.x, o.y - c.y));
-    const a = Math.atan2(ty - pk.y, tx - pk.x) + this.gauss() * 0.017 * (1.35 - 0.7 * (m && m.a.chem !== undefined && c.a.chem !== undefined ? Math.min(c.a.chem, m.a.chem) : 0.5)) * (2.1 - c.a.pass) * (near < 5 ? 1.8 : 1), d = hyp(tx - pk.x, ty - pk.y);
+    let near = 99, hunt = 0; for (const o of opp.sk) { const q = hyp(o.x - c.x, o.y - c.y); near = Math.min(near, q); if (o.hunt) hunt = Math.max(hunt, clamp((14 - q) / 7, 0, 1)); } // hunted by a pressing team, the pass is hurried
+    const a = Math.atan2(ty - pk.y, tx - pk.x) + this.gauss() * 0.017 * (1.35 - 0.7 * (m && m.a.chem !== undefined && c.a.chem !== undefined ? Math.min(c.a.chem, m.a.chem) : 0.5)) * (2.1 - c.a.pass) * Math.max(near < 5 ? 1.8 : 1, 1 + hunt * 7), d = hyp(tx - pk.x, ty - pk.y);
     // lift it over a stick in the middle of the lane
     let sauce = false; if (d > 16 && d < 75) for (const o of opp.sk) { const q = segNear(pk.x, pk.y, tx, ty, o.x, o.y); if (q[1] < 4 && q[0] > 0.2 && q[0] < 0.72) sauce = this.rand() < 0.3 + (c.a.pass - 1) * 2; }
     pk.c = null; pk.shot = null; pk.dump = !!pt; pk.vx = Math.cos(a) * v; pk.vy = Math.sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team];
@@ -753,7 +754,7 @@ class Match {
       const af = Math.abs(angDiff(Math.atan2(pk.y - o.y, pk.x - o.x), o.face)); if (af > 1.5) continue;
       o.cool = 0.42 + this.rand() * 0.25; if (!o.clip) o.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
       const ang = Math.abs(angDiff(Math.atan2(o.y - c.y, o.x - c.x), c.face)), front = ang < 1 ? 1.25 : ang < 2 ? 0.9 : 0.55;
-      const pr = clamp(G.poke * (o.team === this.user ? 1 : this.bite) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1), 0.04, 0.6);
+      const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * (o.team === this.user ? 1 : this.bite) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1), 0.04, 0.6);
       if (this.rand() < pr) {
         c.cool = 0.5; o.T.st.take++;
         if (this.rand() < 0.35) { this.gain(o); c.noTouch = 0.45; }

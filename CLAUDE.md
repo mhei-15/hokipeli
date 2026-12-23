@@ -29,6 +29,9 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 - Keep functions out of the match state, or `copy()` breaks (it uses `structuredClone`).
 - `HockeyAI.path()` must follow the same board physics as `rub()` and the puck in the engine.
 - `window.claude` exists only when the game runs as a claude.ai artifact. Everywhere else the season is in localStorage only.
+- Penalties last about 25 s whatever the period length (`minor` in `engine.js`). Teams score so often here that longer ones push power plays far above the real 20%; penalty killing tactics alone barely move it.
+- `G.carry` is the top speed with the puck, as a share of without it.
+- `T.hunt` / `p.hunt` mark a team and its forwards while they press. They skate harder, check better and hurry nearby passes, and their line tires faster.
 - Changing the save format means raising `v` and handling old saves.
 
 ## Decisions already made
@@ -41,6 +44,8 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 - Icing is hybrid. Clears are safe with time, but hurried ones can go all the way. The offending five stay on the ice.
 - Skating, stick handling and shots should look like the real thing: snapshots, one-timers from one knee, snow on hard stops.
 - Do not copy club logos or marks. Centre ice shows the club's name in a design of our own.
+- "Press hard" should pay off: more goals for than Balanced, at the price of tired legs. Computer clubs all play Balanced.
+- The goal banner shows goals and assists in this game, and season totals in a season game.
 - Text in the game is plain English.
 
 ## Tests
@@ -48,7 +53,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 Run from the project folder. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
 
 Node only:
-- `test/balance.js <games> <level>`: an ordinary player with slow reactions. Normal was about 2.6 goals for and 1.6 against on 23 Dec 2026, Hard about 2.3 and 2.0
+- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, after the power play and carrier changes, Normal was about 2.5 goals for and 1.4 against, Hard about 1.6 and 1.8
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (about a third won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
@@ -62,8 +67,5 @@ With Playwright (pictures go to `test/`, ignored by git):
 ## Ideas not done yet
 
 - Trades between clubs
-- Power plays score too often (roughly 35-45%, real is about 20%)
-- An aggressive forecheck that really pays off
-- Slightly slower puck carriers
 - Shootout, awards and career statistics
 - A setting for the person to load their own picture per club (offered, not decided)
