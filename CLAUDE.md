@@ -56,6 +56,7 @@ The person often has more than one Claude thread open on this project.
 - Defence in `ai.js`: `dzone()` own zone, `box()` own zone a man down, `neutral()` between the lines, `wait()` a man down anywhere else, `forecheck()` deep in their end. `mark()` takes a man, `meet()` stands up the carrier, and `p.mark` makes a player follow small moves instead of resting in his spot.
 - When a pass is in the air, defenders in their own zone go by the man it is going to, not by the puck.
 - `HockeyAI.room()` says how far the carrier can skate straight at the net before somebody is in the way (99: all beaten). It decides both `c.alone` and "up the middle".
+- A carrier with somebody in the way picks his way out in `HockeyAI.plan()`: every option is skated a bit over a second ahead in his head (`foresee()`) and the best one taken, looked at again every tick. `c.taste` keeps him from always doing the same. `bump()` warns him of hits on their way; `HURT` is how much he minds, scaled down for the computer by `M.bite` on the easier levels.
 - Power play practice (`drill` in `main.js`) is set up from outside: the engine knows nothing of it. The score in the match stays 0-0 so that nobody plays as if behind; the goals shown are counted in `drill`.
 - `window.claude` exists only when the game runs as a claude.ai artifact. Everywhere else the season is in localStorage only.
 - Penalties last about 25 s whatever the period length (`minor` in `engine.js`). Teams score so often here that longer ones push power plays far above the real 20%; penalty killing tactics alone barely move it.
@@ -90,6 +91,7 @@ The person often has more than one Claude thread open on this project.
 - Forwards come back in lanes of their own, goal side of the puck. Only one chases the carrier.
 - A man down, at most one player goes over the far blue line. The next waits at centre ice, the defencemen at their own line. The same with the puck: one forward goes along, the defencemen stay back.
 - A carrier with open ice in front of him takes it, straight up the middle. Pulling up, kicking wide and turning back are for when somebody is in the way.
+- A carrier never turns back with nobody in front of him, unless a teammate has to get onside first. His moves used to be drawn at random, which looked real but frustrated the person: he backed off from open ice and skated into checks. A joystick was discussed on 23 Dec 2026; a smarter carrier came first, then maybe a flick on the carrier to send him somewhere.
 - "Press hard" should pay off: more goals for than Balanced, at the price of tired legs. Computer clubs all play Balanced.
 - Pressing Shoot answers at once, however long the shot takes: a click, a ring, and the button stays lit until the shot goes or the press runs out. The picture stays still when the person shoots: a jump along the shot was tried on 23 Dec 2026 and felt like lag. No vibration: the person plays on an iPhone, where browsers don't offer it.
 - The goal banner shows goals and assists in this game, and season totals in a season game.
@@ -99,10 +101,10 @@ The person often has more than one Claude thread open on this project.
 
 ## Tests
 
-Run from the project folder. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
+Run from the project folder. The slow ones take a first seed, so run them in parts side by side. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
 
 Node only:
-- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, Normal was about 2.3 goals for and 1.2 against (102 games), Hard about 1.6 and 1.8 (40 games). Use 100 games or more: 25 can be off by half a goal
+- `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, Normal was about 2.3 goals for and 1.2 against (102 games), Hard about 1.6 and 1.8 (40 games). Use 100 games or more: 25 can be off by half a goal
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
@@ -110,7 +112,8 @@ Node only:
 - `test/hold.js <games> <-1|0|1>`: saves held, time to the whistle, rebounds, and what comes of it when a goalie has the puck. Mode 1 is a person who never touches the goalie
 - `test/net.js`: loose pucks at the goalie, missed slap shots, reaching through the net, who leaves for a change and when
 - `test/where.js <games> <shots>`: where in the net goals go, shots over it and off the crossbar, and what aiming at each spot gives
-- `test/copy.js`: replays identical to the live game
+- `test/copy.js <first> <games>`: replays identical to the live game
+- `test/carry.js <games> <first seed> <level>`: what the person's carriers do by themselves. On 23 Dec 2026, per game: turned back with open ice ahead about 2 times (5 before `plan()`), lost the puck about 6 times (10 before)
 - `test/pp.js`, `tac.js`, `change.js`, `savemix.js`, `point.js`, `range.js`, `breakaway.js`, `sense.js`, `jerk.js`, `human.js`, `chem.js`, `queue.js`: power plays, tactics, line changes, saves, point shots, scoring by distance, breakaways, senseless choices, smoothness, a slow player, chemistry, queued taps
 - `test/league.js`, `market.js`: season rules and twenty years of clubs
 

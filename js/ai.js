@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey;
-const TICK = 0.1;
+const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
 function xg(x, y) {
@@ -217,6 +217,60 @@ const AI = {
     return r;
   },
 
+  // Nobody close in front of him, on the way to their net?
+  clear(X, c) {
+    const me = X.me(c), L = hyp(me.x, 89 - me.y) || 1;
+    for (const o of X.O.sk) { const l = X.me(o), dx = l.x + l.vx * 0.2 - me.x - me.vx * 0.2, dy = l.y + l.vy * 0.2 - me.y - me.vy * 0.2, q = hyp(dx, dy) || 1; if (q < 8 || q < 17 && (dy * (89 - me.y) - dx * me.x) / (q * L) > 0.75) return false; }
+    return true;
+  },
+
+  // Going that way at that speed, does somebody run into him? 0: no. 1: a big hit, right now. Everybody near is taken to come straight at him.
+  bump(X, c, foes, a, v) {
+    const me = X.me(c), wx = Math.cos(a) * v, wy = Math.sin(a) * v; let worst = 0;
+    for (const o of foes) {
+      const l = X.me(o); let x = me.x, y = me.y, vx = me.vx, vy = me.vy, ox = l.x, oy = l.y, ux = l.vx, uy = l.vy;
+      for (let i = 1; i <= 9; i++) {
+        let ax = wx - vx, ay = wy - vy, k = Math.min(1, 2.4 / (hyp(ax, ay) || 1)); vx += ax * k; vy += ay * k; x += vx * 0.1; y += vy * 0.1;
+        let dx = x + vx * 0.15 - ox, dy = y + vy * 0.15 - oy, q = hyp(dx, dy) || 1; ax = dx / q * 23 - ux; ay = dy / q * 23 - uy; k = Math.min(1, 2 / (hyp(ax, ay) || 1)); ux += ax * k; uy += ay * k; ox += ux * 0.1; oy += uy * 0.1;
+        dx = x - ox; dy = y - oy; q = hyp(dx, dy) || 1; if (q > 3.4) continue;
+        const rv = ((ux - vx) * dx + (uy - vy) * dy) / q; worst = Math.max(worst, (1.1 - i * 0.1) * clamp((rv - 5) / 9, 0.15, 1)); break;
+      }
+    }
+    return worst;
+  },
+
+  // Skate a second and a bit towards (gx, gy) in his head. What the puck is worth where he ends up, less what it costs if they get to him first.
+  foresee(X, c, gx, gy, u) {
+    const me = X.me(c), d = X.d, v = 24 * u, way = []; let x = me.x, y = me.y, vx = me.vx, vy = me.vy;
+    for (let i = 0; i <= SEE; i++) {
+      way.push([x * d, y * d, 0]); const dx = gx - x, dy = gy - y, l = hyp(dx, dy) || 1, w = Math.min(v, l * 2.5), ax = dx / l * w - vx, ay = dy / l * w - vy, a = hyp(ax, ay) || 1, k = Math.min(1, 2.2 / a);
+      vx += ax * k; vy += ay * k; x += vx * 0.1; y += vy * 0.1; const b = board(x, y); if (b.d < 1.5) { x += b.nx * (1.5 - b.d); y += b.ny * (1.5 - b.d); }
+    }
+    let P = 1; for (const o of X.O.sk) { const t = reach(o, way)[0] * 10; if (t < SEE) P *= 1 - 0.5 * (1 - t / SEE); }
+    const e = [x, y]; return P * (threat(e[0], e[1]) + (e[1] - me.y) * 0.0006) - (1 - P) * (0.03 + (me.y < -25 ? 1.1 : 0.7) * threat(-me.x, -me.y));
+  },
+
+  // Which way out? He looks again all the time, but only changes his mind for something clearly better. c.taste is what he feels like
+  // this time, so that he does not do the same thing every time in the same place.
+  plan(X, c, goals, urg, ox, near, ahead, hold) {
+    const M = X.M, me = X.me(c), f = isF(c), ax = Math.abs(me.x), wx = ox * 35, W = []; const add = (k, x, y, u) => { if (!(ahead && y < me.y - 3)) W.push([k, x, y, u]); };
+    if (me.y > 25.5 && f) {
+      if (me.y > 84) { add('behind the net', -ox * 12, 95, 0.62); add('up the wall', wx, 60, 0.6); add('walk out', ox * 9, 80, 0.8); }
+      else if (ax > 14) { add('cut inside', ox * 5, me.y > 50 ? 72 : 66, 0.88); if (me.y > 50) { add('cycle back', wx, me.y - 26, 0.62); add('down low', ox * 27, 91, 0.72); } else { add('pull up', wx, Math.max(33, me.y - 14), 0.55); add('wide', ox * 33, 74, 0.86); } }
+      else { add('drive', ox * 3, 78, 0.9); add('kick wide', ox * 30, 74, 0.82); add('other side', -ox * 28, 72, 0.82); add('delay', ox * 16, me.y - 9, 0.5); }
+    } else if (me.y > 25.5) { add('walk the line', -ox * 12, 36, 0.55); add('drag back', ox * 20, 33, 0.5); }
+    else if (!hold) {
+      if (me.y > -78 && me.y < 18) { if (!f && near < 21) add('regroup', -ox * 9, Math.max(-86, me.y - 24), 0.92); if (f && me.y > -40 && near < 16) add('turn back', ox * 30, me.y - 16, 0.72); }
+      if (me.y > -40) { add('to the middle', ox * 2, me.y + 24, 0.95); add('to the wall', ox * 34, me.y + 24, 0.95); }
+    }
+    if (!c.taste || c.taste.t !== c.gotT) c.taste = { t: c.gotT, a: M.rand(), b: 1 + Math.floor(M.rand() * 5) };
+    let bv = -1e9, best = null, now = -1e9; const was = c.plan;
+    for (const g of goals) bv = Math.max(bv, this.foresee(X, c, g[0], g[1], urg) + g[2] * 0.0008); bv += 0.004; if (was && !was.g) now = bv;
+    W.forEach(([k, x, y, u], i) => { const v = this.foresee(X, c, x, y, u) + TASTE * ((c.taste.a + i * c.taste.b * 0.37) % 1 - 0.5); if (was && was.k === k) { if (hyp(was.g[0] - me.x, was.g[1] - me.y) > 5 && !(ahead && was.g[1] < me.y - 3)) now = this.foresee(X, c, was.g[0], was.g[1], u); } if (v > bv) { bv = v; best = [k, x, y, u]; } });
+    if (was && now > -1e9 && bv < now + (M.t - was.t < 0.5 ? 0.02 : 0.008)) return;
+    c.plan = best ? { k: best[0], g: [best[1], best[2]], u: best[3], t: M.t } : { k: '', g: null, u: 0, t: M.t };
+  },
+
   // Skating with the puck: look at 18 headings, take the one that gains most and risks least.
   carry(X, c) {
     const { M, T, d, s } = X, me = X.me(c), O = X.O.sk, f = isF(c), held = M.t - c.gotT, sp = hyp(me.vx, me.vy);
@@ -241,35 +295,26 @@ const AI = {
     if (open) { // straighten out towards the slot, then cut across the goalie to the forehand
       const hand = c.a.left ? -1 : 1, near2 = me.y > 62; goals = [[near2 ? hand * -4 : me.x * 0.25, near2 ? 82 : 74, 0]]; urg = me.y > 58 ? 0.86 : 1;
     } else if (drive) { goals = [[me.x * 0.2, Math.min(80, me.y + 40), 0]]; urg = 1; }
-    // No clear path: do what real carriers do with that ice. Along the boards they pull up and cycle back as often as they go on,
-    // behind the net they walk it, and defencemen turn back to regroup rather than skate into a wall of checkers.
-    const ax = Math.abs(me.x), R = () => M.rand(); let back = false;
+    // No clear path: do what real carriers do with that ice. Each way out is tried in his head first, against where they can get to, and
+    // the best one is taken: see plan(). With nobody in front of him he never turns back, unless a teammate has to get onside first.
+    let back = false; const ahead = legal && !waiting && this.clear(X, c);
     if (open || work || drive) c.plan = null;
     else {
-      const ahead = O.filter(o => { const l = X.me(o); return l.y > me.y - 2 && hyp(l.x - me.x, l.y - me.y) < 24; }).length;
-      if (c.plan && M.t > c.plan.t) c.plan = null;
-      if (!c.plan) {
-        const q = R(), set = (k, gx, gy, u, t) => { c.plan = { k, g: [gx, gy], u, t: M.t + t * (0.8 + R() * 0.5) }; }, wx = ox * 35;
-        if (me.y > 25.5 && f) {
-          if (me.y > 84) q < 0.45 ? set('behind the net', -ox * 12, 95, 0.62, 1.3) : q < 0.8 ? set('up the wall', wx, 60, 0.6, 1.3) : set('walk out', ox * 9, 80, 0.8, 0.9);
-          else if (ax > 14) { if (me.y > 50) q < 0.55 ? set('cycle back', wx, me.y - 26, 0.62, 1.4) : q < 0.85 ? set('down low', ox * 27, 91, 0.72, 1.3) : set('cut inside', ox * 6, 72, 0.88, 0.9); else q < 0.45 && ahead ? set('pull up', wx, Math.max(33, me.y - 14), 0.55, 1.2) : q < 0.85 ? set('wide', ox * 33, 74, 0.86, 1) : set('cut inside', ox * 5, 66, 0.88, 0.9); }
-          else q < 0.5 ? set('drive', ox * 3, 78, 0.9, 0.7) : q < 0.8 ? set('kick wide', ox * 30, 74, 0.82, 1) : set('delay', ox * 16, me.y - 9, 0.5, 0.8);
-        } else if (me.y > 25.5) { if (q < 0.4) set('walk the line', -ox * 12, 36, 0.55, 1.1); else if (q < 0.65) set('drag back', ox * 20, 33, 0.5, 0.9); }
-        else if (!f && me.y > -78 && me.y < 18 && ahead && near < 21 && q < 0.42) set('regroup', -ox * 9, Math.max(-86, me.y - 24), 0.92, 1.1);
-        else if (f && me.y > -40 && me.y < 16 && ahead > 1 && near < 16 && q < 0.2) set('turn back', ox * 30, me.y - 16, 0.72, 0.9);
-        if (!c.plan) c.plan = { k: '', g: null, u: 0, t: M.t + 0.5 };
-      }
+      if (ahead) { const on = goals.filter(g => g[1] > me.y - 3); if (on.length) goals = on; }
+      this.plan(X, c, goals, urg, ox, near, ahead, T.offs || waiting);
       if (c.plan.g) { goals = [[c.plan.g[0], c.plan.g[1], 0]]; urg = c.plan.u; back = c.plan.g[1] < me.y - 3; }
       else if (me.y < -72) urg = Math.min(urg, 0.62); else if (me.y < -25) urg = Math.min(urg, 0.9);
     }
     const stiff = c.plan && c.plan.g ? 0.35 : 1; // on a decided route he is willing to turn hard
-    let best = -1e9, ba = null;
+    const wary = HURT * (T.id === M.user ? 1 : M.bite * M.bite); // the computer's carriers see a hit coming less well on the easier levels
+    let best = -1e9, ba = null; const foes = O.filter(o => { const l = X.me(o); return o.stun <= 0 && hyp(l.x - me.x, l.y - me.y) < 26; });
     for (let i = 0; i < 18; i++) {
       const a = i * Math.PI / 9, look = 0.75, v = 24 * urg, nx = me.x + me.vx * 0.3 + Math.cos(a) * v * (look - 0.25), ny = me.y + me.vy * 0.3 + Math.sin(a) * v * (look - 0.25);
       const b = board(nx, ny).d; if (b < 0.5) continue; if (Math.abs(nx) < 5 && ny > 85 && ny < 95) continue; if (Math.abs(nx) < 6 && ny < -84 && ny > -95) continue;
       let q = -1e9; for (const g of goals) q = Math.max(q, g[2] - hyp(nx - g[0], ny - g[1]) * 0.42);
       for (const o of O) { const l = X.me(o), ex = l.x + l.vx * 0.4, ey = l.y + l.vy * 0.4, dd = hyp(ex - nx, ey - ny), path = segNear(me.x, me.y, nx, ny, ex, ey)[1]; if (dd < 14 && !(c.driving && l.y < me.y - 1)) q -= Math.pow((14 - dd) / 14, 2) * 13; if (path < 5) q -= (5 - path) * 1.5; }
       if (b < 5) q -= (5 - b) * 0.7;
+      if (foes.length) q -= this.bump(X, c, foes, a, v) * wary;
       if (me.y > 25.5 && ny < 31) q -= 6 + (31 - ny) * 1.6; if (me.y < 24.5 && (T.offs || waiting) && ny > 23) q -= 14;
       if (me.y > -25 && ny < me.y - 4 && me.y < 25 && !back) q -= 2;
       if (sp > 6) q -= Math.abs(angDiff(a, Math.atan2(me.vy, me.vx))) * 1.5 * stiff; if (c.carryA !== null && c.carryA !== undefined) q -= Math.abs(angDiff(a, c.carryA)) * 0.7 * stiff;

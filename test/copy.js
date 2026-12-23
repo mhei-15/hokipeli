@@ -1,6 +1,7 @@
 // a copy of the match, stepped with the same taps, must play out identically; and what a copy costs
 for (const f of ['engine','spots','ai','teams']) require('../js/'+f+'.js'); const H=Hockey; let bad=0,goals=0,ms=0,k=0,late=0;
-for(let g=0;g<25;g++){const M=new H.Match({teams:HockeyTeams,seed:g+1,user:0,level:1});let n=0,tape=[],taps=[],q=g*7+1;const r=()=>(q=(q*16807)%2147483647)/2147483647;
+const G0=+(process.argv[2]||0),GN=+(process.argv[3]||25); // first game and how many, to run it in parts
+for(let g=G0;g<G0+GN;g++){const M=new H.Match({teams:HockeyTeams,seed:g+1,user:0,level:1});let n=0,tape=[],taps=[],q=g*7+1;const r=()=>(q=(q*16807)%2147483647)/2147483647;
  while(M.state!=='over'&&n<120*900){ if(r()<0.012){const T=M.teams[0];const p=T.sk[Math.floor(r()*T.sk.length)];const f=r()<0.3?['tapShoot',0]:['tapPass',p.x,p.y];taps.push({n,f});M[f[0]](f[1],f[2]);}
   M.step(1/120);n++;if(n%60===0&&(M.state==='play'||M.state==='faceoff')){const t=performance.now();tape.push({n,m:M.copy()});ms+=performance.now()-t;k++;if(tape.length>16)tape.shift();}
   let goal=false;for(const e of M.ev){if(e.k==='goal')goal=true;if(e.k==='setup'){tape.length=0;taps.length=0;}}M.ev.length=0;
