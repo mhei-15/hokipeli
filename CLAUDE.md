@@ -1,6 +1,8 @@
 # Hokipeli (working title in the game: "Kaukalo")
 
-Mobile, single-player, top-down ice hockey. The person only passes and shoots. Personal use only, never to be sold.
+Mobile, single-player, top-down ice hockey. The person only passes and shoots. Not for sale or commercial use.
+
+"The person" in these notes and in the code is whoever is playing the game.
 
 ## How it is built
 
@@ -29,9 +31,9 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 
 ## Working in several threads
 
-The person often has more than one Claude thread open on this project.
+Several Claude threads may be open on this project at once.
 
-- `main` is the real game. GitHub Pages serves it at https://mhei-15.github.io/hokipeli/, straight from the root of the branch, so a push to `main` is a release. The repository is public for that: nothing private goes into it, not into commit messages either.
+- `main` is the real game. GitHub Pages serves it at https://mhei-15.github.io/hokipeli/, straight from the root of the branch, so a push to `main` is a release. The repository is public for that: nothing private goes into it, not into commit messages either. Write decisions down as plain design rules, not as who said what.
 - The "Kaukalo hockey" artifact is a second copy, for trying things out: publish it only from `main`, after merging. Publishing from a branch that lacks the latest `main` removes other threads' work from the page, with no warning.
 - Merge each feature into `main` as soon as it is done. First bring the latest `main` into the branch, keep both sides' changes, and rerun the tests on the result.
 - Only one thread at a time changes gameplay (`engine.js`, `ai.js`). Two changes can merge cleanly and still upset the scoring balance together.
@@ -79,7 +81,7 @@ The person often has more than one Claude thread open on this project.
 
 ## Decisions already made
 
-- The person tried the shootout on 23 Dec 2026 and liked it: scoring on Normal "just right", the yellow ring good. Keep those numbers when changing `solo.js`. They asked for wider approaches, replays of shootout goals, and the same camera on breakaways in real games, gliding in and out.
+- The shootout's scoring on Normal and its yellow ring are settled: keep those numbers when changing `solo.js`. Approaches are wide, shootout goals get replays, and breakaways in real games use the same camera, gliding in and out.
 - Breakaways use the Shot Cam both ways, about one a game for the person and two against. Their goalie is a little sharper there than in the shootout (`level(n, true)`), or goals would go up by one a game. It can be switched off in the pause screen.
 - A game level after one overtime goes to a shootout, except in the playoffs, which play on.
 - No slow motion in live play. Goal replays do slow the scoring shot down.
@@ -88,13 +90,13 @@ The person often has more than one Claude thread open on this project.
 - A tap on Shoot or the net is always a quick wrist shot for the person, from the point too. Holding on makes it a slap shot, but only where one makes sense: more than 36 ft out with nobody within 6.5 ft (`bomb()`). Every shot starts as a wrist shot, so a tap never waits; if the finger is still down (`M.held`) when it would go, 0.18 s later, `move()` turns it into a slap shot. The computer still picks for itself.
 - The goalie reaches further on a shot that is long on its way, so a wrister from the point scores about as often as a slap shot (7%), not more. The slap shot gives a few more rebounds.
 - Tapping the net aims: left, middle or right, its roof for a high shot, the crease in front for a low one, low in the middle for between the legs. The Shoot button leaves it to the shooter.
-- A second tap on the man a pass is going to is a one-timer, so the finger need not go to the button: the person misclicked one-timers that way. `Match.again()` decides whether a tap counts; he wins over a teammate beside him, and out of the zone it does nothing. The Shoot button can sit on the left (pause screen). Pass and flick was offered and set aside: easy to trigger by accident.
+- A second tap on the man a pass is going to is a one-timer, so the finger need not go to the button, where one-timers are easily misclicked. `Match.again()` decides whether a tap counts; he wins over a teammate beside him, and out of the zone it does nothing. The Shoot button can sit on the left (pause screen). No pass and flick: easy to trigger by accident.
 - Goals go in about where real ones do: nearly half in the top corners, a bit less along the ice, a bit under one in ten between the legs.
 - Officials are on the ice, as on TV. They keep out of the way and are drawn under the players.
 - After a goal the scorer peels off with his arms up and the others skate to him. A high goal knocks the water bottle off the net.
-- The wrist shot is keyed from the person's slow-motion clip: puck dragged behind the hip, weight on the stick-side leg, other skate tucked up behind, stick wrapped round the far side.
-- Players have real proportions, measured from the person's clips: the head about a seventh of the height and low between wide shoulders, bulky pants, a deep knee bend. The person disliked the earlier "bobblehead" look and stiff motions.
-- The person wants to get closer to EA's NHL games. Agreed on 23 Dec 2026: first better bodies and motion in the present drawing (done), then a single skater in real 3D (WebGL) to try on the phone, and only then decide on the rest.
+- The wrist shot is keyed from slow-motion video: puck dragged behind the hip, weight on the stick-side leg, other skate tucked up behind, stick wrapped round the far side.
+- Players have real proportions, measured from video: the head about a seventh of the height and low between wide shoulders, bulky pants, a deep knee bend. No oversized heads, no stiff motions.
+- The look aims towards modern console hockey games, in steps: first better bodies and motion in the present drawing (done), then a single skater in real 3D (WebGL) to try on the phone, and only then decide on the rest.
 - A slap shot cannot be picked up by a blocker: it bounces off as a loose puck.
 - Goalies give up rebounds: only the glove and the chest really hold on to a puck, about one save in six in all.
 - No whistle straight on a save. With an opponent on top of him the goalie covers it and the whistle comes 0.6-0.95 s later. Otherwise he has `G.hold` (3.5 s) to play it, then he covers it. Opponents hang back at first instead of running at him.
@@ -102,7 +104,7 @@ The person often has more than one Claude thread open on this project.
 - The computer goalie's passes are short and go to a near teammate. Dumped pucks keep sliding round the boards.
 - Hard shots lose most of their speed on the boards. A goalie never leaves his net while a loose puck is heading for it.
 - Line changes in play: one or two at a time, never both defencemen, only when the puck is no danger. Whoever is not nearly at the bench turns back when the other team gets the puck. Whole lines change only at whistles.
-- The defencemen stay in while their team has the puck in the other end, or had it a moment ago: no line changes for them then, and their spots are inside the line (the measured ones are outside it just after an entry). They change behind a puck that has been dumped in, from outside the line, and come back if their team wins it. The person saw them retreat on 23 Dec 2026; four in five times it was a line change.
+- The defencemen stay in while their team has the puck in the other end, or had it a moment ago: no line changes for them then, and their spots are inside the line (the measured ones are outside it just after an entry). They change behind a puck that has been dumped in, from outside the line, and come back if their team wins it. Before this rule they often backed out of an attack; four in five times it was a line change.
 - Icing is hybrid. Clears are safe with time, but hurried ones can go all the way. The offending five stay on the ice.
 - Skating, stick handling and shots should look like the real thing: snapshots, one-timers from one knee, snow on hard stops.
 - Do not copy club logos or marks. Centre ice shows the club's name in a design of our own.
@@ -110,12 +112,12 @@ The person often has more than one Claude thread open on this project.
 - Forwards come back in lanes of their own, goal side of the puck. Only one chases the carrier.
 - A man down, at most one player goes over the far blue line. The next waits at centre ice, the defencemen at their own line. The same with the puck: one forward goes along, the defencemen stay back.
 - A carrier with open ice in front of him takes it, straight up the middle. Pulling up, kicking wide and turning back are for when somebody is in the way.
-- A carrier never turns back with nobody in front of him, unless a teammate has to get onside first. His moves used to be drawn at random, which looked real but frustrated the person: he backed off from open ice and skated into checks. A joystick was discussed on 23 Dec 2026; a smarter carrier came first, then maybe a flick on the carrier to send him somewhere.
+- A carrier never turns back with nobody in front of him, unless a teammate has to get onside first. His moves used to be drawn at random, which looked real but was frustrating to play: he backed off from open ice and skated into checks. The smarter carrier comes before any joystick; a flick on the carrier to send him somewhere may follow.
 - "Press hard" should pay off: more goals for than Balanced, at the price of tired legs. Computer clubs all play Balanced.
-- Pressing Shoot answers at once, however long the shot takes: a click, a ring, and the button stays lit until the shot goes or the press runs out. The picture stays still when the person shoots: a jump along the shot was tried on 23 Dec 2026 and felt like lag. No vibration: the person plays on an iPhone, where browsers don't offer it.
+- Pressing Shoot answers at once, however long the shot takes: a click, a ring, and the button stays lit until the shot goes or the press runs out. The picture stays still when the person shoots: a jump along the shot feels like lag. No vibration: the game is made for iPhones first, where browsers don't offer it.
 - The goal banner shows goals and assists in this game, and season totals in a season game.
 - The TV camera stands at centre ice and turns, as measured from real broadcasts (about 106 ft back, 30-40 ft up). On an upright phone it is higher up, or the ice would be a thin band. Goal replays can be set to Side, Above or Off.
-- Sticks, shots, skates, boards and post hits are real recordings, picked by the person by ear: synthesised ones sounded silly. Several takes of each, never the same twice running. `data/sounds/cut.py` says where they come from; the person's own video stays out of the repository. Do not use NHL broadcasts, or fetch from Freesound (its robots.txt bars Claude). Sticks meeting (`clash`) are two of the recorded taps close together, pokes and tips (`knock`) one tap. Saves and bodies are still synthesised: no recording yet.
+- Sticks, shots, skates, boards and post hits are real recordings, picked by ear: synthesised ones sounded silly. Several takes of each, never the same twice running. `data/sounds/cut.py` says where they come from; source recordings that are not public stay out of the repository. Do not use NHL broadcasts, or fetch from Freesound (its robots.txt bars Claude). Sticks meeting (`clash`) are two of the recorded taps close together, pokes and tips (`knock`) one tap. Saves and bodies are still synthesised: no recording yet.
 - Text in the game is plain English.
 
 ## Tests
@@ -151,7 +153,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `sound.js <seconds>`: the recordings load, sit at the right level and vary
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
 - `again.js`: the second tap on a receiver, and the Shoot button on the left
-- `limbs.js`: joints through real play: how often and in what situation one goes where none can, or too fast. `film.js <what> <seed>`: strips of real play following one man (pass, receive, shot, turn, stop, back). Look at these and not only at `moves.js`: the "flailing" the person saw on 23 Dec 2026 did not show in posed scenes
+- `limbs.js`: joints through real play: how often and in what situation one goes where none can, or too fast. `film.js <what> <seed>`: strips of real play following one man (pass, receive, shot, turn, stop, back). Look at these and not only at `moves.js`: flailing limbs in real play did not show in posed scenes
 - `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, slap, held, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
@@ -162,4 +164,4 @@ With Playwright (pictures go to `test/`, ignored by git):
 - A replay from behind the net
 - Trades between clubs
 - Awards and career statistics
-- A setting for the person to load their own picture per club (offered, not decided)
+- A setting for the person to load their own picture per club (not decided)
