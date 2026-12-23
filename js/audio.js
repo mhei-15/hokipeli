@@ -95,6 +95,8 @@ const synth = {
       pad: many(4, () => n(S.hit(sr, 0.24, [[118, 0.04, 1], [212, 0.03, 0.9], [410, 0.014, 0.6]], [[150, 1700, 0.022, 1.6]]), 0.95)),
       post: many(3, () => n(S.hit(sr, 1.5, [[1174, 0.42, 0.9], [2710, 0.3, 0.8], [4390, 0.17, 0.5], [6480, 0.09, 0.3], [587, 0.12, 0.4]], [[2000, 9000, 0.003, 1]]), 0.9)),
       net: many(2, () => n(S.scrape(sr, 0.3, 1500, 600, 0.02, 0, 0.5), 0.5)),
+      press: many(3, () => n(S.hit(sr, 0.06, [[240, 0.012, 1], [1650, 0.006, 0.7]], [[1200, 6000, 0.0025, 1.2]]), 0.8)), // the shoot button: short and dry, unlike anything on the ice
+      swish: many(3, () => S.level(S.ice(sr, 0.375, { env: u => (0.16 * Math.sin(Math.PI * Math.min(1, u / 0.5)) + Math.pow(u, 2.6)) * Math.min(1, (1 - u) / 0.06), density: 0, fine: 1, rough: [18, 0.25], bands: [[360, 1300, 1.3, 1], [900, 2400, 1, 0.3]] }), 0.2)), // a slap shot's wind-up: a breath of air going back, then the stick coming down. As long as CLIPS.slap.pre
       whistle: [n((() => { const N = Math.floor(sr * 0.62), o = new Float32Array(N); let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = i / sr, tr = Math.sin(TAU * 41 * t), e = Math.min(1, t / 0.012) * Math.min(1, (0.62 - t) / 0.07); a += TAU * (3020 + tr * 75) / sr; b += TAU * (3560 + tr * 60) / sr; o[i] = (Math.sin(a) + 0.6 * Math.sin(b) + (Math.random() - 0.5) * 0.35) * (0.72 + 0.28 * tr) * e; } return o; })(), 0.55)],
       horn: [n((() => { const L = 3.1, N = Math.floor(sr * L), o = new Float32Array(N), fs = [146.8, 185, 220, 293.7, 147.9], ph = fs.map(() => Math.random()); let lp = 0, l2 = 0; for (let i = 0; i < N; i++) { const t = i / sr, e = Math.min(1, t / 0.07) * Math.min(1, (L - t) / 0.35); let v = 0; fs.forEach((f, k) => { ph[k] += f * (1 + 0.012 * Math.exp(-t * 9)) / sr; const x = ph[k] % 1; v += (x * 2 - 1) * 0.35; }); v = Math.tanh(v * 1.4); lp += (v - lp) * 0.17; l2 += (lp - l2) * 0.22; o[i] = l2 * e; } return o; })(), 0.9)],
       buzzer: [n((() => { const L = 1.5, N = Math.floor(sr * L), o = new Float32Array(N); let p1 = 0, p2 = 0, lp = 0; for (let i = 0; i < N; i++) { const t = i / sr; p1 += 311 / sr; p2 += 315.5 / sr; const v = (p1 % 1 < 0.5 ? 1 : -1) + (p2 % 1 < 0.5 ? 1 : -1); lp += (v - lp) * 0.28; o[i] = lp * Math.min(1, t / 0.01) * Math.min(1, (L - t) / 0.06); } return o; })(), 0.5)]
@@ -145,7 +147,8 @@ class Sound {
   }
   // sounds far from the play are quieter
   near(e, M) { const p = M.puck, d = Math.hypot(e.x - p.x, e.y - p.y); return 1 / (1 + Math.pow(d / 26, 2)); }
-  event(e, M) {
+  // slow: how fast a goal replay is running, so that the swish still ends on the shot
+  event(e, M, slow) {
     if (!this.ctx) return; const q = this.near(e, M), v = e.v || 0, me = e.p && M.puck.c === e.p, d = Math.hypot(e.x - M.puck.x, e.y - M.puck.y);
     switch (e.k) {
       case 'stride': // the carrier up close, the two or three around him softer, the rest only in the background wash
@@ -153,7 +156,7 @@ class Sound {
       case 'stop': // one stop at a time, and only near the play
         if ((me || d < 26) && this.ctx.currentTime - (this.lastStop || -1) > (me ? 0.15 : 0.6)) { this.lastStop = this.ctx.currentTime; this.play('stop', clamp01((v - 6) / 20) * (me ? 0.42 : 0.27 / (1 + (d / 14) * (d / 14))), e.x, 1.1 - v * 0.006, 0.25, 0, me ? 0 : d); } break;
       case 'tap': this.play('tap', 0.13 + v * 0.05, e.x, 1, 0.2); break;
-      case 'wind': if (e.snap) this.play('drag', 0.22, e.x, 1, 0.15); break;
+      case 'wind': if (e.snap) this.play('drag', 0.22, e.x, 1, 0.15); else this.play('swish', 0.26, e.x, slow || 1, 0.2); break;
       case 'pass': this.play('pass', 0.62 + v / 210, e.x, 0.96 + v / 1400, 0.6); break;
       case 'catch': this.play(v < 24 ? 'tap' : 'catch', Math.min(1.25, 0.35 + v / 75), e.x, 0.94 + v / 1100, 0.7); break;
       case 'shot': this.play(e.slap ? 'slap' : 'wrist', e.slap ? 1.3 : 0.95, e.x, e.slap ? 0.94 : 1, e.slap ? 0.75 : 0.5); if (e.slap) this.play('thud', 0.5, e.x, 0.8, 0.4); this.mood = Math.min(1, this.mood + 0.3); break;
