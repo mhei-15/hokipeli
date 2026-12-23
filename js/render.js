@@ -127,7 +127,7 @@ class View {
       body(); g.fillStyle = K.body; g.fill(); g.save(); body(); g.clip();
       if (K.zebra) { g.fillStyle = '#16191d'; for (let y = -1.35; y < 1.4; y += 0.36) g.fillRect(-2, y, 3, 0.18); }
       else {
-        g.fillStyle = yoke; g.beginPath(); g.moveTo(1, -2); g.lineTo(-0.02, -2); g.quadraticCurveTo(-0.02, -0.95 * w, -0.15, -0.62 * w); g.quadraticCurveTo(-0.24, 0, -0.15, 0.62 * w); g.quadraticCurveTo(-0.02, 0.95 * w, -0.02, 2); g.lineTo(1, 2); g.fill(); g.strokeStyle = K.white ? K.dark : K.trim; g.lineWidth = 0.045; g.stroke();
+        g.fillStyle = yoke; g.beginPath(); g.moveTo(1, -2); g.lineTo(-0.02, -2); g.quadraticCurveTo(-0.02, -0.95 * w, -0.15, -0.62 * w); g.quadraticCurveTo(-0.16, 0, -0.15, 0.62 * w); g.quadraticCurveTo(-0.02, 0.95 * w, -0.02, 2); g.lineTo(1, 2); g.fill(); g.strokeStyle = K.white ? K.dark : K.trim; g.lineWidth = 0.045; g.stroke();
         g.fillStyle = K.trim; g.fillRect(-1.3, -2, 0.13, 4); g.fillStyle = K.white ? K.dark : K.light; g.fillRect(-1.13, -2, 0.06, 4);
       }
       // light from the roof on the shoulders, folds in the cloth, dark towards the edges
@@ -137,7 +137,7 @@ class View {
       body(); g.strokeStyle = 'rgba(14,20,30,.62)'; g.lineWidth = 0.05; g.stroke(); // collar
       g.fillStyle = K.zebra ? '#16191d' : K.white ? K.dark : K.trim; g.beginPath(); g.ellipse(0.4, 0, 0.2, 0.34, 0, 0, TAU); g.fill(); if (K.zebra) return;
       g.save(); g.rotate(Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; const nm = String(p.a.name || '').split(' ').pop().toUpperCase(), out = K.num === '#ffffff' ? K.dark : K.trim;
-      if (nm) { g.font = '800 0.27px ' + font; g.fillStyle = K.num; const l = g.measureText(nm).width; g.save(); g.translate(0, 0.32); g.scale(Math.min(1, 1.25 / l), 1); g.fillText(nm, 0, 0); g.restore(); }
+      if (nm) { g.font = '800 0.27px ' + font; g.fillStyle = K.num; const l = g.measureText(nm).width; g.save(); g.translate(0, 0.33); g.scale(Math.min(1, 1.25 / l), 1); g.fillText(nm, 0, 0); g.restore(); }
       g.font = '800 0.86px ' + font; g.lineWidth = 0.1; g.strokeStyle = out; g.fillStyle = K.num; g.strokeText(p.a.num, 0, 0.82); g.fillText(p.a.num, 0, 0.82); g.restore();
     });
   }
@@ -190,7 +190,7 @@ class View {
       const c = board(o.x, o.y); if (c.d < 1.6) { o.x += c.nx * (1.6 - c.d); o.y += c.ny * (1.6 - c.d); } const s = hyp(o.vx, o.vy), look = Math.atan2(pk.y - o.y, pk.x - o.x), va = Math.atan2(o.vy, o.vx); o.bk = s > 2.5 && Math.abs(angDiff(look, va)) > 1.9; const push = !rest && s > 1.5 ? clamp(v / 14, 0.3, 0.9) : 0; o.pushing += (push - o.pushing) * (1 - Math.exp(-dt * 6)); o.stride += dt * 8 * Math.min(1, o.pushing * 2);
       const hip = s > 2.5 ? (o.bk ? va + Math.PI : va) : look; o.hip += clamp(angDiff(hip, o.hip), -5 * dt, 5 * dt); const f = o.hip + clamp(angDiff(look, o.hip), -1, 1); o.face += clamp(angDiff(f, o.face), -6 * dt, 6 * dt);
     }
-    return M.players.concat(this.crew);
+    return this.crew.concat(M.players); // drawn first, so they never hide a player
   }
 
   // ---------- one frame ----------
@@ -252,7 +252,7 @@ class View {
     if (P.length > 520) P.splice(0, P.length - 520);
   }
   snow(dt) {
-    const g = this.g; this.drift(dt, q => { const u = q.t / q.l, r = q.r * (0.7 + u * 1.5), a = 1 - u; g.fillStyle = `rgba(146,174,196,${a * 0.5})`; g.beginPath(); g.arc(q.x + 0.08, q.y - 0.12, r, 0, TAU); g.fill(); g.fillStyle = `rgba(255,255,255,${a * 0.92})`; g.beginPath(); g.arc(q.x, q.y, r * 0.86, 0, TAU); g.fill(); });
+    const g = this.g; this.drift(dt, q => { const u = q.t / q.l, r = q.r * (0.7 + u * 1.5), a = 1 - u; g.fillStyle = `rgba(120,152,178,${a * 0.3})`; g.beginPath(); g.arc(q.x + 0.1, q.y - 0.14, r * 0.8, 0, TAU); g.fill(); g.fillStyle = `rgba(255,255,255,${a * 0.85})`; g.beginPath(); g.arc(q.x, q.y, r * 0.72, 0, TAU); g.fill(); });
   }
 
   drawPuck(M, dt) {
@@ -360,14 +360,16 @@ class View {
       else if (!p.T.has && pk.c && dp < 15) { const m = 2.95 * S / dp; tb = [lerp(tb[0], dx * m, 0.75), lerp(tb[1], dy * m, 0.75)]; rate = 14; solo = Math.max(solo, 0.6); } // stick in the lane
       if (c && c.k === 'pass' && ct < 0.34) { const e = ct < 0.06 ? ct / 0.06 : 1 - smooth((ct - 0.06) / 0.28), v = rot(A, 3.05 * S, 0); tb = [lerp(tb[0], v[0], e), lerp(tb[1], v[1], e)]; rate = 40; solo = 0; z = ct > 0.05 ? 0.3 * e : 0; }
     }
+    const yay = !K && M.state === 'dead' && M.why === 'goal' && M.scored === p.T.id && M.goals.length ? (M.goals[M.goals.length - 1].who === p.a ? 1 : 0.75) : 0; q.yay = (q.yay || 0) + ((yay ? yay : 0) - (q.yay || 0)) * ease(6);
+    if (q.yay > 0.05) { const v = Q(1.5 + 0.2 * Math.sin(M.t * 7 + p.seed), hs * -1.75); tb = [lerp(tb[0], v[0], q.yay), lerp(tb[1], v[1], q.yay)]; z = lerp(z, 1.05, q.yay); solo = Math.max(solo, q.yay); } // stick in the air
     const kb = ease(rate); if (fresh) { q.bx = tb[0]; q.by = tb[1]; } else { q.bx += (tb[0] - q.bx) * kb; q.by += (tb[1] - q.by) * kb; }
     if (K) { const V = aim(K[2], K[3]), e = Math.max(w, wind ? 1 : 0) * (ct > C.post - 0.3 ? w : 1); q.bx = lerp(q.bx, V[0], e); q.by = lerp(q.by, V[1], e); z = lerp(z, K[4], w); solo = 0; }
     q.z += (z - q.z) * ease(30); q.one += (solo - q.one) * ease(9);
     // ---- hands: top hand by the hip, bottom hand down the shaft or swinging free
-    const n = rot(-q.T, q.bx - q.ux, q.by - q.uy), bl = clamp(n[1] / S, -3, 3); let th = Q(0.98 - Math.abs(bl) * 0.07, -hs * 0.52 + bl * 0.16); if (K) { const V = aim(K[7], K[8]); th = [lerp(th[0], V[0], w), lerp(th[1], V[1], w)]; }
+    const n = rot(-q.T, q.bx - q.ux, q.by - q.uy), bl = clamp(n[1] / S, -3, 3); let th = q.yay > 0.4 ? Q(0.75, -hs * 1.35) : Q(0.98 - Math.abs(bl) * 0.07, -hs * 0.52 + bl * 0.16); if (K) { const V = aim(K[7], K[8]); th = [lerp(th[0], V[0], w), lerp(th[1], V[1], w)]; }
     if (fresh) { q.hx = th[0]; q.hy = th[1]; } const kh = ease(w ? 60 : 26); q.hx += (th[0] - q.hx) * kh; q.hy += (th[1] - q.hy) * kh;
     { const f = K ? w * Math.exp(-(((ct + 0.012) / 0.05) ** 2)) * (c.k === 'snap' ? 0.62 : 1) : 0; q.fx = [Math.cos(A) * f, Math.sin(A) * f]; } // the shaft bows towards the target as he leans on it
-    const lo = [lerp(q.hx, q.bx, 0.36), lerp(q.hy, q.by, 0.36)], fr = Q(0.35 + 0.75 * roll * amp * hs, hs * 1.12); q.lx = lerp(lo[0], fr[0], q.one); q.ly = lerp(lo[1], fr[1], q.one); q.hs = hs; return q;
+    const lo = [lerp(q.hx, q.bx, 0.36), lerp(q.hy, q.by, 0.36)], fr = q.yay > 0.05 ? Q(lerp(0.35, 0.9, q.yay), hs * lerp(1.12, 1.55, q.yay)) : Q(0.35 + 0.75 * roll * amp * hs, hs * 1.12); q.lx = lerp(lo[0], fr[0], q.one); q.ly = lerp(lo[1], fr[1], q.one); q.hs = hs; return q;
   }
 
   // tapered limb with a dark edge, base colour and a lit side
@@ -398,7 +400,7 @@ class View {
       { const v = rot(p.hip, 0, sd), c = K.trim === K.pants ? K.body : K.trim; g.strokeStyle = c; g.lineWidth = 0.15; g.lineCap = 'butt'; g.beginPath(); g.moveTo(a[0] + v[0] * 0.3 * S, a[1] + v[1] * 0.3 * S); g.lineTo(kn[0] + v[0] * 0.2 * S, kn[1] + v[1] * 0.2 * S); g.stroke(); }
     }
     g.fillStyle = K.pants; g.beginPath(); g.ellipse(hip[0], hip[1], 0.5 * S, 0.72 * S, p.hip, 0, TAU); g.fill();
-    const high = q.z > 0.55, sz = 3.5 - q.kn * 0.9, sh = rot(q.T, 0.1 * S, 0); sh[0] += q.ux; sh[1] += q.uy; const Sh = L(sh, sz), hz2 = 2.5 - q.kn * 0.6 + q.z * 0.8, top = L([q.hx, q.hy], hz2), bot = L([q.lx, q.ly], lerp(1.7, 2.6, q.one) + q.z * 1.2), tip = L([q.bx, q.by], q.z * 3.4);
+    const high = q.z > 0.55, sz = 3.5 - q.kn * 0.9, sh = rot(q.T, 0.1 * S, 0); sh[0] += q.ux; sh[1] += q.uy; const Sh = L(sh, sz), hz2 = 2.5 - q.kn * 0.6 + q.z * 0.8 + q.yay * 2, top = L([q.hx, q.hy], hz2), bot = L([q.lx, q.ly], lerp(1.7, 2.6, q.one) + (q.yay > 0.05 ? q.yay * 3.4 : q.z * 1.2)), tip = L([q.bx, q.by], q.z * 3.4);
     const stick = () => {
       if (K.zebra) return; const [hx, hy] = top, [bx, by] = tip, ba = Math.atan2(by - hy, bx - hx), n = Math.cos(ba), o = Math.sin(ba), e = ba - hs * 0.5, [fx, fy] = q.fx, { tape, shaft, brand } = this.gear(p);
       // its shadow on the ice, then the shaft: a long thin box, taped knob at the top, bowing when he shoots

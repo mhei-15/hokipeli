@@ -277,7 +277,14 @@ class Match {
   finish() { this.state = 'over'; this.emit('final', {}); }
 
   glide(dt) {
+    // after a goal the scorer peels off towards the corner with his arms up and the others skate to him
+    const W = this.state === 'dead' && this.why === 'goal' ? this.teams[this.scored] : null, who = W && this.goals[this.goals.length - 1].who, star = W && (W.sk.find(p => p.a === who) || W.sk[0]); if (W) this.collide(dt);
     for (const p of this.players) {
+      if (W && p.team === W.id && p.pos !== 'G') {
+        const x = p === star ? sgn(p.x || 1) * 31 : star.x, y = p === star ? 68 * W.dir : star.y, dx = x - p.x, dy = y - p.y, d = hyp(dx, dy) || 1, top = p === star ? Math.min(13, d) : d < 5 ? 0 : Math.min(22, 6 + d * 0.8), ac = 22 * dt, ux = clamp(dx / d * top - p.vx, -ac, ac), uy = clamp(dy / d * top - p.vy, -ac, ac), s = hyp(p.vx, p.vy); p.vx += ux; p.vy += uy; p.x += p.vx * dt; p.y += p.vy * dt; p.wind = 0; p.one = null; p.bk = false; p.brake = Math.max(0, p.brake - dt * 4); p.kneel = Math.max(0, p.kneel - dt); if (p.clip && this.t - p.clip.t0 > 1) p.clip = null;
+        p.pushing += ((top > 5 && s > 2 ? 0.7 : 0) - p.pushing) * Math.min(1, dt * 6); p.stride += dt * 8 * Math.min(1, p.pushing * 2); const k = Math.min(1, dt * 8), wf = s > 3 ? Math.atan2(p.vy, p.vx) : p === star ? p.face : Math.atan2(dy, dx); p.ax += (ux / dt - p.ax) * k; p.ay += (uy / dt - p.ay) * k; if (!p.clip || this.t - p.clip.t0 > 0.35) { p.hip += clamp(angDiff(wf, p.hip), -6 * dt, 6 * dt); p.face += clamp(angDiff(wf, p.face), -6 * dt, 6 * dt); }
+        const b = board(p.x, p.y); if (b.d < 1.6) { p.x += b.nx * (1.6 - b.d); p.y += b.ny * (1.6 - b.d); } this.netPush(p); continue;
+      }
       const f = Math.exp(-1.1 * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.brake = Math.max(0, p.brake - dt * 4); p.wind = 0; p.one = null; p.pushing *= Math.exp(-dt * 5); p.ax *= Math.exp(-dt * 6); p.ay *= Math.exp(-dt * 6); p.wx = p.vx; p.wy = p.vy; p.kneel = Math.max(0, p.kneel - dt);
       p.down = Math.max(0, p.down - dt); if (p.pos === 'G') p.stride += hyp(p.vx, p.vy) * dt * 0.1;
       const b = board(p.x, p.y); if (b.d < 1.6) { p.x += b.nx * (1.6 - b.d); p.y += b.ny * (1.6 - b.d); }
@@ -526,7 +533,7 @@ class Match {
     const D = c.T.dir; if (c.T.wasIn && c.y * D > 24) by = D * Math.max(by * D, 25.6); else if (!c.T.wasIn && by * D > 24.2 && this.inside(c)) by = D * 24.2; // keep it in, or keep it out
     const k = 1 - Math.exp(-dt * stiff);
     pk.vx = (bx - pk.x) * k / dt; pk.vy = (by - pk.y) * k / dt;
-    pk.x += (bx - pk.x) * k; pk.y += (by - pk.y) * k; pk.z = c.pos === 'G' && c.sv && c.sv.held && c.sv.k === 'glove' ? 1 : 0; // a caught puck shows in the trapper
+    pk.x += (bx - pk.x) * k; pk.y += (by - pk.y) * k; pk.z = c.pos === 'G' && c.sv && c.sv.held && c.sv.k === 'glove' ? clamp(c.sv.z || 1, 1, 3.4) : 0; // a caught puck shows in the trapper
     const ne = sgn(pk.y), nx = 3.3 - Math.abs(pk.x), nf = pk.y * ne - 88.65, nb = 93.05 - pk.y * ne; if (nx > 0 && nf > 0 && nb > 0) { if (nx < nf && nx < nb) pk.x = sgn(pk.x) * 3.3; else pk.y = ne * (nf < nb ? 88.65 : 93.05); } // round the cage with it, not through a corner
     pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team];
   }
@@ -644,7 +651,7 @@ class Match {
 
   // sends the shot up so that it comes down to height z after l feet: it rises off the ice and drops again on the way
   loft(z, l) { const pk = this.puck, v = hyp(pk.vx, pk.vy), t = Math.max(0.03, l / v * (1 + l / v * (G.drag + G.friction / v) / 2)); if (z < 0.25 && pk.z < 0.25) { pk.shot.z = pk.vz = 0; return; }
-    pk.vz = clamp((z - pk.z) / t + G.fall / 2 * t, -40, v * 0.42); pk.shot.z = Math.max(0, pk.z + pk.vz * t - G.fall / 2 * t * t); } // from the doorstep nobody gets it all the way up
+    pk.vz = clamp((z - pk.z) / t + G.fall / 2 * t, -40, Math.min(28, v * 0.42)); pk.shot.z = Math.max(0, pk.z + pk.vz * t - G.fall / 2 * t * t); } // from the doorstep nobody gets it all the way up
 
   shotPath(ox, oy) {
     const pk = this.puck, S = pk.shot, T = S.by.T, D = this.teams[1 - T.id], g = D.g, v = hyp(pk.vx, pk.vy), ux = pk.vx / v, uy = pk.vy / v;
@@ -687,7 +694,7 @@ class Match {
         if (S.d < 15) reach -= (15 - S.d) * 0.045; // in tight there is no time and no angle left to cut
         if (off * moving > 0 && Math.abs(moving) > 4) reach -= 0.55; // sliding the wrong way
         // a hand has further to go to the top corners than a pad along the ice. Between his legs he is open until he is down, and longer on the move
-        const legs = S.z < 0.9 && Math.abs(off) < 0.6; reach += S.z > 2.4 ? -0.14 : S.z < 0.9 ? 0.1 : 0.2; S.spot = legs ? 'Five-hole' : (S.z > 2 ? 'Top shelf' : 'Low') + (off * (g.a.left ? 1 : -1) > 0 ? ', glove side' : ', blocker side');
+        const legs = S.z < 0.9 && Math.abs(off) < 0.6; const gl = off * (g.a.left ? 1 : -1) > 0; reach += S.z > 2.4 ? (gl ? -0.26 : -0.02) : S.z < 0.9 ? (gl ? 0.05 : 0.15) : 0.2; S.spot = legs ? 'Five-hole' : (S.z > 2 ? 'Top shelf' : 'Low') + (gl ? ', glove side' : ', blocker side');
         const hole = legs ? clamp(0.36 - t * 0.55, 0.1, 0.27) + (Math.abs(moving) > 4 ? 0.2 : 0) : 0.045 + (Math.abs(moving) > 6 ? 0.07 : 0), miss = clamp((Math.abs(off) - reach) / 0.55, 0, 1);
         g.down = 0.55; if (!S.read) { S.read = true; g.sv = { k: this.saveKind(g, off, S.z), off: clamp(off, -3.4, 3.4), z: S.z, t0: this.t, hit: 0 }; }
         if (this.rand() > Math.max(miss, hole)) { this.save(g, S, off, v); return true; }
