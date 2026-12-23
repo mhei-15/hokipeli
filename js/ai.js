@@ -160,7 +160,7 @@ const AI = {
     }
     const Z = G ? null : spots('with', py < 25.3 ? 'mid' : T.entryT < 2.3 ? 'go' : 'set', lf, px, py, s);
     if (Z && Z[0].length === F.length && Z[1].length === D.length) { [fs, ds] = Z; if (py >= 25.3) loose = Math.min(loose, 5); else fs = fs.map(([x, y, r]) => [x, Math.max(y + 9, Math.min(py + 6, y + 18)), r]); } // a little further ahead than real forwards: passing up ice is all the player can do
-    if (py > 40) ds = ds.map(([x, y, r]) => [x, Math.max(y, 30), r]);
+    if (py > 25.3) ds = ds.map(([x, y, r]) => [x, Math.max(y, py > 40 ? 30 : 27.5), r]); // once it is in, the defencemen hold the line from the inside: outside it nobody can pass to them
     // The cycle: while the puck is on the wall, one forward works low behind the carrier on the same side and one goes to the net
     T.cyc = null; let cy = null; if (py > 38 && lf && Math.abs(px) > 17 && T.entryT > 1 && F.length >= 1) { cy = [s * (py > 72 ? 24 : 35), clamp(py + 18, 68, 93), 'cycle low']; const b = F.length > 1 ? fs.reduce((m, z, i) => hyp(z[0] - cy[0], z[1] - cy[1]) < hyp(fs[m][0] - cy[0], fs[m][1] - cy[1]) ? i : m, 0) : 0; fs = fs.slice(); fs[b] = cy; if (fs.length > 1) fs[1 - b] = [-s * 2, 79, 'net front']; }
     if (X.up < 0 && py > -24) { // a man down: one forward goes along, everybody else stays behind the play
@@ -315,7 +315,7 @@ const AI = {
       for (const o of O) { const l = X.me(o), ex = l.x + l.vx * 0.4, ey = l.y + l.vy * 0.4, dd = hyp(ex - nx, ey - ny), path = segNear(me.x, me.y, nx, ny, ex, ey)[1]; if (dd < 14 && !(c.driving && l.y < me.y - 1)) q -= Math.pow((14 - dd) / 14, 2) * 13; if (path < 5) q -= (5 - path) * 1.5; }
       if (b < 5) q -= (5 - b) * 0.7;
       if (foes.length) q -= this.bump(X, c, foes, a, v) * wary;
-      if (me.y > 25.5 && ny < 31) q -= 6 + (31 - ny) * 1.6; if (me.y < 24.5 && (T.offs || waiting) && ny > 23) q -= 14;
+      if (me.y > 25.5 && ny < 31) q -= 6 + (31 - ny) * 1.6 + (ny < 26.5 ? 12 : 0); if (me.y < 24.5 && (T.offs || waiting) && ny > 23) q -= 14;
       if (me.y > -25 && ny < me.y - 4 && me.y < 25 && !back) q -= 2;
       if (sp > 6) q -= Math.abs(angDiff(a, Math.atan2(me.vy, me.vx))) * 1.5 * stiff; if (c.carryA !== null && c.carryA !== undefined) q -= Math.abs(angDiff(a, c.carryA)) * 0.7 * stiff;
       if (q > best) { best = q; ba = a; }
@@ -450,6 +450,7 @@ const AI = {
 
   // Deep in their end: 1-2-2. F1 hunts, F2 takes the strong wall, F3 stays high in the middle, D hold the line. Trailing late: 2-1-2.
   forecheck(X, F, D, busy) {
+    const hold = !X.M.puck.c && !(X.M.puck.pass && X.M.puck.pass.to) && X.M.puck.last && X.M.puck.last.team === X.T.id && !X.M.puck.dump && X.T.wasIn; // loose, but theirs a moment ago: no backing out before the others really have it
     const { M, T, px, py, s, O } = X, me = X.me, taken = new Set(), down = O.score - T.score, late = down > 0 && (M.period >= 3 || down > 1), tac = T.def.tac === undefined ? 1 : T.def.tac, push = late, trap = tac === 0 && !late; // chasing the game overrides the coach's plan
     const ff = [...F], g = M.puck.c, wait = g && g.pos === 'G' && M.crease(g) && M.t - g.heldT < (tac === 2 ? 1.2 : 2.6); // running at a goalie in his crease only makes him cover it, so they hang back at first
     if (!busy) { ff.sort((a, b) => { const q = p => hyp(me(p).x - px, me(p).y - py) - (T.press === p ? 6 : 0); return q(a) - q(b); }); const f1 = ff.shift(); T.press = f1;
@@ -473,6 +474,7 @@ const AI = {
       const strongSide = side(p) === s, l = me(p);
       if (p === step && l.y < py && hyp(l.x - px, l.y - py) < 30) { this.pressure(X, p, true, 'pinch'); return; }
       if (strongSide && pinch && !busy && F.some(f => me(f).y < 45) && hyp(l.x - px, l.y - py) < 20) { this.pressure(X, p, true, 'pinch'); return; }
+      if (hold && l.y > 25) { const z = dz ? Z[1][dz[i]] : [strongSide ? s * 22 : -s * 11, 28]; this.go(X, p, z[0], Math.max(27.5, Math.min(z[1], py - 12)), 0.88, 'hold line'); return; }
       if (dz && !trap) { const z = Z[1][dz[i]]; this.go(X, p, z[0], Math.min(z[1], py - 12), 0.88, 'hold line'); return; }
       this.go(X, p, strongSide ? s * 22 : -s * 11, strongSide ? clamp(py - (trap ? 62 : 50), trap ? -8 : 6, 27.5) : clamp(py - (trap ? 70 : 58), trap ? -16 : -2, 24), 0.85, 'hold line');
     });
