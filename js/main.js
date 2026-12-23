@@ -58,6 +58,12 @@ function strip() {
   set('strip', t); cls('strip', 'off', !t); cls('strip', 'c1', c === 1); cls('strip', 'c2', c === 2);
 }
 function call(t, s) { $('call').firstElementChild.textContent = t; $('call').classList.add('on'); callT = s || 1.3; }
+// goals and assists of the men behind the goal: in this game, and in a season game also so far this season (that counter is only updated after the game)
+function scorers(g) {
+  const row = (tag, cells) => { const r = document.createElement('tr'); for (const c of cells) { const e = document.createElement(tag); e.textContent = c; r.append(e); } return r; }, pts = (n, a) => n + ' G  ' + a + ' A';
+  const line = (a, t) => { const n = M.goals.filter(x => x.who === a).length, s = M.goals.filter(x => x.as.includes(a)).length; return row('td', [t + a.num + ' ' + a.name, pts(n, s)].concat(game ? [pts((a.g || 0) + n, (a.a || 0) + s)] : [])); };
+  $('pts').replaceChildren(row('th', [g.as.length ? '' : 'Unassisted', 'This game'].concat(game ? ['Season'] : [])), line(g.who, ''), ...g.as.map(a => line(a, 'Assist: ')));
+}
 const WHY = { penalty: '', offside: 'Offside', icing: 'Icing', save: 'Save', cover: 'Covered' };
 function events() {
   for (const e of M.ev) {
@@ -68,7 +74,7 @@ function events() {
     if (e.k === 'waved') wavT = 1.4;
     if (e.k === 'penalty') call(e.kind + ', ' + M.teams[e.team].def.short + ' ' + e.a.num + ' ' + e.a.name, 2.2);
     if (e.k === 'period') { call(e.period > 3 ? 'Overtime' : 'End of ' + ORD[e.period - 1], 2.6); }
-    if (e.k === 'goal') { const g = e.g, el = $('goal'); el.classList.toggle('away', e.team === 1); el.lastElementChild.textContent = g.who.num + ' ' + g.who.name + (g.as.length ? ', assisted by ' + g.as.map(a => a.name).join(' and ') : ', unassisted'); el.classList.add('on'); goalT = 3; goalN = n; goalE = M.teams[e.team].dir; if (shotN < n - 360) shotN = n - 90; repT = opts.rep && tape.length ? 2.1 : 0; }
+    if (e.k === 'goal') { const g = e.g, el = $('goal'); el.classList.toggle('away', e.team === 1); scorers(g); el.classList.add('on'); goalT = 3.5; goalN = n; goalE = M.teams[e.team].dir; if (shotN < n - 360) shotN = n - 90; repT = opts.rep && tape.length ? 2.9 : 0; }
     if (e.k === 'final') setTimeout(finish, 1200);
   }
   M.ev.length = 0;

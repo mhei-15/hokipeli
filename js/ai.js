@@ -2,7 +2,7 @@
 // and a spot to skate to. All positions below are in the team's local frame: +y is up ice, own net at y=-89, left wing at -x.
 (function (root) {
 'use strict';
-const { RINK, clamp, lerp, hyp, sgn, board, segNear, angDiff } = root.Hockey;
+const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey;
 const TICK = 0.1;
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -20,13 +20,13 @@ function threat(x, y) {
 // Where the puck will be, every 0.1 s, boards included.
 const trace = M => path(M.puck);
 function path(pk) {
-  const out = [], e = pk.dump ? 0.42 : 0.52; let { x, y, vx, vy } = pk;
+  const out = []; let { x, y, vx, vy } = pk;
   for (let i = 0; i <= 32; i++) {
     const v = hyp(vx, vy); out.push([x, y, v]); if (v < 0.5) continue;
     const n = board(x, y).d < v * 0.1 + 1 ? 5 : 1, h = 0.1 / n; // small steps near the boards, so the corners come out right
     for (let j = 0; j < n; j++) {
-      const s = hyp(vx, vy) || 1, f = Math.max(0, s - (4.2 + s * 0.045) * h) / s; vx *= f; vy *= f; x += vx * h; y += vy * h;
-      const b = board(x, y); if (b.d < 0.2) { const vn = vx * b.nx + vy * b.ny; x += b.nx * (0.2 - b.d); y += b.ny * (0.2 - b.d); if (vn < 0) { const tx = vx - vn * b.nx, ty = vy - vn * b.ny, t = hyp(tx, ty), q = t > 0.01 ? Math.max(0, 1 + vn * (1 + e) * 0.1 / t) : 1; vx = tx * q - vn * e * b.nx; vy = ty * q - vn * e * b.ny; } }
+      const s = hyp(vx, vy) || 1, f = Math.max(0, s - (G.friction + s * G.drag) * h) / s; vx *= f; vy *= f; x += vx * h; y += vy * h;
+      const b = board(x, y); if (b.d < 0.2) { const vn = vx * b.nx + vy * b.ny; x += b.nx * (0.2 - b.d); y += b.ny * (0.2 - b.d); if (vn < 0) [vx, vy] = bounce(vx, vy, b.nx, b.ny, pk.dump); }
     }
   }
   return out;
@@ -38,14 +38,14 @@ function reach(p, path) {
     const to = d > 0 ? (p.vx * dx + p.vy * dy) / (hyp(dx, dy) || 1) : 0, v0 = clamp(to, -8, 28), top = 25 * p.a.speed;
     // accelerate from the current closing speed up to top speed
     const ta = Math.max(0, (top - v0) / 13), dist = t < ta ? v0 * t + 6.5 * t * t : v0 * ta + 6.5 * ta * ta + top * (t - ta);
-    if (dist >= d && v < 75) return [t + p.stun + Math.max(0, p.noTouch) * 0.5, x, y];
+    if (dist >= d && v < 75) return [t + p.stun + Math.max(0, p.noTouch) * 0.5 + (caged(p.x, p.y, x, y) ? 0.6 : 0), x, y]; // round the net, not through it
   }
   const e = path[path.length - 1]; return [3.3 + hyp(e[0] - p.x, e[1] - p.y) / 24 + p.stun, e[0], e[1]];
 }
 
 // Chance that a puck sent from a to b gets there.
 function lane(M, T, ax, ay, bx, by, v) {
-  let P = 1; const L = hyp(bx - ax, by - ay);
+  let P = 1; const L = hyp(bx - ax, by - ay); if (caged(ax, ay, bx, by)) return 0.05;
   for (const o of M.teams[1 - T.id].sk) {
     const [q, d] = segNear(ax, ay, bx, by, o.x + o.vx * 0.12, o.y + o.vy * 0.12), t = q * L / v;
     const r = 3.2 + Math.max(0, t - 0.22) * 10; if (d < r) P *= 1 - 0.72 * clamp((r - d) / 2.6, 0, 1) * (q < 0.05 ? 0.5 : 1);
@@ -104,8 +104,8 @@ const AI = {
     for (const p of M.players) { p.l = p.l || [{}, {}]; const l = p.l[T.id]; l.x = p.x * d; l.y = p.y * d; l.vx = p.vx * d; l.vy = p.vy * d; }
     T.ctx = { M, T, d, px, py, s: T.side, me: p => p.l[T.id], O: M.teams[1 - T.id], up: M.up(T), pp: T.sk.length > M.teams[1 - T.id].sk.length };
     let lead = pk.c && pk.c.team === T.id ? pk.c : pk.pass && pk.pass.to && pk.pass.by.team === T.id ? pk.pass.to : T.chaser;
-    T.leadP = lead;
-    for (const p of T.sk) { p.thru = false; p.look = [pk.x, pk.y]; }
+    T.leadP = lead; T.hunt = false;
+    for (const p of T.sk) { p.thru = p.hunt = false; p.look = [pk.x, pk.y]; }
     if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
   },
 
@@ -269,7 +269,7 @@ const AI = {
   defend(X, first) {
     const { M, T, px, py, s, O } = X, pk = M.puck, c = pk.c, carried = c && c.team !== T.id;
     const F = T.sk.filter(isF), D = T.sk.filter(p => !isF(p));
-    if (!carried && !(pk.pass && pk.pass.to) && T.ct < O.ct + 0.55) { this.chase(X, first); first.busy = true; } else first.busy = false;
+    if (!carried && !(pk.pass && pk.pass.to) && T.ct < O.ct + (T.def.tac === 2 && py > 30 ? 0.9 : 0.55)) { this.chase(X, first); first.busy = true; } else first.busy = false;
     const free = T.sk.filter(p => !(p === first && first.busy)), fF = free.filter(isF), fD = free.filter(p => !isF(p));
     if (X.up < 0 && py < -25) { this.box(X, free, first.busy ? first : null); return; }
     if (py < -25) this.dzone(X, free, first.busy ? first : null);
@@ -326,11 +326,14 @@ const AI = {
   // hard when the puck is loose or stuck on the boards, otherwise just into the shooting lane.
   box(X, free, busy) {
     const { M, px, py, s } = X, me = X.me, taken = new Set(), F = free.filter(isF), D = free.filter(p => !isF(p)), low = py < -72, high = py > -48;
-    const fs = F.length + (busy && isF(busy) ? 1 : 0) > 1 ? [[s * (high ? 9 : 13) + px * 0.12, low ? -62 : high ? -52 : -57, 'high'], [-s * 8 + px * 0.1, low ? -66 : -56, 'high']] : [[px * 0.35, -57, 'high']];
+    const fs = F.length + (busy && isF(busy) ? 1 : 0) > 1 ? [[s * (high ? 8 : 11) + px * 0.14, low ? -65 : high ? -55 : -60, 'high'], [-s * 7 + px * 0.1, low ? -69 : -59, 'high']] : [[px * 0.35, -57, 'high']];
     const ds = [[s * (low ? 9 : 7) + px * 0.12, low ? -81 : -76, 'front'], [-s * 5, low ? -80 : -78, 'front']];
     const dist = (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]); }, af = assign(F, fs, dist), ad = assign(D, ds, dist), sp = new Map(); F.forEach((p, i) => sp.set(p, fs[af[i]])); D.forEach((p, i) => sp.set(p, ds[ad[i]]));
-    let st = null; if (!busy) { let b = 1e9; for (const p of free) { const q = dist(p, [px, py]) - (X.T.press === p ? 4 : 0) + (isF(p) ? (low && Math.abs(px) > 14 ? 9 : 0) : py > -62 ? 14 : 0); if (q < b) { b = q; st = p; } } X.T.press = st; const wall = Math.abs(px) > 31 || py < -86, l = dist(st, [px, py]); if ((wall && l < 17) || l < 8) this.pressure(X, st, true, 'pressure'); else { const gx = -px, gy = -89 - py, g = hyp(gx, gy) || 1, o = Math.min(13, g * 0.4); this.go(X, st, px + gx / g * o, py + gy / g * o, 0.95, 'block'); } }
-    for (const p of free) if (p !== st) this.cover(X, p, sp.get(p), 0.35, taken);
+    let st = null; if (!busy) { let b = 1e9; for (const p of free) { const q = dist(p, [px, py]) - (X.T.press === p ? 4 : 0) + (isF(p) ? (low && Math.abs(px) > 14 ? 9 : 0) : py > -62 ? 14 : 0); if (q < b) { b = q; st = p; } } X.T.press = st; const wall = Math.abs(px) > 31 || py < -86, l = dist(st, [px, py]); if ((wall && l < 20) || l < 10) this.pressure(X, st, true, 'pressure'); else { const gx = -px, gy = -89 - py, g = hyp(gx, gy) || 1, o = Math.min(8, g * 0.3); this.go(X, st, px + gx / g * o, py + gy / g * o, 0.95, 'block'); } }
+    // the man in front of the net: one defenceman stands between him and the puck, a stick's length away
+    const nt = X.O.sk.filter(o => o !== M.puck.c && me(o).y < -72 && Math.abs(me(o).x) < 11).sort((a, b) => me(a).y - me(b).y)[0], g = nt && D.filter(p => p !== st).sort((a, b) => hyp(me(a).x - me(nt).x, me(a).y - me(nt).y) - hyp(me(b).x - me(nt).x, me(b).y - me(nt).y))[0];
+    if (g) { const q = me(nt), qx = q.x + q.vx * 0.25, qy = q.y + q.vy * 0.25, l = hyp(px - qx, py - qy) || 1, k = Math.min(3.2, l * 0.3); taken.add(nt); this.go(X, g, qx + (px - qx) / l * k, qy + (py - qy) / l * k, 1, 'front'); }
+    for (const p of [...D, ...F]) if (p !== st && p !== g) this.cover(X, p, sp.get(p), isF(p) ? 0.8 : 0.85, taken);
   },
 
   // Between the blue lines: D hold the gap and give up the outside, forwards track back through the middle.
@@ -359,17 +362,23 @@ const AI = {
     const { M, T, px, py, s, O } = X, me = X.me, taken = new Set(), down = O.score - T.score, late = down > 0 && (M.period >= 3 || down > 1), tac = T.def.tac === undefined ? 1 : T.def.tac, push = late, trap = tac === 0 && !late; // chasing the game overrides the coach's plan
     const ff = [...F];
     if (!busy) { ff.sort((a, b) => { const q = p => hyp(me(p).x - px, me(p).y - py) - (T.press === p ? 6 : 0); return q(a) - q(b); }); const f1 = ff.shift(); T.press = f1; this.pressure(X, f1, true, 'F1 forecheck'); }
-    if (tac === 2 && !late && !busy && ff.length > 1 && py > 45) { // pressing: the second man takes away the first pass
-      const c = X.M.puck.c, o = O.sk.filter(q => q !== c).sort((a, b) => hyp(me(a).x - px, me(a).y - py) - hyp(me(b).x - px, me(b).y - py))[0];
-      if (o) { const q = me(o); ff.sort((a, b) => hyp(me(a).x - q.x, me(a).y - q.y) - hyp(me(b).x - q.x, me(b).y - q.y)); const f2 = ff.shift(), k = 3.5 / (hyp(px - q.x, py - q.y) || 1); this.go(X, f2, q.x + (px - q.x) * k, q.y + (py - q.y) * k - 1.5, 1, 'F2 press'); }
+    if (tac === 2 && !late) { T.hunt = true; for (const p of F) p.hunt = true; if (busy) busy.hunt = true; }
+    if (tac === 2 && !late && ff.length > 1 && py > 34) { // pressing, 2-1-2: the second man sits on the best way out, the third stays above it all and takes the next one
+      const c = X.M.puck.c, L = o => { const l = me(o), q = hyp(l.x - px, l.y - py); return q < 7 ? -1 : lane(M, O, X.M.puck.x, X.M.puck.y, o.x, o.y, 65) * 0.4 - q * 0.011 + (py - l.y) * 0.004 + (T.outlet === o ? 0.12 : 0); };
+      const outs = O.sk.filter(q => q !== c).sort((a, b) => L(b) - L(a)), o = outs[0]; T.outlet = o;
+      if (o) { const q = me(o), qx = q.x + q.vx * 0.3, qy = q.y + q.vy * 0.3; ff.sort((a, b) => hyp(me(a).x - qx, me(a).y - qy) - hyp(me(b).x - qx, me(b).y - qy)); const f2 = ff.shift(), l = hyp(px - qx, py - qy) || 1, k = Math.min(5, l * 0.3); taken.add(o); this.go(X, f2, qx + (px - qx) / l * k, qy + (py - qy) / l * k - 1.5, 1, 'F2 press'); }
+      if (ff.length) { const f3 = ff.shift(); this.cover(X, f3, [px * 0.35, clamp(py - 26, 30, 58), 'F3 high'], 0.6, taken, 1); }
     }
     const strong = [s * 31, clamp(py - 24, 30, 62), 'F2 wall'], mid = [-s * 5, clamp(py - 32, 24, 54), 'F3 high'], Z = spots('without', 'mid', true, px, py, s), zs = Z && !push && !trap && ff.length <= 2 ? Z[0] 
       : trap ? [[s * 24, clamp(py - 40, 12, 46), 'F2 trap'], [-s * 12, clamp(py - 44, 10, 44), 'F3 trap'], [0, 14, 'F3 trap']] : push ? [[-s * 18, clamp(py - 4, 40, 86), 'F2 forecheck'], [s * 10, 48, 'F3 high'], strong] : [strong, mid, [-s * 24, 44, 'F2 wall']];
     const a = assign(ff, pad(zs, Math.max(2, ff.length), s, py), (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]) + (side(p) && sgn(z[0]) !== side(p) ? 5 : 0) - (p.slot === z[2] ? 6 : 0); });
     ff.forEach((p, i) => this.cover(X, p, pad(zs, 4, s, py)[a[i]], 0.35, taken)); const dz = Z && D.length === 2 ? assign(D, Z[1], (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]); }) : null;
     const pinch = !trap && Math.abs(px) > 27 && py > (tac === 2 ? 26 : 30) && py < (tac === 2 ? 68 : 58);
+    // pressing: when the carrier gets moving, the nearer defenceman meets him before the line, as long as a forward is back to cover
+    const cc = M.puck.c, step = tac === 2 && !late && !busy && cc && py > 29 && py < 66 && me(cc).vy < -7 && F.some(f => me(f).y < py - 6) ? D.slice().sort((a, b) => hyp(me(a).x - px, me(a).y - py) - hyp(me(b).x - px, me(b).y - py))[0] : null;
     D.forEach((p, i) => {
       const strongSide = side(p) === s, l = me(p);
+      if (p === step && l.y < py && hyp(l.x - px, l.y - py) < 30) { this.pressure(X, p, true, 'pinch'); return; }
       if (strongSide && pinch && !busy && F.some(f => me(f).y < 45) && hyp(l.x - px, l.y - py) < 20) { this.pressure(X, p, true, 'pinch'); return; }
       if (dz && !trap) { const z = Z[1][dz[i]]; this.go(X, p, z[0], Math.min(z[1], py - 12), 0.88, 'hold line'); return; }
       this.go(X, p, strongSide ? s * 22 : -s * 11, strongSide ? clamp(py - (trap ? 62 : 50), trap ? -8 : 6, 27.5) : clamp(py - (trap ? 70 : 58), trap ? -16 : -2, 24), 0.85, 'hold line');
