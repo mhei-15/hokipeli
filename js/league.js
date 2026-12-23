@@ -65,7 +65,7 @@ const wage = p => { const o = overall(p); return Math.round(Math.max(0.4, 0.4 + 
 const bill = c => Math.round(c.ros.reduce((s, p) => s + wage(p), 0) * 10) / 10;
 function make(S, R, pos, base, age) {
   const st = pos === 'G' ? 'Goalie' : pos === 'D' ? DSTYLE[Math.floor(R() * 2)] : FSTYLE[Math.floor(R() * 3)], f = FEEL[st] || [0, 0, 0, 0, 0], g = () => (R() + R() + R() - 1.5) * 0.66, v = i => r3(Math.max(0.88, base + f[i] + g() * 0.05)), on = new Set([...S.clubs.flatMap(c => c.ros), ...(S.fa || [])].map(p => p.name)); for (const l of S.log) for (const a of l.aw || []) on.add(a.n); for (const k in S.rec) for (const e of S.rec[k]) on.add(e[1]); // nor a name that is in the books
-  const all = NAMES.filter(n => !on.has(n)), two = () => { const A = NAMES.flatMap(n => [...FIRST].map(i => i + '. ' + n)).filter(n => !on.has(n)); return A[Math.floor(R() * A.length)]; }; // every surname taken: an initial tells them apart, as on real jerseys
+  const all = NAMES.filter(n => !on.has(n)), two = () => { const A = NAMES.flatMap(n => [...FIRST].map(i => i + '. ' + n)).filter(n => !on.has(n)); return A[Math.floor(R() * A.length)]; }; // every surname taken: an initial tells them apart (jerseys show the surname only)
   return { id: S.nid++, num: 2 + Math.floor(R() * 90), name: all.length ? all[Math.floor(R() * all.length)] : two(), ini: FIRST[Math.floor(R() * FIRST.length)], pos, style: st, speed: v(0), hand: v(1), pass: v(2), shot: v(3), def: pos === 'G' ? r3(base + g() * 0.09) : v(4), left: R() < (pos === 'D' ? 0.5 : 0.62), age, ...blank() };
 }
 const par = { F: { speed: 1.006, hand: 1.007, pass: 1.004, shot: 1.014, def: 1 }, D: { speed: 0.999, hand: 0.993, pass: 1.009, shot: 1.008, def: 1.02 }, G: { def: 1.007 } }; // the averages a new league starts with
