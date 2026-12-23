@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Rink sound test</title>
-<meta name="claude:search" content="A listening test for ice hockey game sounds. Tap to compare the game's computer-made sounds with cuts from real rink recordings: stick taps, passes, shots, boards, strides and stops, plus a short sequence of play. White ice, red and blue lines.">
+<meta name="claude:search" content="A listening test for ice hockey game sounds. Tap to compare the game's computer-made sounds with cuts from real rink recordings: stick taps, passes, shots, boards, strides and stops, plus a short sequence of play. The listener marks the best one of each, and the picks are saved. White ice, red and blue lines.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap">
 <style>
@@ -11,17 +11,18 @@ header{background:var(--red);color:#fff}h1,h2{font-family:"Barlow Condensed",Imp
 p{margin:8px 0 0;max-width:62ch}
 button{font:600 16px/1 Barlow,system-ui,sans-serif;min-height:48px;min-width:48px;border:0;border-radius:6px;padding:0 16px;color:#fff;background:var(--blue);cursor:pointer}
 button.old{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}button:active{transform:scale(.96)}button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disabled{opacity:.45}
+button.sel{outline:3px solid var(--ink);outline-offset:2px}button.best{background:var(--red);color:#fff;box-shadow:none}button.best::after{content:" \2713"}.m button{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}.m button.best{background:var(--red);color:#fff;box-shadow:none}
 header button{background:#fff;color:#a30d25}header button.old{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
 .r{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}section{padding:22px 0;border-bottom:3px solid var(--line)}section:last-child{border:0}#msg{min-height:1.5em}
 </style></head><body>
-<header><div><h1>Rink sound test</h1><p>A few seconds of play: strides, stick handling, a pass, a shot, the boards. Turn the phone's silent switch off.</p>
-<div class="r"><button class="old" id="seqOld">Game now</button><button id="seqNew">Real recordings</button></div><p id="msg" role="status">Loading sounds…</p></div></header>
+<header><div><h1>Rink sound test</h1><p>A few seconds of play: strides, stick handling, a pass, a shot, the boards. Turn the phone's silent switch off.</p><p>Below, play the sounds one by one, then mark the best of each kind. Once marked, Real recordings plays your picks.</p>
+<div class="r"><button class="old" id="seqOld">Game now</button><button id="seqNew">Real recordings</button></div><p id="msg" role="status">Loading sounds…</p><p id="sav" role="status"></p></div></header>
 <main id="list"></main>
 <script>/*AUDIOJS*/</script>
 <script>{
 const CLIPS=/*CLIPS*/{},S=HockeySound.synth,SR=44100,$=i=>document.getElementById(i);
 const ROWS=[['tap','Stick handling','tap','Short knocks of puck on blade.'],['pass','Passing','pass','Hits from the practice, with the rink\'s own echo.'],['shot','Shooting','slap','The four sharpest, loudest hits.'],['boards','Boards','boards','The deep booms in the recording.'],['stride','Skating strides','stride','Blades on natural ice, microphone right beside them.'],['scrape','Stops and scrapes','stop','Short scrapes. A full hockey stop is longer.'],['glide','Gliding','glide','A steady stretch that loops in the game.']];
-let ctx,neu={},old={},live=[];
+const best={},last={};let db=null,ctx,neu={},old={},live=[];
 const raw=Object.fromEntries(Object.entries(CLIPS).map(([k,a])=>[k,a.map(b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer)]));
 const get=()=>{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();return ctx.resume()};
 let ready;const load=()=>ready=ready||(async()=>{await get();$('msg').textContent='Loading sounds…';
@@ -30,9 +31,21 @@ let ready;const load=()=>ready=ready||(async()=>{await get();$('msg').textConten
 const stop=()=>{live.forEach(s=>{try{s.stop()}catch(e){}});live=[]};
 const play=(b,at=0,v=.9,len)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(ctx.destination);s.start(ctx.currentTime+.05+at,0,len||b.duration);live.push(s)};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const seq=(B,m)=>{const p=(k,at,v)=>play(pick(B[m[k]||k]),at,v);for(let i=0;i<9;i++)p('stride',i*.42,.35);[.5,.85,1.25,1.6,2].forEach(t=>p('tap',t,.3));p('pass',2.5,.7);p('pass',3.05,.75);p('stop',3.7,.45);p('shot',4.5,1);p('boards',5.0,.8)};
+const seq=(B,m)=>{const p=(k,at,v)=>{const n=m[k]||k,b=B===neu&&best[n];play(b>0?B[n][b-1]:pick(B[n]),at,v)};for(let i=0;i<9;i++)p('stride',i*.42,.35);[.5,.85,1.25,1.6,2].forEach(t=>p('tap',t,.3));p('pass',2.5,.7);p('pass',3.05,.75);p('stop',3.7,.45);p('shot',4.5,1);p('boards',5.0,.8)};
+const name=v=>v==='now'?'the current sound':'number '+v,busy={};
+const show=k=>{const b=best[k],l=last[k];$('o-'+k).className='old'+(b==='now'?' best':'')+(l==='now'?' sel':'');CLIPS[k].forEach((_,i)=>$(`n-${k}-${i}`).className=(b===i+1?'best':'')+(l===i+1?' sel':''));
+ const m=$('m-'+k);m.disabled=!l;m.className=l&&b===l?'best':'';m.textContent=!l?'Play one to mark it':b===l?'Best: '+name(l):'Mark '+name(l)+' as best';$('x-'+k).className=b==='none'?'best':''};
+const sel=(k,v)=>{last[k]=v;show(k)};
+const tell=()=>{const n=ROWS.filter(([k])=>best[k]).length;$('sav').textContent=n?`${n} of ${ROWS.length} kinds marked and saved.`:''};
+const save=async k=>{if(!db)return;if(busy[k]){busy[k]=2;return}busy[k]=1;$('sav').textContent='Saving…';let ok=true;try{do{busy[k]=1;await db.doc('picks/'+k).set({best:best[k]??null})}while(busy[k]===2)}catch(e){ok=false}busy[k]=0;if(ok)tell();else $('sav').textContent='That pick was not saved. Tap it off and on again to retry.'};
+const mark=(k,v)=>{best[k]=best[k]===v?null:v;show(k);save(k)}; // a second tap takes the mark off
 const on=(el,f)=>el.addEventListener('click',()=>{get();load().then(()=>{stop();f()}).catch(()=>{})});
-$('list').innerHTML=ROWS.map(([k,t,o,d])=>`<section><h2>${t}</h2><p>${d}</p><div class="r"><button class="old" id="o-${k}">Now</button>${CLIPS[k].map((_,i)=>`<button id="n-${k}-${i}" aria-label="${t}, recording ${i+1}">${i+1}</button>`).join('')}</div></section>`).join('')+'<section><h2>Saves and post hits</h2><p>Not in these recordings, or not clearly enough to pick out. They still need a source.</p></section><section><h2>Where these come from</h2><p>Two public-domain field recordings: a youth <a href="https://archive.org/details/aporee_65229_75327">ice hockey practice</a> in East York, Canada, and <a href="https://archive.org/details/aporee_70983_82778">skates on a frozen reservoir</a> in Petersburg, Alaska.</p></section>';
-for(const [k,,o] of ROWS){on($('o-'+k),()=>play(pick(old[o]),0,.8,3));CLIPS[k].forEach((_,i)=>on($(`n-${k}-${i}`),()=>play(neu[k][i],0,.9,3)))}
-on($('seqOld'),()=>seq(old,{shot:'slap'}));on($('seqNew'),()=>seq(neu,{stop:'scrape'}));$('msg').textContent='Tap a button to start.';
+$('list').innerHTML=ROWS.map(([k,t,o,d])=>`<section><h2>${t}</h2><p>${d}</p><div class="r"><button class="old" id="o-${k}">Now</button>${CLIPS[k].map((_,i)=>`<button id="n-${k}-${i}" aria-label="${t}, recording ${i+1}">${i+1}</button>`).join('')}</div><div class="r m"><button id="m-${k}" disabled>Play one to mark it</button><button id="x-${k}">None are good</button></div></section>`).join('')+'<section><h2>Saves and post hits</h2><p>Not in these recordings, or not clearly enough to pick out. They still need a source.</p></section><section><h2>Where these come from</h2><p>Two public-domain field recordings: a youth <a href="https://archive.org/details/aporee_65229_75327">ice hockey practice</a> in East York, Canada, and <a href="https://archive.org/details/aporee_70983_82778">skates on a frozen reservoir</a> in Petersburg, Alaska.</p></section>';
+for(const [k,,o] of ROWS){on($('o-'+k),()=>{sel(k,'now');play(pick(old[o]),0,.8,3)});$('m-'+k).onclick=()=>mark(k,last[k]);$('x-'+k).onclick=()=>mark(k,'none');CLIPS[k].forEach((_,i)=>on($(`n-${k}-${i}`),()=>{sel(k,i+1);play(neu[k][i],0,.9,3)}))}
+on($('seqOld'),()=>seq(old,{shot:'slap'}));on($('seqNew'),()=>seq(neu,{stop:'scrape'}));$('msg').textContent='Tap a button to start.';ROWS.forEach(([k])=>show(k));
+(async()=>{const slow=setTimeout(()=>{if(!db)$('sav').textContent='Still connecting. Picks are not saved yet.'},10000);
+ try{db=await claude.use('db')}catch(e){}clearTimeout(slow);
+ if(!db){$('sav').textContent='Picks cannot be saved in this view. Open the page signed in to Claude.';return}
+ for(const k in best)save(k);tell();
+ db.collection('picks').onSnapshot(q=>{for(const d of q.docs){const v=d.data().best;if(CLIPS[d.id]&&!busy[d.id]&&(v==='now'||v==='none'||v===null||CLIPS[d.id][v-1])){best[d.id]=v;show(d.id)}}tell()},()=>{$('sav').textContent='Your saved picks could not be loaded.'})})();
 }</script></body></html>
