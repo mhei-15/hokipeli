@@ -45,8 +45,8 @@ function hud() {
   const s = Math.max(0, M.clock), m = Math.floor(s / 60); set('clk', s < 10 ? s.toFixed(1) : m + ':' + String(Math.floor(s % 60)).padStart(2, '0'));
   if (M.user >= 0) {
     const T = M.teams[M.user], c = M.puck.c, up = M.puck.y * T.dir, r = M.puck.pass && M.puck.pass.by.team === T.id ? M.puck.pass.to : null, p = c && c.team === T.id ? c : r;
-    const O = M.teams[1 - M.user]; cls('shoot', 'off', !(M.state === 'play' && up > -22)); set('shoot', up > 25 || (O.out && up > -8) ? 'Shoot' : up > 0 ? 'Dump in' : 'Clear');
-    cls('shoot', 'lit', !!(M.queue && M.queue.k === 'shoot') || !!(c && c.team === M.user && c.wind > 0)); // the press counted: lit until the shot goes, or the press runs out
+    const O = M.teams[1 - M.user], gk = c === T.g, home = gk && M.crease(c), live = M.state === 'play' && (gk ? home : up > -22); cls('shoot', 'off', !live); if (live) set('shoot', gk ? 'Cover' : up > 25 || (O.out && up > -8) ? 'Shoot' : up > 0 ? 'Dump in' : 'Clear');
+    cls('shoot', 'lit', !!(M.queue && M.queue.k === 'shoot') || !!(c && c.team === M.user && c.wind > 0) || home && c.how === 'cover'); // the press counted: lit until the shot goes, the whistle blows, or the press runs out
     // late and behind: offer the extra attacker
     const dn = O.score - T.score, late = M.period === 3 && M.clock < M.periodLen * 0.3 && (M.state === 'play' || M.state === 'faceoff'); cls('pull', 'off', !(late && dn > 0 && dn < 4) && !(T.out && late)); set('pull', T.out ? 'Goalie back' : 'Pull goalie'); if (p && p.a) set('who', p.a.num + ' ' + p.a.name); cls('who', 'off', !p || up < -45 || M.state !== 'play');
   } else { const c = M.puck.c; if (c) set('who', c.a.num + ' ' + c.a.name); cls('who', 'off', !c); }

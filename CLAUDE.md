@@ -38,6 +38,7 @@ The person often has more than one Claude thread open on this project.
 - All randomness in the engine goes through `M.rand()`, which keeps its state in the match. Never use `Math.random()` in `engine.js` or `ai.js`: goal replays re-run a copy of the match and must come out identical (`test/copy.js`).
 - Keep functions out of the match state, or `copy()` breaks (it uses `structuredClone`).
 - `HockeyAI.path()` looks ahead with the engine's own puck physics: `bounce()` for the boards, `G.friction` and `G.drag` for the ice. Keep it that way.
+- The puck carrier `puck.c` can be a goalie. He is not in `T.sk`, he does not skate with `move()` but with `mind()`, and `g.how` says what he is doing: `glove`, `stick` or `cover` (whistle on its way). `take()` gives him the puck, `freeze()` makes him cover it.
 - The net is solid: use `caged()` for anything that reaches for the puck.
 - `p.shT` is a player's own shift clock, `T.lineT` the average of the five.
 - `View.rig()` and `View.guard()` work out the poses for both views; `side.js` only adds height. A change there shows in both.
@@ -52,9 +53,12 @@ The person often has more than one Claude thread open on this project.
 
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
-- The person's controls stay at pass and shoot. Outside the zone the shoot button becomes "Dump in", in the own half "Clear".
+- The person's controls stay at pass and shoot. Outside the zone the shoot button becomes "Dump in", in the own half "Clear", and "Cover" when the person's goalie has the puck in his crease.
 - A slap shot cannot be picked up by a blocker: it bounces off as a loose puck.
-- Goalie passes are short and go to a near teammate. Dumped pucks keep sliding round the boards.
+- Goalies give up rebounds: only the glove and the chest really hold on to a puck, about one save in six in all.
+- No whistle straight on a save. With an opponent on top of him the goalie covers it and the whistle comes 0.6-0.95 s later. Otherwise he has `G.hold` (3.5 s) to play it, then he covers it. Opponents hang back at first instead of running at him.
+- The person decides for their own goalie, never the AI: tap to pass, tap him or "Cover" to stop play. Outside the crease he cannot cover: he walks the puck home and can lose it. The ring around him runs out with his time.
+- The computer goalie's passes are short and go to a near teammate. Dumped pucks keep sliding round the boards.
 - Hard shots lose most of their speed on the boards. A goalie never leaves his net while a loose puck is heading for it.
 - Line changes in play: one or two at a time, never both defencemen, only when the puck is no danger. Whoever is not nearly at the bench turns back when the other team gets the puck. Whole lines change only at whistles.
 - Icing is hybrid. Clears are safe with time, but hurried ones can go all the way. The offending five stay on the ice.
@@ -71,10 +75,11 @@ The person often has more than one Claude thread open on this project.
 Run from the project folder. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
 
 Node only:
-- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, after the power play and carrier changes, Normal was about 2.5 goals for and 1.4 against, Hard about 1.6 and 1.8
+- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, after the goalie changes, Normal was about 2.5 goals for and 1.4 against, Hard about 1.6 and 1.9
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
+- `test/hold.js <games> <-1|0|1>`: saves held, time to the whistle, rebounds, and what comes of it when a goalie has the puck. Mode 1 is a person who never touches the goalie
 - `test/net.js`: loose pucks at the goalie, missed slap shots, reaching through the net, who leaves for a change and when
 - `test/copy.js`: replays identical to the live game
 - `test/pp.js`, `tac.js`, `change.js`, `savemix.js`, `point.js`, `range.js`, `breakaway.js`, `sense.js`, `jerk.js`, `human.js`, `chem.js`, `queue.js`: power plays, tactics, line changes, saves, point shots, scoring by distance, breakaways, senseless choices, smoothness, a slow player, chemistry, queued taps
@@ -82,6 +87,7 @@ Node only:
 
 With Playwright (pictures go to `test/`, ignored by git):
 - `rink.js`, `icepic.js`, `hud.js`, `play.js`, `replay.js`, `season.js`, `shop.js`, `score.js`, `cloud.js`, `dumppic.js`
+- `goaliepic.js`: the person's goalie with the puck, and the taps for him
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
