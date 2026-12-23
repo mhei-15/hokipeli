@@ -86,7 +86,7 @@ Several Claude threads may be open on this project at once.
 - A game level after one overtime goes to a shootout, except in the playoffs, which play on.
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
-- The person's controls stay at pass and shoot. Outside the zone the shoot button becomes "Dump in", in the own half "Clear", and "Cover" when the person's goalie has the puck in his crease.
+- The person's controls stay at pass and shoot. The shoot button has a word for each zone: "Shoot" in theirs, "Dump" in the middle, "Clear" in the own one, and "Cover" when the person's goalie has the puck in his crease. It stays there while defending: a press then waits 1.5 s for whoever wins the puck. It is only gone when play is stopped and when the person is in goal on a breakaway.
 - A tap on Shoot or the net is always a quick wrist shot for the person, from the point too. Holding on makes it a slap shot, but only where one makes sense: more than 36 ft out with nobody within 6.5 ft (`bomb()`). Every shot starts as a wrist shot, so a tap never waits; if the finger is still down (`M.held`) when it would go, 0.18 s later, `move()` turns it into a slap shot. The computer still picks for itself.
 - The goalie reaches further on a shot that is long on its way, so a wrister from the point scores about as often as a slap shot (7%), not more. The slap shot gives a few more rebounds.
 - Tapping the net aims: left, middle or right, its roof for a high shot, the crease in front for a low one, low in the middle for between the legs. The Shoot button leaves it to the shooter.
