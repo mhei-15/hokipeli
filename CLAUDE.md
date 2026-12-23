@@ -64,7 +64,7 @@ The person often has more than one Claude thread open on this project.
 - Defence is played live, not skipped or simulated.
 - The person's controls stay at pass and shoot. Outside the zone the shoot button becomes "Dump in", in the own half "Clear", and "Cover" when the person's goalie has the puck in his crease.
 - Tapping the net aims: left, middle or right, its roof for a high shot, the crease in front for a low one, low in the middle for between the legs. The Shoot button leaves it to the shooter.
-- Goals go in about where real ones do: over half up high, about one in ten between the legs. The glove-side top corner is a little easier than the blocker side.
+- Goals go in about where real ones do: nearly half in the top corners, a bit less along the ice, a bit under one in ten between the legs.
 - Officials are on the ice, as on TV. They keep out of the way and are drawn under the players.
 - After a goal the scorer peels off with his arms up and the others skate to him. A high goal knocks the water bottle off the net.
 - The wrist shot is keyed from the person's slow-motion clip: puck dragged behind the hip, weight on the stick-side leg, other skate tucked up behind, stick wrapped round the far side.
@@ -94,7 +94,7 @@ The person often has more than one Claude thread open on this project.
 Run from the project folder. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
 
 Node only:
-- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, Normal was about 2.3 goals for and 1.2 against (102 games). Use 100 games or more: 25 can be off by half a goal
+- `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, Normal was about 2.3 goals for and 1.2 against (102 games), Hard about 1.6 and 1.8 (40 games). Use 100 games or more: 25 can be off by half a goal
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
