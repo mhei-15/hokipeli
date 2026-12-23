@@ -77,7 +77,7 @@ const AI = {
     M.aiT = (M.aiT || 0) - dt;
     if (M.aiT <= 0) { M.aiT += TICK; this.read(M); for (const T of M.teams) this.team(M, T); }
     const c = M.puck.c;
-    if (c && c.team !== M.user && M.t >= c.thinkT && c.wind <= 0) { c.thinkT = M.t + 0.12 + M.rand() * 0.06; this.decide(M, c); }
+    if (c && c.team !== M.user && M.t >= c.thinkT && c.wind <= 0 && !(M.solo && M.solo.p === c)) { c.thinkT = M.t + 0.12 + M.rand() * 0.06; this.decide(M, c); }
   },
 
   // Who is in control, and who is first to a loose puck

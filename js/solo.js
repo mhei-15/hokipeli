@@ -1,0 +1,135 @@
+// One against one: a man alone with the goalie, in the shootout (shootout.js) and on breakaways in a game, where watch() finds them. While this.solo
+// is there the shooter skates by drive(), the goalie by track(), and the person aims at any spot in the net or, in goal, sends the goalie to one.
+// A shot is stopped when something of the goalie really is where the puck passes him: his body as he stands or kneels there, or the glove, blocker,
+// pad or stick he has thrown out, as far as it has got. cover() has the measures, which are those of the drawn goalie.
+(function (root) {
+'use strict';
+const { Match, G, CLIPS, clamp, lerp, hyp, sgn, angDiff } = root.Hockey;
+const TALL = 1.2; // the cameras draw nets and heights this much larger (UP in side.js), so what covers what is measured in drawn feet
+const OUT = 0.15; // seconds for a glove or a pad to get all the way out, as in View.guard()
+// easy, normal, hard
+const LV = {
+  lead: [0.72, 0.52, 0.41],  // how long before he shoots the computer's shooter gives away where
+  fuzz: [0.9, 1.3, 1.7],     // how far off that first hint can be, in feet
+  see: [0.1, 0.35, 0.6],     // how often he notices that your goalie has gone too early
+  fake: [0, 0.22, 0.4],      // how often he shows one side and shoots at the other
+  read: [0.33, 0.285, 0.23], // seconds from the start of your shot until their goalie moves for it, give or take
+  miss: [0.85, 0.65, 0.42],  // how far beside it he can reach
+  cheat: [0.115, 0.1, 0.08], // how much he leans the way you are skating
+  lag: [0.3, 0.23, 0.17], quick: [8, 10, 12], // how late and how fast he follows you sideways
+  drop: [0.45, 0.35, 0.25],  // how often he goes down before you have shot
+  poke: [1.2, 2.2, 3.4], wild: [0.75, 1, 1.15]
+};
+
+// the goalie against a man coming in from the side: at most so far off his line, so much nearer the goal line, and leaning to the near post; and how much less of the net the computer's goalie fills
+const SET = { cap: 0.7, flat: 0.7, post: 0.7, slim: 1.08 };
+
+const solo = {
+  // sharp: in a game their goalie is a little better than in the shootout, or breakaways alone would add a goal a game
+  level(n, sharp) { this.lv = {}; for (const k in LV) this.lv[k] = LV[k][n === undefined ? 1 : n]; this.lv.slim = sharp ? 1 : SET.slim; if (sharp) { this.lv.read *= 0.88; this.lv.miss *= 0.75; } },
+  // p is alone with the other team's goalie
+  alone(p) {
+    const O = this.teams[1 - p.team], g = O.g, e = p.T.dir, me = p.team === this.user, D = 89 - p.y * e, r = () => this.rand();
+    const s = this.solo = { p, g, e, me, over: '', wait: false, aim: null, cue: null, lane: null, low: 0, sway: r() * 6.28, dropped: false, readT: 0, dropAt: 0, plan: null, t0: this.t, held: 0 }; g.sv = null; g.slide = 0; g.post = 0; g.away = false;
+    if (me) s.dropAt = r() < this.lv.drop ? 13 + r() * 7 : 0;
+    else { const u = r(), wide = Math.abs(p.x) > 10, side = wide ? sgn(p.x) : r() < 0.5 ? -1 : 1, k = wide || u < 0.35 ? 'wide' : u < 0.72 ? 'deke' : 'straight'; s.plan = { k, s: side, at: Math.min(k === 'deke' ? 13 + r() * 4 : k === 'wide' ? 14 + r() * 9 : 20 + r() * 9, Math.max(12, D - 24)), far: 13 + r() * 9, fake: r() < this.lv.fake, lane: (r() - 0.5) * 8 }; }
+    return s;
+  },
+  leave(why) { const s = this.solo; if (!s) return; s.over = why; this.solo = null; this.emit('solo', { on: false, why, me: s.me }); },
+  // In a game, every step: is somebody through on goal, and is he still? It begins far enough out for the camera to get there
+  watch(dt) {
+    const pk = this.puck, c = pk.c; let s = this.solo;
+    if (!s) {
+      if (!c || c.pos === 'G' || c.wind > 0 || c.stun > 0 || !c.alone || c.T.offs || this.teams[1 - c.team].out || this.teams[1 - c.team].g.away) { this.freeT = 0; return; }
+      const D = 89 - c.y * c.T.dir; if (D < (c.team === this.user ? 38 : 44) || D > 74 || Math.abs(c.x) > 30 || this.t - c.gotT < 0.12 || this.teams[1 - c.team].sk.some(o => hyp(o.x - c.x, o.y - c.y) < 7)) { this.freeT = 0; return; }
+      if ((this.freeT = (this.freeT || 0) + dt) < 0.2) return; s = this.alone(c); this.emit('solo', { on: true, me: s.me });
+    }
+    const { p, g, e } = s, shot = pk.shot && pk.shot.solo; if (c === p) {
+      let cut = false; if (!p.wind) for (const o of this.teams[1 - p.team].sk) { const up = (o.y - p.y) * e, x = lerp(p.x, 0, clamp(up / Math.max(1, 86 - p.y * e), 0, 1)); if (o.stun <= 0 && up > 1.5 && up < 16 && Math.abs(o.x - x) < 5) cut = true; } // one of them has got in front of him after all
+      s.held = cut ? s.held + dt : 0; if (s.held > 0.2 && !s.aim) { this.leave('caught'); return; } this.drive(dt); this.minder(dt);
+    } else if (!shot || pk.shot.done && pk.y * e > 90) this.leave(c ? 'lost' : 'loose'); else this.minder(dt);
+  },
+
+  // ---------- taps ----------
+  // where in the net, x across (as the camera sees it) and z up, both in feet
+  fire(x, z) { const s = this.solo; if (!s || !s.me || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return false; s.aim = [clamp(x, -2.62, 2.62), clamp(z, 0, 3.6)]; this.draw(); return true; },
+  // towards x across the ice: the further out the net is, the wider he can go
+  cut(x) { const s = this.solo; if (!s || !s.me || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return false; const p = s.p, m = clamp((89 - p.y * s.e) * 0.6, 8, 28), d = sgn(x - p.x); s.lane = clamp(d * Math.max(8, Math.abs(x - p.x)) + p.x, -m, m); p.deke = 0; return true; },
+  // your goalie goes for a spot in the net. Once he has gone it takes him a moment to get back
+  stop(x, z) { const s = this.solo; if (!s || s.me || s.wait) return false; const v = s.g.sv; if (v && this.t - v.t0 < 0.5) return false; this.goFor(clamp(x, -3, 3), clamp(z, 0, 3.8)); return true; },
+  // the Shoot button, or a tap from above just before the camera came down: he picks the spot, on that side if one was named
+  sense(aim, high) { const s = this.solo, a = aim || (s.g.x - this.puck.x * 0.12 > 0 ? -1 : 1); s.aim = !aim && high < 0 ? [0, 0.1] : [a * (2.1 + this.rand() * 0.4), high > 0 || !high && this.rand() < 0.55 ? 3 + this.rand() * 0.4 : 0.3]; this.draw(); },
+
+  // the wind-up of a wrist shot, as in Match.windUp(). A goalie caught going the wrong way reads it later
+  draw() { const s = this.solo, { p, g } = s; p.wind = CLIPS.snap.pre; p.deke = 0; p.clip = { k: 'snap', t0: this.t + p.wind, a: Math.atan2(89 * s.e - p.y, s.aim[0] - p.x) }; const w = g.vx * (s.aim[0] - g.x); s.readT = this.t + this.lv.read * (2 - g.a.def) + this.gauss() * 0.045 + (w < 0 ? Math.min(0.12, Math.abs(g.vx) * 0.018) : 0); this.emit('wind', { snap: true, p }); },
+  launch() {
+    const s = this.solo, pk = this.puck, p = s.p, gy = 89 * s.e, d = hyp(pk.x, gy - pk.y), off = (2 - p.a.shot) * this.lv.wild * (0.65 + d * 0.02 + Math.abs(p.vx) * 0.02);
+    const tx = s.aim[0] + this.gauss() * 0.24 * off, tz = Math.max(0, s.aim[1] + this.gauss() * 0.2 * off), a = Math.atan2(gy - pk.y, tx - pk.x), v = G.wrist * (0.95 + this.rand() * 0.07) * (0.6 + 0.4 * p.a.shot);
+    p.wind = 0; p.noTouch = 0.35; pk.c = pk.pass = null; pk.dump = false; pk.vx = Math.cos(a) * v; pk.vy = Math.sin(a) * v; pk.last = p; pk.lastT = this.t; pk.from = [pk.x, pk.y, p.team]; pk.shot = { solo: true, by: p, t0: this.t, d, slap: false, one: false, seen: new Set(), z: 0, delay: 0, counted: false, spot: '' };
+    this.loft(tz, Math.abs(gy - pk.y) / Math.max(0.2, Math.abs(Math.sin(a)))); p.T.st.att++; this.touch(p); this.emit('shot', { v, slap: false, one: false, p, d });
+  },
+
+  // ---------- the goalie ----------
+  // Everything about him is measured across the way he faces, which is towards the puck: off is feet to his left of his middle
+  goFor(x, z) { const s = this.solo, g = s.g; g.sv = { k: '', off: 0, z, to: [x, z], t0: this.t, hit: 0 }; this.reach(); g.sv.k = this.saveKind(g, g.sv.off, z); if (g.sv.k === 'pad' || g.sv.k === 'stick') g.down = 0.55; },
+  // he reaches for where a shot at that spot will pass him
+  reach() {
+    const { g, e } = this.solo, v = g.sv, pk = this.puck; if (!v || !v.to) return; const n = Math.cos(g.face), o = Math.sin(g.face), a = (pk.x - g.x) * n + (pk.y - g.y) * o, b = (v.to[0] - g.x) * n + (89 * e - g.y) * o; if (a < 0.3 || b > -0.2) return;
+    const q = a / (a - b), x = lerp(pk.x, v.to[0], q) - g.x, y = lerp(pk.y, 89 * e, q) - g.y; v.off = clamp(-x * o + y * n, -3.3, 3.3);
+  },
+  // follows the puck from side to side and backs in as it comes, a step behind (Match.moveGoalie() without the loose pucks and passes)
+  track(g, dt) {
+    const s = this.solo, pk = this.puck, e = s.e, mine = g.team === this.user; g.down = Math.max(0, g.down - dt); (g.seen = g.seen || []).push([pk.x, pk.y]); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
+    const [sx, sy] = g.seen[0], dx = sx, dy = Math.max(1, 89 - sy * e), l = hyp(dx, dy), side = clamp((Math.abs(dx) / l - 0.15) * 2, 0, 1), dep = clamp(1.4 + l * 0.085, 1.8, 5) * lerp(1, SET.flat, side), busy = g.sv && this.t - g.sv.t0 < 0.6, tx = busy ? g.x : clamp(dx / l * dep + sgn(dx) * side * SET.post, -2.9, 2.9) + (mine ? 0 : clamp(s.p.vx * this.lv.cheat, -SET.cap, SET.cap) * clamp((60 - l) / 25, 0, 1)), ty = (89 - Math.max(1, dy / l * dep)) * e, wx = (tx - g.x) * 9, wy = (ty - g.y) * 9, sp = hyp(wx, wy), m = g.down > 0.15 ? 4 : mine ? 12 : this.lv.quick * g.a.speed, k = sp > m ? m / sp : 1, ac = 70 * dt;
+    g.vx += clamp(wx * k - g.vx, -ac, ac); g.vy += clamp(wy * k - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4;
+    const f = -e * Math.PI / 2, to = f + clamp(angDiff(Math.atan2(pk.y - g.y, pk.x - g.x), f), -1.15, 1.15); if (!(pk.shot && pk.shot.solo)) g.face += clamp(angDiff(to, g.face), -9 * dt, 9 * dt); s.low += ((g.down > 0.05 ? 1 : 0) - s.low) * (1 - Math.exp(-dt * 20));
+  },
+  // what of him is at (off, z)? Returns what the puck hits, or ''
+  cover(off, z) {
+    const s = this.solo, g = s.g, a = Math.abs(off) * (s.me ? this.lv.slim : 1) - 0.14, Z = z * TALL, dn = s.low, v = g.sv, age = v ? this.t - v.t0 : 9, ex = !v || age > 0.85 ? 0 : 1 - (1 - clamp(age / OUT, 0, 1)) ** 2;
+    if (ex > 0) {
+      const X = v.off * ex; if ((v.k === 'glove' || v.k === 'blocker') && hyp(off - X, (z - lerp(2.3, clamp(v.z, 1, 3.8), ex)) * 1.1) < (v.k === 'glove' ? 0.86 : 0.78)) return v.k;
+      if (v.k === 'pad' && Z < 1.4 && off * v.off > 0 && a < lerp(1.4, Math.max(2.3, Math.abs(v.off) + 0.5), ex)) return 'pad'; if (v.k === 'stick' && Z < 1.2 && Math.abs(off - X) < 1) return 'stick'; if (v.k === 'chest' && a < 1.25 && Z < 4.2) return 'chest';
+    }
+    if (Z < 1.1) { const legs = lerp(0.36, 0, dn) + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03 * (1 - dn); return Math.abs(off) < legs ? '' : a < lerp(1.4, 2.3, dn) ? 'pad' : ''; }
+    const w = Z < 2.2 ? 1.3 : Z < 3.6 ? lerp(1.7, 1.3, dn) : Z < 4.4 ? lerp(0.85, 0.7, dn) : lerp(0.5, 0.25, dn); return a < w ? this.saveKind(g, off, z) : '';
+  },
+  // called by the engine for every bit of the shot's way: has it just passed him?
+  across(ox, oy) {
+    const s = this.solo, pk = this.puck, S = pk.shot; if (S.done || !s) return false; const g = s.g, n = Math.cos(g.face), o = Math.sin(g.face), a = (ox - g.x) * n + (oy - g.y) * o, b = (pk.x - g.x) * n + (pk.y - g.y) * o; if (a <= 0 || b > 0) return false; S.done = true;
+    const q = a / (a - b || 1), x = lerp(ox, pk.x, q) - g.x, y = lerp(oy, pk.y, q) - g.y, off = -x * o + y * n, hs = g.a.left ? 1 : -1, k = this.cover(off, pk.z); S.z = pk.z; S.spot = pk.z < 0.9 && Math.abs(off) < 0.6 ? 'Five-hole' : (pk.z > 2 ? 'Top shelf' : 'Low') + (off * hs > 0 ? ', glove side' : ', blocker side'); if (!k) return false;
+    if (k === 'pad' || k === 'stick') g.down = 0.8; this.stopped(k, off, S, hyp(pk.vx, pk.vy)); return true;
+  },
+  stopped(k, off, S, v) { const g = this.solo.g; this.leave('save'); this.save(g, S, off, v, k); },
+  // their goalie goes for the shot once he has read it, sometimes goes down too early, and pokes at whoever comes too close. Yours only drops by himself
+  minder(dt) {
+    const s = this.solo, { p, g, e } = s, pk = this.puck, S = pk.shot; this.reach(); if (!s.me) { if (S && !g.sv && this.t - S.t0 > 0.1) g.down = Math.max(g.down, 0.4); return; }
+    if (s.aim) { if (this.t > s.readT && !g.sv && !(S && S.done)) this.goFor(s.aim[0] + this.gauss() * this.lv.miss, s.aim[1] + this.gauss() * this.lv.miss * 0.8); return; }
+    if (!s.dropped && 89 - pk.y * e < s.dropAt) { s.dropped = true; g.down = 0.8; } if (pk.c !== p || p.wind > 0) return;
+    const D = hyp(pk.x - g.x, pk.y - g.y); if (D > 3.2 && p.y * e < 82 && !(D < 6.5 && this.rand() < this.lv.poke * dt)) return;
+    const a = -e * Math.PI / 2 + (this.rand() - 0.5) * 2; pk.c = null; pk.last = g; pk.vx = Math.cos(a) * 26; pk.vy = Math.sin(a) * 26; p.noTouch = 0.6; g.reb = this.t + 0.5; g.sv = { k: 'stick', off: clamp((pk.y - g.y) * Math.cos(g.face) - (pk.x - g.x) * Math.sin(g.face), -1, 1), z: 0, t0: this.t, hit: this.t }; g.down = 0.6; this.emit('poke', { v: 30 }); this.leave('poke');
+  },
+
+  // ---------- the shooter ----------
+  // The person's man goes where he is told, however wide, and from there straight for the net. The nearer somebody behind him, the harder he skates
+  drive(dt) {
+    const s = this.solo, { p, e } = s, D = 89 - p.y * e; if (!p.wind) s.sway += dt * 1.5; let x;
+    if (!s.me) x = this.scheme(D); else if (s.lane !== null) { x = s.lane; if (Math.abs(p.x - x) < 1.5 || D < Math.abs(x) * 0.8 + 8) s.lane = null; } else x = p.x * lerp(0.35, 0.9, clamp((D - 16) / 40, 0, 1)) + Math.sin(s.sway) * 2.5;
+    let near = 99; for (const o of this.teams[1 - p.team].sk) near = Math.min(near, hyp(o.x - p.x, o.y - p.y)); const hurry = clamp((18 - near) / 8, 0, 1);
+    p.tx = x; p.ty = (p.y * e + Math.max(D < 45 ? 11 : 20, Math.abs(x - p.x) * 0.8)) * e; if (p.ty * e > 86 && Math.abs(p.x) > 5) p.ty = 86 * e; p.urg = lerp(lerp(0.7, 0.95, clamp((D - 14) / 40, 0, 1)), 1, hurry); p.thru = true; p.rest = false; p.role = 'puck: alone'; p.slot = 'puck carrier';
+  },
+  // the computer's man: a shot from further out, one way and then the other, or a wide swing in from the side. He gives his spot away a moment before he shoots
+  scheme(D) {
+    const s = this.solo, { p, g, e, plan: P } = s, v = Math.max(10, Math.abs(p.vy)), left = (D - P.at) / v, c = s.cue, lead = this.lv.lead; let lane = P.lane + Math.sin(s.sway) * 2.5;
+    if (P.k === 'deke') lane = D > 46 ? P.s * 2 : D > P.at + 12 ? P.s * 8 : -P.s * 6; if (P.k === 'wide') lane = D > 46 ? P.s * P.far : P.s * lerp(2, P.far * 0.8, clamp((D - 10) / 36, 0, 1)); if (P.flip) lane = clamp(p.x + P.flip * 8, -13, 13);
+    const show = (x, z, t) => { const f = this.lv.fuzz, a = this.rand() * 6.28; s.cue = { x, z, t0: this.t, at: this.t + t, len: t, ex: Math.cos(a) * f, ez: Math.sin(a) * f * 0.6 }; }, spot = k => { const u = this.rand(); return u < 0.12 ? [0, 0.1] : [k * (2.12 + this.rand() * 0.5), u < 0.58 ? 2.9 + this.rand() * 0.7 : 0.2 + this.rand() * 0.6]; };
+    if (!c) { if (left < lead) show(...spot((this.rand() < 0.65 ? -sgn(g.x - this.puck.x * 0.12) : sgn(g.x)) || 1), Math.max(left, lead * 0.85)); return lane; }
+    const rest = c.at - this.t, gone = g.sv && g.sv.to && g.sv.t0 > c.t0; if (p.wind > 0 || this.puck.c !== p) return lane;
+    if (P.fake && this.t - c.t0 > lead * 0.55 && D > 11) { P.fake = false; P.flip = -sgn(c.x || 1); show(...spot(P.flip), lead * 0.85); return lane; }
+    if (gone && rest > CLIPS.snap.pre && !P.seen) { P.seen = true; if (this.rand() < this.lv.see) { const k = -sgn(g.sv.to[0] || c.x || 1); show(...spot(k), Math.max(rest, 0.34)); } return lane; }
+    if (rest <= CLIPS.snap.pre || D < 9) { s.aim = [c.x, c.z]; this.draw(); } return lane;
+  }
+};
+for (const k in solo) { if (k in Match.prototype) throw new Error('solo.js would replace Match.' + k); Match.prototype[k] = solo[k]; }
+root.HockeySolo = { LV, SET, TALL };
+})(typeof window !== 'undefined' ? window : globalThis);

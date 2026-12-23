@@ -4,8 +4,8 @@
 (function (root) {
 'use strict';
 const { RINK, clamp, lerp, hyp, sgn, BODY } = root.Hockey, TAU = Math.PI * 2;
-const B = 1.3;      // players are drawn a little larger than life, but less than from above, where they are BODY times life size
-const UP = 1.2;     // heights of the net and the puck, to match
+const SIZE = 1.3;     // players are drawn a little larger than life, but less than from above, where they are BODY times life size
+const TALL = 1.2;    // heights of the net and the puck, to match
 const BOARD = 3.9, GLASS = 10.4, ROWS = 21, FONT = '"Sofia Sans Extra Condensed","Arial Narrow",sans-serif';
 const rot = (a, x, y) => { const c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; };
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
@@ -13,7 +13,7 @@ const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b
 const smooth = q => q * q * (3 - 2 * q);
 
 class Side {
-  constructor(view) { this.v = view; this.cam = { tx: 0, ty: 0, wd: 60 }; this.trail = []; this.pz = 0; this.near = 1; this.Y = 0; this.thin = 1; this.time = 0; this.slow = 0; this.lite = false; this.outline(); this.people(); }
+  constructor(view) { this.v = view; this.cam = { tx: 0, ty: 0, wd: 60 }; this.trail = []; this.pz = 0; this.near = 1; this.Y = 0; this.B = SIZE; this.U = TALL; this.thin = 1; this.open = false; this.time = 0; this.slow = 0; this.lite = false; this.outline(); this.people(); }
 
   // ---------- camera ----------
   // hot: the shot is close, so the camera closes in and keeps both the puck and the net at end e in the picture
@@ -114,7 +114,7 @@ class Side {
     this.floor(); this.stands(true); this.boards(); this.glow();
 
     // the puck keeps falling for a moment where the engine puts it straight down on the ice
-    const z = pk.z * UP; this.vz = z >= this.pz ? 0 : (this.vz || 0) - 32 * dt; this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
+    const z = pk.z * this.U; this.vz = z >= this.pz ? 0 : (this.vz || 0) - 32 * dt; this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
     const sh = v.shadow(); for (const p of men) { const q = v.rigs.get(p), G = p.pos === 'G', r = G ? 3 : 2.5, s = this.P(p.x + p.vx * fr + (q ? q.ux * 0.6 : 0), p.y + p.vy * fr + (q ? q.uy * 0.6 : 0), 0), f = this.sp * r * s[2] * 1.05; g.drawImage(sh, s[0] - r * s[2] * 1.15, s[1] - f * 0.86, r * s[2] * 2.3, f * 2); }
     const L = men.map(p => ({ w: this.P(p.x, p.y, 0)[3], f: () => p.pos === 'G' ? this.goalie(p, M) : this.player(p, M, fr) }));
     for (const e of [-1, 1]) L.push({ w: this.P(0, 89.4 * e, 0)[3], f: () => this.net(e, M, dt) }); if (!pk.hidden && !pk.inNet) L.push({ w: this.P(pk.x, pk.y, 0)[3], f: () => this.puck(M) });
@@ -128,9 +128,9 @@ class Side {
   // The ice: every row of pixels is one line on the ice at one distance, so the sheet is first turned to face the camera and then laid out row by row
   floor() {
     const v = this.v, g = this.g, q = v.q, W = this.W, H = this.H, F = this.F, X0 = RINK.W + 10, Y0 = RINK.H + 17; // the painted sheets reach this far
-    let far = 0, nr = 1e9; for (const o of this.wall) { const d = (this.X - o.x) * this.c + (o.y - this.Y) * this.n; if (d > far) far = d; if (d < nr) nr = d; } far += 0.5; nr -= 0.5; nr = Math.max(nr, this.row(H)); const wide = (far * this.cp + this.Z * this.sp) * W / F / 2 + 1, rb = Math.min(q, this.k) * (this.lite ? 0.7 : 1), bw = Math.ceil(wide * 2 * rb), bh = Math.ceil((far - nr) * rb) + 2;
+    let far = 0, nr = 1e9; for (const o of this.wall) { const d = (this.X - o.x) * this.c + (o.y - this.Y) * this.n; if (d > far) far = d; if (d < nr) nr = d; } far += this.open ? 16 : 0.5; nr -= 0.5; nr = Math.max(nr, this.row(H)); const wide = (far * this.cp + this.Z * this.sp) * W / F / 2 + 1, rb = Math.min(q, this.k) * (this.lite ? 0.7 : 1), bw = Math.ceil(wide * 2 * rb), bh = Math.ceil((far - nr) * rb) + 2;
     let b = this.buf; if (!b || b.width < bw || b.height < bh) { b = this.buf = cv(Math.max(bw, b ? b.width : 0), Math.max(bh, b ? b.height : 0)); this.bg = b.getContext('2d', { alpha: false }); } const t = this.bg, e = rb / q, sheet = (c, x0, y0) => { t.setTransform(this.n * e, this.c * e, -this.c * e, this.n * e, ((-x0 - this.X) * this.n + (y0 - this.Y) * this.c + wide) * rb, (far - (this.X + x0) * this.c - (y0 - this.Y) * this.n) * rb); t.drawImage(c, 0, 0); };
-    t.setTransform(1, 0, 0, 1, 0, 0); t.fillStyle = '#12151a'; t.fillRect(0, 0, bw, bh); t.save(); t.beginPath(); for (const o of this.wall) { const x = o.x + o.nx * 0.4, y = o.y + o.ny * 0.4 - this.Y; t.lineTo(((x - this.X) * this.n + y * this.c + wide) * rb, (far - (this.X - x) * this.c - y * this.n) * rb); } t.closePath(); t.clip();
+    t.setTransform(1, 0, 0, 1, 0, 0); t.fillStyle = '#12151a'; t.fillRect(0, 0, bw, bh); t.save(); t.beginPath(); for (const o of this.wall) { const x = o.x + o.nx * 0.4, y = o.y + o.ny * 0.4 - this.Y; t.lineTo(((x - this.X) * this.n + y * this.c + wide) * rb, (far - (this.X - x) * this.c - y * this.n) * rb); } t.closePath(); if (!this.open) t.clip(); /* open: from high above the painted stands show as well */
     sheet(v.ice, X0, Y0); sheet(this.logo, 13, 13); sheet(v.marks, X0, Y0); t.restore();
     const top = Math.max(0, Math.floor(this.oy - (far * this.sp - this.Z * this.cp) * F / (far * this.cp + this.Z * this.sp))), bot = Math.min(H, Math.ceil(this.oy - (nr * this.sp - this.Z * this.cp) * F / (nr * this.cp + this.Z * this.sp))), st = this.lite ? 8 : 4;
     for (let y = top; y < bot; y += st) { const y1 = Math.min(bot, y + st), d0 = this.row(y), d1 = this.row(y1), h = (this.row((y + y1) / 2) * this.cp + this.Z * this.sp) * W / F / 2; g.drawImage(b, (wide - h) * rb, (far - d0) * rb, h * 2 * rb, Math.max(0.5, (d0 - d1) * rb), 0, y, W, y1 - y); }
@@ -191,30 +191,30 @@ class Side {
   // ---------- the net ----------
   // the same cage as from above (View.cage), with its height
   net(e, M, dt) {
-    const g = this.g, v = this.v, i = e > 0 ? 1 : 0, h = 4 * UP; v.bulge[i] = Math.max(0, v.bulge[i] - dt * 1.6); const C = v.cage(i), n = C.roof.length - 1, near = this.X > 0 ? 1 : -1, m = n / 2;
+    const g = this.g, v = this.v, i = e > 0 ? 1 : 0, h = 4 * this.U; v.bulge[i] = Math.max(0, v.bulge[i] - dt * 1.6); const C = v.cage(i), n = C.roof.length - 1, near = this.X > 0 ? 1 : -1, m = n / 2;
     const W = (x, d, z) => [x, e * (89 + d), z], pt = (x, d, z) => this.P(...W(x, d, z)), line = (L, w, c, dark) => { g.beginPath(); for (const p of L) g.lineTo(p[0], p[1]); if (dark) { g.strokeStyle = dark; g.lineWidth = (w + 0.09) * this.k; g.stroke(); } g.strokeStyle = c; g.lineWidth = w * this.k; g.stroke(); };
     // a point on the back of the net: j along it, t up it. It hangs a little and gives way to the puck
-    const at = (j, t) => { const a = C.base[j], b = C.roof[j], x = lerp(a[0], b[0], t), z = t * h; return pt(x, lerp(a[1], b[1], t) + C.push(x, z / UP) + Math.sin(t * Math.PI) * 0.1, z); }, mesh = (j0, j1, al) => { g.beginPath(); for (let j = j0; j <= j1; j++) for (const o of [-1, 1]) for (let t = 0; t < 8; t++) { const a = j + o * (t % 2), b = j + o * ((t + 1) % 2); if (a < j0 || a > j1 || b < j0 || b > j1) continue; const p = at(a, t / 8), q = at(b, (t + 1) / 8); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.strokeStyle = `rgba(84,106,124,${al * 0.5})`; g.lineWidth = Math.max(1, 0.055 * this.k); g.stroke(); g.strokeStyle = `rgba(255,255,255,${al})`; g.lineWidth = Math.max(0.8, 0.038 * this.k); g.stroke(); };
+    const at = (j, t) => { const a = C.base[j], b = C.roof[j], x = lerp(a[0], b[0], t), z = t * h; return pt(x, lerp(a[1], b[1], t) + C.push(x, z / this.U) + Math.sin(t * Math.PI) * 0.1, z); }, mesh = (j0, j1, al) => { g.beginPath(); for (let j = j0; j <= j1; j++) for (const o of [-1, 1]) for (let t = 0; t < 8; t++) { const a = j + o * (t % 2), b = j + o * ((t + 1) % 2); if (a < j0 || a > j1 || b < j0 || b > j1) continue; const p = at(a, t / 8), q = at(b, (t + 1) / 8); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.strokeStyle = `rgba(84,106,124,${al * 0.5})`; g.lineWidth = Math.max(1, 0.055 * this.k); g.stroke(); g.strokeStyle = `rgba(255,255,255,${al})`; g.lineWidth = Math.max(0.8, 0.038 * this.k); g.stroke(); };
     const base = C.base.map(p => pt(p[0], p[1], 0.1)), roof = C.roof.map(p => pt(p[0], p[1], h)), RED = '#cf2230', PIPE = 'rgba(40,54,68,.5)'; g.beginPath(); for (const p of base) g.lineTo(p[0], p[1]); g.closePath(); g.fillStyle = 'rgba(200,215,226,.72)'; g.fill();
     // far half, the padding round the foot and the post up the back, then the puck, then our half
     const farL = near > 0 ? [0, m] : [m, n], nearL = near > 0 ? [m, n] : [0, m]; mesh(...farL, 0.72); line(base, 0.42, '#eef2f5', PIPE); line(C.base.map(p => pt(p[0], p[1], 0.36)), 0.12, '#ffffff'); line([base[m], at(m, 0.5), roof[m]], 0.17, '#e9eef2', PIPE);
     if (M.puck.inNet && M.puck.y * e > 0) this.disc(M.puck.x, M.puck.y, this.pz); mesh(...nearL, 0.6);
     g.beginPath(); for (let x = -2.6; x < 2.7; x += 0.65) for (const o of [-0.9, 0.9]) { const p = pt(x, 0, h), q = pt(clamp(x + o, -2.8, 2.8), 1.62, h); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = Math.max(0.8, 0.04 * this.k); g.stroke(); line(roof, 0.17, '#f1f5f7', PIPE);
-    { const b = v.bottle[i], c = b ? W(b.x, b.y, b.z * UP) : W(0.4, 1.1, h), a = b ? b.a : 0, d = [0, Math.sin(a) * 0.62, Math.cos(a) * 0.62]; this.cap(c, [c[0], c[1] + d[1], c[2] + Math.max(0, d[2])], 0.17, 0.17, '#f7fafb'); this.cap([c[0], c[1] + d[1] * 1.15, c[2] + Math.max(0, d[2]) * 1.15], [c[0], c[1] + d[1] * 1.4, c[2] + Math.max(0, d[2]) * 1.4], 0.12, 0.07, '#2f7d4a'); }
+    { const b = v.bottle[i], c = b ? W(b.x, b.y, b.z * this.U) : W(0.4, 1.1, h), a = b ? b.a : 0, d = [0, Math.sin(a) * 0.62, Math.cos(a) * 0.62]; this.cap(c, [c[0], c[1] + d[1], c[2] + Math.max(0, d[2])], 0.17, 0.17, '#f7fafb'); this.cap([c[0], c[1] + d[1] * 1.15, c[2] + Math.max(0, d[2]) * 1.15], [c[0], c[1] + d[1] * 1.4, c[2] + Math.max(0, d[2]) * 1.4], 0.12, 0.07, '#2f7d4a'); }
     const w = 3.05, posts = x => { line([pt(x, 0, 0), pt(x, 0, h)], 0.24, RED, 'rgba(60,8,14,.6)'); line([pt(x + 0.05 * near, 0, 0.1), pt(x + 0.05 * near, 0, h)], 0.06, 'rgba(255,190,190,.6)'); }; posts(-near * w); line([pt(-w, 0, h), pt(w, 0, h)], 0.24, RED, 'rgba(60,8,14,.6)'); line([pt(-w, 0, h + 0.06), pt(w, 0, h + 0.06)], 0.07, 'rgba(255,220,220,.75)'); posts(near * w);
   }
 
   // ---------- players ----------
   // how a man at (x, y) is seen from here (see Painter in body.js)
   lens(x, y) {
-    const c = this.c, n = this.n, sp = this.sp, cp = this.cp; return { g: this.g, s: B, px: this.P(x, y, 0)[2] * B, R: [n, c, 0], D: [c * sp, -n * sp, -cp], E: [c * cp, -n * cp, sp], P: (a, b, z) => { const o = this.P(x + a * B, y + b * B, z * B); o[2] *= B; return o; }, hull: L => this.hull(L), yoke: K => this.v.yoke(K), gear: p => this.v.gear(p), part: (...a) => this.v.part(...a) };
+    const B = this.B, c = this.c, n = this.n, sp = this.sp, cp = this.cp; return { g: this.g, s: this.B, px: this.P(x, y, 0)[2] * this.B, R: [n, c, 0], D: [c * sp, -n * sp, -cp], E: [c * cp, -n * cp, sp], P: (a, b, z) => { const o = this.P(x + a * B, y + b * B, z * B); o[2] *= B; return o; }, hull: L => this.hull(L), yoke: K => this.v.yoke(K), gear: p => this.v.gear(p), part: (...a) => this.v.part(...a) };
   }
   player(p, M, fr) {
     const q = this.v.rigs.get(p); if (q) new root.HockeyBody.Painter(this.lens(p.x + p.vx * fr, p.y + p.vy * fr), p).player(q);
   }
 
   goalie(p, M) {
-    const g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad } = this.v.guard(p, M), T = p.face, at = (x, y, z) => { const q = rot(T, x, y); return [p.x + q[0], p.y + q[1], z]; };
+    const B = this.B, g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad } = this.v.guard(p, M), T = p.face, at = (x, y, z) => { const q = rot(T, x, y); return [p.x + q[0], p.y + q[1], z]; };
     const side = lean * BODY * 0.55, hz = lerp(2.05, 1.3, dn) * B, bend = lerp(0.74, sad ? 0.75 : 0.38, dn), hip = at(-0.3 * B, side * 0.35, hz), neck = at(-0.3 * B + Math.sin(bend) * 1.66 * B, side, hz + Math.cos(bend) * 1.66 * B), D = [], add = (o, f, b = 0) => D.push([this.P(...o)[3] + b, f]);
     // pads: upright in the stance, flat along the ice in the butterfly with the face still to the shooter
     for (const sd of [1, -1]) {
@@ -225,7 +225,7 @@ class Side {
     }
     // blocker with the big stick, and the catching glove
     const zb = lerp(1.95, 1.7, dn) * B, bh = [0.85 * B, -hs * (1.0 + dn * 0.12) * B + side * 0.5, zb], ch = [0.72 * B, hs * (1.12 + dn * 0.2) * B + side * 0.5, zb + 0.25 * B], far = Math.max(1.4, reach) * BODY;
-    const high = (v && v.z !== undefined ? clamp(v.z, 1, 4.3) : 3) * UP; if (k === 'glove') { ch[1] = lerp(ch[1], hs * far, ex); ch[2] = lerp(ch[2], high, ex); } if (k === 'blocker') { bh[1] = lerp(bh[1], -hs * far, ex); bh[2] = lerp(bh[2], high, ex); }
+    const high = (v && v.z !== undefined ? clamp(v.z, 1, 4.3) : 3) * this.U; if (k === 'glove') { ch[1] = lerp(ch[1], hs * far, ex); ch[2] = lerp(ch[2], high, ex); } if (k === 'blocker') { bh[1] = lerp(bh[1], -hs * far, ex); bh[2] = lerp(bh[2], high, ex); }
     if (k === 'chest' || k === 'cover') { const z = k === 'cover' ? 0.45 * B : 2.6 * B; ch[0] = lerp(ch[0], (k === 'cover' ? 1.6 : 0.95) * B, ex); ch[1] = lerp(ch[1], hs * 0.2 * B, ex); ch[2] = lerp(ch[2], z, ex); bh[1] = lerp(bh[1], -hs * 0.8 * B, ex); }
     const BH = at(...bh), CH = at(...ch), sw = k === 'stick' ? clamp(v.off, -0.7, 0.7) * ex * BODY : 0, tip = k === 'blocker' ? at(bh[0] + 0.8 * B, bh[1] + hs * 1.2 * B, lerp(0.1, 1.6, ex)) : at(1.5 * B, -hs * 0.3 * B + sw, 0.1), sho = sd => { const q = rot(T, 0, sd * 0.68 * B), c = mix(hip, neck, 0.84); return [c[0] + q[0], c[1] + q[1], c[2]]; }, out = sd => { const q = rot(T, -0.3, sd); return [q[0], q[1], -0.5]; };
     // chest, arms and mask the way the skaters are drawn, in his own feet

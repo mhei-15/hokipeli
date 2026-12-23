@@ -104,6 +104,8 @@ class Match {
     for (const T of this.teams) { this.refit(T); this.dress(T); }
     this.puck = { x: 0, y: 0, vx: 0, vy: 0, z: 0, c: null, vz: 0, wob: 0, pass: null, shot: null, last: null, lastT: 0, from: null, spin: 0 }; // wob: how badly it wobbles, 0 flat on the ice to 1 rolling on its edge
     this.queue = null; this.held = false; // held: the person's finger is still down on a shot
+    this.solo = null; this.solos = !!opts.solos && this.user >= 0; if (this.solos) this.level(opts.level, true); // breakaways are played one against one (solo.js)
+    this.ends = opts.ends || 0; // a game still level after overtime: 0 plays on, 1 stops there for a shootout
     this.wins = opts.wins === undefined ? -1 : opts.wins; // a team that wins every faceoff, for practice
     this.goals = [];
     this.setupFaceoff(0, 0);
@@ -194,7 +196,7 @@ class Match {
   // ---------- stoppages ----------
   whistle(why, fx, fy, o) {
     if (this.state !== 'play') return;
-    this.state = 'dead'; this.stateT = why === 'goal' ? 3.6 : 1.7; this.why = why; this.next = [fx, fy]; this.queue = null;
+    if (this.solo) this.leave(why); this.state = 'dead'; this.stateT = why === 'goal' ? 3.6 : 1.7; this.why = why; this.next = [fx, fy]; this.queue = null;
     this.offender = o && o.offender !== undefined ? o.offender : -1;
     if (this.delayed) { if (why === 'goal' && this.scored !== this.delayed.T.id) this.delayed = null; else { const T = this.delayed.T; if (why !== 'goal') { this.why = why = 'penalty'; this.next = [sgn(this.puck.x || 1) * 22, -69 * T.dir]; this.offender = -1; } this.book(); } }
     if (why !== 'goal') this.emit('whistle', { why });
@@ -258,17 +260,17 @@ class Match {
     this.clock -= dt;
     if (this.clock <= 0) {
       this.clock = 0; this.emit('buzzer', {}); this.queue = null;
-      if (this.period >= 3 && this.teams[0].score !== this.teams[1].score) this.finish();
+      if (this.solo) this.leave('time'); if (this.period >= 3 && this.teams[0].score !== this.teams[1].score) this.finish(); else if (this.period > 3 && this.ends) { this.state = 'over'; this.emit('level', {}); }
       else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = 0; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); }
       return;
     }
     for (const T of this.teams) { T.lineT = 0; for (const p of T.sk) { p.shT += dt * (T.hunt ? 1.7 : 1); T.lineT += p.shT / T.sk.length; } /* pressing wears a line out */ T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
     for (const T of this.teams) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3) this.join(T, 40, 7 * T.dir, b.a); } }
-    root.HockeyAI.update(this, dt);
+    root.HockeyAI.update(this, dt); if (this.solos) this.watch(dt);
     for (const T of this.teams) this.change(T);
     this.arm();
-    for (const p of this.players) p.pos === 'G' ? this.moveGoalie(p, dt) : this.move(p, dt);
+    for (const p of this.players) p.pos === 'G' ? (this.solo && this.solo.g === p ? this.track(p, dt) : this.moveGoalie(p, dt)) : this.move(p, dt);
     this.collide(dt);
     if (pk.c) this.carryPuck(dt); else this.freePuck(dt);
     if (this.state === 'play') this.rules(dt);
@@ -300,7 +302,7 @@ class Match {
   move(p, dt) {
     const pk = this.puck, mine = pk.c === p, dir = p.T.dir;
     p.stun = Math.max(0, p.stun - dt); p.cool -= dt; p.hitCool -= dt; p.noTouch -= dt; p.stopCool -= dt; p.react = Math.max(0, p.react - dt); p.kneel = Math.max(0, p.kneel - dt); p.dekeCool -= dt;
-    if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && this.held && p.team === this.user && p.clip && p.clip.k === 'snap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
+    if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && this.held && !this.solo && p.team === this.user && p.clip && p.clip.k === 'snap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : 0.34)) p.clip = null;
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : Math.cos(p.hip), hy = s > 1.5 ? p.vy / s : Math.sin(p.hip), va = s > 1.5 ? Math.atan2(p.vy, p.vx) : p.hip;
     let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.hunt ? 1.07 : 1);
@@ -612,7 +614,7 @@ class Match {
   // ---------- shooting ----------
   // aim: -1 left side of the net on screen, +1 right side, 0 picks the open side. high: 1 top of the net, -1 along the ice, 0 he picks. 0 and -1 is between the legs
   shoot(c, aim, quick, high) {
-    const gy = 89 * c.T.dir; if (c.wind > 0) return;
+    const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !quick) { this.sense(aim, high); return; }
     c.shotAim = aim; c.shotHigh = high; c.deke = 0; const a = Math.atan2(gy - c.y, -c.x);
     if (quick) { c.clip = { k: 'one', t0: this.t, a: c.clip && c.clip.k === 'one' ? c.clip.a : a }; c.kneel = 0.62; this.release(c, true, true); return; }
     // the person always starts a wrist shot, so a tap is quick from anywhere; if the finger is still down when it would go, move() makes it a slap shot
@@ -635,6 +637,7 @@ class Match {
   }
 
   release(c, slap, one) {
+    if (this.solo && this.solo.p === c && this.solo.aim) { this.launch(); return; }
     const pk = this.puck, T = c.T, opp = this.teams[1 - c.team], g = opp.g, gy = 89 * T.dir, aim = c.shotAim;
     c.wind = 0; c.noTouch = 0.35;
     const d = hyp(pk.x, gy - pk.y) || 1;
@@ -683,6 +686,7 @@ class Match {
         }
       } else if (off < 1.2 && this.rand() < 0.2) { pk.shot = null; pk.vx *= 0.2; pk.vy *= 0.2; pk.vz = 0; pk.wob = 0.8; this.emit('block', { v }); return true; }
     }
+    if (S.solo) return this.across(ox, oy);
     // goalie: he starts his move for the ball side of the net as soon as he has read the shot
     if (!S.done && !D.out && !S.read && this.t - S.t0 > 0.1 + S.delay) {
       const q = (89 * T.dir - pk.y) / (pk.vy || 1e-6); if (Math.abs(pk.x + pk.vx * q) < 5.5) { S.read = true; const off = (g.y - pk.y) * ux - (g.x - pk.x) * uy; g.sv = { k: this.saveKind(g, off, S.z), off: clamp(off, -3.4, 3.4), z: S.z, t0: this.t, hit: 0 }; }
@@ -713,8 +717,8 @@ class Match {
   // what he stops it with: trapper or blocker up high, chest or stick in the middle, a pad down low
   saveKind(g, off, z) { const a = Math.abs(off), hs = g.a.left ? 1 : -1; return z > 1.6 || z > 1.1 && a < 1 ? (a < 1.15 ? 'chest' : off * hs > 0 ? 'glove' : 'blocker') : a < 1 ? 'stick' : 'pad'; }
 
-  save(g, S, off, v) {
-    const pk = this.puck, T = S.by.T, D = g.T, k = this.saveKind(g, off, S.z), side = off < 0 ? -1 : 1;
+  save(g, S, off, v, how) {
+    const pk = this.puck, T = S.by.T, D = g.T, k = how || this.saveKind(g, off, S.z), side = off < 0 ? -1 : 1;
     T.st.shots++; S.counted = true; pk.shot = null; pk.last = g; pk.z = Math.min(S.z, 3); pk.vz = 0; this.touches = []; g.sv = { k, off: clamp(off, -3.4, 3.4), z: S.z, t0: g.sv ? g.sv.t0 : this.t, hit: this.t };
     const out = D.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     this.emit('save', { v, d: S.d, g, how: k, z: S.z });
@@ -933,7 +937,7 @@ class Match {
       if (q.k === 'shoot') { if (this.crease(c)) this.freeze(c, 'cover'); else this.dumpIn(c); return; }
       const [x, y] = q.k === 'pass' ? [q.to.x, q.to.y] : q.pt; if (this.netWay(c, x, y)) { const px = this.puck.x; this.pass(c, null, [sgn(Math.abs(px) > 2 ? px : x || 1) * 10, -94 * c.T.dir]); return; } // never through his own net: round the post
     }
-    if (q.k === 'pass') { if (q.to !== c) this.pass(c, q.to); } else if (q.k === 'space') this.pass(c, null, q.pt); else if (c.y * c.T.dir < (this.teams[1 - c.team].out ? -8 : 24.5)) this.dumpIn(c); else this.shoot(c, q.aim, quick, q.high);
+    if (q.k === 'pass') { if (q.to !== c) this.pass(c, q.to); } else if (q.k === 'space') this.pass(c, null, q.pt); else if (c.y * c.T.dir < (this.teams[1 - c.team].out ? -8 : 24.5) && !(this.solo && this.solo.p === c)) this.dumpIn(c); else this.shoot(c, q.aim, quick, q.high);
   }
 
   // Outside the zone the shoot button sends it deep: into the corner where the forwards win the race. From the own half

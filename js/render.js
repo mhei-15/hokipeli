@@ -326,5 +326,5 @@ class View {
     solid(() => B3.jersey(body)); if (k === 'chest') glove(); solid(() => B3.head(body)); g.restore();
   }
 }
-root.HockeyView = View;
+View.HC = HC; View.TIP = TIP; View.SIZE = S * 1.08; root.HockeyView = View;
 })(window);
