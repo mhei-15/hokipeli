@@ -335,7 +335,7 @@ class View {
       if (cx > 0) { let X, Y; if (sd === -t) { X = u < 0.42 ? lerp(0.5, -0.5, u / 0.42) : 0.5; Y = u < 0.42 ? lerp(t * 0.35, -t * 0.95, smooth(u / 0.42)) : lerp(-t * 0.95, t * 0.6, smooth((u - 0.42) / 0.58)); } else { X = u < 0.42 ? lerp(0.1, -0.85, u / 0.42) : lerp(-0.85, 0.15, (u - 0.42) / 0.58); Y = u < 0.42 ? lerp(t * 0.5, -t * 0.65, smooth(u / 0.42)) : lerp(-t * 0.65, t * 0.5, smooth((u - 0.42) / 0.58)); } fx = lerp(fx, X, cx); fy = lerp(fy, Y, cx); fr = lerp(fr, t * 0.3, cx); } // crossovers
       if (br > 0) { fx = lerp(fx, 0.24 * sd, br); fy = lerp(fy, sd * 0.72, br); fr = lerp(fr, 0, br); z *= 1 - br; }
       let W = rot(H, fx * S, fy * S), ang = H + fr;
-      if (K && w) { const front = sd === -hs, V = front ? aim(K[9], K[10]) : aim(K[11], K[12]), a2 = front ? A + hs * 0.25 : A + hs * (0.35 + K[16] * 0.55); W = [lerp(W[0], V[0], w), lerp(W[1], V[1], w)]; ang += angDiff(a2, ang) * w; z = lerp(z, front ? 0 : K[13], w); }
+      if (K && w) { const front = sd === -hs, V = front ? aim(K[9], K[10]) : aim(K[11], K[12]), a2 = front ? A + hs * (0.25 - (K[17] || 0) * 0.2) : A + hs * (0.35 + K[16] * 0.55); W = [lerp(W[0], V[0], w), lerp(W[1], V[1], w)]; ang += angDiff(a2, ang) * w; z = lerp(z, front ? K[17] || 0 : K[13], w); }
       const f = q.ft[i], k = ease(w ? 45 : 30); f[0] += (W[0] - f[0]) * k; f[1] += (W[1] - f[1]) * k; f[2] = fresh ? ang : f[2] + angDiff(ang, f[2]) * k; f[3] += (z - f[3]) * k;
     }
     // ---- upper body: leans into turns and starts, sits back in a stop, rolls over the gliding leg
