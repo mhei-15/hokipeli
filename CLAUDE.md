@@ -80,7 +80,7 @@ Several Claude threads may be open on this project at once.
 - Changing the save format means raising `v` and handling old saves.
 - A player's `g`, `a`, `gp` (and a goalie's `w`, `ga`, `so`) count the whole season. `rs` is a copy of them taken when the regular season ends, so `halves()` can tell it from the playoffs. `book()` writes the season into `p.log` and the records (`S.rec`) as soon as there is a champion; the counters go back to nothing with the next schedule.
 - `L.def()` leaves `log` and `rs` out of the players it gives to a match: goal replays copy the whole match every second.
-- A goal has `en` when it went into an empty net. Those, and the extra goal of a shootout, do not count against the goalie.
+- A goal has `en` when it went into an empty net, or one its goalie was already leaving. Those, and the extra goal of a shootout, do not count against the goalie.
 - The artifact's database takes 256 KB a document, and the whole season is one. `test/career.js` watches the size (about 125 KB after twenty years, 160 after sixty).
 
 ## Decisions already made
@@ -120,8 +120,8 @@ Several Claude threads may be open on this project at once.
 - "Press hard" should pay off: more goals for than Balanced, at the price of tired legs. Computer clubs all play Balanced.
 - Pressing Shoot answers at once, however long the shot takes: a click, a ring, and the button stays lit until the shot goes or the press runs out. The picture stays still when the person shoots: a jump along the shot feels like lag. No vibration: the game is made for iPhones first, where browsers don't offer it.
 - Awards have plain names of our own, not those of the real league's trophies. Six are handed out when the regular season ends, one for the playoffs. The player of the season is a skater: points, and how well his club did. Goalies are measured by goals against per game; there is no save percentage, because so few shots are taken in these short games that it would look wrong.
-- Careers and records start with the person's first season in the game (or the season in which an older save was opened): the real players' real careers are not included, and the career page says so.
-- In simulated games the better shooters and passers score more, and defencemen get assists.
+- Careers and records start with the person's first season in the game (or the one in which an older save was opened; the next one if its playoffs had begun, as those saves mix the two): the real players' real careers are not included, and the career page says so.
+- In simulated games the better shooters and passers score more, and defencemen get assists. When every surname is taken, new players get an initial as well.
 - The goal banner shows goals and assists in this game, and season totals in a season game.
 - The TV camera stands at centre ice and turns, as measured from real broadcasts (about 106 ft back, 30-40 ft up). On an upright phone it is higher up, or the ice would be a thin band. Goal replays can be set to Side, Above or Off.
 - Sticks, shots, skates, boards and post hits are real recordings, picked by ear: synthesised ones sounded silly. Several takes of each, never the same twice running. `data/sounds/cut.py` says where they come from; source recordings that are not public stay out of the repository. Do not use NHL broadcasts, or fetch from Freesound (its robots.txt bars Claude). Sticks meeting (`clash`) are two of the recorded taps close together, pokes and tips (`knock`) one tap. Saves and bodies are still synthesised: no recording yet.

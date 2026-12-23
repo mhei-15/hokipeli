@@ -64,8 +64,9 @@ const DEPTH = 14; // free agents on the list
 const wage = p => { const o = overall(p); return Math.round(Math.max(0.4, 0.4 + Math.pow(Math.max(0, o - 60) / 10, 2) * 0.5) * 10) / 10; };
 const bill = c => Math.round(c.ros.reduce((s, p) => s + wage(p), 0) * 10) / 10;
 function make(S, R, pos, base, age) {
-  const st = pos === 'G' ? 'Goalie' : pos === 'D' ? DSTYLE[Math.floor(R() * 2)] : FSTYLE[Math.floor(R() * 3)], f = FEEL[st] || [0, 0, 0, 0, 0], g = () => (R() + R() + R() - 1.5) * 0.66, v = i => r3(Math.max(0.88, base + f[i] + g() * 0.05)), on = new Set([...S.clubs.flatMap(c => c.ros), ...(S.fa || [])].map(p => p.name)), all = NAMES.filter(n => !on.has(n));
-  return { id: S.nid++, num: 2 + Math.floor(R() * 90), name: all.length ? all[Math.floor(R() * all.length)] : NAMES[Math.floor(R() * NAMES.length)], ini: FIRST[Math.floor(R() * FIRST.length)], pos, style: st, speed: v(0), hand: v(1), pass: v(2), shot: v(3), def: pos === 'G' ? r3(base + g() * 0.09) : v(4), left: R() < (pos === 'D' ? 0.5 : 0.62), age, ...blank() };
+  const st = pos === 'G' ? 'Goalie' : pos === 'D' ? DSTYLE[Math.floor(R() * 2)] : FSTYLE[Math.floor(R() * 3)], f = FEEL[st] || [0, 0, 0, 0, 0], g = () => (R() + R() + R() - 1.5) * 0.66, v = i => r3(Math.max(0.88, base + f[i] + g() * 0.05)), on = new Set([...S.clubs.flatMap(c => c.ros), ...(S.fa || [])].map(p => p.name)); for (const l of S.log) for (const a of l.aw || []) on.add(a.n); for (const k in S.rec) for (const e of S.rec[k]) on.add(e[1]); // nor a name that is in the books
+  const all = NAMES.filter(n => !on.has(n)), two = () => { const A = NAMES.flatMap(n => [...FIRST].map(i => i + '. ' + n)).filter(n => !on.has(n)); return A[Math.floor(R() * A.length)]; }; // every surname taken: an initial tells them apart, as on real jerseys
+  return { id: S.nid++, num: 2 + Math.floor(R() * 90), name: all.length ? all[Math.floor(R() * all.length)] : two(), ini: FIRST[Math.floor(R() * FIRST.length)], pos, style: st, speed: v(0), hand: v(1), pass: v(2), shot: v(3), def: pos === 'G' ? r3(base + g() * 0.09) : v(4), left: R() < (pos === 'D' ? 0.5 : 0.62), age, ...blank() };
 }
 const par = { F: { speed: 1.006, hand: 1.007, pass: 1.004, shot: 1.014, def: 1 }, D: { speed: 0.999, hand: 0.993, pass: 1.009, shot: 1.008, def: 1.02 }, G: { def: 1.007 } }; // the averages a new league starts with
 const SLOTS = ['C', 'W', 'D', 'W', 'D', 'C', 'G', 'W', 'D', 'W', 'C', 'D', 'W', 'G'];
@@ -164,9 +165,10 @@ function advance(S, mine, goals, R) {
   if (!S.po) { round(S, mine, R, against); rest(S, R);
   } else {
     for (const s of S.po.series) { if (Math.max(...s.w) >= WINS) continue; const n = s.w[0] + s.w[1], hw = n % 2 === 0 ? [s.t[0], s.t[1]] : [s.t[1], s.t[0]], r = mine && mine[0] === hw[0] && mine[1] === hw[1] ? mine : sim(S, hw[0], hw[1], R), win = r[2] > r[3] ? r[0] : r[1]; s.g.push(r); s.w[s.t.indexOf(win)]++; for (const c of hw) played(S, c, r, r === mine && against); }
+    const own = S.po.series.find(s => s.t.includes(S.my)); if (own && own.w[1 - own.t.indexOf(S.my)] >= WINS) S.po.fell = S.po.round; // where the person's club went out
     if (S.po.series.every(s => Math.max(...s.w) >= WINS)) { // the best seed left always meets the lowest
       const W = S.po.series.map(s => s.t[s.w[0] >= WINS ? 0 : 1]).sort((a, b) => S.po.seeds.indexOf(a) - S.po.seeds.indexOf(b));
-      if (W.length > 1) S.po = { round: S.po.round + 1, series: pairUp(W), seeds: S.po.seeds }; else { S.champ = W[0]; if (S.aw) S.aw.push(...star(S)); S.log.push({ year: S.year, champ: W[0], me: table(S).findIndex(x => x.i === S.my) + 1, aw: S.aw || [] }); book(S); }
+      if (W.length > 1) S.po = { round: S.po.round + 1, series: pairUp(W), seeds: S.po.seeds, fell: S.po.fell }; else { S.champ = W[0]; if (S.aw) S.aw.push(...star(S)); S.log.push({ year: S.year, champ: W[0], me: table(S).findIndex(x => x.i === S.my) + 1, fell: S.po.fell || 0, aw: S.aw || [] }); book(S); }
     }
   }
   S.rev++;
@@ -200,30 +202,31 @@ function star(S) {
 }
 // The season is over: into everybody's career, and the record book
 function book(S) {
+  if (S.year < S.from) return;
   const put = (k, e, own) => { let A = S.rec[k]; if (own) A = A.filter(x => x[0] !== e[0]); if (e[3]) A.push(e); S.rec[k] = A.sort((a, b) => b[3] - a[3]).slice(0, 5); };
   for (const { p, c } of everyone(S)) { if (!p.gp) continue; const h = halves(p), [n] = h; p.log.push([S.year, c, ...h]); const t = total(p.log)[0], e = (v, w) => [p.id, p.name, c, v, w];
     if (p.pos === 'G') put('cw', e(t[3], p.log.length), 1); else { put('sp', e(n[1] + n[2], S.year)); put('sg', e(n[1], S.year)); put('cp', e(t[1] + t[2], p.log.length), 1); put('cg', e(t[1], p.log.length), 1); } }
 }
 const total = rows => [2, 3].map(i => rows.reduce((s, r) => SUM.map((_, j) => s[j] + (r[i][j] || 0)), SUM.map(() => 0)));
 // Every season of a player, the one being played included
-function career(S, p) { const at = S.clubs.findIndex(c => c.ros.includes(p)), rows = p.log.slice(); if (S.champ === null && p.gp) rows.push([S.year, at < 0 ? S.my : at, ...halves(p)]); return { at, rows, total: total(rows), won: S.log.flatMap(l => (l.aw || []).filter(a => a.id === p.id).map(a => ({ k: a.k, year: l.year }))).concat(S.champ === null ? (S.aw || []).filter(a => a.id === p.id).map(a => ({ k: a.k, year: S.year })) : []) }; }
-const bye = p => { if (!p.log.length) return ''; const n = total(p.log)[0]; return ` after ${some(n[0], 'game')}${p.pos === 'G' ? ` and ${some(n[3], 'win')}` : `, ${some(n[1], 'goal')} and ${some(n[2], 'assist')}`} here`; };
+function career(S, p) { const at = S.clubs.findIndex(c => c.ros.includes(p)), rows = p.log.slice(); if (S.champ === null && p.gp && S.year >= S.from) rows.push([S.year, at < 0 ? S.my : at, ...halves(p)]); return { at, rows, total: total(rows), won: S.log.flatMap(l => (l.aw || []).filter(a => a.id === p.id).map(a => ({ k: a.k, year: l.year }))).concat(S.champ === null ? (S.aw || []).filter(a => a.id === p.id).map(a => ({ k: a.k, year: S.year })) : []) }; }
+const bye = (S, p) => { const L = p.log.filter(r => r[1] === S.my); if (!L.length) return ''; const n = total(L)[0]; return ` after ${some(n[0], 'game')}${p.pos === 'G' ? ` and ${some(n[3], 'win')}` : `, ${some(n[1], 'goal')} and ${some(n[2], 'assist')}`} for you`; };
 const find = (S, id) => S.clubs.flatMap(c => c.ros).concat(S.fa).find(p => p.id === id);
 // A new name goes into the books as well
 function rename(S, p, name) { p.name = name; for (const a of [...(S.aw || []), ...S.log.flatMap(l => l.aw || [])]) if (a.id === p.id) a.n = name; for (const k in S.rec) for (const e of S.rec[k]) if (e[0] === p.id) e[1] = name; }
 // Seasons from before there were careers: these start now. What the goalies did is worked out from the results. In playoffs already
-// under way nobody can tell the two halves apart any more, so that season counts as one and has no awards
+// under way nobody can tell the two halves apart any more: that season has no awards, and careers start with the next one
 function upgrade(S) {
-  S.v = V; S.from = S.year; S.rec = blankRec(); for (const p of S.fa) Object.assign(p, zero()); // free agents may still carry an old season
-  S.clubs.forEach((c, i) => { const R = S.res.filter(r => r[0] === i || r[1] === i), gk = goalie(c); for (const p of c.ros.filter(p => p.pos === 'G').sort((a, b) => (a === gk) - (b === gk))) { const mine = R.splice(0, p.gp); p.gp = 0; for (const r of mine) { const [us, them] = r[0] === i ? [r[2], r[3]] : [r[3], r[2]]; p.gp++; p.ga += them; if (us > them) p.w++; if (!them) p.so++; } } });
-  if (S.champ !== null && S.champ !== undefined) book(S);
+  S.v = V; S.from = S.year + (S.po ? 1 : 0); S.rec = blankRec(); for (const p of S.fa) Object.assign(p, zero()); // free agents may still carry an old season
+  S.clubs.forEach((c, i) => { const R = S.res.filter(r => r[0] === i || r[1] === i), gk = goalie(c); for (const p of c.ros.filter(p => p.pos === 'G').sort((a, b) => (a === gk) - (b === gk))) { const mine = p === gk ? R.slice(Math.max(0, R.length - p.gp)) : R.splice(0, p.gp); p.gp = 0; // the one in goal now played the latest games
+    for (const r of mine) { const [us, them] = r[0] === i ? [r[2], r[3]] : [r[3], r[2]]; p.gp++; p.ga += them; if (us > them) p.w++; if (!them) p.so++; } } });
 }
 
 // Everyone a year older: the young get better, the old slow down, the oldest retire and a junior comes up. Then a new schedule.
 function rollover(S, R) {
   R = R || Math.random; mend(S); S.news = []; const mine = S.clubs[S.my], was = new Map(mine.ros.map(p => [p.id, overall(p)]));
   const age = p => { p.age++; const t = p.age < 22 ? 0.016 : p.age < 25 ? 0.008 : p.age < 30 ? 0 : p.age < 33 ? -0.007 : -0.016; for (const k of ['speed', 'hand', 'pass', 'shot', 'def']) p[k] = r3(Math.max(0.88, Math.min(1.14, p[k] + t * (k === 'speed' ? 1.25 : 1) + (R() - 0.5) * 0.026))); };
-  for (const c of S.clubs) for (const p of c.ros.slice()) { age(p); if (p.age > 37 || (p.age > 33 && R() < 0.3)) { const k = make(S, R, p.pos, 0.975 + R() * 0.045, 18 + Math.floor(R() * 3)); k.num = p.num; if (c.gk === p.id) c.gk = k.id; c.ros[c.ros.indexOf(p)] = k; for (const l of [...c.lines, ...c.pairs]) for (let i = 0; i < l.length; i++) if (l[i] === p.id) l[i] = k.id; if (c === mine) S.news.push(`${p.name} retires at ${p.age}${bye(p)}. ${k.name}, ${k.age}, comes up from the juniors.`); } }
+  for (const c of S.clubs) for (const p of c.ros.slice()) { age(p); if (p.age > 37 || (p.age > 33 && R() < 0.3)) { const k = make(S, R, p.pos, 0.975 + R() * 0.045, 18 + Math.floor(R() * 3)); k.num = p.num; if (c.gk === p.id) c.gk = k.id; c.ros[c.ros.indexOf(p)] = k; for (const l of [...c.lines, ...c.pairs]) for (let i = 0; i < l.length; i++) if (l[i] === p.id) l[i] = k.id; if (c === mine) S.news.push(`${p.name} retires at ${p.age}${bye(S, p)}. ${k.name}, ${k.age}, comes up from the juniors.`); } }
   // hold the league at the level it started from, position by position, so that ratings mean the same thing in season 1 and season 20
   for (const g of ['F', 'D', 'G']) { const P = S.clubs.flatMap(c => c.ros).filter(p => group(p) === g), K = g === 'G' ? ['def'] : ['speed', 'hand', 'pass', 'shot', 'def']; for (const k of K) { const m = P.reduce((s, p) => s + p[k], 0) / P.length, t = par[g][k]; for (const p of P) p[k] = r3(p[k] + t - m); } }
   const up = mine.ros.filter(p => was.has(p.id)).map(p => [overall(p) - was.get(p.id), p]).sort((x, y) => y[0] - x[0]); if (up[0][0] > 1) S.news.push(`${up[0][1].name} had a good summer: rating up ${up[0][0]} to ${overall(up[0][1])}.`); const dn = up[up.length - 1]; if (dn[0] < -1) S.news.push(`${dn[1].name} is slowing down: rating down ${-dn[0]} to ${overall(dn[1])}.`);
