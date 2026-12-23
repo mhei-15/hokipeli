@@ -5,13 +5,17 @@ There is a season mode with the 17 Liiga clubs: line-ups, chemistry, tactics, a 
 
 For personal use only. Not for sale or commercial use (see "Data" below).
 
+## Play it
+
+https://mhei-15.github.io/hokipeli/ On an iPhone, open it in Safari and choose Share, Add to Home Screen: it then fills the screen and works without a connection.
+
 ## Run it
 
 There is no build step. Open `index.html` in a browser, or serve the folder to try it on a phone in the same network:
 
     npm start        # http://localhost:8080
 
-The season is saved in the browser (localStorage). Inside claude.ai it is also saved to the artifact's database.
+The season is saved in the browser (localStorage). "Back up or move this season" on the Game tab copies it as text, to paste in somewhere else. Inside claude.ai it is also saved to the artifact's database.
 
 ## Tests
 

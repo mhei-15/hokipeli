@@ -24,13 +24,15 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/league.js` | Clubs, schedule, playoffs, market, ageing, save format (`pack` / `unpack`, `v: 2`) |
 | `js/office.js` | Season and manager screens, saving |
 | `js/main.js` | Game loop, input, score strip, goal replays, power play practice |
+| `js/app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | The game as an app on the home screen, kept on the phone for playing offline. `sw.js` reads the list of files out of `index.html` |
 | `js/teams.js` | Two invented teams, used only by the tests |
 
 ## Working in several threads
 
 The person often has more than one Claude thread open on this project.
 
-- `main` is the real game. The "Kaukalo hockey" artifact is only a copy of it: publish it only from `main`, after merging. Publishing from a branch that lacks the latest `main` removes other threads' work from the page, with no warning.
+- `main` is the real game. GitHub Pages serves it at https://mhei-15.github.io/hokipeli/, straight from the root of the branch, so a push to `main` is a release. The repository is public for that: nothing private goes into it, not into commit messages either.
+- The "Kaukalo hockey" artifact is a second copy, for trying things out: publish it only from `main`, after merging. Publishing from a branch that lacks the latest `main` removes other threads' work from the page, with no warning.
 - Merge each feature into `main` as soon as it is done. First bring the latest `main` into the branch, keep both sides' changes, and rerun the tests on the result.
 - Only one thread at a time changes gameplay (`engine.js`, `ai.js`). Two changes can merge cleanly and still upset the scoring balance together.
 - Other work (graphics, sound, season screens) can go on alongside it. Two threads at once is a sensible limit, as most features also touch `main.js`.
@@ -67,7 +69,9 @@ The person often has more than one Claude thread open on this project.
 - The shootout is `duel` in `main.js`; `M` is the `Shootout` while it lasts. After a tied game `duel.base` is that game, and its winner gets one more goal there.
 - Saves one against one are geometry, not dice: `cover()` says what of the goalie is where the puck passes him, and its measures are those of the drawn goalie. Change one and the other has to follow. The dice are only in how exactly people aim and when they react (`LV`, by level).
 - `Side` has a camera position `X`, `Y`, `Z` and its own sizes `B` (players) and `U` (heights). Replays leave `Y` at 0 and the sizes alone; the Shot Cam moves them all.
-- `window.claude` exists only when the game runs as a claude.ai artifact. Everywhere else the season is in localStorage only.
+- `window.claude` exists only when the game runs as a claude.ai artifact. Everywhere else the season is in localStorage only. The two do not sync: "Back up or move this season" on the Game tab carries it over as text.
+- `sw.js` always starts the stored copy, then looks for a new one and stores it only when every file has arrived. `app.js` reloads the page for it at the menu, never in a game. So a file the game needs must be named in `index.html` (`src` or `href`), or it is missing offline.
+- `viewport-fit=cover` is set by `app.js`, only from the home screen: in the Claude app a page that has it is drawn under the top bar. Anything at an edge of the screen needs `env(safe-area-inset-*)`.
 - Penalties last about 25 s whatever the period length (`minor` in `engine.js`). Teams score so often here that longer ones push power plays far above the real 20%; penalty killing tactics alone barely move it.
 - `G.carry` is the top speed with the puck, as a share of without it.
 - `T.hunt` / `p.hunt` mark a team and its forwards while they press. They skate harder, check better and hurry nearby passes, and their line tires faster.
@@ -140,6 +144,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `rink.js`, `icepic.js`, `hud.js`, `play.js`, `replay.js`, `season.js`, `shop.js`, `score.js`, `cloud.js`, `dumppic.js`
 - `brk.js [upright|sideways]`: breakaways in a real game: strips of the camera's way down and back, taps, a goal and its replay, the switch, and a tied game going to a shootout
 - `tied.js`: a season game decided by a shootout: the table, the save, nobody's goals counted, none in the playoffs
+- `app.js`: over https in a subfolder, as on GitHub Pages: offline, updates, half an update, carrying a season across, and the insets of an iPhone. Needs `openssl`
 - `duel.js <seed>`: the shootout on an upright phone and on its side: taps, both cameras, pause, the end, and a normal game afterwards
 - `goaliepic.js`: the person's goalie with the puck, and the taps for him
 - `practice.js`: the 5 on 4 and 5 on 3 practice, and that nothing of it is left in a normal game

@@ -50,8 +50,26 @@ class Office {
     if (k === 'swap') { const a = S.fa.find(p => p.id === this.want), b = L.by(this.club, +d.id), r = L.sign(S, this.club, this.want, +d.id); if (!r) { this.msg = `${a.name} signs. ${b.name} leaves the club.`; this.want = null; this.save(); } }
     if (k === 'edit') this.edit = !this.edit;
     if (k === 'quit') this.sure = true; if (k === 'keep') this.sure = false; if (k === 'wipe') { this.S = null; this.sure = false; try { localStorage.removeItem(KEY); } catch (e) { } if (this.doc) this.doc.delete().catch(() => { }); }
+    if (k === 'move') { this.move = !this.move; this.said = this.text = ''; this.out = false; }
+    if (k === 'copy') return this.copy();
+    if (k === 'load') this.load(this.el.querySelector('#paste').value);
     if (k === 'slot') this.swap(+d.id);
     const y = this.el.scrollTop; this.show(); this.el.scrollTop = /^(tab|want|swap|next|sim)$/.test(k) ? 0 : y;
+  }
+  // A season as text, to carry between places that do not share a save: the artifact, the web page, the app on the home screen
+  copy() {
+    const done = ok => { this.said = ok ? 'Copied. Now paste it where you want to play.' : 'Copying was blocked. Hold a finger on the text below and copy all of it.'; this.out = !ok; this.show(); if (!ok) { const t = this.el.querySelector('#out'); t.focus(); t.select(); } };
+    try { navigator.clipboard.writeText(this.words()).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+  }
+  words() { return JSON.stringify(L.pack(this.S)); }
+  load(text) {
+    let S; this.text = text; this.out = false;
+    try { S = JSON.parse(text.trim()); if (S.v !== 2 || !S.clubs[S.my]) throw 0; S = L.unpack(S); L.table(S); L.next(S); for (const c of S.clubs) L.def(c); } catch (e) { this.said = 'That is not a whole saved season. Copy it again and paste all of it.'; return; }
+    this.S = S; this.move = false; this.text = this.said = ''; this.tab = 'next'; this.pick = this.want = null; this.sure = false; this.save(); this.hooks.theme(L.def(this.club));
+  }
+  mover() {
+    if (!this.move) return `<button class="ghost" data-do="move">${this.S ? 'Back up or move this season' : 'Bring a season from elsewhere'}</button>`;
+    return `<div class="card">${this.said ? `<p role="status"><strong>${this.said}</strong></p>` : ''}${this.S ? `<h4 style="margin-top:0">Take this season along</h4><p>Copy it, then paste it into the game somewhere else, or into a note as a backup.</p>${this.out ? `<textarea id="out" readonly aria-label="Your season as text">${esc(this.words())}</textarea>` : ''}<button class="big" data-do="copy">Copy season</button><h4>Bring a season in</h4><p>This replaces your season with ${esc(this.club.name)} here.</p>` : '<h4 style="margin-top:0">Bring a season in</h4><p>Where you play now, open the season and tap “Back up or move this season”. Copy it and paste it here.</p>'}<textarea id="paste" placeholder="Paste the season here" aria-label="Paste a season here" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(this.text || '')}</textarea><div class="row"><button data-do="move">Close</button><button data-do="load">${this.S ? 'Replace my season' : 'Load season'}</button></div></div>`;
   }
   swap(id) {
     const c = this.club; if (this.pick === null) { this.pick = id; return; } if (this.pick === id) { this.pick = null; return; }
@@ -67,7 +85,7 @@ class Office {
     this.el.innerHTML = `<header><div><h2>${esc(c.name)}</h2><p>Season ${this.S.year}, ${r.gp ? `${ord(me + 1)} place, ${r.pts} points` : 'opening night'}</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></header>
 <nav>${[['next', 'Game'], ['lines', 'Lines'], ['table', 'Table'], ['players', 'Players'], ['market', 'Market']].map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${this.tab === k}">${n}</button>`).join('')}</nav><main>${this[this.tab](t)}</main>`;
   }
-  choose() { return `<header><div><h2>Pick your club</h2><p>Liiga 2026–27: 16 games, then playoffs for the top eight.</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></header><main><div class="clubs">${L.CLUBS.map((c, i) => `<button data-do="start" data-i="${i}" style="background:${c.kit.body};border-color:${c.kit.trim};color:${c.kit.num}">${esc(c.name)}</button>`).join('')}</div><p>Line-ups are from December 2026. Ratings are this game’s own estimates from this season’s numbers.</p></main>`; }
+  choose() { return `<header><div><h2>Pick your club</h2><p>Liiga 2026–27: 16 games, then playoffs for the top eight.</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></header><main><div class="clubs">${L.CLUBS.map((c, i) => `<button data-do="start" data-i="${i}" style="background:${c.kit.body};border-color:${c.kit.trim};color:${c.kit.num}">${esc(c.name)}</button>`).join('')}</div><p>Line-ups are from December 2026. Ratings are this game’s own estimates from this season’s numbers.</p>${this.mover()}</main>`; }
 
   next(t) {
     const S = this.S, g = L.next(S), nm = i => esc(S.clubs[i].name), row = r => `<li class="${r[0] === S.my || r[1] === S.my ? 'me' : ''}"><span>${nm(r[0])}</span><b>${r[2]}–${r[3]}${r[4] ? ' OT' : ''}</b><span>${nm(r[1])}</span></li>`; let h = '';
@@ -80,7 +98,7 @@ class Office {
     if (S.news && S.news.length && S.day === 0) h += `<h4>Over the summer</h4>${S.news.slice(0, 5).map(n => `<p>${esc(n)}</p>`).join('')}`;
     const last = S.po ? S.po.series.flatMap(s => s.g.slice(-1)) : S.res.slice(-8); if (last.length) h += `<h4>Last round</h4><ul class="res">${last.map(row).join('')}</ul>`;
     if (S.log.length) h += `<h4>Past champions</h4><ul class="res">${S.log.map(x => `<li><span>Season ${x.year}</span><b></b><span>${nm(x.champ)}</span></li>`).join('')}</ul>`;
-    return h + (this.sure ? `<div class="card"><p>This deletes the whole season for good.</p><div class="row"><button data-do="keep">Keep it</button><button data-do="wipe">Delete and pick a new club</button></div></div>` : `<button class="ghost" data-do="quit">Start over with another club</button>`);
+    return h + this.mover() + (this.sure ? `<div class="card"><p>This deletes the whole season for good.</p><div class="row"><button data-do="keep">Keep it</button><button data-do="wipe">Delete and pick a new club</button></div></div>` : `<button class="ghost" data-do="quit">Start over with another club</button>`);
   }
 
   table(t) { return `<table class="tbl"><thead><tr><th></th><th>GP</th><th>W</th><th>OT</th><th>L</th><th>Goals</th><th>Pts</th></tr></thead><tbody>${t.map((r, i) => `<tr class="${r.i === this.S.my ? 'me' : ''}${i === 7 ? ' cut' : ''}"><td>${i + 1} ${esc(r.name)}</td><td>${r.gp}</td><td>${r.w}</td><td>${r.otw}–${r.otl}</td><td>${r.l}</td><td>${r.gf}–${r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table><p class="note">Three points for a win, two in overtime, one for an overtime loss. The top eight make the playoffs. OT shows overtime wins and losses.</p>${this.leaders()}`; }
