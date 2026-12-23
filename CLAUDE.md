@@ -105,7 +105,7 @@ The person often has more than one Claude thread open on this project.
 Run from the project folder. The slow ones take a first seed, so run them in parts side by side. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
 
 Node only:
-- `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, Normal was about 2.3 goals for and 1.2 against (102 games), Hard about 1.6 and 1.8 (40 games). Use 100 games or more: 25 can be off by half a goal
+- `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, and the smarter carrier, Normal was about 2.4 goals for and 1.2 against (272 games), Hard about 1.6 and 1.7 (68 games). Use 100 games or more: 25 can be off by half a goal
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
