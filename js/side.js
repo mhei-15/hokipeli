@@ -97,10 +97,7 @@ class Side {
   }
   line(a, b, w, col) { const g = this.g, p = this.P(...a), q = this.P(...b); g.strokeStyle = col; g.lineWidth = w * (p[2] + q[2]) / 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }
   // outline round a cloud of screen points, added to the current path
-  hull(L) {
-    const g = this.g, s = L.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = A => { const o = []; for (const p of A) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; };
-    const h = half(s).concat(half(s.reverse())); if (h.length < 3) return; g.moveTo(h[0][0], h[0][1]); for (let i = 1; i < h.length; i++) g.lineTo(h[i][0], h[i][1]); g.closePath();
-  }
+  hull(L) { this.v.hull(L); }
   solid(pts, col, edge) { const g = this.g; g.beginPath(); this.hull(pts.map(p => this.P(...p))); if (edge) { g.strokeStyle = 'rgba(14,20,30,.62)'; g.lineWidth = edge * this.k; g.stroke(); } g.fillStyle = col; g.fill(); }
   quad(L, col) { const g = this.g; g.beginPath(); for (const p of L) { const q = this.P(...p); g.lineTo(q[0], q[1]); } g.closePath(); g.fillStyle = col; g.fill(); }
   // knee or elbow: two bones between two points, bending towards o
