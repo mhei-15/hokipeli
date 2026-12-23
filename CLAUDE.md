@@ -164,11 +164,14 @@ With Playwright (pictures go to `test/`, ignored by git):
 
 `skater3d.html` is a page of its own, to judge the look and the speed on the person's phone. The game's files are untouched, and it borrows the engine, `HockeyBody.pose()` / `solve()`, the ice of `View.paintIce()` and the net of `View.cage()`. WebGL 2 without a library: npm was out of reach when it was made.
 
-- `lab/model.js`: the skater, sculpted from distance functions and meshed as the page loads (about 75,000 triangles, 30,000 in the light one). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
+- `lab/model.js`: the skater, sculpted from distance functions and meshed as the page loads (75,000 triangles close up, 8,000 from afar). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
 - `lab/gl.js`: shaders and drawing: shadow map, the rink mirrored in the ice at half size, lamps as a formula (`env()`)
 - `lab/arena.js`: boards, glass, stands, nets, puck. `lab/skater.js`: the page, the lone skater's routine (`moves()`), cameras, frame counter
-- Not there yet: goalies (a skater stands in for them), different faces, cloth that swings
-- `test/lab3d.js`: starts, buttons, fingers, two minutes of the routine. The container draws in software, so its frame rate says nothing about a phone
+- The goalie: `build(h, true)` shares trunk, arms and head, and has pads, blocker, glove, mask and stick, each sculpted in a frame of its own. `keeper()` turns `View.guard()` into his bones. The page's Goalie button (`shots()`) fires at every part of the net
+- Speed: on 23 Dec 2026 the person's iPhone ran both teams from the TV camera at 60 at first and soon at 20. The processor's share is small (under 2 ms here) and does not grow, so it was heat from the graphics: 1.4 million triangles a frame. Since then there are five sizes of each model, picked by how tall he is on the screen (`FINE`), the roughest for shadows and the mirror; a shader for each job (`kind()`), with fewer looks at the shadow from afar; and a governor (`count()`), which lowers the sharpness when frames come late. Never draw more triangles than there are pixels to show them
+- Heights of net and puck are stretched by `TALL`, as in the game's TV camera
+- Not there yet: different faces, cloth that swings
+- `test/lab3d.js`: starts, buttons, fingers, two minutes of the routine, and the governor against made-up phones. The container draws in software, so its frame rate says nothing about a phone
 
 ## Ideas not done yet
 
