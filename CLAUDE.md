@@ -27,7 +27,9 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 - The person's team is team 0 and attacks up the screen.
 - All randomness in the engine goes through `M.rand()`, which keeps its state in the match. Never use `Math.random()` in `engine.js` or `ai.js`: goal replays re-run a copy of the match and must come out identical (`test/copy.js`).
 - Keep functions out of the match state, or `copy()` breaks (it uses `structuredClone`).
-- `HockeyAI.path()` must follow the same board physics as `rub()` and the puck in the engine.
+- `HockeyAI.path()` looks ahead with the engine's own puck physics: `bounce()` for the boards, `G.friction` and `G.drag` for the ice. Keep it that way.
+- The net is solid: use `caged()` for anything that reaches for the puck.
+- `p.shT` is a player's own shift clock, `T.lineT` the average of the five.
 - `window.claude` exists only when the game runs as a claude.ai artifact. Everywhere else the season is in localStorage only.
 - Penalties last about 25 s whatever the period length (`minor` in `engine.js`). Teams score so often here that longer ones push power plays far above the real 20%; penalty killing tactics alone barely move it.
 - `G.carry` is the top speed with the puck, as a share of without it.
@@ -41,6 +43,8 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 - The person's controls stay at pass and shoot. Outside the zone the shoot button becomes "Dump in", in the own half "Clear".
 - A slap shot cannot be picked up by a blocker: it bounces off as a loose puck.
 - Goalie passes are short and go to a near teammate. Dumped pucks keep sliding round the boards.
+- Hard shots lose most of their speed on the boards. A goalie never leaves his net while a loose puck is heading for it.
+- Line changes in play: one or two at a time, never both defencemen, only when the puck is no danger. Whoever is not nearly at the bench turns back when the other team gets the puck. Whole lines change only at whistles.
 - Icing is hybrid. Clears are safe with time, but hurried ones can go all the way. The offending five stay on the ice.
 - Skating, stick handling and shots should look like the real thing: snapshots, one-timers from one knee, snow on hard stops.
 - Do not copy club logos or marks. Centre ice shows the club's name in a design of our own.
@@ -55,8 +59,9 @@ Run from the project folder. Before finishing a change to the engine or the AI, 
 Node only:
 - `test/balance.js <games> <level>`: an ordinary player with slow reactions. On 23 Dec 2026, after the power play and carrier changes, Normal was about 2.5 goals for and 1.4 against, Hard about 1.6 and 1.8
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
-- `test/dump.js <games>`: how far dump-ins slide and who wins them (about a third won back)
+- `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
+- `test/net.js`: loose pucks at the goalie, missed slap shots, reaching through the net, who leaves for a change and when
 - `test/copy.js`: replays identical to the live game
 - `test/pp.js`, `tac.js`, `change.js`, `savemix.js`, `point.js`, `range.js`, `breakaway.js`, `sense.js`, `jerk.js`, `human.js`, `chem.js`, `queue.js`: power plays, tactics, line changes, saves, point shots, scoring by distance, breakaways, senseless choices, smoothness, a slow player, chemistry, queued taps
 - `test/league.js`, `market.js`: season rules and twenty years of clubs

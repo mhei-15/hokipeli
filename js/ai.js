@@ -2,7 +2,7 @@
 // and a spot to skate to. All positions below are in the team's local frame: +y is up ice, own net at y=-89, left wing at -x.
 (function (root) {
 'use strict';
-const { RINK, clamp, lerp, hyp, sgn, board, segNear, angDiff } = root.Hockey;
+const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey;
 const TICK = 0.1;
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -20,13 +20,13 @@ function threat(x, y) {
 // Where the puck will be, every 0.1 s, boards included.
 const trace = M => path(M.puck);
 function path(pk) {
-  const out = [], e = pk.dump ? 0.42 : 0.52; let { x, y, vx, vy } = pk;
+  const out = []; let { x, y, vx, vy } = pk;
   for (let i = 0; i <= 32; i++) {
     const v = hyp(vx, vy); out.push([x, y, v]); if (v < 0.5) continue;
     const n = board(x, y).d < v * 0.1 + 1 ? 5 : 1, h = 0.1 / n; // small steps near the boards, so the corners come out right
     for (let j = 0; j < n; j++) {
-      const s = hyp(vx, vy) || 1, f = Math.max(0, s - (4.2 + s * 0.045) * h) / s; vx *= f; vy *= f; x += vx * h; y += vy * h;
-      const b = board(x, y); if (b.d < 0.2) { const vn = vx * b.nx + vy * b.ny; x += b.nx * (0.2 - b.d); y += b.ny * (0.2 - b.d); if (vn < 0) { const tx = vx - vn * b.nx, ty = vy - vn * b.ny, t = hyp(tx, ty), q = t > 0.01 ? Math.max(0, 1 + vn * (1 + e) * 0.1 / t) : 1; vx = tx * q - vn * e * b.nx; vy = ty * q - vn * e * b.ny; } }
+      const s = hyp(vx, vy) || 1, f = Math.max(0, s - (G.friction + s * G.drag) * h) / s; vx *= f; vy *= f; x += vx * h; y += vy * h;
+      const b = board(x, y); if (b.d < 0.2) { const vn = vx * b.nx + vy * b.ny; x += b.nx * (0.2 - b.d); y += b.ny * (0.2 - b.d); if (vn < 0) [vx, vy] = bounce(vx, vy, b.nx, b.ny, pk.dump); }
     }
   }
   return out;
@@ -38,14 +38,14 @@ function reach(p, path) {
     const to = d > 0 ? (p.vx * dx + p.vy * dy) / (hyp(dx, dy) || 1) : 0, v0 = clamp(to, -8, 28), top = 25 * p.a.speed;
     // accelerate from the current closing speed up to top speed
     const ta = Math.max(0, (top - v0) / 13), dist = t < ta ? v0 * t + 6.5 * t * t : v0 * ta + 6.5 * ta * ta + top * (t - ta);
-    if (dist >= d && v < 75) return [t + p.stun + Math.max(0, p.noTouch) * 0.5, x, y];
+    if (dist >= d && v < 75) return [t + p.stun + Math.max(0, p.noTouch) * 0.5 + (caged(p.x, p.y, x, y) ? 0.6 : 0), x, y]; // round the net, not through it
   }
   const e = path[path.length - 1]; return [3.3 + hyp(e[0] - p.x, e[1] - p.y) / 24 + p.stun, e[0], e[1]];
 }
 
 // Chance that a puck sent from a to b gets there.
 function lane(M, T, ax, ay, bx, by, v) {
-  let P = 1; const L = hyp(bx - ax, by - ay);
+  let P = 1; const L = hyp(bx - ax, by - ay); if (caged(ax, ay, bx, by)) return 0.05;
   for (const o of M.teams[1 - T.id].sk) {
     const [q, d] = segNear(ax, ay, bx, by, o.x + o.vx * 0.12, o.y + o.vy * 0.12), t = q * L / v;
     const r = 3.2 + Math.max(0, t - 0.22) * 10; if (d < r) P *= 1 - 0.72 * clamp((r - d) / 2.6, 0, 1) * (q < 0.05 ? 0.5 : 1);
