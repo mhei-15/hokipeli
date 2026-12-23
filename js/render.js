@@ -8,7 +8,7 @@ const smooth = q => q * q * (3 - 2 * q), rot = (a, x, y) => { const c = Math.cos
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 
 class View {
-  constructor(el) { this.el = el; this.zoom = 1; this.g = el.getContext('2d', { alpha: false }); this.cam = { x: 0, y: 0 }; this.parts = []; this.fx = []; this.feet = new Map(); this.rigs = new Map(); this.sprites = {}; this.trail = []; this.shake = 0; this.jolt = [0, 0]; this.lamp = [0, 0]; this.bulge = [0, 0]; this.tactics = false; this.dim = 0; }
+  constructor(el) { this.el = el; this.zoom = 1; this.g = el.getContext('2d', { alpha: false }); this.cam = { x: 0, y: 0 }; this.parts = []; this.fx = []; this.feet = new Map(); this.rigs = new Map(); this.sprites = {}; this.trail = []; this.shake = 0; this.lamp = [0, 0]; this.bulge = [0, 0]; this.tactics = false; this.dim = 0; }
 
   resize() {
     const r = this.el.getBoundingClientRect(), d = Math.min(root.devicePixelRatio || 1, 2.5); this.w = r.width; this.h = r.height; this.d = d;
@@ -149,13 +149,11 @@ class View {
     if (e.k === 'shot' && e.slap) { this.burst(e.x, e.y, 0, 0, 12, 13); this.shake = Math.max(this.shake, 0.4); } if (e.k === 'block') { this.burst(e.x, e.y, 0, 0, e.hard ? 9 : 5, 9); if (e.hard) this.shake = 0.5; } if (e.k === 'shot' && e.one) this.burst(e.x, e.y, 0, 0, 9, 9); if (e.k === 'goal') { this.lamp[e.team ? 0 : 1] = 3.4; this.bulge[e.team ? 0 : 1] = 1; this.shake = 0.5; }
     if (e.k === 'save') this.burst(e.x, e.y, 0, 0, 6, 8); if (e.k === 'setup') { this.trail.length = 0; this.feet.clear(); this.rigs.clear(); this.parts.length = 0; } if (e.k === 'period') this.zamboni();
   }
-  // the whole picture jumps `ft` feet along (vx, vy) and slides back, for your own shots
-  kick(vx, vy, ft) { const v = hyp(vx, vy) || 1; this.jolt = [vx / v * ft, vy / v * ft]; }
   burst(x, y, vx, vy, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random() * sp; this.parts.push({ x, y, vx: vx + Math.cos(a) * s, vy: vy + Math.sin(a) * s, t: 0, l: 0.25 + Math.random() * 0.35, r: 0.18 + Math.random() * 0.3 }); } }
 
   draw(M, dt, fr, ui) {
     const g = this.g, k = this.k * this.d * this.zoom, W = RINK.W + PADX, H = RINK.H + PADY, pk = M.puck; this.time = (this.time || 0) + dt;
-    this.shake = Math.max(0, this.shake - dt * 5); const J = this.jolt, f = Math.exp(-dt * 13), jx = (Math.random() - 0.5) * this.shake * 0.5 - J[0], jy = (Math.random() - 0.5) * this.shake * 0.5 - J[1]; J[0] *= f; J[1] *= f;
+    this.shake = Math.max(0, this.shake - dt * 5); const jx = (Math.random() - 0.5) * this.shake * 0.5, jy = (Math.random() - 0.5) * this.shake * 0.5;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#12161b'; g.fillRect(0, 0, this.el.width, this.el.height);
     const base = () => g.setTransform(k, 0, 0, -k, this.el.width / 2 - (this.cam.x + jx) * k, this.el.height / 2 + (this.cam.y + jy) * k);
     const layer = c => { g.setTransform(k / this.q, 0, 0, k / this.q, this.el.width / 2 - (this.cam.x + jx + W) * k, this.el.height / 2 + (this.cam.y + jy - H) * k); g.drawImage(c, 0, 0); };

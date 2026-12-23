@@ -27,7 +27,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 #pause{position:fixed;top:5px;right:6px;width:44px;height:44px;border-radius:50%;background:#12161bcc;display:grid;place-items:center}
 #shoot{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:18px;width:98px;height:98px;border-radius:50%;background:var(--maroon);color:#fff;font:800 27px/.92 var(--big);border:4px solid #fff;box-shadow:0 5px 0 var(--deep),0 9px 20px #0006;transition:opacity .15s,transform .06s;touch-action:none}
 #shoot.off{opacity:0;pointer-events:none}#shoot.hit,#shoot.lit{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}#shoot.lit{background:var(--sky);color:var(--deep)}
-#shoot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:6px solid var(--sky);opacity:0;pointer-events:none}#shoot.pop::after{animation:pop .32s ease-out}@keyframes pop{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.38)}}
+#shoot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:6px solid var(--sky);opacity:0;pointer-events:none}#shoot.pop::after{animation:pop .32s ease-out}#shoot.pop2::after{animation:pop2 .32s ease-out}@keyframes pop{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.38)}}@keyframes pop2{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.38)}}
 #who{position:fixed;left:12px;bottom:16px;font:800 25px/1.05 var(--big);color:#fff;background:#12161bd9;border-radius:5px;padding:5px 11px 6px;pointer-events:none;transition:opacity .2s}
 #who.off{opacity:0}
 #call{position:fixed;left:0;right:0;top:36%;text-align:center;font:800 44px/1 var(--big);color:var(--ink);pointer-events:none;opacity:0;transition:opacity .15s}

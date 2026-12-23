@@ -66,11 +66,10 @@ function scorers(g) {
   $('pts').replaceChildren(row('th', [g.as.length ? '' : 'Unassisted', 'This game'].concat(game ? ['Season'] : [])), line(g.who, ''), ...g.as.map(a => line(a, 'Assist: ')));
 }
 const WHY = { penalty: '', offside: 'Offside', icing: 'Icing', save: 'Save', cover: 'Covered' };
-const KICK = { snap: 0.55, slap: 1.3, one: 2 }, calm = matchMedia('(prefers-reduced-motion:reduce)'); // how far the picture jumps when you shoot, in feet
 function events() {
   for (const e of M.ev) {
     if (mode !== 'menu') sound.event(e, M); view.event(e, M);
-    if (e.k === 'shot') { shotN = n; if (mode === 'play' && e.p.team === M.user && !calm.matches) view.kick(M.puck.vx, M.puck.vy, e.one ? KICK.one : e.slap ? KICK.slap : KICK.snap); } if (e.k === 'setup') { cut(); fade = 1; view.camera(M, 0, true); }
+    if (e.k === 'shot') shotN = n; if (e.k === 'setup') { cut(); fade = 1; view.camera(M, 0, true); }
     if (mode === 'menu') continue;
     if (e.k === 'whistle' && WHY[e.why]) call(WHY[e.why]);
     if (e.k === 'waved') wavT = 1.4;
@@ -114,8 +113,9 @@ $('rink').addEventListener('pointerdown', e => {
   const r = tap('tapPass', x, y); if (r) view.fx.push(r.k === 'space' ? { x: r.pt[0], y: r.pt[1], t: 0 } : { p: r.to, t: 0 });
 });
 $('pull').addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play' && M.user >= 0) { const T = M.teams[M.user]; tap('pullUser', !T.out); } });
-// answers at once with a click and a ring round the button, whatever the shot itself has to wait for
-function shoot(aim) { if (mode !== 'play' || M.user < 0 || !tap('tapShoot', aim)) return; sound.play('press', 0.6); const b = $('shoot').classList; b.remove('pop'); void $('shoot').offsetWidth; b.add('pop'); }
+// answers at once with a click and a ring round the button, whatever the shot itself has to wait for. The ring takes turns between two
+// identical animations, so it starts afresh on every press without making the browser lay out the page there and then
+function shoot(aim) { if (mode !== 'play' || M.user < 0 || !tap('tapShoot', aim)) return; sound.play('press', 0.6); const b = $('shoot').classList; b.toggle('pop2', !b.toggle('pop')); }
 $('shoot').addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); shoot(0); $('shoot').classList.add('hit'); });
 for (const k of ['pointerup', 'pointercancel', 'pointerleave']) $('shoot').addEventListener(k, () => $('shoot').classList.remove('hit'));
 addEventListener('keydown', e => { if (mode === 'replay' && (e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); replayEnd(); return; } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) shoot(0); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' ? pause() : mode === 'paused' && resume(); });
