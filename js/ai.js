@@ -104,8 +104,9 @@ const AI = {
     for (const p of M.players) { p.l = p.l || [{}, {}]; const l = p.l[T.id]; l.x = p.x * d; l.y = p.y * d; l.vx = p.vx * d; l.vy = p.vy * d; }
     T.ctx = { M, T, d, px, py, s: T.side, me: p => p.l[T.id], O: M.teams[1 - T.id], up: M.up(T), pp: T.sk.length > M.teams[1 - T.id].sk.length };
     let lead = pk.c && pk.c.team === T.id ? pk.c : pk.pass && pk.pass.to && pk.pass.by.team === T.id ? pk.pass.to : T.chaser;
+    if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
     T.leadP = lead; T.hunt = false;
-    for (const p of T.sk) { p.thru = p.hunt = false; p.look = [pk.x, pk.y]; }
+    for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.look = [pk.x, pk.y]; }
     if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
   },
 
@@ -161,6 +162,9 @@ const AI = {
     if (py > 40) ds = ds.map(([x, y, r]) => [x, Math.max(y, 30), r]);
     // The cycle: while the puck is on the wall, one forward works low behind the carrier on the same side and one goes to the net
     T.cyc = null; let cy = null; if (py > 38 && lf && Math.abs(px) > 17 && T.entryT > 1 && F.length >= 1) { cy = [s * (py > 72 ? 24 : 35), clamp(py + 18, 68, 93), 'cycle low']; const b = F.length > 1 ? fs.reduce((m, z, i) => hyp(z[0] - cy[0], z[1] - cy[1]) < hyp(fs[m][0] - cy[0], fs[m][1] - cy[1]) ? i : m, 0) : 0; fs = fs.slice(); fs[b] = cy; if (fs.length > 1) fs[1 - b] = [-s * 2, 79, 'net front']; }
+    if (X.up < 0 && py > -24) { // a man down: one forward goes along, everybody else stays behind the play
+      T.cyc = cy = null; loose = 4; const back = clamp(py - 36, -34, 6); fs = [py > 25.3 ? [-s * 11, clamp(py + 8, 52, 76), 'back door'] : [-s * 17, py + 5, 'wide lane'], [0, back + 8, 'stay back']]; ds = lf ? [[-13, back, 'D safety'], [13, back, 'D stays']] : [[-s * 6, back, 'D safety']];
+    }
     const cost = (p, z) => { const l = X.me(p); let c = hyp(l.x + l.vx * 0.4 - z[0], l.y + l.vy * 0.4 - z[1]); if (p.slot === z[2]) c -= z[2] === 'net front' ? 15 : 7; const sd = side(p); if (sd && Math.abs(z[0]) > 10 && sgn(z[0]) !== sd) c += 9; if (!sd && isF(p) && Math.abs(z[0]) > 24) c += 6; return c; };
     fs = fs.slice(); ds = ds.slice(); while (fs.length < F.length) fs.push([-s * 20, py < 25.3 ? Math.min(py + 6, 20) : 58, 'extra']); while (ds.length < D.length) ds.push([-s * 12, py - 14, 'extra']);
     const af = assign(F, fs, cost), ad = assign(D, ds, cost);
@@ -203,6 +207,14 @@ const AI = {
     p.thru = !(P && P.to === p) || t < 0.5; if (p.one && P && P.to === p) { p.tx = p.x + p.one.ox; p.ty = p.y + p.one.oy; p.thru = false; p.urg = 0.9; return; } if (P && P.to === p && t > 0.35 && hyp(x - p.x, y - p.y) < 4) p.urg = 0.5;
   },
 
+  // How far he can skate straight at the net before one of them can be in the way, in feet. 99: nobody gets there, they are all beaten.
+  room(X, c) {
+    const me = X.me(c), d = X.d, L = hyp(me.x, 81 - me.y) || 1, ux = -me.x / L, uy = (81 - me.y) / L, end = L - 9, line = [], S = []; let v = clamp(me.vx * ux + me.vy * uy, 6, 23), q = 0;
+    for (let i = 0; i < 45 && q < end; i++) { line.push([(me.x + ux * q) * d, (me.y + uy * q) * d, 0]); S.push(q); v = Math.min(23, v + 1.2); q += v * 0.1; }
+    let r = 99; if (line.length) for (const o of X.O.sk) { const l = X.me(o); if (l.y < me.y - 1.5) continue; const i = Math.round(reach(o, line)[0] * 10); if (i < S.length) r = Math.min(r, S[i]); }
+    return r;
+  },
+
   // Skating with the puck: look at 18 headings, take the one that gains most and risks least.
   carry(X, c) {
     const { M, T, d, s } = X, me = X.me(c), O = X.O.sk, f = isF(c), held = M.t - c.gotT, sp = hyp(me.vx, me.vy);
@@ -220,16 +232,17 @@ const AI = {
     } else { goals = me.y > 48 ? [[ox * 10, 70, 0], [ox * 20, 32, -6]] : [[-ox * 5, 37, 0], [ox * 25, 33, -2], [ox * 14, 52, -3]]; urg = near > 14 ? 0.55 : 0.75; }
     const work = X.pp && T.spot && me.y > 26; if (work) { // man up: work the spot, drifting up and down it, no rushing
       const z = T.spot, w = Math.sin(M.t * 1.3 + c.seed); goals = z[2].includes('flank') ? [[z[0] * (0.9 + 0.1 * w), 60 + 9 * w, 0]] : z[2] === 'point' ? [[14 * w, 35, 0]] : [[z[0], z[1], 0]]; urg = near < 8 ? 0.8 : 0.45; }
-    // Clear path: nobody who could get between him and the net before he is there. Then there is only one place to go.
-    const nd = hyp(me.x, 80 - me.y) || 1, open = me.y > -30 && me.y < 80 && !T.offs && !(waiting && me.y < 24.5) && !O.some(o => { const l = X.me(o), [k, w] = segNear(me.x, me.y, 0, 82, l.x + l.vx * 0.3, l.y + l.vy * 0.3); return l.y > me.y - 2 && (k > 0.02 && w < (me.y > 30 && Math.abs(me.x) > 18 ? 9 + k * nd * 0.45 : 7 + k * nd * 0.3)); });
+    // Clear path: nobody can get between him and the net any more. Then there is only one place to go. With open ice in front of him
+    // but somebody still back, he takes that ice, straight up the middle, and only decides what to do when he meets the man.
+    const legal = me.y > -30 && me.y < 80 && !T.offs && !(waiting && me.y < 24.5), room = legal ? this.room(X, c) : 0, open = room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
     c.alone = open;
     if (open) { // straighten out towards the slot, then cut across the goalie to the forehand
-      const hand = c.a.left ? -1 : 1, near2 = me.y > 62; goals = [[near2 ? hand * -4 : me.x * 0.25, near2 ? 82 : 74, 0]]; urg = me.y > 58 ? 0.8 : 1;
-    }
+      const hand = c.a.left ? -1 : 1, near2 = me.y > 62; goals = [[near2 ? hand * -4 : me.x * 0.25, near2 ? 82 : 74, 0]]; urg = me.y > 58 ? 0.86 : 1;
+    } else if (drive) { goals = [[me.x * 0.2, Math.min(80, me.y + 40), 0]]; urg = 1; }
     // No clear path: do what real carriers do with that ice. Along the boards they pull up and cycle back as often as they go on,
     // behind the net they walk it, and defencemen turn back to regroup rather than skate into a wall of checkers.
     const ax = Math.abs(me.x), R = () => M.rand(); let back = false;
-    if (open || work) c.plan = null;
+    if (open || work || drive) c.plan = null;
     else {
       const ahead = O.filter(o => { const l = X.me(o); return l.y > me.y - 2 && hyp(l.x - me.x, l.y - me.y) < 24; }).length;
       if (c.plan && M.t > c.plan.t) c.plan = null;
@@ -240,8 +253,8 @@ const AI = {
           else if (ax > 14) { if (me.y > 50) q < 0.55 ? set('cycle back', wx, me.y - 26, 0.62, 1.4) : q < 0.85 ? set('down low', ox * 27, 91, 0.72, 1.3) : set('cut inside', ox * 6, 72, 0.88, 0.9); else q < 0.45 && ahead ? set('pull up', wx, Math.max(33, me.y - 14), 0.55, 1.2) : q < 0.85 ? set('wide', ox * 33, 74, 0.86, 1) : set('cut inside', ox * 5, 66, 0.88, 0.9); }
           else q < 0.5 ? set('drive', ox * 3, 78, 0.9, 0.7) : q < 0.8 ? set('kick wide', ox * 30, 74, 0.82, 1) : set('delay', ox * 16, me.y - 9, 0.5, 0.8);
         } else if (me.y > 25.5) { if (q < 0.4) set('walk the line', -ox * 12, 36, 0.55, 1.1); else if (q < 0.65) set('drag back', ox * 20, 33, 0.5, 0.9); }
-        else if (!f && me.y > -78 && me.y < 18 && ahead && near < 26 && q < 0.42) set('regroup', -ox * 9, Math.max(-86, me.y - 24), 0.92, 1.1);
-        else if (f && me.y > -40 && me.y < 16 && ahead > 1 && q < 0.22) set('turn back', ox * 30, me.y - 16, 0.72, 0.9);
+        else if (!f && me.y > -78 && me.y < 18 && ahead && near < 21 && q < 0.42) set('regroup', -ox * 9, Math.max(-86, me.y - 24), 0.92, 1.1);
+        else if (f && me.y > -40 && me.y < 16 && ahead > 1 && near < 16 && q < 0.2) set('turn back', ox * 30, me.y - 16, 0.72, 0.9);
         if (!c.plan) c.plan = { k: '', g: null, u: 0, t: M.t + 0.5 };
       }
       if (c.plan.g) { goals = [[c.plan.g[0], c.plan.g[1], 0]]; urg = c.plan.u; back = c.plan.g[1] < me.y - 3; }
@@ -253,7 +266,7 @@ const AI = {
       const a = i * Math.PI / 9, look = 0.75, v = 24 * urg, nx = me.x + me.vx * 0.3 + Math.cos(a) * v * (look - 0.25), ny = me.y + me.vy * 0.3 + Math.sin(a) * v * (look - 0.25);
       const b = board(nx, ny).d; if (b < 0.5) continue; if (Math.abs(nx) < 5 && ny > 85 && ny < 95) continue; if (Math.abs(nx) < 6 && ny < -84 && ny > -95) continue;
       let q = -1e9; for (const g of goals) q = Math.max(q, g[2] - hyp(nx - g[0], ny - g[1]) * 0.42);
-      for (const o of O) { const l = X.me(o), ex = l.x + l.vx * 0.4, ey = l.y + l.vy * 0.4, dd = hyp(ex - nx, ey - ny), path = segNear(me.x, me.y, nx, ny, ex, ey)[1]; if (dd < 14) q -= Math.pow((14 - dd) / 14, 2) * 13; if (path < 5) q -= (5 - path) * 1.5; }
+      for (const o of O) { const l = X.me(o), ex = l.x + l.vx * 0.4, ey = l.y + l.vy * 0.4, dd = hyp(ex - nx, ey - ny), path = segNear(me.x, me.y, nx, ny, ex, ey)[1]; if (dd < 14 && !(c.driving && l.y < me.y - 1)) q -= Math.pow((14 - dd) / 14, 2) * 13; if (path < 5) q -= (5 - path) * 1.5; }
       if (b < 5) q -= (5 - b) * 0.7;
       if (me.y > 25.5 && ny < 31) q -= 6 + (31 - ny) * 1.6; if (me.y < 24.5 && (T.offs || waiting) && ny > 23) q -= 14;
       if (me.y > -25 && ny < me.y - 4 && me.y < 25 && !back) q -= 2;
@@ -262,18 +275,18 @@ const AI = {
     }
     if (ba === null) ba = Math.atan2(-me.y, -me.x);
     if (c.carryA !== null && c.carryA !== undefined) ba = c.carryA + clamp(angDiff(ba, c.carryA), -0.55, 0.55); // steer, don't snap
-    c.carryA = ba; c.tx = c.x + Math.cos(ba) * 18 * d; c.ty = c.y + Math.sin(ba) * 18 * d; c.thru = true; c.urg = near < 6 ? Math.max(urg, 0.85) : urg; c.role = 'puck: ' + (open ? 'clear path' : c.plan && c.plan.k || 'carry'); c.slot = 'puck carrier';
+    c.carryA = ba; c.tx = c.x + Math.cos(ba) * 18 * d; c.ty = c.y + Math.sin(ba) * 18 * d; c.thru = true; c.urg = near < 6 ? Math.max(urg, 0.85) : urg; c.role = 'puck: ' + (open ? 'clear path' : drive ? 'up the middle' : c.plan && c.plan.k || 'carry'); c.slot = 'puck carrier';
   },
 
   // ================= without the puck =================
   defend(X, first) {
     const { M, T, px, py, s, O } = X, pk = M.puck, c = pk.c, carried = c && c.team !== T.id;
     const F = T.sk.filter(isF), D = T.sk.filter(p => !isF(p));
-    if (!carried && !(pk.pass && pk.pass.to) && T.ct < O.ct + (T.def.tac === 2 && py > 30 ? 0.9 : 0.55)) { this.chase(X, first); first.busy = true; } else first.busy = false;
+    if (!carried && !(pk.pass && pk.pass.to) && (X.up < 0 && py > 5 ? first.rt[0] < O.ct - 0.15 : T.ct < O.ct + (T.def.tac === 2 && py > 30 ? 0.9 : 0.55))) { this.chase(X, first); first.busy = true; } else first.busy = false;
     const free = T.sk.filter(p => !(p === first && first.busy)), fF = free.filter(isF), fD = free.filter(p => !isF(p));
     if (X.up < 0 && py < -25) { this.box(X, free, first.busy ? first : null); return; }
     if (py < -25) this.dzone(X, free, first.busy ? first : null);
-    else if (X.up < 0) this.neutral(X, fF, fD, first.busy ? first : null);
+    else if (X.up < 0) this.wait(X, fF, fD, first.busy ? first : null);
     else if (py > 27 && !(O.sk.some(p => p === c && X.me(p).vy < -17) && py < 45)) this.forecheck(X, fF, fD, first.busy ? first : null);
     else this.neutral(X, fF, fD, first.busy ? first : null);
   },
@@ -297,19 +310,38 @@ const AI = {
     const me = X.me(p), far = hyp(me.x - x, me.y - y); this.go(X, p, x, y, far > 18 ? 1 : far > 7 ? 0.9 : 0.75, role);
   },
 
+  // Take a man: stand between him and the net with the stick in the passing lane. Tight in front of the net, looser the further out he
+  // is, so nobody gets dragged away from the house by a man who cannot hurt from where he is.
+  mark(X, p, o, z) {
+    const { px, py } = X, l = X.me(o), gx = -l.x, gy = -89 - l.y, gl = hyp(gx, gy) || 1, hx = px - l.x, hy = py - l.y, hl = hyp(hx, hy) || 1, off = Math.min(3.2, gl * 0.3);
+    const k = clamp(1.2 - (gl - 16) / 42, 0.3, 0.95) * (!isF(p) && gl > 34 ? 0.6 : 1), x = lerp(z[0], l.x + l.vx * 0.3 + gx / gl * off + hx / hl * 1.8, k), y = lerp(z[1], l.y + l.vy * 0.3 + gy / gl * off + hy / hl * 1.8, k);
+    const me = X.me(p), far = hyp(me.x - x, me.y - y); p.man = o; this.go(X, p, x, y, far > 11 ? 1 : far > 5 ? 0.92 : 0.78, z[2]); p.mark = k > 0.6;
+  },
+
+  // Meet the carrier from the front: back off with him while he has speed and room, close the distance as he gets near the net, then take him.
+  meet(X, p) {
+    const pk = X.M.puck, c = pk.c, me = X.me(p); if (!c) { this.pressure(X, p, true, 'pressure'); return; }
+    const l = X.me(c), gx = -l.x, gy = -89 - l.y, gl = hyp(gx, gy) || 1, dist = hyp(me.x - l.x, me.y - l.y), gap = clamp((gl - 26) * 0.32, 0, 11);
+    if (gap < 2.5 || dist < 6 || l.vy > -8) { this.pressure(X, p, true, 'pressure'); return; }
+    this.go(X, p, l.x + l.vx * 0.4 + gx / gl * gap, l.y + l.vy * 0.4 + gy / gl * gap, 1, 'gap'); p.mark = true;
+  },
+
   // Own zone: box plus one. Strong-side D and the center work low, wingers have the points, weak-side D owns the net front.
   dzone(X, free, busy) {
-    const { M, T, px, py, s } = X, me = X.me, taken = new Set(), by = n => free.find(p => p.pos === n);
+    const { M, T, px, py, s, O } = X, me = X.me;
     const sD = s < 0 ? 'LD' : 'RD', wD = s < 0 ? 'RD' : 'LD', sW = s < 0 ? 'LW' : 'RW', wW = s < 0 ? 'RW' : 'LW';
     const low = py < -68, high = py > -44, mid = Math.abs(px) < 16; let cand, spots;
     if (low) { cand = [sD, 'C', wD]; spots = { [sD]: [lerp(px, 0, 0.4), lerp(py, -78, 0.6), 'low support'], C: [s * 9, -74, 'low support'], [wD]: [-s * 3.5, -81, 'front'], [sW]: [s * 21, -52, 'strong point'], [wW]: [-s * 6, -61, 'slot'] }; }
     else if (high) { cand = [sW, mid ? wW : 'C']; spots = { [sD]: [s * 7, -78, 'front'], C: [s * 3, -62, 'slot'], [wD]: [-s * 6, -79, 'front'], [sW]: [lerp(px, 0, 0.2), py - 12, 'block'], [wW]: [-s * 15, -50, 'weak point'] }; }
     else if (mid) { cand = ['C', sD, sW, wW]; spots = { [sD]: [s * 5, -79, 'front'], C: [px * 0.5, -70, 'slot'], [wD]: [-s * 6, -79, 'front'], [sW]: [s * 13, -56, 'slot'], [wW]: [-s * 12, -57, 'slot'] }; }
     else { cand = [sW, sD, 'C']; spots = { [sD]: [s * 14, -77, 'low support'], C: [s * 9, -65, 'slot'], [wD]: [-s * 3.5, -81, 'front'], [sW]: [s * 26, -48, 'strong point'], [wW]: [-s * 7, -56, 'slot'] }; }
-    let pr = null; // who pressures: nearest of the players whose job it is, with a bit of stickiness
+    // Who takes the man with the puck: normally the nearest of those whose job it is. In front of the net, and while they are still coming in
+    // on a rush, it is whoever stands between him and the net, spot or no spot: the closest one steps out to him and the others shift behind.
+    // With a pass on its way it is the man it is going to who counts.
+    const to = M.puck.pass && M.puck.pass.to, [cx, cy] = to ? [me(to).x, me(to).y] : [px, py], dn = hyp(cx, cy + 89), hot = cy > -86 && (dn < 44 && Math.abs(cx) < 24 || O.entryT < 2.6), inner = l => hyp(l.x, l.y + 89) < dn - 1; let pr = null;
     if (!busy) {
-      let b = 1e9; for (const p of free) { const i = cand.indexOf(p.pos), l = me(p); let q = hyp(l.x - px, l.y - py) + (i < 0 ? 13 : i * 2.5) + (l.y > py + 3 ? 5 : 0) - (T.press === p ? 5 : 0); if (q < b) { b = q; pr = p; } }
-      T.press = pr; this.pressure(X, pr, !(high && Math.abs(px) < 30) || hyp(me(pr).x - px, me(pr).y - py) < 9, high ? 'block' : 'pressure');
+      let b = 1e9; for (const p of free) { const i = cand.indexOf(p.pos), l = me(p), d = hyp(l.x - cx, l.y - cy); let q = hot ? d + (inner(l) ? 0 : 5 + Math.min(d, 14) * 0.6) + (i < 0 ? 2 : 0) : d + (i < 0 ? 13 : i * 2.5) + (l.y > cy + 3 ? 5 : 0); if (T.press === p) q -= 4; if (q < b) { b = q; pr = p; } }
+      T.press = pr; if (hot && inner(me(pr))) this.meet(X, pr); else this.pressure(X, pr, !(high && Math.abs(px) < 30) || hyp(me(pr).x - cx, me(pr).y - cy) < 9, high ? 'block' : 'pressure');
     }
     const rest = free.filter(p => p !== pr), gone = pr || busy, Z = Object.assign({}, spots);
     if (gone) { // someone fills in for the man who left his spot, the least important one stays empty
@@ -317,9 +349,10 @@ const AI = {
       if (own && gone.pos === wD) { const f = rest.find(p => p.pos === sD) ? sD : 'C'; Z[f] = [-s * 3.5, -81, 'front']; }
       if (gone.pos === 'C' && low) Z[sD] = [s * 6, -79, 'front'];
     }
-    const xf = rest.find(p => p.pos === 'XF'); if (xf) this.cover(X, xf, [0, -72, 'slot'], 0.5, taken);
-    const order = [wD, sD, 'C', wW, sW];
-    for (const n of order) { const p = rest.find(q => q.pos === n); if (p) this.cover(X, p, Z[n] || spots[n], Z[n] && Z[n][2] === 'front' ? 0.75 : 0.6, taken); }
+    // Everybody else has a man. Who takes whom: near to him and near to the man's own spot, defencemen low, wingers high, and the most dangerous first
+    const tgt = M.puck.c || (M.puck.pass && M.puck.pass.to), men = O.sk.filter(o => o !== tgt), spot = p => Z[p.pos] || spots[p.pos] || [0, -72, 'slot']; while (men.length < rest.length) men.push(null);
+    const a = assign(rest, men, (p, o) => { if (!o) return 16; const l = me(p), m = me(o), z = spot(p); return hyp(l.x - m.x, l.y - m.y) * 0.6 + hyp(z[0] - m.x, z[1] - m.y) * 0.6 - xg(-m.x, -m.y) * 60 - (p.man === o ? 6 : 0) + (!isF(p) && m.y > -50 ? 20 : 0) + (side(p) && isF(p) && m.y < -74 ? 7 : 0); });
+    rest.forEach((p, i) => { const o = men[a[i]]; if (o) this.mark(X, p, o, spot(p)); else { const z = spot(p); p.man = null; this.go(X, p, z[0], z[1], 0.85, z[2]); } });
   },
 
   // A man down: a tight box in front of the net (a triangle with three). Sticks in the lanes, and only the nearest man steps out,
@@ -351,10 +384,20 @@ const AI = {
     if (Z && Z[1].length === D.length) { const ad = assign(sd, Z[1], (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]); }); sd.forEach((p, i) => { if (p.role === 'step up') return; const z = Z[1][ad[i]], l = me(p), late = l.y > py - 6; if (late) this.go(X, p, lerp(z[0], 0, 0.3), Math.min(z[1], py - 18), 1, 'gap'); else this.go(X, p, z[0], Math.min(z[1], py - gap * 0.8), 0.95, 'gap'); }); }
     const ff = [...F]; let f1 = null;
     if (!busy) { ff.sort((a, b) => { const q = p => { const l = me(p); return hyp(l.x - px, l.y - (py - 5)) - (T.press === p ? 5 : 0); }; return q(a) - q(b); }); f1 = ff.shift(); T.press = f1; if (X.up < 0 && py > 30) this.go(X, f1, px * 0.5, Math.min(py - 16, 46), 0.9, 'contain'); else this.pressure(X, f1, true, 'backcheck'); }
-    const zs = Z && ff.length <= Z[0].length ? Z[0] : [[-s * 16, py - (py > 5 ? 17 : 9), 'backcheck'], [s * 9, py - (py > 5 ? 21 : 7), 'mid lane'], [s * 27, py - 14, 'wall']];
-    const a = assign(ff, pad(zs, Math.max(2, ff.length), s, py), (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]) + (side(p) && sgn(z[0]) !== side(p) ? 6 : 0) - (p.slot === z[2] ? 4 : 0); });
-    ff.forEach((p, i) => this.cover(X, p, pad(zs, 4, s, py)[a[i]], 0.45, taken));
-    ff.forEach(p => { if (me(p).y > py) p.urg = 1; });
+    // The others come back in lanes of their own, goal side of the puck: one through the middle, one on the far side. Nobody joins the queue behind the carrier.
+    const wide = Math.abs(px) > 9, zs = wide ? [[s * 2, py - 19, 'mid lane'], [-s * 20, py - 13, 'weak lane'], [s * 24, py - 24, 'strong lane']] : [[-17, py - 14, 'left lane'], [17, py - 14, 'right lane'], [0, py - 24, 'mid lane']];
+    const P = pad(zs, Math.max(2, ff.length), s, py), a = assign(ff, ff.length < 3 ? P.slice(0, 2) : P, (p, z) => { const l = me(p); return Math.abs(l.x - z[0]) * 1.6 + Math.abs(l.y - z[1]) * 0.4 + (side(p) && Math.abs(z[0]) > 9 && sgn(z[0]) !== side(p) ? 8 : 0) - (p.slot === z[2] ? 6 : 0); });
+    ff.forEach((p, i) => { const z = P[a[i]], l = me(p); if (l.y > py - 4) this.go(X, p, z[0], z[1] - 6, 1, z[2]); else this.cover(X, p, z, 0.5, taken); if (l.y > py) p.urg = 1; });
+  },
+
+  // A man down with the puck anywhere but in the own zone. At most one man goes after it, and never deep: he steers them to one side.
+  // The next waits at centre ice and the defencemen at their own blue line, where they stand up as the rush comes.
+  wait(X, F, D, busy) {
+    const { T, px, py, s, O, M } = X, me = X.me, taken = new Set(), c = M.puck.c, cv = c ? me(c).vy : 0, ff = [...F].sort((a, b) => { const q = p => hyp(me(p).x - px, me(p).y - py) - (T.press === p ? 9 : 0); return q(a) - q(b); });
+    if (!busy && ff.length) { const f1 = ff.shift(); T.press = f1; const lone = !ff.length, y = py > 25 ? clamp(py - 24, 14, lone ? 24 : 42) : py - (lone ? 16 : 11); if (hyp(me(f1).x - px, me(f1).y - py) < 9 && me(f1).y < py && py < 50) this.pressure(X, f1, true, 'steer'); else this.go(X, f1, px * 0.6, y, me(f1).y > py ? 1 : 0.9, 'steer'); }
+    ff.forEach(p => { const z = py > 25 ? [-s * 5, clamp(py - 50, -8, 8), 'centre'] : [-s * 8, py - 17, 'centre']; if (me(p).y > py - 4) this.go(X, p, z[0], z[1] - 5, 1, z[2]); else this.cover(X, p, z, 0.3, taken); });
+    const y = py > 25 ? clamp(py - 72, -30, -14) : clamp(py - (cv < -14 ? 21 : 17), -58, -18), L = [...D].sort((a, b) => me(a).x - me(b).x);
+    L.forEach((p, i) => { const e = L.length < 2 ? 0 : i ? 1 : -1, l = me(p), x = clamp(px * 0.45 + e * 11, -26, 26), near = sgn(px) === e || L.length < 2; if (near && py < 0 && l.y < py && hyp(l.x - px, l.y - py) < 9) { this.pressure(X, p, true, 'step up'); return; } this.go(X, p, x, near ? y : y - 3, l.y > py - 6 ? 1 : 0.9, 'hold line'); });
   },
 
   // Deep in their end: 1-2-2. F1 hunts, F2 takes the strong wall, F3 stays high in the middle, D hold the line. Trailing late: 2-1-2.
@@ -419,7 +462,7 @@ const AI = {
     // dump it in, or clear it
     if (me.y > 0.5 && me.y < 25 && isF(c) && !c.alone) { // two or more standing up at the line: put it behind them
       const wall = X.pp && press < 0.6 ? 0 : O.filter(o => { const l = X.me(o); return l.y > me.y - 1 && l.y < me.y + 34 && Math.abs(l.x - me.x) < 22; }).length;
-      if (c.dumpT !== c.gotT) { c.dumpT = c.gotT; c.dumpQ = M.rand(); } const want = wall >= 3 ? 0.75 : wall === 2 ? 0.5 : X.pp ? 0 : 0.12;
+      if (c.dumpT !== c.gotT) { c.dumpT = c.gotT; c.dumpQ = M.rand(); } const want = wall >= 3 ? 0.62 : wall === 2 ? 0.36 : X.pp ? 0 : 0.1; // with forwards coming back in their lanes there is nearly always somebody ahead
       if (c.dumpQ < want && (me.y > 11 || press > 0.3) && !T.sk.some(p => p !== c && X.me(p).y > 26)) best = { k: 'dump', v: 1 };
     }
     if (me.y < -30 && press > 0.6 && ahead >= 1) { const v = -0.012 + noise(); if (v > best.v) best = { k: 'clear', v, pt: [sgn(me.x || 1) * 41, -4 + M.rand() * 16] }; }

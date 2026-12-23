@@ -296,7 +296,7 @@ class Match {
 
     // where to: a settled player drifts in his spot instead of chasing every small change of it
     const [tx, ty, thru] = this.route(p), dx = tx - p.x, dy = ty - p.y, d = hyp(dx, dy), direct = mine || thru || p.thru || p.slot === 'receiving' || p.slot === 'puck race';
-    if (direct) p.rest = false; else if (p.rest ? d > 6.5 : d < 2.2) p.rest = !p.rest;
+    if (direct) p.rest = false; else if (p.rest ? d > (p.mark ? 2.8 : 6.5) : d < (p.mark ? 1.2 : 2.2)) p.rest = !p.rest; // a man who is marking somebody moves with him
     let wx, wy;
     if (p.rest) { const k = Math.max(0, s - 7 * dt * 8) / (s || 1); wx = p.vx * k + dx * 0.25; wy = p.vy * k + dy * 0.25; }
     else { let sp = max * p.urg; if (!thru && !p.thru) sp = Math.min(sp, Math.sqrt(2 * (direct ? 18 : 13) * Math.max(0, d - 0.8))); wx = d > 0.01 ? dx / d * sp : 0; wy = d > 0.01 ? dy / d * sp : 0; }
