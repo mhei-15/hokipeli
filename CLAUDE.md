@@ -44,7 +44,8 @@ The person often has more than one Claude thread open on this project.
 - The net is solid: use `caged()` for anything that reaches for the puck.
 - `p.shT` is a player's own shift clock, `T.lineT` the average of the five.
 - `HockeyBody.pose()` (skaters) and `View.guard()` (goalies) work out the poses for both views, so a change shows in both. The same goes for `View.cage()` (shape of the net and where the puck pushes it), `gear()` (each player's stick and tape), `yoke()` and `trapper()`. Each view gives `Painter` a `lens()`: a projection and the way to the camera, for the light.
-- `pose()` reads the match but never changes it. Bodies are in feet on a man of six feet; `q.bx`, `q.by` and `q.ft` are in feet on the rink, because blade and puck must meet. Everything moves on damped springs (`ease`, `turn`): a target may jump, the body does not.
+- `pose()` reads the match but never changes it. Bodies are in feet on a man of six feet; `q.bx`, `q.by` and `q.ft` are in feet on the rink, because blade and puck must meet. Everything moves on damped springs (`ease`, `turn`, `chase`) with a top speed: a target may jump, the body does not.
+- Limits in `pose()`, because real play switches between tasks far more often than a posed test: all of it is worked out in the frame of the hips (`F`), shoulders turn on them by 0.95 rad at most (1.2 in a shot), the blade stays in the reach of `natural()`, never behind his back, and the lower hand is on the stick or off it, never in between for long. `solve()` finds the joints for a camera; elbows swing round the arm at a limited speed. New motions go through these limits, not around them.
 - A skate on the ice points the way it moves over the ice (`f[2]` in `pose()`), so a new leg motion needs only a path for the foot; the toes turn out by themselves. `test/glide.js` measures how well they grip.
 - A pass has no wind-up in the engine, so `pose()` keeps its own memory of it (`q.act`) and plays sweep, weight shift and follow-through after the puck has gone.
 - Painting is the slow part, not the arithmetic: gradients and text cost most. Thin stripes are flat paint, names and numbers are painted once.
@@ -121,6 +122,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `sound.js <seconds>`: the recordings load, sit at the right level and vary
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
 - `again.js`: the second tap on a receiver, and the Shoot button on the left
+- `limbs.js`: joints through real play: how often and in what situation one goes where none can, or too fast. `film.js <what> <seed>`: strips of real play following one man (pass, receive, shot, turn, stop, back). Look at these and not only at `moves.js`: the "flailing" the person saw on 23 Dec 2026 did not show in posed scenes
 - `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, slap, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side

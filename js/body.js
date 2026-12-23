@@ -10,8 +10,13 @@ const len = a => hyp(a[0], a[1], a[2]) || 1e-6, unit = a => { const l = len(a); 
 
 // ---------- motion ----------
 // Everything follows its target like a weight on a damped spring, so speed carries over from one motion into the next and nothing snaps
-function ease(q, k, to, w, dt) { const s = q.sp[k]; if (!s) { q.sp[k] = [to, 0]; return to; } const d = s[0] - to, e = Math.exp(-w * dt), t = (s[1] + w * d) * dt; s[1] = (s[1] - w * t) * e; return s[0] = to + (d + t) * e; }
-function turn(q, k, to, w, dt) { const s = q.sp[k]; return ease(q, k, s ? s[0] + angDiff(to, s[0]) : to, w, dt); }
+function ease(q, k, to, w, dt, most) { const s = q.sp[k]; if (!s) { q.sp[k] = [to, 0]; return to; } const d = s[0] - to, e = Math.exp(-w * dt), t = (s[1] + w * d) * dt, was = s[0]; s[1] = (s[1] - w * t) * e; s[0] = to + (d + t) * e; if (most && Math.abs(s[0] - was) > most * dt) { s[0] = was + sgn(s[0] - was) * most * dt; s[1] = sgn(s[1]) * Math.min(Math.abs(s[1]), most); } return s[0]; }
+function turn(q, k, to, w, dt, most) { const s = q.sp[k]; return ease(q, k, s ? s[0] + angDiff(to, s[0]) : to, w, dt, most); }
+
+// The same for a point, which also may not go faster than `most` feet a second: muscles are only so quick
+function chase(q, k, to, w, most, dt) { const s = q.sp[k]; if (!s) { q.sp[k] = [to.slice(), to.map(() => 0)]; return to.slice(); } const e = Math.exp(-w * dt), n = to.map((g, i) => { const d = s[0][i] - g, t = (s[1][i] + w * d) * dt; return [g + (d + t) * e, (s[1][i] - w * t) * e]; }), l = Math.sqrt(n.reduce((a, v, i) => a + (v[0] - s[0][i]) ** 2, 0)) / dt, m = l > most ? most / l : 1; s[1] = n.map(v => v[1] * m); return s[0] = n.map((v, i) => s[0][i] + (v[0] - s[0][i]) * m); }
+// knee or elbow: two bones from a to b, bending towards o
+function bend(a, b, l1, l2, o) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = len(d), k = Math.max(1, l / (l1 + l2) * 1.002); l1 *= k; l2 *= k; const m = (l * l + l1 * l1 - l2 * l2) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)), u = unit(d), n = unit(add(o, u, -dot(o, u))); return [0, 1, 2].map(i => a[i] + u[i] * m + n[i] * h); }
 
 // One leg through a stride, for a left foot: how far ahead, how far out, how high, and how far the toe points down. u: 0 it lands under him and glides,
 // then it is pushed out and back till the leg is straight, 0.5 the toe leaves the ice, and it swings back low. k: 0 a start from standing, 1 at speed
@@ -28,82 +33,107 @@ function crossover(u, outer, t) {
 }
 
 function pose(v, p, M, dt) {
-  const hs = p.a.left ? 1 : -1, pk = M.puck, mine = pk.c === p, F = p.hip, amp = p.pushing, br = p.brake, sp = hyp(p.vx, p.vy), ref = p.pos === 'O'; let q = v.rigs.get(p); if (q && !(dt > 0)) return q;
-  const fresh = !q; if (fresh) v.rigs.set(p, q = { sp: {}, ft: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], hs, one: 0, z: 0, yay: 0, kn: 0, kx: [0, 0], fx: [0, 0], bx: 0, by: 0 });
-  const D = fresh ? 1 : Math.min(dt, 0.1), E = (k, to, w) => ease(q, k, to, w, D), slow = r => 1 - Math.exp(-D * r), c = p.clip, C = c && CLIPS[c.k], ct = c ? M.t - c.t0 : 0, wind = p.wind > 0; q.hs = hs;
+  const hs = p.a.left ? 1 : -1, pk = M.puck, mine = pk.c === p, sp = hyp(p.vx, p.vy), ref = p.pos === 'O'; let q = v.rigs.get(p); if (q && !(dt > 0)) return q;
+  const fresh = !q; if (fresh) v.rigs.set(p, q = { sp: {}, ft: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], hs, one: 0, solo: 0, soloT: 0, z: 0, yay: 0, kn: 0, kx: [0, 0], fx: [0, 0], bx: 0, by: 0 });
+  const D = fresh ? 1 : Math.min(dt, 0.1), E = (k, to, w, most) => ease(q, k, to, w, D, most), G = (k, to, w, most) => chase(q, k, to, w, most, D), c = p.clip, C = c && CLIPS[c.k], ct = c ? M.t - c.t0 : 0, wind = p.wind > 0; q.hs = hs;
   // a shot: the blade has to be with the puck at once (w), feet and trunk follow over the whole wind-up and settle slowly afterwards (wf)
-  let w = 0, wf = 0, K = null; if (C && ct > -C.pre && ct < C.post) { K = clipAt(C, ct); w = Math.min(smooth((ct + C.pre) / 0.1), smooth((C.post - ct) / 0.24)); wf = Math.min(smooth((ct + C.pre) / Math.min(0.24, C.pre * 0.95)), smooth((C.post - ct) / 0.36)); }
-  const A = c ? c.a : 0, aim = (x, y) => rot(A, x, y * hs), kn = K ? K[16] * w : 0;
+  let w = 0, wf = 0, K = null; if (C && ct > -C.pre && ct < C.post) { if (q.clip !== c.k) { q.clip = c.k; q.clipT = M.t; } const on = M.t - q.clipT; K = clipAt(C, ct); w = Math.min(smooth(on / 0.12), smooth((C.post - ct) / 0.3)); wf = Math.min(smooth(on / Math.min(0.26, C.pre)), smooth((C.post - ct) / 0.4)); } else q.clip = null; // one that starts in the middle still has to be got into
+  const A = c ? c.a : 0, kn = K ? K[16] * w : 0;
   // a pass: remembered here, as the engine is done with it the moment the puck leaves. fs is the side the puck was on: his forehand or his backhand
-  if (c && c.k === 'pass' && q.pt !== c.t0) { q.pt = c.t0; const b = rot(-c.a, pk.x - p.x, pk.y - p.y); q.act = { t0: c.t0, a: c.a, x: clamp(b[0], -3, 4.4), y: clamp(b[1], -4.2, 4.2), fs: b[1] * hs > -0.8 ? hs : -hs }; }
-  let act = q.act, at = act ? M.t - act.t0 : 9; if (act && (at > 0.7 || at < -0.05 || K)) act = q.act = null; const wp = act ? Math.min(smooth(at / 0.06), smooth((0.7 - at) / 0.3)) : 0, turnP = smooth(at / 0.22);
-  const yayTo = !K && M.state === 'dead' && M.why === 'goal' && M.scored === p.T.id && M.goals.length && !ref ? (M.goals[M.goals.length - 1].who === p.a ? 1 : 0.8) : 0; q.yay = E('yay', yayTo, 9); const yay = clamp(q.yay, 0, 1);
-  const fo = M.state === 'faceoff' && p.pos === 'C' && M.fo;
+  if (c && c.k === 'pass' && q.pt !== c.t0) { q.pt = c.t0; const b = rot(-c.a, pk.x - p.x, pk.y - p.y); q.act = { t0: c.t0, a: c.a, fs: b[1] * hs > -0.8 ? hs : -hs }; }
+  let act = q.act, at = act ? M.t - act.t0 : 9; if (act && (at > 0.75 || at < -0.05 || K)) act = q.act = null; const wp = act ? Math.min(smooth(at / 0.1), smooth((0.75 - at) / 0.35)) : 0, turnP = smooth(at / 0.26);
+  const yayTo = !K && M.state === 'dead' && M.why === 'goal' && M.scored === p.T.id && M.goals.length && !ref ? (M.goals[M.goals.length - 1].who === p.a ? 1 : 0.8) : 0; q.yay = E('yay', yayTo, 7); const yay = clamp(q.yay, 0, 1);
+  const fo = M.state === 'faceoff' && p.pos === 'C' && M.fo, P = pk.pass, due = P && P.to === p, dx = pk.x - p.x, dy = pk.y - p.y, dp = hyp(dx, dy);
+
+  // Legs, trunk, arms and stick are all worked out in the frame of the hips, which turn with him: a turn carries everything along
+  const F = q.F = turn(q, 'F', p.hip, 16, D, 6.5), inF = (a, x, y) => rot(a - F, x, y), out = v => rot(F, v[0], v[1]), aim = (x, y) => inF(A, x, y * hs);
+  const amp = clamp(E('amp', p.pushing, 9), 0, 1), br = clamp(E('br', p.brake, 14), 0, 1), bk = clamp(E('bk', p.bk ? 1 : 0, 9), 0, 1), k = clamp(E('k', clamp(sp / 17, 0, 1), 6), 0, 1), cyc = (p.stride / TAU) % 1;
+  // he leans the way he is being pushed, as anyone must who is not to fall over
+  const lx = E('lx', clamp(p.ax / 34, -0.5, 0.5), 7), ly = E('ly', clamp(p.ay / 34, -0.5, 0.5), 7), le = rot(-F, lx, ly), alat = E('alat', -p.ax * Math.sin(F) + p.ay * Math.cos(F), 7), t = sgn(alat), cx = clamp((Math.abs(alat) - 11) / 9, 0, 1) * clamp(amp * 1.6, 0, 1) * (1 - bk) * clamp((sp - 6) / 5, 0, 1);
+  const ready = clamp(E('ready', Math.max(mine ? 0.75 : 0, p.bk ? 0.8 : 0, clamp(sp / 22, 0, 0.7), due ? 0.7 : 0, p.T.has ? 0.35 : 0.55), 6), 0, 1), wide = ref ? 0.3 : lerp(0.36, 0.58, ready), stg = Math.floor(p.seed) % 2 ? 1 : -1;
 
   // ---- feet
-  const cyc = (p.stride / TAU) % 1, k = clamp(sp / 17, 0, 1), alat = -p.ax * Math.sin(F) + p.ay * Math.cos(F), t = sgn(alat), cx = clamp((Math.abs(alat) - 9) / 9, 0, 1) * clamp(amp * 1.6, 0, 1) * (p.bk ? 0 : 1) * clamp((sp - 5) / 5, 0, 1);
-  // he leans the way he is being pushed, as anyone must who is not to fall over
-  const lx = E('lx', clamp(p.ax / 32, -0.62, 0.62), 9), ly = E('ly', clamp(p.ay / 32, -0.62, 0.62), 9), ready = Math.max(mine ? 0.75 : 0, p.bk ? 0.8 : 0, clamp(sp / 22, 0, 0.7), p.slot === 'receiving' ? 0.7 : 0, p.T.has ? 0.35 : 0.55), wide = ref ? 0.3 : lerp(0.36, 0.6, ready), stg = Math.floor(p.seed) % 2 ? 1 : -1;
   for (let i = 0; i < 2; i++) {
-    const sd = i ? -1 : 1, u = (cyc + (i ? 0.5 : 0)) % 1, f = q.ft[i]; let x, y, z = 0, pt = 0;
-    if (p.bk) { const a = u * TAU, o = Math.max(0, Math.sin(a)); x = 0.12 + 0.55 * Math.cos(a); y = sd * (0.42 + 0.72 * o); } // C-cuts: both blades stay down
-    else { const o = stride(u, k); x = o[0]; y = o[1] * sd; z = o[2]; pt = o[3]; if (cx > 0) { const c = crossover(u, sd === -t, t); x = lerp(x, c[0], cx); y = lerp(y, c[1], cx); z = lerp(z, c[2], cx); pt = lerp(pt, c[3], cx); } }
+    const sd = i ? -1 : 1, u = (cyc + (i ? 0.5 : 0)) % 1, f = q.ft[i], o = stride(u, k); let x = o[0], y = o[1] * sd, z = o[2], pt = o[3];
+    if (cx > 0) { const c = crossover(u, sd === -t, t); x = lerp(x, c[0], cx); y = lerp(y, c[1], cx); z = lerp(z, c[2], cx); pt = lerp(pt, c[3], cx); }
+    if (bk > 0) { const a = u * TAU; x = lerp(x, 0.12 + 0.5 * Math.cos(a), bk); y = lerp(y, sd * (0.42 + 0.66 * Math.max(0, Math.sin(a))), bk); z *= 1 - bk; pt *= 1 - bk; } // C-cuts: both blades stay down
     x = lerp(0.17 * sd * stg + 0.04 * Math.sin(M.t * 0.8 + p.seed), x, amp); y = lerp(sd * wide, y, amp); z *= amp; pt *= amp;
-    if (br > 0) { x = lerp(x, 0.34 * sd, br); y = lerp(y, sd * 0.62, br); z *= 1 - br; pt *= 1 - br; } if (fo) { x = 0.1; y = sd * 0.85; }
-    let W = rot(F, x, y), yaw = null; W[0] -= lx * 0.55; W[1] -= ly * 0.55;
-    if (wf > 0) { const front = sd === -hs, V = front ? aim(K[9], K[10]) : aim(K[11], K[12]); W = [lerp(W[0], V[0], wf), lerp(W[1], V[1], wf)]; z = lerp(z, front ? K[17] || 0 : K[13], wf); pt = lerp(pt, front ? (K[17] || 0) * 0.9 : K[13] * 0.8 + kn * 0.9, wf); yaw = front ? A + hs * 0.2 : A + hs * (0.3 + kn * 0.6); }
-    if (wp > 0) { const s = wp * (1 - amp * 0.75), front = sd === -act.fs, V = rot(act.a, front ? lerp(0.1, 0.62, turnP) : lerp(-0.2, -0.5, turnP), sd * 0.45); W = [lerp(W[0], V[0], s), lerp(W[1], V[1], s)]; if (!front) { z = lerp(z, 0.1 * turnP, s); pt = lerp(pt, 0.45 * turnP, s); } }
-    const ox = f[5] === undefined ? W[0] : f[5], oy = f[6] === undefined ? W[1] : f[6]; f[5] = E('fx' + i, W[0], 40); f[6] = E('fy' + i, W[1], 40); f[3] = Math.max(0, E('fz' + i, z, 40)); f[4] = E('fp' + i, pt, 30);
+    x = lerp(x, 0.3 * sd, br); y = lerp(y, sd * 0.6, br); z *= 1 - br; pt *= 1 - br; if (fo) { x = 0.1; y = sd * 0.85; } x -= le[0] * 0.5; y -= le[1] * 0.5;
+    let yaw = null; if (wf > 0) { const front = sd === -hs, V = front ? aim(K[9], K[10]) : aim(K[11], K[12]); x = lerp(x, V[0], wf); y = lerp(y, V[1], wf); z = lerp(z, front ? K[17] || 0 : K[13], wf); pt = lerp(pt, front ? (K[17] || 0) * 0.9 : K[13] * 0.8 + kn * 0.9, wf); yaw = front ? A + hs * 0.2 : A + hs * (0.3 + kn * 0.6); }
+    if (wp > 0) { const s = wp * (1 - amp * 0.8) * 0.85, front = sd === -act.fs; x += (front ? 0.32 : -0.24) * turnP * s; if (!front) { z = lerp(z, 0.08 * turnP, s); pt = lerp(pt, 0.4 * turnP, s); } } // a step into it
+    // the legs do not pass through each other, and none goes further than a hip lets it
+    if (cx < 0.3 && !K) y = sd * Math.max(sd * y, 0.07); { const a = Math.atan2(y, x), r = hyp(x, y), m = 2.45; if (r > m) { x = Math.cos(a) * m; y = Math.sin(a) * m; } }
+    const X = G('ft' + i, [x, y], K ? 30 : 36, K ? 18 : 15), W = out(X), ox = f[5] === undefined ? W[0] : f[5], oy = f[6] === undefined ? W[1] : f[6]; f[5] = W[0]; f[6] = W[1]; f[3] = Math.max(0, E('fz' + i, z, 34)); f[4] = E('fp' + i, pt, 24);
     // A blade only runs along its own length: a skate on the ice points the way it moves over the ice, whatever the leg is doing. That turns the toes far out in the first steps and less and less with speed
-    let to = yaw === null || sp > 7 && kn < 0.3 ? F + sd * 0.1 : yaw; if (f[3] < 0.05 && br < 0.35 && !fresh) { const wx = (f[5] - ox) / D * S + p.vx, wy = (f[6] - oy) / D * S + p.vy, l = hyp(wx, wy); if (l > 1.5) { let d = angDiff(Math.atan2(wy, wx), F); if (Math.abs(d) > Math.PI / 2) d -= Math.PI * sgn(d); to = lerp(0, clamp(d, -1.15, 1.15), clamp((l - 1.5) / 1.5, 0, 1)) + F; } }
-    f[2] = turn(q, 'fa' + i, to, f[3] < 0.05 ? 55 : 26, D);
-    f[0] = f[5] * S; f[1] = f[6] * S;
+    let to = yaw === null || sp > 7 && kn < 0.3 ? F + sd * 0.1 : yaw; if (f[3] < 0.05 && br < 0.35 && !fresh) { const wx = (f[5] - ox) / D * S + p.vx, wy = (f[6] - oy) / D * S + p.vy, l = hyp(wx, wy); if (l > 1.5) { let d = angDiff(Math.atan2(wy, wx), F); if (Math.abs(d) > Math.PI / 2) d -= Math.PI * sgn(d); to = lerp(0, clamp(d, -0.95, 0.95), clamp((l - 1.5) / 1.5, 0, 1)) + F; } }
+    f[2] = F + E('fa' + i, clamp(angDiff(to, F), -1.05, 1.05), f[3] < 0.05 ? 50 : 18); f[0] = f[5] * S; f[1] = f[6] * S;
   }
 
   // ---- hips: low, over the skate that carries him, back behind the chest
-  const side = Math.cos((cyc - 0.12) * TAU), low = Math.max(ready * 0.85, amp * 0.95, br, fo ? 1.25 : 0), race = amp > 0.55 && sp > 14 && !mine && !p.bk && hyp(pk.x - p.x, pk.y - p.y) > 13;
-  const lean = E('lean', ref ? 0.14 + amp * 0.4 : yay > 0.3 ? 0.08 : lerp(lerp(0.34, mine ? 0.54 : 0.64, ready) + amp * lerp(0.26, 0.12, k), 0.4, br) + (race ? 0.1 : 0) + (fo ? 0.45 : 0) + (K ? wf * 0.04 : 0) + wp * 0.12, K ? 16 : 9);
-  let hz = E('hz', lerp(lerp(ANKLE + LEG - 0.12, ANKLE + LEG - 0.82, ref ? amp * 0.5 : low * (1 - yay * 0.7)) - amp * 0.05 * Math.cos(cyc * 2 * TAU), 1.78, kn), K ? 22 : 13);
-  const hb = rot(F, -Math.sin(lean) * 0.62 + 0.12, amp * (p.bk ? 0.1 : 0.24) * side); let hx = hb[0] + lx * 0.75, hy = hb[1] + ly * 0.75; if (K) { const V = aim(K[5], K[6]); hx = lerp(hx, V[0] - Math.cos(A) * 0.2, wf); hy = lerp(hy, V[1] - Math.sin(A) * 0.2, wf); } if (wp) { const V = rot(act.a, lerp(-0.22, 0.26, turnP), 0); hx += V[0] * wp; hy += V[1] * wp; }
-  hx = E('hx', hx, K || act ? 22 : 14); hy = E('hy', hy, K || act ? 22 : 14);
-  // ---- shoulders: against the stride, square to the target through a pass, and in a shot a little behind the hips
-  let T = p.face - amp * 0.16 * side * (p.bk ? 0.4 : 1) * (1 - cx) + (p.stun > 0 ? Math.sin(p.stun * 19) * 0.32 : 0); if (wp) T += clamp(angDiff(act.a + act.fs * lerp(0.95, -0.12, turnP), T), -1.5, 1.5) * wp; T = F + clamp(angDiff(T, F), -1.55, 1.55); T = q.T = turn(q, 'T', T, K ? 42 : act ? 30 : 18, D); const py = q.py = F + clamp(angDiff(T, F) * (K ? 0.6 : 0.4), -0.7, 0.7);
-  for (let i = 0; i < 2; i++) if (q.ft[i][3] < 0.12) { const j = rot(py, 0, i ? -0.3 : 0.3), r = hyp(hx + j[0] - q.ft[i][5], hy + j[1] - q.ft[i][6]); hz = Math.min(hz, ANKLE + Math.sqrt(Math.max(1.2, (LEG * 0.995) ** 2 - r * r))); }
-  const hip = q.hip = [hx, hy, hz], lh = F + angDiff(T, F) * 0.6, u = q.u = unit([Math.cos(lh) * Math.sin(lean) + lx * 0.75, Math.sin(lh) * Math.sin(lean) + ly * 0.75, Math.cos(lean)]); let s = [-Math.sin(T), Math.cos(T), 0]; s = unit(add(s, u, -dot(s, u)));
-  const roll = E('roll', ref ? 0 : hs * (K ? 0.16 + 0.14 * w : 0.1) + act_roll(act, wp), 14); s = q.s = unit(add(s, u, -roll)); q.f = cross(s, u); q.neck = add(hip, u, SPINE); q.kn = kn; q.kx = K ? aim(K[14] * S, K[15] * S) : [0, 0]; q.ux = hx * S; q.uy = hy * S;
-  const wantH = K && ct > -0.05 ? A : act && at < 0.35 ? act.a : Math.atan2(pk.y - p.y, pk.x - p.x), look = T + clamp(angDiff(mine && !K ? (sp > 3 ? Math.atan2(p.vy, p.vx) : T) : wantH, T), -1.2, 1.2); q.head = turn(q, 'head', look, 10, D); q.nod = E('nod', fo ? 0.5 : mine && sp < 8 ? 0.28 : 0.1, 8);
+  const side = Math.cos((cyc - 0.12) * TAU), low = Math.max(ready * 0.85, amp * 0.95, br, fo ? 1.25 : 0), front = act ? clamp(Math.cos(angDiff(act.a, F)) * 0.8 + 0.4, 0, 1) : 0;
+  q.race = amp > 0.5 && !mine && !p.bk && !due && (q.race ? sp > 12 && dp > 11 : sp > 15 && dp > 16); const race = q.race;
+  const lean = E('lean', ref ? 0.14 + amp * 0.4 : yay > 0.3 ? 0.08 : lerp(lerp(0.34, mine ? 0.54 : 0.62, ready) + amp * lerp(0.22, 0.12, k), 0.4, br) + (race ? 0.08 : 0) + (fo ? 0.45 : 0) + wp * 0.1 * front, K ? 14 : 7);
+  let hz = E('hz', lerp(lerp(ANKLE + LEG - 0.12, ANKLE + LEG - 0.82, ref ? amp * 0.5 : low * (1 - yay * 0.7)) - amp * 0.05 * Math.cos(cyc * 2 * TAU), 1.78, kn), K ? 18 : 10);
+  let hx = -Math.sin(lean) * 0.62 + 0.12 + le[0] * 0.7, hy = amp * lerp(0.24, 0.1, bk) * side + le[1] * 0.7; if (K) { const V = aim(K[5], K[6]), b = aim(-0.2, 0); hx = lerp(hx, V[0] + b[0], wf); hy = lerp(hy, V[1] + b[1], wf); } if (wp) { const V = inF(act.a, lerp(-0.14, 0.24, turnP), 0); hx += V[0] * wp; hy += V[1] * wp; }
+  const H = G('hip', [hx, hy], K || act ? 17 : 12, 9), Hw = out(H);
+  // ---- shoulders: against the stride, square to the target through a pass, and in a shot a little behind the hips. They turn on the hips about sixty degrees, no more
+  let tt = angDiff(p.face, F) - amp * 0.15 * side * (1 - bk * 0.6) * (1 - cx) + (p.stun > 0 ? Math.sin(p.stun * 14) * 0.16 : 0); if (wp) tt = lerp(tt, clamp(angDiff(act.a, F), -1.1, 1.1) * 0.75 + act.fs * lerp(0.55, -0.1, turnP), wp * front); if (Math.abs(tt) > 2 && q.tw && sgn(tt) !== sgn(q.tw)) tt = -tt; // facing right away: he stays turned the way he is
+  const most = K ? 1.2 : 0.95, tw = q.tw = E('tw', clamp(tt, -most, most), K ? 24 : act ? 15 : 10, K ? 10 : 5), T = q.T = F + tw, py = q.py = F + tw * 0.4;
+  for (let i = 0; i < 2; i++) if (q.ft[i][3] < 0.12) { const j = rot(py, 0, i ? -0.3 : 0.3), r = hyp(Hw[0] + j[0] - q.ft[i][5], Hw[1] + j[1] - q.ft[i][6]); hz = Math.min(hz, ANKLE + Math.sqrt(Math.max(1.2, (LEG * 0.995) ** 2 - r * r))); }
+  const hip = q.hip = [Hw[0], Hw[1], hz], lh = F + tw * 0.6, u = q.u = unit([Math.cos(lh) * Math.sin(lean) + lx * 0.7, Math.sin(lh) * Math.sin(lean) + ly * 0.7, Math.cos(lean)]); let s = [-Math.sin(T), Math.cos(T), 0]; s = unit(add(s, u, -dot(s, u)));
+  const roll = E('roll', ref ? 0 : hs * (K ? 0.14 + 0.12 * w : 0.1) + (act ? act.fs * 0.12 * wp : 0), 12); s = q.s = unit(add(s, u, -roll)); q.f = cross(s, u); q.neck = add(hip, u, SPINE); q.kn = clamp(E('kn', kn, 16), 0, 1); if (q.kn < 0.02) q.kn = 0; if (K) q.kx = rot(A, K[14] * S, K[15] * S * hs); q.ux = Hw[0] * S; q.uy = Hw[1] * S;
+  const wantH = K && ct > -0.05 ? A : act && at < 0.4 ? act.a : Math.atan2(dy, dx); q.head = T + E('look', clamp(angDiff(mine && !K ? (sp > 3 ? Math.atan2(p.vy, p.vx) : T) : wantH, T), -1.1, 1.1), 8); q.nod = E('nod', fo ? 0.5 : mine && sp < 8 ? 0.28 : 0.1, 7);
 
-  // ---- the blade, in feet on the rink, as the puck is there
-  const ox = hx * S + Math.cos(T) * 0.45, oy = hy * S + Math.sin(T) * 0.45, Q = (x, y) => { const v = rot(T, x * S, y * S); return [v[0] + ox, v[1] + oy]; }, dx = pk.x - p.x, dy = pk.y - p.y, dp = hyp(dx, dy), P = pk.pass, sw = Math.sin(cyc * TAU); let tb, rate = 13, solo = 0, z = 0;
-  if (mine && !wind) { // it sits behind the puck and hops over it when the direction changes
-    const n = Math.sin(p.face), o = Math.cos(p.face), lat = -dx * n + dy * o, dl = (lat - (q.lat === undefined ? lat : q.lat)) / Math.max(D, 0.008); q.lat = lat; q.dl = (q.dl || 0) + (dl - (q.dl || 0)) * slow(18); const v = rot(p.face, -0.12 * S, -clamp(q.dl * 0.05, -1, 1) * 0.52); tb = [dx + v[0], dy + v[1]]; rate = 60; if (Math.abs(q.dl) < 5 && p.rush < 0.4) z = 0.12; solo = p.rush > 0.6 ? 0.6 : 0;
-  } else {
-    q.lat = undefined; const idle = 0.25 * Math.sin(M.t * 1.1 + p.seed); solo = race ? 1 : p.bk ? 0.75 : 0;
-    tb = race ? Q(2.2, hs * 0.5 - 0.75 * sw) : p.bk ? Q(2.6, -hs * 0.25 + idle) : Q(2.35, hs * 0.85 + idle - 0.3 * amp * sw);
-    if (fo) { const l = hyp(fo[0] - p.x, fo[1] - p.y) || 1, m = (l - 0.7) / l; tb = [(fo[0] - p.x) * m, (fo[1] - p.y) * m]; }
-    else if (P && P.to === p && dp < 22 && !p.one) { const v = hyp(pk.vx, pk.vy) || 1, al = clamp(-(dx * pk.vx + dy * pk.vy) / v, 0, dp), mx = dx + pk.vx / v * al, my = dy + pk.vy / v * al, l = hyp(mx, my) || 1, m = clamp(l, 2.4 * S * 0.8, 3 * S) / l; tb = [mx * m, my * m]; rate = 20; solo = 0; } // presented for the pass
-    else if (!P && !pk.c && dp < 8 && p.role === 'puck race') { const m = Math.min(1, 3.1 * S / dp); tb = [dx * m, dy * m]; rate = 18; }
-    else if (c && c.k === 'poke' && ct < 0.3) { const e = Math.sin(clamp(ct / 0.3, 0, 1) * Math.PI), m = 3.3 * S / (hyp(c.x - p.x, c.y - p.y) || 1), v = [(c.x - p.x) * Math.min(1, m), (c.y - p.y) * Math.min(1, m)]; tb = [lerp(tb[0], v[0], e), lerp(tb[1], v[1], e)]; rate = 34; solo = Math.max(solo, e); }
-    else if (!p.T.has && pk.c && dp < 15 && !ref) { const m = 2.95 * S / dp; tb = [lerp(tb[0], dx * m, 0.75), lerp(tb[1], dy * m, 0.75)]; rate = 14; solo = Math.max(solo, 0.6); } // in the lane
+  // ---- the blade: in feet of his own from the point under him, in the frame of the hips
+  const cr = Math.cos(tw * 0.6), sr = Math.sin(tw * 0.6), Q = (x, y) => [H[0] + 0.25 + x * cr - y * sr, H[1] + x * sr + y * cr], toF = (x, y) => { const v = rot(-F, x, y); return [v[0] / S, v[1] / S]; }, puck = toF(dx, dy), sw = Math.sin(cyc * TAU), idle = 0.15 * Math.sin(M.t * 1.1 + p.seed); let tb, rate = 9, top = 11, z = 0.0;
+  tb = race ? Q(2.2, hs * 0.55 - 0.35 * sw) : bk > 0.5 ? Q(2.6, -hs * 0.2 + idle) : Q(2.35, hs * 0.8 + idle - 0.12 * amp * sw);
+  if (fo) { const l = hyp(fo[0] - p.x, fo[1] - p.y) || 1, m = (l - 0.7) / l; tb = toF((fo[0] - p.x) * m, (fo[1] - p.y) * m); }
+  else if (due && dp < 26 && !p.one) { const v = hyp(pk.vx, pk.vy) || 1, al = clamp(-(dx * pk.vx + dy * pk.vy) / v, 0, dp); tb = toF(dx + pk.vx / v * al, dy + pk.vy / v * al); rate = 12; top = 15; } // presented for the pass, where it will come by him
+  else if (!P && !pk.c && dp < 8 && p.role === 'puck race') { tb = puck; rate = 13; top = 15; }
+  else if (c && c.k === 'poke' && ct < 0.3) { tb = mixed(tb, toF(c.x - p.x, c.y - p.y), Math.sin(clamp(ct / 0.3, 0, 1) * Math.PI)); rate = 22; top = 22; }
+  else if (!p.T.has && pk.c && dp < 13 && !ref) { tb = mixed(tb, puck, 0.7); rate = 8; top = 12; } // in the lane
+  if (act) { // through towards the man, low, as far round as he can reach
+    const a = angDiff(act.a, F), v = rot(a, lerp(2.3, 3.05, turnP), act.fs * lerp(0.75, -0.2, turnP)); tb = mixed(tb, [H[0] + v[0], H[1] + v[1]], wp); rate = 20; top = 26; z = 0.3 * turnP * wp;
   }
-  if (act) { // swept from where the puck was through to a low finish that points at the man
-    const X = 2.45 * S, Y = act.y * 0.4, a = smooth(at / 0.1), b = smooth((at - 0.08) / 0.14), v = rot(act.a, lerp(lerp(act.x, X, a), 3.15 * S, b), lerp(lerp(act.y, Y, a), -act.fs * 0.35, b)); tb = [lerp(tb[0], v[0], wp), lerp(tb[1], v[1], wp)]; rate = lerp(rate, 60, wp); solo *= 1 - wp; z = 0.34 * b * wp;
-  }
-  if (yay > 0.05) { const v = Q(0.7 + 0.25 * Math.sin(M.t * 7 + p.seed), hs * -1.5); tb = [lerp(tb[0], v[0], yay), lerp(tb[1], v[1], yay)]; z = lerp(z, 1.42, yay); solo = Math.max(solo, yay); }
-  const kb = fresh ? 1 : slow(rate); q.bx += (tb[0] - q.bx) * kb; q.by += (tb[1] - q.by) * kb;
-  if (K) { const V = aim(K[2] * S, K[3] * S), e = Math.max(w, wind ? 1 : 0); q.bx = lerp(q.bx, V[0], e); q.by = lerp(q.by, V[1], e); z = lerp(z, K[4], w); solo = 0; }
-  q.z = E('z', z, K ? 44 : 24); q.one = E('one', solo, 11); { const f = K ? w * Math.exp(-(((ct + 0.012) / 0.05) ** 2)) * (c.k === 'snap' ? 0.62 : 1) : act ? wp * 0.22 * Math.exp(-(((at - 0.07) / 0.05) ** 2)) : 0, a = act ? act.a : A; q.fx = [Math.cos(a) * f, Math.sin(a) * f]; } // the shaft bows towards the target as he leans on it
+  // Nobody holds a stick behind his back. Straight ahead is 0 and his forehand counts up: he reaches just past his hip on that side, less far across his body
+  const natural = ([x, y], far) => { x -= H[0]; y -= H[1]; let a = Math.atan2(y, x) * hs - tw * hs * 0.6, r = hyp(x, y); if (a > 1.7 || a < -1.15) { const b = a < 0 ? a + TAU : a; a = b < 3.4 ? 1.7 : -1.15; r = 2.4; } r = clamp(r, 1.75, far); a = a * hs + tw * 0.6; return [H[0] + Math.cos(a) * r, H[1] + Math.sin(a) * r]; };
+  if (yay > 0.05) { tb = mixed(tb, Q(0.7 + 0.2 * Math.sin(M.t * 6 + p.seed), hs * -1.4), yay); z = lerp(z, 1.42, yay); }
+  let bl; if (mine && !wind) { // on the puck: whatever is missing when he gets it is made up within a tenth of a second. It sits behind it, and hops over when the direction changes
+    const l = puck[1], dl = (l - (q.lat === undefined ? l : q.lat)) * S / Math.max(D, 0.008); q.lat = l; q.dl = E('dl', clamp(dl, -30, 30), 16); const g = [puck[0] - 0.1, puck[1] - clamp(q.dl * 0.05, -1, 1) * 0.3], h = q.sp.bl ? q.sp.bl[0] : g, miss = hyp(h[0] - g[0], h[1] - g[1]), e = Math.max(Math.exp(-D * 20), 1 - 24 * D / (miss || 1)); bl = [g[0] + (h[0] - g[0]) * e, g[1] + (h[1] - g[1]) * e]; q.sp.bl = [bl, [0, 0]]; if (Math.abs(q.dl) < 5 && p.rush < 0.4) z = 0.1;
+  } else { q.lat = undefined; bl = G('bl', yay > 0.05 || fo ? tb : natural(tb, 3.25), rate, top); }
+  if (K) { const V = aim(K[2], K[3]), e = Math.max(w, wind && c.k === 'snap' ? smooth((M.t - q.clipT) / 0.07) : 0); bl = mixed(bl, V, e); q.sp.bl = [bl, [0, 0]]; z = lerp(z, K[4], w); }
+  { const v = out(bl); q.bx = v[0] * S; q.by = v[1] * S; } q.z = E('z', z, K ? 40 : 18); { const f = K ? w * Math.exp(-(((ct + 0.012) / 0.05) ** 2)) * (c.k === 'snap' ? 0.62 : 1) : act ? wp * 0.2 * Math.exp(-(((at - 0.09) / 0.06) ** 2)) : 0, a = act ? act.a : A; q.fx = [Math.cos(a) * f, Math.sin(a) * f]; } // the shaft bows towards the target as he leans on it
 
-  // ---- hands: the top one by the far hip, the other down the shaft or swinging free
-  const n = rot(-T, q.bx / S - hx, q.by / S - hy), bl = clamp(n[1], -3, 3), near = (x, y, z) => { const v = rot(T, x, y); return [hx + u[0] * 0.8 + v[0], hy + u[1] * 0.8 + v[1], hz + z]; };
-  let th = ref ? near(0.42, -hs * 0.5, 0.3) : near(0.76 - Math.abs(bl) * 0.07, -hs * 0.46 + bl * 0.13, 0.5);
-  if (act) { const V = rot(act.a, lerp(0.1, 0.95, turnP), -act.fs * lerp(0.55, 0.42, turnP)); th = mix(th, [hx + V[0] + u[0] * 0.5, hy + V[1] + u[1] * 0.5, hz + lerp(0.55, 0.35, turnP)], wp); }
-  if (K) { const V = aim(K[7], K[8]); th = mix(th, [V[0], V[1], hz + 0.42 + K[4] * 1.15], w); } if (yay > 0.05) th = mix(th, near(0.22, -hs * 0.72, 3.4), yay);
-  q.hand = [E('tx', th[0], K ? 50 : 26), E('ty', th[1], K ? 50 : 26), E('tz', th[2], K ? 50 : 26)];
-  const arm = -Math.cos(cyc * TAU) * hs * amp, fr = ref ? near(0.4, hs * 0.52, 0.28) : yay > 0.05 ? near(0.22, hs * 0.8, 3.35) : near(0.42 + 0.6 * arm, hs * (0.78 - 0.18 * Math.abs(arm)), 0.42 + 0.3 * Math.max(0, arm)); q.free = [E('rx', fr[0], 20), E('ry', fr[1], 20), E('rz', fr[2], 20)]; q.grip = E('grip', K ? 1.75 : act ? 1.6 : 1.3, 18);
+  // ---- hands, from the chest and in the frame of the shoulders. The lower one is on the stick or off it, never in between for long: off only for a hard race or going backwards
+  const want = !ref && (race || p.bk && sp > 5 && !(pk.c && dp < 9)) && !act && !K && !mine && !due ? 1 : 0; if (want !== q.solo) { q.soloT += D; if (q.soloT > (want ? 0.35 : 0.08)) { q.solo = want; q.soloT = 0; } } else q.soloT = 0; q.one = clamp(E('one', Math.max(q.solo, yay), 9), 0, 1);
+  const inT = v => { const o = rot(-tw, v[0] - H[0] - u0(u, F)[0] * 0.8, v[1] - H[1] - u0(u, F)[1] * 0.8); return o; }, off = inT(bl)[1];
+  let th = ref ? [0.42, -hs * 0.5, 0.3] : [0.92 - Math.abs(off) * 0.08, -hs * 0.4 + clamp(off, -2.4, 2.4) * 0.14, 0.2];
+  if (act) { const a = clamp(angDiff(act.a, T), -0.9, 0.9), v = rot(a, lerp(0.45, 0.86, turnP), -act.fs * lerp(0.5, 0.34, turnP)); th = blend(th, [v[0], v[1], lerp(0.26, 0.3, turnP)], wp); }
+  if (K) { const v = inT(aim(K[7], K[8])); th = blend(th, [Math.max(0.42, v[0] + 0.15), v[1], 0.28 + K[4] * 0.72], w); } if (yay > 0.05) th = blend(th, [0.22, -hs * 0.72, 3.4], yay);
+  const arm = -Math.cos(cyc * TAU) * hs * amp, fr = ref ? [0.4, hs * 0.52, 0.28] : yay > 0.05 ? [0.22, hs * 0.8, 3.35] : [0.5 + 0.42 * arm, hs * 0.66, 0.12 + 0.3 * Math.max(0, arm)], place = h => { const v = rot(T, h[0], h[1]); return [hip[0] + u[0] * 0.8 + v[0], hip[1] + u[1] * 0.8 + v[1], hz + h[2]]; };
+  q.hand = place(G('th', th, K ? 30 : act ? 18 : 14, K ? 17 : 9)); q.free = place(G('fr', fr, 12, 8)); q.grip = E('grip', K ? 1.6 : act ? 1.5 : 1.3, 12);
+  // An elbow can only swing round the line from shoulder to hand, and only so fast: it starts from where it was and turns towards where it hangs best,
+  // so it never jumps from one side to the other. The lower hand slides up the shaft at once if it must, and back down in its own time
+  { q.poles = null; const J = solve(q, 1.5, ref), swing = (a, h, to, k) => {
+    const d = unit([h[0] - a[0], h[1] - a[1], h[2] - a[2]]), flat = v => add(v, d, -dot(v, d)), n = unit(flat(to)), o = q.sp[k]; let r = n; if (o) { const w = rot(T, o[0], o[1]), m = flat([w[0], w[1], o[2]]); if (len(m) > 0.05) { const b = unit(m), g = Math.atan2(dot(cross(b, n), d), dot(b, n)), x = clamp(g * (1 - Math.exp(-14 * D)), -10 * D, 10 * D), c = cross(d, b); r = [0, 1, 2].map(i => b[i] * Math.cos(x) + c[i] * Math.sin(x)); } }
+    const l = rot(-T, r[0], r[1]); q.sp[k] = [l[0], l[1], r[2]]; return r; }; q.poles = [swing(J.sho(-hs), J.hand, J.hang(-hs, J.hand), 'ea'), swing(J.sho(hs), J.low, J.hang(hs, J.low), 'eb')]; if (J.t < q.grip && !ref) { q.sp.grip[0] = q.grip = J.t; q.sp.grip[1] = 0; } }
   return q;
 }
-const act_roll = (a, w) => a ? a.fs * 0.16 * w : 0;
+const mixed = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], blend = mix, u0 = (u, F) => rot(-F, u[0], u[1]);
+
+// The joints for a camera that draws him cs times life size, so that both hands hold the stick and the blade is at the puck. An arm that is too short for its
+// place on the shaft slides up it instead of letting go. Elbows point back when the arm hangs, down when it
+// reaches forward, forward when it is overhead, and always a little out: a rule with an answer for every place a hand can be
+function solve(q, cs, loose) {
+  const { hip, u, s, hs, T } = q, R = UPPER + FORE - 0.04, sho = sd => add(add(hip, u, 1.27), s, sd * 0.63), reach = (a, h) => { const d = away(a, h); return d > R ? mix(a, h, R / d) : h; }, at = [q.bx / cs, q.by / cs, 0.05 + Math.max(0, q.z) ** 2 * 3.5]; let bl = at;
+  let hand = reach(sho(-hs), q.hand); if (!loose && q.yay < 0.3) { // the stick has its length: on the ice the hand gives way, in the air the blade, as nothing ties it to a place there
+    const air = clamp((q.z - 0.1) / 0.3, 0, 1), d = away(hand, at), far = Math.max(d, 3.5); bl = mix(at, mix(hand, at, far / d), air); const e = away(hand, bl), m = clamp(e, lerp(2.85, 0, air), 4.75); if (e !== m) hand = reach(sho(-hs), mix(bl, hand, m / e)); }
+  const l = away(hand, bl), a = sho(hs), on = t => mix(hand, bl, t / l); let t = Math.min(q.grip, l * 0.6); if (away(a, on(t)) > R) { let lo = 0.32, hi = t; if (away(a, on(lo)) < R) { for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (away(a, on(m)) > R) hi = m; else lo = m; } } t = lo; } const low = reach(a, mix(on(t), q.free, q.one));
+  const hang = (sd, h) => { const a = sho(sd), d = unit([h[0] - a[0], h[1] - a[1], h[2] - a[2]]), c = Math.cos(T), n = Math.sin(T), on = d[0] * c + d[1] * n; return add([c * d[2], n * d[2], -on - 0.25], s, sd * 0.35); }, elbow = (sd, h) => bend(sho(sd), h, UPPER, FORE, q.poles ? q.poles[sd === hs ? 1 : 0] : hang(sd, h)), wide = rot(q.py, 0, 1), legs = [0, 1].map(i => {
+    const sd = i ? -1 : 1, F = q.ft[i], n = Math.cos(F[2]), o = Math.sin(F[2]), an = [F[5] - n * 0.14 - n * Math.sin(F[4]) * 0.32, F[6] - o * 0.14 - o * Math.sin(F[4]) * 0.32, F[3] + ANKLE + 0.12 + Math.sin(F[4]) * 0.3], h = [hip[0] + wide[0] * 0.31 * sd, hip[1] + wide[1] * 0.31 * sd, hip[2] - 0.02], w = rot(q.py + clamp(angDiff(F[2], q.py), -0.8, 0.8) * 0.45, 1, sd * 0.16);
+    let kn = bend(h, an, THIGH, SHIN, [w[0], w[1], 0.12]); if (q.kn > 0 && sd === hs) kn = mix(kn, [q.kx[0] / S, q.kx[1] / S, 0.26], q.kn); return { sd, h, kn, an, F }; });
+  return { bl, hand, low, t, sho, hang, top: elbow(-hs, hand), under: elbow(hs, low), legs, on: away(low, on(t)) < 0.05 };
+}
 
 // ---------- drawing ----------
 // Light falls from the roof. Colours come in steps from deep shade to glare, each worked out once
@@ -126,8 +156,6 @@ class Painter {
   poly(L, col, edge) { const g = this.g; g.beginPath(); for (const a of L) { const q = this.c.P(...a); g.lineTo(q[0], q[1]); } g.closePath(); if (edge) { g.strokeStyle = edge[0]; g.lineWidth = edge[1] * this.c.px; g.stroke(); } g.fillStyle = col; g.fill(); }
   solid(L, col, edge) { const g = this.g; g.beginPath(); this.c.hull(L.map(a => this.c.P(...a))); if (edge) { g.strokeStyle = 'rgba(8,12,18,.6)'; g.lineWidth = edge * this.c.px; g.stroke(); } g.fillStyle = col; g.fill(); }
   far(a) { return this.c.P(...a)[3]; }
-  // knee or elbow: two bones from a to b, bending towards o
-  bend(a, b, l1, l2, o) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = len(d), k = Math.max(1, l / (l1 + l2) * 1.002); l1 *= k; l2 *= k; const m = (l * l + l1 * l1 - l2 * l2) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)), u = unit(d), n = unit(add(o, u, -dot(o, u))); return [0, 1, 2].map(i => a[i] + u[i] * m + n[i] * h); }
   // flat things on a surface: r and d are "right" and "down", a foot long
   decal(o, r, d, fn) { const g = this.g, P = this.c.P, p = P(...o), a = P(...add(o, r)), b = P(...add(o, d)); let dx = b[0] - p[0], dy = b[1] - p[1]; const l = hyp(dx, dy), m = Math.min(1.5, Math.max(1, 0.74 * p[2] / l)); g.save(); g.transform(a[0] - p[0], a[1] - p[1], dx * m, dy * m, p[0], p[1]); fn(g); g.restore(); }
 
@@ -194,32 +222,28 @@ class Painter {
   }
 
   // a goalie's arm from shoulder to wrist, all given
-  sleeve(a, h, o) { const e = this.bend(a, h, UPPER, FORE, o), K = this.K; this.limb(a, e, 0.38, 0.33, K.body); this.limb(e, h, 0.33, 0.27, K.body, [[0.42, 0.09, K.white ? K.dark : '#ffffff'], [0.58, 0.18, K.trim]]); }
+  sleeve(a, h, o) { const e = bend(a, h, UPPER, FORE, o), K = this.K; this.limb(a, e, 0.38, 0.33, K.body); this.limb(e, h, 0.33, 0.27, K.body, [[0.42, 0.09, K.white ? K.dark : '#ffffff'], [0.58, 0.18, K.trim]]); }
   // trunk of somebody standing at (0, 0): where his hips are, where his chest faces and how far it leans, forward and to the side
   trunk(hip, T, lean, tilt, head, nod) { const u = unit([Math.cos(T) * Math.sin(lean) - Math.sin(T) * tilt, Math.sin(T) * Math.sin(lean) + Math.cos(T) * tilt, Math.cos(lean)]); let s = [-Math.sin(T), Math.cos(T), 0]; s = unit(add(s, u, -dot(s, u))); return { hip, u, s, f: cross(s, u), neck: add(hip, u, SPINE), head, nod, sho: sd => add(add(hip, u, 1.26), s, sd * 0.74) }; }
 
   player(q) {
     const g = this.g, K = this.K, { hip, u, s, f, T, hs } = q, SK = K.sock || K.body, two = K.white ? K.dark : '#ffffff', L = [], put = (o, fn, k = 0) => L.push([this.far(o) + k, fn]); g.lineJoin = g.lineCap = 'round';
+    const J = solve(q, this.c.s, K.zebra), wide = rot(q.py, 0, 1), { hand, low, bl } = J;
     // legs: skate, sock over the shin pad, and pants, wide and square, down to the knee
-    const wide = rot(q.py, 0, 1); for (let i = 0; i < 2; i++) {
-      const sd = i ? -1 : 1, F = q.ft[i], n = Math.cos(F[2]), o = Math.sin(F[2]), an = [F[5] - n * 0.14 - n * Math.sin(F[4]) * 0.32, F[6] - o * 0.14 - o * Math.sin(F[4]) * 0.32, F[3] + ANKLE + 0.12 + Math.sin(F[4]) * 0.3], h = [hip[0] + wide[0] * 0.31 * sd, hip[1] + wide[1] * 0.31 * sd, hip[2] - 0.02];
-      const fw = rot(q.py + angDiff(F[2], q.py) * 0.5, 1, sd * 0.22); let kn = this.bend(h, an, THIGH, SHIN, [fw[0], fw[1], 0.12]); if (q.kn > 0 && sd === hs) kn = mix(kn, [q.kx[0] / S, q.kx[1] / S, 0.26], q.kn);
+    for (const { sd, h, kn, an, F } of J.legs) {
       put(mix(kn, an, 0.6), () => { this.skate(F); this.limb(kn, an, 0.265, 0.175, SK, K.zebra ? null : [[0.36, 0.09, two], [0.5, 0.19, K.trim], [0.64, 0.09, two]]); });
       put(mix(h, kn, 0.5), () => { this.limb(h, kn, 0.45, 0.35, K.pants); const w = [wide[0] * sd, wide[1] * sd, 0]; if (dot(w, this.c.E) > -0.35) this.line(add(h, w, 0.36), add(kn, w, 0.28), 0.085, K.trim === K.pants ? K.body : K.trim); });
     }
     put(add(hip, u, -0.2), () => this.limb(add(hip, s, -0.24), add(hip, s, 0.24), 0.47, 0.47, K.pants), 0.02);
     put(add(hip, u, 0.85), () => this.jersey(q)); put(add(q.neck, [0, 0, 0.5]), () => this.head(q), -0.1);
-    // the stick from his top hand to where the blade has to be, and both arms on to it
-    const bl = [q.bx / this.c.s, q.by / this.c.s, 0.05 + Math.max(0, q.z) ** 2 * 3.5], sho = sd => add(add(hip, u, 1.27), s, sd * 0.66), reach = (a, h, m) => { const d = away(a, h); return d > m ? mix(a, h, m / d) : h; }; let hand = reach(sho(-hs), q.hand, UPPER + FORE - 0.03); { const d = away(hand, bl), m = clamp(d, 3.0, 4.7); if (d !== m && !K.zebra && q.yay < 0.3) hand = reach(sho(-hs), mix(bl, hand, m / d), UPPER + FORE - 0.03); }
-    const l = away(hand, bl), low = reach(sho(hs), mix(mix(hand, bl, clamp(q.grip / l, 0.15, 0.62)), q.free, clamp(q.one, 0, 1)), UPPER + FORE - 0.03);
-    const arm = (sd, h) => {
-      const a = sho(sd), o = add(add([0, 0, -1], s, sd * 0.5), f, -0.6), e = this.bend(a, h, UPPER, FORE, o), w = mix(e, h, 0.74), ex = add(h, unit([h[0] - e[0], h[1] - e[1], h[2] - e[2]]), 0.1);
+    const arm = (sd, h, e) => {
+      const a = J.sho(sd), w = mix(e, h, 0.74), ex = add(h, unit([h[0] - e[0], h[1] - e[1], h[2] - e[2]]), 0.1);
       put(mix(a, e, 0.4), () => { this.limb(a, e, 0.335, 0.26, K.body, K.zebra ? [[0.25, 0.1, '#1a1d22'], [0.55, 0.1, '#1a1d22'], [0.85, 0.1, '#1a1d22']].concat(K.arm ? [[0.68, 0.26, K.arm]] : []) : null); }, -0.12);
       put(mix(e, h, 0.6), () => { this.limb(e, w, 0.26, 0.205, K.body, K.zebra ? [[0.3, 0.1, '#1a1d22'], [0.7, 0.1, '#1a1d22']] : [[0.34, 0.08, two], [0.5, 0.17, K.trim], [0.66, 0.08, two]]); if (K.zebra) { this.limb(w, ex, 0.12, 0.13, K.glove); return; } this.limb(mix(e, h, 0.7), ex, 0.232, 0.185, K.glove, [[0.1, 0.09, K.trim], [0.6, 0.03, '#0c0e11'], [0.8, 0.03, '#0c0e11']]); }, -0.2);
     };
-    arm(-hs, hand); arm(hs, low); put(mix(hand, bl, 0.35), () => this.stick(q, hand, bl), Math.max(0, Math.max(this.far(hand), this.far(low)) - this.far(mix(hand, bl, 0.35))) - 0.15);
+    arm(-hs, hand, J.top); arm(hs, low, J.under); put(mix(hand, bl, 0.35), () => this.stick(q, hand, bl), Math.max(0, Math.max(this.far(hand), this.far(low)) - this.far(mix(hand, bl, 0.35))) - 0.15);
     for (const [, fn] of L.sort((a, b) => b[0] - a[0])) fn();
   }
 }
-root.HockeyBody = { pose, Painter };
+root.HockeyBody = { pose, solve, Painter };
 })(window);
