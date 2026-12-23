@@ -1,0 +1,112 @@
+// The manager side: choosing a club, the next game, table, lines and players, and keeping the season saved.
+(function (root) {
+'use strict';
+const L = root.HockeyLeague, esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), KEY = 'kaukalo.season';
+const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11) / 255; };
+
+class Office {
+  // hooks: play(opponentGame), theme(club)
+  constructor(el, hooks) {
+    this.el = el; this.hooks = hooks; this.S = null; this.tab = 'next'; this.pick = null; this.edit = false; this.doc = null; this.status = '';
+    try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.v === 2) this.S = L.unpack(v); } catch (e) { }
+    el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) this.act(b.dataset.do, b.dataset); });
+    el.addEventListener('change', e => { const i = e.target.closest('input[data-name]'); if (i) this.rename(i.dataset.name, i.value); });
+    this.connect();
+  }
+  // The season lives in the viewer's own private spot in the artifact's database, with a copy in this browser.
+  async connect() {
+    try {
+      if (!root.claude || !root.claude.use) return; const [db, user] = await Promise.all([root.claude.use('db'), root.claude.use('user')]); if (!db || !user) return;
+      const id = await user.id(); if (!id) return; const doc = db.doc('data/users/' + id + '/season'), snap = await doc.get(); if (snap.metadata && snap.metadata.fromCache && !snap.exists) return;
+      const far = snap.exists ? JSON.parse(snap.data().json) : null;
+      while (this.hooks.playing && this.hooks.playing()) await new Promise(r => setTimeout(r, 1000)); // never swap the season under a running game
+      this.doc = doc; const S = this.S, d = far && far.v === 2 ? (S ? ahead(far) - ahead(S) || (far.at || 0) - (S.at || 0) : 1) : -1; // the season that got further is the real one
+      if (d > 0) { this.S = L.unpack(far); this.local(); this.hooks.changed && this.hooks.changed(); if (!this.el.hidden) this.show(); } else if (S && d < 0) this.push();
+    } catch (e) { }
+  }
+  local() { try { localStorage.setItem(KEY, JSON.stringify(L.pack(this.S))); } catch (e) { } }
+  save() { this.S.at = Date.now(); this.local(); this.push(); }
+  async push() { if (!this.doc) return; this.dirty = true; if (this.busy) return; this.busy = true; while (this.dirty) { this.dirty = false; try { await this.doc.set({ json: JSON.stringify(L.pack(this.S)), at: this.S.at || 0 }); } catch (e) { break; } } this.busy = false; }
+
+  get club() { return this.S && this.S.clubs[this.S.my]; }
+  start(i) { this.S = L.create(i, Date.now() % 1e9); this.tab = 'next'; this.save(); this.hooks.theme(L.def(this.club)); this.show(); }
+
+  // The person's game as the match engine wants it: always playing up the screen in the club's own colours
+  match() { const g = L.next(this.S); if (!g) return null; const S = this.S, home = g[0] === S.my, op = home ? g[1] : g[0]; return { g, home, teams: [L.def(this.club), L.def(S.clubs[op], true)], crest: L.def(S.clubs[g[0]]) }; }
+  result(m, M) {
+    const [a, b] = M.teams, ot = M.period > 3 ? 1 : 0, r = m.home ? [m.g[0], m.g[1], a.score, b.score, ot] : [m.g[0], m.g[1], b.score, a.score, ot], op = m.home ? m.g[1] : m.g[0];
+    L.advance(this.S, r, M.goals.map(g => ({ club: g.team ? op : this.S.my, who: g.who.id, as: g.as.map(x => x.id) }))); this.tab = 'next'; this.save();
+  }
+
+  act(k, d) {
+    const S = this.S; if (k === 'start') return this.start(+d.i); if (k === 'exit') return this.hooks.exit();
+    if (k === 'tab') { this.tab = d.t; this.pick = null; this.want = null; this.msg = ''; this.edit = false; }
+    if (k === 'play') return this.hooks.play(this.match());
+    if (k === 'sim') { L.advance(S, null, null); this.save(); }
+    if (k === 'next') { L.rollover(S); this.save(); }
+    if (k === 'auto') { L.auto(this.club); this.pick = null; this.save(); }
+    if (k === 'tac') { this.club.tac = +d.v; this.save(); }
+    if (k === 'want') { this.want = this.want === +d.id ? null : +d.id; this.msg = ''; }
+    if (k === 'swap') { const a = S.fa.find(p => p.id === this.want), b = L.by(this.club, +d.id), r = L.sign(S, this.club, this.want, +d.id); if (!r) { this.msg = `${a.name} signs. ${b.name} leaves the club.`; this.want = null; this.save(); } }
+    if (k === 'edit') this.edit = !this.edit;
+    if (k === 'quit') this.sure = true; if (k === 'keep') this.sure = false; if (k === 'wipe') { this.S = null; this.sure = false; try { localStorage.removeItem(KEY); } catch (e) { } if (this.doc) this.doc.delete().catch(() => { }); }
+    if (k === 'slot') this.swap(+d.id);
+    const y = this.el.scrollTop; this.show(); this.el.scrollTop = /^(tab|want|swap|next|sim)$/.test(k) ? 0 : y;
+  }
+  swap(id) {
+    const c = this.club; if (this.pick === null) { this.pick = id; return; } if (this.pick === id) { this.pick = null; return; }
+    const a = L.by(c, this.pick), b = L.by(c, id); if (L.group(a) !== L.group(b)) { this.pick = id; return; } if (a.pos === 'G') { c.gk = c.gk === a.id ? b.id : a.id; this.pick = null; this.save(); return; }
+    for (const l of [...c.lines, ...c.pairs]) for (let i = 0; i < l.length; i++) l[i] = l[i] === a.id ? b.id : l[i] === b.id ? a.id : l[i]; this.pick = null; this.save();
+  }
+  rename(what, v) { v = v.trim().slice(0, 18); if (!v) return this.show(); const c = this.club; if (what === 'club') { c.name = v; c.short = v.slice(0, 3).toUpperCase(); this.hooks.theme(L.def(c)); } else { const p = L.by(c, +what); if (p) p.name = v; } this.save(); this.show(); }
+
+  // ---------- screens ----------
+  show() {
+    this.el.hidden = false; if (!this.S) { this.el.innerHTML = this.choose(); return; }
+    const c = this.club, t = L.table(this.S), me = t.findIndex(x => x.i === this.S.my), r = t[me];
+    this.el.innerHTML = `<header><div><h2>${esc(c.name)}</h2><p>Season ${this.S.year}, ${r.gp ? `${ord(me + 1)} place, ${r.pts} points` : 'opening night'}</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></header>
+<nav>${[['next', 'Game'], ['lines', 'Lines'], ['table', 'Table'], ['players', 'Players'], ['market', 'Market']].map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${this.tab === k}">${n}</button>`).join('')}</nav><main>${this[this.tab](t)}</main>`;
+  }
+  choose() { return `<header><div><h2>Pick your club</h2><p>Liiga 2026–27: 16 games, then playoffs for the top eight.</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></header><main><div class="clubs">${L.CLUBS.map((c, i) => `<button data-do="start" data-i="${i}" style="background:${c.kit.body};border-color:${c.kit.trim};color:${c.kit.num}">${esc(c.name)}</button>`).join('')}</div><p>Line-ups are from December 2026. Ratings are this game’s own estimates from this season’s numbers.</p></main>`; }
+
+  next(t) {
+    const S = this.S, g = L.next(S), nm = i => esc(S.clubs[i].name), row = r => `<li class="${r[0] === S.my || r[1] === S.my ? 'me' : ''}"><span>${nm(r[0])}</span><b>${r[2]}–${r[3]}${r[4] ? ' OT' : ''}</b><span>${nm(r[1])}</span></li>`; let h = '';
+    if (S.champ !== null) { const mine = S.champ === S.my; h += `<div class="card hero"><h3>${mine ? 'Champions!' : nm(S.champ) + ' are champions'}</h3><p>${mine ? `${nm(S.my)} win the title in season ${S.year}.` : 'There is always next season.'}</p><button class="big" data-do="next">Start season ${S.year + 1}</button></div>`; }
+    else if (g) {
+      const home = g[0] === S.my, op = home ? g[1] : g[0], o = t.findIndex(x => x.i === op), C = L.CLUBS[S.clubs[op].kit].kit, ser = S.po && S.po.series.find(s => s.t.includes(S.my));
+      h += `<div class="card hero"><p>${S.po ? ['', 'Quarter-final', 'Semi-final', 'Final'][S.po.round] + `, series ${ser.w[ser.t.indexOf(S.my)]}–${ser.w[1 - ser.t.indexOf(S.my)]}, first to ${L.WINS}` : `Game ${t[t.findIndex(x => x.i === S.my)].gp + 1} of ${S.days.length - 1}, ${home ? 'home' : 'away'}`}</p><h3><i style="background:${C.body};border-color:${C.trim}"></i>${nm(op)}</h3>${t[o].gp ? `<p>${S.po ? 'Finished' : 'Now'} ${ord(o + 1)}${t[o].form.length ? `, ${t[o].w + t[o].otw} wins and ${t[o].l + t[o].otl} losses` : ''}</p>` : ''}<button class="big" data-do="play">Play</button><button class="ghost" data-do="sim">Skip it and simulate</button></div>`;
+    } else h += `<div class="card hero"><h3>${S.po && S.po.seeds.includes(S.my) ? 'Knocked out' : 'Season over'}</h3><p>The playoffs go on without you.</p><button class="big" data-do="sim">Play out the round</button></div>`;
+    if (S.po) h += `<h4>${['', 'Quarter-finals', 'Semi-finals', 'Final'][S.po.round]}</h4><ul class="res">${S.po.series.map(s => `<li class="${s.t.includes(S.my) ? 'me' : ''}"><span>${nm(s.t[0])}</span><b>${s.w[0]}–${s.w[1]}</b><span>${nm(s.t[1])}</span></li>`).join('')}</ul>`;
+    if (S.news && S.news.length && S.day === 0) h += `<h4>Over the summer</h4>${S.news.slice(0, 5).map(n => `<p>${esc(n)}</p>`).join('')}`;
+    const last = S.po ? S.po.series.flatMap(s => s.g.slice(-1)) : S.res.slice(-8); if (last.length) h += `<h4>Last round</h4><ul class="res">${last.map(row).join('')}</ul>`;
+    if (S.log.length) h += `<h4>Past champions</h4><ul class="res">${S.log.map(x => `<li><span>Season ${x.year}</span><b></b><span>${nm(x.champ)}</span></li>`).join('')}</ul>`;
+    return h + (this.sure ? `<div class="card"><p>This deletes the whole season for good.</p><div class="row"><button data-do="keep">Keep it</button><button data-do="wipe">Delete and pick a new club</button></div></div>` : `<button class="ghost" data-do="quit">Start over with another club</button>`);
+  }
+
+  table(t) { return `<table class="tbl"><thead><tr><th></th><th>GP</th><th>W</th><th>OT</th><th>L</th><th>Goals</th><th>Pts</th></tr></thead><tbody>${t.map((r, i) => `<tr class="${r.i === this.S.my ? 'me' : ''}${i === 7 ? ' cut' : ''}"><td>${i + 1} ${esc(r.name)}</td><td>${r.gp}</td><td>${r.w}</td><td>${r.otw}–${r.otl}</td><td>${r.l}</td><td>${r.gf}–${r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table><p class="note">Three points for a win, two in overtime, one for an overtime loss. The top eight make the playoffs. OT shows overtime wins and losses.</p>${this.leaders()}`; }
+  leaders() { const all = this.S.clubs.flatMap((c, i) => c.ros.map(p => ({ p, c, i }))).filter(x => x.p.g + x.p.a > 0).sort((a, b) => b.p.g + b.p.a - a.p.g - a.p.a || b.p.g - a.p.g).slice(0, 8); return all.length ? `<h4>Scoring leaders</h4><table class="tbl"><thead><tr><th></th><th>G</th><th>A</th><th>Pts</th></tr></thead><tbody>${all.map(x => `<tr class="${x.i === this.S.my ? 'me' : ''}"><td>${esc(x.p.name)}, ${esc(x.c.short)}</td><td>${x.p.g}</td><td>${x.p.a}</td><td><b>${x.p.g + x.p.a}</b></td></tr>`).join('')}</tbody></table>` : ''; }
+
+  lines() {
+    const c = this.club, on = new Set([...c.lines.flat(), ...c.pairs.flat()]), pk = this.pick !== null ? L.by(c, this.pick) : null;
+    const card = id => { const p = L.by(c, id), off = pk && L.group(pk) !== L.group(p); return `<button class="pl${this.pick === id ? ' on' : ''}${off ? ' off' : ''}" data-do="slot" data-id="${id}"><b>${L.overall(p)}</b><strong>${esc(p.name)}</strong><span>${p.pos === 'G' ? (id === c.gk ? 'Starts' : 'Backup') : p.pos + ' ' + p.style.toLowerCase()}, ${p.left ? 'left' : 'right'}</span></button>`; };
+    const unit = (ids, n) => { const x = L.chem(c, ids), v = Math.round(x.v); return `<section class="unit"><h4>${n}<span class="chem" aria-label="Chemistry ${v} of 4">${[0, 1, 2, 3].map(i => `<i class="${i < v ? 'f' : ''}"></i>`).join('')}</span></h4><div class="ps n${ids.length}">${ids.map(card).join('')}</div><p class="note">${esc(x.why.join(', '))}</p></section>`; };
+    return `<p>${pk ? `Now tap who ${esc(pk.name)} should trade places with.` : 'Tap two players to swap them. The dots show chemistry: better chemistry means cleaner passes and quicker support.'}</p>${c.lines.map((l, i) => unit(l, ['First line', 'Second line', 'Third line'][i])).join('')}${c.pairs.map((l, i) => unit(l, ['First pair', 'Second pair', 'Third pair'][i])).join('')}<section class="unit"><h4>Goalies</h4><div class="ps n2">${c.ros.filter(p => p.pos === 'G').sort((a, b) => (b.id === c.gk) - (a.id === c.gk)).map(p => card(p.id)).join('')}</div></section><section class="unit"><h4>Not playing</h4><div class="ps n3">${c.ros.filter(p => p.pos !== 'G' && !on.has(p.id)).map(p => card(p.id)).join('')}</div></section><button class="ghost" data-do="auto">Let the coach pick</button><h4>Forecheck</h4><div class="tac">${['Sit back', 'Balanced', 'Press hard'].map((n, i) => `<button data-do="tac" data-v="${i}" aria-pressed="${L.def(c).tac === i}">${n}</button>`).join('')}</div><p class="note">${['One man goes in, the rest wait in the middle. Fewer goals at both ends.', 'One man on the puck, the next two close the wall and the middle.', 'The second man goes after the first pass and the defence pinches. Risky: it can leave you short at the back.'][L.def(c).tac]}</p><p class="note">The first line and pair play the power play. The third line kills penalties.</p>`;
+  }
+
+  market() {
+    const S = this.S, c = this.club, bill = L.bill(c), room = Math.round((S.cap - bill) * 10) / 10, M = v => v.toFixed(1), info = p => `${p.pos === 'G' ? 'Goalie' : `${p.pos}, ${p.style.toLowerCase()}`}, ${p.age}`; if (S.po) return '<p>The market is closed during the playoffs. It opens again when the next season starts.</p>';
+    const row = (p, btn) => `<li><b>${L.overall(p)}</b><div><strong>${esc(p.name)}</strong><span>${info(p)}</span></div><em>${M(L.wage(p))} M€</em>${btn}</li>`, w = S.fa.find(p => p.id === this.want);
+    let h = `<div class="cap"><span>Wages ${M(bill)} of ${M(S.cap)} M€</span><i><u style="width:${Math.min(100, bill / S.cap * 100)}%"></u></i></div>${this.msg ? `<p><strong>${esc(this.msg)}</strong></p>` : ''}`;
+    if (w) { const own = c.ros.filter(p => L.group(p) === L.group(w)).sort((a, b) => L.overall(a) - L.overall(b)); h += `<div class="card"><h4 style="margin-top:0">Who makes room for ${esc(w.name)}?</h4><ul class="mk">${row(w, '<button data-do="want" data-id="' + w.id + '">Cancel</button>')}</ul></div><ul class="mk">${own.map(p => { const ok = L.wage(w) <= L.wage(p) || bill - L.wage(p) + L.wage(w) <= S.cap + 0.01; return row(p, `<button data-do="swap" data-id="${p.id}" ${ok ? '' : 'disabled'}>${ok ? 'Swap' : 'Too dear'}</button>`); }).join('')}</ul>`; return h; }
+    return h + `<p>${room > 0 ? `You have ${M(room)} M€ to spend.` : 'You are at the wage limit, so a new player has to cost no more than the one he replaces.'} The list changes every summer.</p><ul class="mk">${S.fa.slice().sort((a, b) => L.overall(b) - L.overall(a)).map(p => row(p, `<button data-do="want" data-id="${p.id}">Sign</button>`)).join('')}</ul>`;
+  }
+
+  players() {
+    const c = this.club, R = c.ros.slice().sort((a, b) => (b.g + b.a) - (a.g + a.a) || L.overall(b) - L.overall(a)), E = this.edit;
+    return `${E ? `<label class="nm">Club name<input id="cn" data-name="club" value="${esc(c.name)}" maxlength="18"></label>` : ''}<table class="tbl"><thead><tr><th></th><th>Rating</th><th>GP</th><th>G</th><th>A</th><th>Pts</th></tr></thead><tbody>${R.map(p => `<tr><td>${E ? `<input id="p${p.id}" data-name="${p.id}" value="${esc(p.name)}" maxlength="18" aria-label="Name of number ${p.num}">` : `${p.num} ${esc(p.name)}<small>${p.pos === 'G' ? 'Goalie' : `${p.pos}, ${p.style.toLowerCase()}`}, ${p.age}</small>`}</td><td>${L.overall(p)}</td><td>${p.gp}</td><td>${p.g}</td><td>${p.a}</td><td><b>${p.g + p.a}</b></td></tr>`).join('')}</tbody></table><button class="ghost" data-do="edit">${E ? 'Done' : 'Rename club and players'}</button>`;
+  }
+}
+const ahead = S => S.year * 1000 + S.day * 10 + (S.po ? 200 + S.po.series.reduce((n, x) => n + x.w[0] + x.w[1], 0) + S.po.round * 50 : 0) + (S.champ !== null ? 500 : 0); // how far a season has got
+const ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+Office.lum = lum; root.HockeyOffice = Office;
+})(window);

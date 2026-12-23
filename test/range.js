@@ -1,0 +1,9 @@
+// one shooter, a goalie who is set, nobody else near: how often does it go in from each spot?
+for (const f of ['engine','spots','ai','teams']) require('../js/'+f+'.js'); const H=Hockey, K=+process.argv[2]||300;
+const upd=HockeyAI.update; const spots=[['slot 14 ft',0,75],['slot 22 ft',5,67],['circle 30 ft',18,65],['circle 24 ft',-14,70],['bad angle 18 ft',17,82],['high 42 ft',8,48],['point 58 ft',-15,33]];
+const run=(x,y,one,lvl,aim)=>{ let goal=0,save=0,post=0; for(let i=0;i<K;i++){ const M=new H.Match({teams:HockeyTeams,seed:i*7+1,user:0,level:lvl}); HockeyAI.update=()=>{}; M.state='play'; M.clock=60; const pk=M.puck; pk.hidden=false; M.players.forEach((p,j)=>{p.x=-35+j*3;p.y=-60;p.tx=p.x;p.ty=p.y;p.urg=0}); const c=M.teams[0].sk[i%3],g=M.teams[1].g; M.teams[0].wasIn=true; c.x=x;c.y=y;c.tx=x;c.ty=y;c.face=c.hip=Math.atan2(89-y,-x); g.x=0;g.y=85.5;g.seen=[];
+   if(one){ const m=M.teams[0].sk[(i+1)%3]; m.x=x>0?x-28:x+28; m.y=Math.min(80,y+4); m.tx=m.x;m.ty=m.y; m.face=m.hip=Math.atan2(y-m.y,x-m.x); pk.c=m; pk.x=m.x+Math.cos(m.face)*4; pk.y=m.y+Math.sin(m.face)*4; for(let k=0;k<70;k++)M.step(1/120); M.pass(m,c); M.tapShoot(aim); }
+   else { pk.c=c; pk.x=c.x+Math.cos(c.face)*4; pk.y=c.y+Math.sin(c.face)*4; for(let k=0;k<70;k++)M.step(1/120); M.tapShoot(aim); }
+   for(let k=0;k<200;k++){ M.path=null; if(c.one){c.tx=c.x+c.one.ox;c.ty=c.y+c.one.oy;c.urg=.9;c.slot='receiving'} M.step(1/120); let end=false; for(const e of M.ev){ if(e.k==='goal'){goal++;end=true} if(e.k==='save'){save++;end=true} if(e.k==='post'){post++;end=true} } M.ev.length=0; if(end)break; } HockeyAI.update=upd; }
+  return `${(goal/K*100).toFixed(0).padStart(3)}% in ${(save/K*100).toFixed(0).padStart(3)}% saved ${(post/K*100).toFixed(0).padStart(2)}% post`; };
+for(const [n,x,y] of spots) console.log(n.padEnd(17),'snapshot',run(x,y,false,1,0),'| one-timer',run(x,y,true,1,0));

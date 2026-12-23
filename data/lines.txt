@@ -1,0 +1,154 @@
+# club; then L = LW,C,RW / P = LD,RD / X = extra; G goalies. number Last First
+@SPO
+L 44 Harrison Brett, 89 Palve Oula, 86 Granath Philip
+L 10 Pietilä Benjamin, 28 Sundström Johan, 63 Heikkinen Lari
+L 71 Nieminen Viljami, 9 Grainger Luke, 22 Walther Isak
+X 18 Timonen Samuel W, 12 Stråka Anton C, 3 Bertrand Charles W, 24 Levänen Eetu W, 42 Vänninen Emil D
+P 55 Koivisto Miika, 16 Johnsson Theodor
+P 62 Åkerström Simon, 7 Ervasti Kalle
+P 26 Bürger Eric, 77 Valtanen Jasper
+G 53 Härkönen Masi, 31 Ortio Joni
+@TAP
+L 78 Rautiainen Benjamin, 42 Rauhala Otto, 88 Blichfeld Joachim
+L 25 Haapala Henrik, 62 Mattila Julius, 11 Simontaival Kasper
+L 28 Wiå William, 40 Sallinen Tomi, 24 Noiva Nestor
+X 94 Vanhatalo Vilho W, 17 Pavel Ondrej C, 41 Nykänen Juuso W, 5 Räsänen Iivari D, 38 Almari Niclas D
+P 26 Mattila Jesper, 6 Pulkkinen Jesse
+P 63 Tuulola Joni, 33 Strandell Olle
+P 4 Kivistö Tommi, 72 Kulonummi Kasper
+G 30 Heljanko Christian, 77 Metsola Juha
+@JOK
+L 22 Forslund Alexander, 71 Curry Patrick, 82 Tuulola Eetu
+L 33 Hännikäinen Markus, 28 Nikkanen Henri, 14 Rask Joonas
+L 19 Nalli Miro, 92 Mustonen Aleksi, 9 McGregor Ryan
+X 29 Kallio Bruno W, 40 Huttunen Heikki C, 74 Henriksson Jere W, 25 Kuusla Emil W, 44 Juolevi Olli D
+P 52 Tuomola Riku, 18 Lucas Andrew
+P 53 Elorinne Aleksi, 4 Caito Matt
+P 55 Pulli Valtteri, 98 Larsen Oliver
+G 32 Karhunen Tomi, 31 Eriksson Ek Olle
+@SAI
+L 11 Fridrich Petr, 28 Intonen Aarne, 10 Emanuelsson Einar
+L 52 Palmu Petrus, 15 Salomäki Miikka, 41 Zabaneh Nicholas
+L 75 Siikanen Patrik, 34 Perttu Mikko, 92 Zezelj Anze
+X 81 Klintrup Eero W, 57 Hokkanen Otto C, 62 Tauslahti Miro W, 18 Heikkilä Juuso W, 22 Aho Karri D
+P 7 Niinisaari Samuli, 6 Airola Santeri
+P 50 Salminen Saku, 2 Peski Andrew
+P 14 Kramer Brian, 55 Trejbal Ondrej
+G 30 Piiroinen Kari, 31 Grigals Gustavs
+@TPS
+L 49 Wernblom Lukas, 97 Haudum Lukas, 44 Stål Lyrenäs Oskar
+L 57 Munkki Vili, 86 Yliniemi Sisu, 9 Koivu Aatos
+L 21 Määttä Joel, 13 Paajanen Otto, 84 Pikkarainen Kasper
+X 90 Uusikartano Atte W, 47 Kuru Hannu C, 22 Bryggman Lars W, 2 Tuhkala Arttu D
+P 5 Friman Niklas, 6 Rafkin Ruben
+P 40 Lehtonen Sisu-Petteri, 33 Salin Otto
+P 61 Binner Alexis, 38 Landen Axel
+G 36 Mäkiniemi Eetu, 30 Ruusu Markus
+@KÄR
+L 16 Okany Andreas, 19 Tikka Tommi, 73 Erholtz Eemil
+L 45 Kylmälä Olli, 31 Koivistoinen Eetu, 93 Kantner Matyas
+L 82 Päkkilä Eetu, 33 Hirvonen Roni, 42 Fortier Maxime
+X 39 Söderlund Tim W, 80 Korpimäki Maxim C, 11 Törnqvist Henrik W, 28 Leppänen Tomi D
+P 26 Tichacek Jiri, 25 Paaso Arttu
+P 2 Rissanen Rasmus, 21 Matinmikko Aleksi
+P 61 Salmela Tuomas, 43 Loponen Kalle
+G 41 Rubin Niklas, 32 Vedenpää Visa
+@ÄSS
+L 78 Fabre Dylan, 10 Hillis Cameron, 47 Pinard Simon
+L 34 Doucet Alexandre, 92 Alasiurua Arttu, 48 Klingberg Carl
+L 63 Kostilainen Sakari, 19 Juhola Patrik, 8 Olofsson Johan
+X 36 Björkqvist Kasper W, 74 Tiivola Peter C, 9 Lipiäinen Valtteri W, 7 Pulli Juuso D
+P 3 Anttalainen Aleksi, 37 Määttä Rami
+P 61 Jürgens Casimir, 6 Prow Ethan
+P 80 Nurmi Petteri, 55 Riihinen Petteri
+G 30 Bednar Jan, 33 Taponen Roope
+@KES
+L 28 Hämäläinen Janne, 78 Tuomaala Arttu, 16 Väisänen Jere
+L 25 Puolanne Elias, 15 King Carter, 12 Öberg Linus
+L 4 Kangasniemi Iikka, 24 Lajunen Jani, 76 Sallinen Jere
+X 17 Talvitie Aarne W, 71 Järvinen Matti C, 77 From Mathias W, 51 Näkyvä Kristian D
+P 5 Aronsson Arvid, 47 Lajunen Ville
+P 7 Jurmo Joni, 8 Corcoran Connor
+P 55 Kotkansalo Kasper, 2 Arkiomaa Ville
+G 30 Rimpinen Petteri, 35 Rajaniemi Sami
+@LUK
+L 25 Saarela Antti, 91 Robert Félix, 87 Saarela Aleksi
+L 18 Liedes Heikki, 24 Krannila Jami, 16 Beaucage Alex
+L 95 Kumpulainen Rasmus, 93 Ruohomaa Mikael, 6 Tuuva Leo
+X 47 Haapanen Topias W, 29 Vanninen Aapo C, 48 Ikonen Henri W, 74 Leppä Mikko D
+P 27 Seppälä Peetro, 9 Stenqvist Jakob
+P 43 Välilä Arttu, 15 Tukiainen Jirko
+P 96 Harpur Chris, 56 Olsson Anton
+G 30 Salonen Daniel, 32 Raanta Antti
+@ILV
+L 31 Lakatos Dominik, 92 Henman Luke, 15 Kos Ondrej
+L 22 Engberg Teemu, 46 Török Matic, 67 Haatanen Aleks
+L 71 Korhonen Benjamin, 11 Borg Erik, 38 Teuho-Markkola Timi
+X 36 Poikela Max W, 44 Järvinen Jan-Mikael C, 86 Heikkinen Iivari W, 5 Kuitunen Otto D
+P 28 Nyberg John, 3 Utunen Toni
+P 6 Sund Tony, 27 Strand Austin
+P 26 Niskanen Arttu, 77 Lööf Leo
+G 40 Armalis Mantas, 65 Rifalk Christoffer
+@KOO
+L 24 Miettinen Veeti, 20 Valkeejärvi Samuel, 72 Tossavainen Roope
+L 88 Rooba Robert, 19 Linden Ture, 82 Meskanen Ville
+L 22 Luoto Oskari, 71 Siikonen Miska, 58 Mäkelä Manu
+X 55 Gallo Vilmos W, 83 Ruuttu Alexander C, 70 Davidsson Marcus C, 39 Nousiainen Kim D, 23 Stephens Devante D
+P 41 Berger Joseph, 8 Pakaslahti Aleksi
+P 10 Vuontisvaara Ossi-Veikka, 77 Puhakka Ville
+P 6 Riekkinen Joona, 4 Nykyri Niklas
+G 34 Randelin Eetu, 30 Patrikainen Jasper
+@PEL
+L 9 Fortier Gabriel, 95 Batna Oskars, 90 Hawel Liam
+L 10 Karvinen Roni, 7 Stapley Brett, 37 Dudas Aidan
+L 82 Kettunen Anton, 87 Myklukha Oleksii, 91 Pohjalainen Aatu
+X 74 Teutari Eelis W, 89 Tyrväinen Antti C, 27 Lind Onni W, 12 Hämäläinen Sakke W
+P 71 Häkkilä Hannes, 65 Nutivaara Markus
+P 47 Jordan Michal, 55 Falk Hampus
+P 83 Luhanka Einari, 49 Amhamdi Onni
+G 45 Olkinuora Jussi, 32 Bartosak Patrik
+@KAL
+L 20 Klemetti Aleksi, 28 Rissanen Jaakko, 42 Kapanen Konsta
+L 70 Hartikainen Teemu, 12 Saarelainen Joona, 22 Borchardt Cade
+L 34 Timofejev David, 86 Kombe Kristjan, 54 Piitulainen Jesper
+X 41 Könönen Juuso W, 21 Miilunpohja Rasmus C, 62 Nilsson Wiktor W, 91 Vilén Elias C, 55 Lappalainen Lasse D, 97 Kanak Lukas D, 8 Ruotsalainen Ville D
+P 4 Jokinen Mitja, 57 Lyytinen Joonas
+P 18 Gallet Hugo, 89 Ketola Juuso
+P 17 Miklis Ondrej, 7 Mononen Veikka
+G 40 Lekkas Stefanos, 35 Korhonen Rasmus
+@HPK
+L 28 Krastenbergs Renars, 12 Päivärinta Sami, 21 Tedenby Mattias
+L 10 Vesterinen Roope, 51 Kalapudas Antti, 94 Hakulinen Anrei
+L 95 Ranford Brendan, 15 Korhonen Olli, 11 De Jong Ethan
+X 19 Kostjukovs Kasper W, 64 Kainulainen Harri C, 81 Oden Joonas W, 7 Pyke Garrett D
+P 4 Jokirinne Viljami, 43 Kukkonen Miska
+P 39 Nychuk Chad, 5 Andzans Arturs
+P 16 Gabrielson Hugo, 91 Piipponen Samuli
+G 1 Saarinen Kim, 65 Crespin Jacob
+@IFK
+L 71 Mäkiaho Daniel, 81 Pakarinen Iiro, 88 Huuhtanen Niko
+L 91 Ranta Sampo, 42 Sinivuori Lauri, 43 Marleau Vincent
+L 72 Liukas Eetu, 77 Leschyshyn Jake, 82 Karjalainen Aatu
+X 19 Leppänen Ottoville W, 24 Ojantakanen Kasperi C, 93 Vanhatalo Lassi W, 85 Jalasti Bruno D
+P 25 Nässen Linus, 27 Ahlroth Jesper
+P 83 Nemecek David, 65 Kauria William
+P 11 Melart Ilari, 67 Puutio Kasper
+G 60 Alnefelt Hugo, 53 Varonen Vili
+@JYP
+L 82 Pesonen Harri, 28 Lassila Jere, 77 Tukiainen Leevi
+L 17 Mäkinen Otto, 8 Newkirk Reece, 39 Ojantakanen Valtteri
+L 40 Torgersson Daniel, 7 True Alexander, 16 Liljamo Topias
+X 27 Korjus Julius W, 14 Costmar Arvid C, 29 Heikkala Ville W, 44 Vatanen Sami D, 22 Väisänen Veeti D
+P 31 Peltola Eetu, 55 Ohtamaa Atte
+P 3 Arola Juuso, 63 Bourque Trent
+P 32 Setkov Malte, 4 Liikonen Väinö
+G 34 Setänen Oskari, 35 Salminen Oskari
+@JUK
+L 15 Hayhurst Jacob, 16 Ford Connor, 89 Tammela Jeremi
+L 96 Frilander Jiro, 27 Sjödin Linus, 92 Olofsson Jesper
+L 28 Koponen Elias, 20 Addamo Justin, 10 Olsen Thomas
+X 34 Ahonen Verneri W, 29 Boudon Louis C, 25 Jormakka Pekka W, 57 Chrons Aaro W, 93 Kärki Arttu D
+P 70 Saari Eemeli, 53 Korkola Niko
+P 36 Ruusu Elias, 26 Sustr Andrej
+P 19 Tiihonen Luka, 40 Lintuniemi Alex
+G 41 Myrenberg Jesper, 1 Herpin Matthieu

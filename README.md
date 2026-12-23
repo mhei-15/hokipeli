@@ -1,0 +1,36 @@
+# Hokipeli
+
+A top-down ice hockey game for a phone. You only pass and shoot; every skater moves on their own using real positional play.
+There is a season mode with the 17 Liiga clubs: line-ups, chemistry, tactics, a transfer market and playoffs.
+
+For personal use only. Not for sale or commercial use (see "Data" below).
+
+## Run it
+
+There is no build step. Open `index.html` in a browser, or serve the folder to try it on a phone in the same network:
+
+    npm start        # http://localhost:8080
+
+The season is saved in the browser (localStorage). Inside claude.ai it is also saved to the artifact's database.
+
+## Tests
+
+The simulations need only Node:
+
+    node test/balance.js 60 1    # goals per game for an ordinary player, 60 games on Normal (0 easy, 1 normal, 2 hard)
+    node test/ice.js 40          # icings
+    node test/stuck.js           # nobody freezes with the puck
+
+The page tests open the game at phone size and need Playwright:
+
+    npm install && npx playwright install chromium
+    node test/rink.js            # pictures of the rink, in test/
+    node test/season.js
+
+Run them from the project folder. See `CLAUDE.md` for what each one checks.
+
+## Data
+
+- Line-ups and player numbers for 2026-27 were read from liiga.fi and EliteProspects. `data/*.txt` is the source and `data/build.py` turns it into `js/liiga.js`.
+- `js/spots.js` holds average player positions measured from one game of the Stathletes Big Data Cup 2026 release. Only the averages are here, not the data. Not for commercial use without asking them.
+- Club names and colours are used, but no club logos.

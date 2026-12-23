@@ -1,0 +1,13 @@
+{
+  "name": "hokipeli",
+  "private": true,
+  "description": "Top-down ice hockey game for a phone: you only pass and shoot. With a Liiga season mode.",
+  "scripts": {
+    "start": "npx --yes http-server . -p 8080 -c-1",
+    "balance": "node test/balance.js 60 1",
+    "roster": "python3 data/build.py"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

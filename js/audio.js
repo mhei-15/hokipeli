@@ -1,0 +1,183 @@
+// Every sound is synthesised here at start-up: no samples. synth.* are pure functions so they can be checked outside a browser.
+(function (root) {
+'use strict';
+const TAU = Math.PI * 2, SR = 44100;
+const synth = {
+  // A struck object: damped sines (freq, decay seconds, level) plus a filtered noise transient.
+  hit(sr, len, modes, noise) {
+    const n = Math.floor(sr * len), o = new Float32Array(n);
+    for (const [f, d, g] of modes) { const ph = Math.random() * 0.6, ff = f * (0.985 + Math.random() * 0.03); for (let i = 0; i < n; i++) { const t = i / sr; o[i] += Math.sin(TAU * ff * t * (1 + 0.12 * Math.exp(-t * 90)) + ph) * Math.exp(-t / d) * g; } }
+    for (const [lo, hi, d, g, at] of noise || []) { let a = 0, b = 0; const kl = 1 - Math.exp(-TAU * hi / sr), kh = 1 - Math.exp(-TAU * lo / sr), s0 = Math.floor((at || 0) * sr); for (let i = s0; i < n; i++) { const t = (i - s0) / sr, w = Math.random() * 2 - 1; a += (w - a) * kl; b += (a - b) * kh; o[i] += (a - b) * Math.exp(-t / d) * g * 2.2; } }
+    const at = Math.floor(sr * 0.0006); for (let i = 0; i < at; i++) o[i] *= i / at;
+    return o;
+  },
+  // Steel on ice: gritty noise, brightness sweeping from f0 to f1, optional blade chatter.
+  scrape(sr, len, f0, f1, att, chatter, grit) {
+    const n = Math.floor(sr * len), o = new Float32Array(n); let l1 = 0, bp = 0, lp = 0, hold = 0, amp = 1, ph = 0;
+    for (let i = 0; i < n; i++) {
+      const u = i / n, t = i / sr; if (--hold <= 0) { hold = 8 + Math.random() * sr * 0.0022; amp = 1 - grit + grit * Math.pow(Math.random(), 2) * 2.2; }
+      const w = (Math.random() * 2 - 1) * amp, f = f0 * Math.pow(f1 / f0, u), g = 2 * Math.sin(Math.PI * Math.min(0.22, f / sr)); // state variable band-pass
+      lp += g * bp; const hp = w - lp - 0.85 * bp; bp += g * hp; l1 = bp * 0.8 + hp * 0.22;
+      ph += TAU * (chatter ? 74 - 30 * u : 0) / sr; const ch = chatter ? 1 - chatter * (0.5 + 0.5 * Math.sin(ph + Math.sin(t * 31) * 1.5)) : 1;
+      const env = t < att ? t / att : Math.pow(1 - (t - att) / (len - att), 1.7); o[i] = l1 * env * ch * 1.5;
+    }
+    return o;
+  },
+  // Something hard hitting something that rings: a contact of under a millisecond with a burst of contact noise,
+  // fed through a dozen resonances that die in hundredths of a second. Many short modes read as a clack, a few long ones as a beep.
+  strike(sr, len, o) {
+    const n = Math.floor(sr * len), e = new Float32Array(n), c = new Float32Array(n), out = new Float32Array(n), R = Math.random;
+    const hit = (at, g) => { const s0 = Math.floor(at * sr), w = Math.max(2, Math.floor(sr * o.contact * (0.85 + R() * 0.3))); for (let i = 0; i < w && s0 + i < n; i++) e[s0 + i] += Math.sin(Math.PI * i / w) * g / w * 20; let hp = 0, pv = 0; const N = Math.floor(sr * o.crackT * 7); for (let i = 0; i < N && s0 + i < n; i++) { const x = R() * 2 - 1; hp = 0.72 * (hp + x - pv); pv = x; const v = hp * Math.exp(-i / (sr * o.crackT)) * o.crack * g; e[s0 + i] += v; c[s0 + i] += v; } };
+    hit(0.0003, 1); for (const [at, g] of o.again || []) hit(at * (0.8 + R() * 0.4), g * (0.7 + R() * 0.6));
+    for (const m of o.modes) { const f = m[0] * (0.95 + R() * 0.1), r = Math.exp(-6.91 / (m[1] * (0.85 + R() * 0.3) * sr)), w = TAU * f / sr, a1 = 2 * r * Math.cos(w), a2 = -r * r, b = Math.sin(w) * m[2] * (0.7 + R() * 0.6); let y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const y = b * e[i] + a1 * y1 + a2 * y2; y2 = y1; y1 = y; out[i] += y; } }
+    for (let i = 0; i < n; i++) out[i] += c[i] * (o.dry || 0.5);
+    return out;
+  },
+  // Steel cutting ice: thousands of tiny cracks a second, most small and a few large, coloured by bands [from Hz, to Hz, Q, level].
+  // env(0..1) is the pressure on the edge, rough = [Hz, depth] an uneven judder.
+  ice(sr, len, o) {
+    const n = Math.floor(sr * len), out = new Float32Array(n), R = Math.random, B = o.bands.map(b => ({ b, l: 0, p: 0 })), pr = o.density / sr, kt = 1 - Math.exp(-TAU * (o.top || 6200) / sr); let t1 = 0, t2 = 0; let g0 = 1, g1 = R(), gi = 0, gn = 1;
+    for (let i = 0; i < n; i++) {
+      const u = i / n, env = o.env(u), x = (R() < pr * (0.35 + env) ? (R() < 0.5 ? -1 : 1) * Math.min(7, Math.pow(R(), -0.5) - 0.8) : 0) + (R() * 2 - 1) * o.fine;
+      if (gi >= gn) { gi = 0; g0 = g1; g1 = R(); gn = sr / o.rough[0] * (0.6 + R() * 0.8); } const j = 1 - o.rough[1] * (g0 + (g1 - g0) * gi++ / gn);
+      let y = 0; for (const q of B) { const f = q.b[0] * Math.pow(q.b[1] / q.b[0], u), k = 2 * Math.sin(Math.PI * Math.min(0.23, f / sr)); q.l += k * q.p; const h = x - q.l - q.p / q.b[2]; q.p += k * h; y += q.p / q.b[2] * q.b[3]; }
+      t1 += (y - t1) * kt; t2 += (t1 - t2) * kt; out[i] = t2 * env * j; // ice and steel have little above 5 kHz at a few metres
+    }
+    return out;
+  },
+  level(b, rms) { let e = 0, k = 0; for (const v of b) if (Math.abs(v) > 1e-5) { e += v * v; k++; } const g = rms / Math.sqrt(e / (k || 1)); for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * g); return b; },
+  loopable(b, sr) { const f = Math.floor(sr * 0.2), n = b.length - f, o = b.slice(0, n); for (let i = 0; i < f; i++) { const q = i / f; o[i] = b[i] * Math.sqrt(q) + b[n + i] * Math.sqrt(1 - q); } return o; },
+  // Three characters to choose from by ear
+  STICK: [
+    { modes: [[340, 0.06, 0.2], [560, 0.075, 0.32], [790, 0.08, 0.5], [1040, 0.078, 0.72], [1290, 0.072, 0.9], [1610, 0.066, 1], [1950, 0.06, 1], [2330, 0.052, 0.95], [2790, 0.045, 0.85], [3320, 0.037, 0.75], [3980, 0.03, 0.62], [4800, 0.023, 0.48], [5900, 0.017, 0.35], [7300, 0.012, 0.22]], contact: 0.00018, crack: 1.5, crackT: 0.0014, dry: 1.7 },
+    { modes: [[260, 0.09, 0.4], [430, 0.095, 0.62], [610, 0.092, 0.85], [820, 0.085, 1], [1060, 0.075, 1], [1340, 0.064, 0.9], [1680, 0.054, 0.75], [2100, 0.043, 0.6], [2650, 0.033, 0.45], [3400, 0.024, 0.32], [4500, 0.016, 0.2]], contact: 0.00034, crack: 0.8, crackT: 0.0015, dry: 0.6 },
+    { modes: [[720, 0.034, 0.3], [1080, 0.036, 0.5], [1500, 0.036, 0.75], [1950, 0.034, 1], [2480, 0.031, 1], [3050, 0.027, 1], [3750, 0.022, 0.9], [4600, 0.018, 0.75], [5700, 0.013, 0.55], [7200, 0.01, 0.4]], contact: 0.00013, crack: 2.6, crackT: 0.0021, dry: 1.3 }],
+  SKATE: [
+    { crunch: 1.25, cut: 1, air: 0.35, pitch: 1, density: 5200 },
+    { crunch: 0.45, cut: 1.15, air: 0.6, pitch: 1.3, density: 7500 },
+    { crunch: 1.7, cut: 0.7, air: 0.15, pitch: 0.74, density: 3600 }],
+  sticks(sr, style) {
+    const S = synth, k = S.STICK[style] || S.STICK[0], many = (c, f) => Array.from({ length: c }, f), n = S.norm, w = (o, len) => S.strike(sr, len || 0.16, Object.assign({}, k, o)), low = (g, L) => L.concat(k.modes.map(m => [m[0], m[1] * g, m[2]]));
+    return {
+      pass: many(6, () => n(w({ again: [[0.006, 0.25]] }), 0.95)),                                                              // off the blade
+      catch: many(6, () => n(w({ modes: low(1.15, [[190, 0.06, 0.4], [270, 0.06, 0.4]]), again: [[0.011, 0.34], [0.027, 0.13]] }, 0.2), 1)),       // smack into the other blade, with a little chatter
+      tap: many(8, () => n(w({ contact: k.contact * 1.9, crack: k.crack * 0.35 }, 0.09), 0.7)),
+      clash: many(6, () => n(w({ modes: k.modes.map(m => [m[0] * 1.22, m[1] * 1.25, m[2]]), again: [[0.017, 0.7], [0.041, 0.4]] }, 0.18), 0.8)),
+      wrist: many(5, () => n(w({ modes: low(1.25, [[118, 0.08, 0.5], [190, 0.075, 0.6], [290, 0.07, 0.6]]), crack: k.crack * 1.5, crackT: k.crackT * 2.2, again: [[0.004, 0.5]] }, 0.26), 1)),
+      slap: many(4, () => n(w({ modes: low(1.5, [[88, 0.14, 0.9], [142, 0.12, 1], [235, 0.1, 1]]), crack: k.crack * 2, crackT: k.crackT * 3, again: [[0.013, 1.25], [0.018, 0.5]] }, 0.36), 1))
+    };
+  },
+  skates(sr, style) {
+    const S = synth, k = S.SKATE[style] || S.SKATE[0], q = k.pitch, many = (c, f) => Array.from({ length: c }, f), R = Math.random;
+    const push = u => u < 0.6 ? Math.pow(u / 0.6, 1.5) : u < 0.66 ? 1.15 : 1.15 * Math.pow(1 - (u - 0.66) / 0.34, 2.4); // weight builds through the push, a flick off the toe, gone
+    const stride = many(8, () => S.level(S.ice(sr, 0.3 + R() * 0.07, { env: push, density: k.density, fine: 0.16 * k.air, rough: [38, 0.55], bands: [[430 * q, 620 * q, 1, 1.5 * k.crunch], [1500 * q, 2500 * q, 0.8, 1 * k.cut], [3900 * q, 4700 * q, 1.6, 0.5 * k.air]] }), 0.2));
+    const stop = many(5, () => S.level(S.ice(sr, 0.62 + R() * 0.2, { env: u => u < 0.025 ? u / 0.025 : u < 0.3 ? 1 - (u - 0.025) * 0.5 : 0.86 * Math.pow(1 - (u - 0.3) / 0.7, 1.9), density: k.density * 2.2, fine: 0.3 * k.air + 0.05, rough: [52, 0.75], bands: [[760 * q, 330 * q, 0.9, 1.9 * k.crunch], [2700 * q, 1150 * q, 0.7, 1.1 * k.cut], [6200, 3400, 0.8, 0.7 * k.air]] }), 0.3));
+    const drag = many(3, () => S.level(S.ice(sr, 0.19, { env: u => Math.pow(u, 0.8) * (u > 0.9 ? (1 - u) * 10 : 1), density: 2600, fine: 0.25, rough: [60, 0.4], bands: [[900, 1500, 0.8, 1], [2600, 3800, 0.9, 0.5]] }), 0.16));
+    const glide = [S.level(S.loopable(S.ice(sr, 3.2, { env: () => 1, density: k.density * 0.45, fine: 0.1, rough: [14, 0.6], bands: [[540 * q, 540 * q, 0.9, 0.8 * k.crunch], [2100 * q, 2100 * q, 0.7, 1 * k.cut]] }), sr), 0.16)];
+    // everyone else on the ice: pushes scattered at random, no single one standing out
+    const N = Math.floor(sr * 5), bed = new Float32Array(N); for (let i = 0; i < 46; i++) { const b = stride[i % 8], at = Math.floor(R() * N), g = 0.25 + R() * 0.75, r = 0.85 + R() * 0.25; for (let j = 0; j * r < b.length - 1; j++) bed[(at + j) % N] += b[Math.floor(j * r)] * g; }
+    let lp = 0; for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++) { lp += (bed[i] - lp) * 0.3; if (r) bed[i] = lp; }
+    return { stride, stop, drag, glide, bed: [S.level(bed, 0.16)] };
+  },
+  mix(...bs) { const n = Math.max(...bs.map(b => b.length)), o = new Float32Array(n); for (const b of bs) for (let i = 0; i < b.length; i++) o[i] += b[i]; return o; },
+  norm(b, peak) { let m = 0; for (const v of b) m = Math.max(m, Math.abs(v)); for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] / m * 1.25) / Math.tanh(1.25) * peak; return b; },
+  rattle(sr, len, g) { // glass and dasher panels shaking after a hit
+    const n = Math.floor(sr * len), o = new Float32Array(n); let t0 = 0.018;
+    while (t0 < len * 0.85) { const s0 = Math.floor(t0 * sr), f = 900 + Math.random() * 1500, a = g * Math.exp(-t0 / (len * 0.3)) * (0.4 + Math.random() * 0.6); for (let i = s0; i < Math.min(n, s0 + sr * 0.03); i++) { const t = (i - s0) / sr; o[i] += (Math.sin(TAU * f * t) * 0.6 + (Math.random() * 2 - 1) * 0.5) * Math.exp(-t / 0.006) * a; } t0 += 0.014 + Math.random() * 0.026; }
+    return o;
+  },
+  bank(sr) {
+    const S = synth, many = (k, f) => Array.from({ length: k }, f), n = S.norm;
+    return {
+      boards: many(5, () => n(S.mix(S.hit(sr, 0.55, [[74, 0.13, 1], [118, 0.1, 1], [187, 0.08, 1], [296, 0.058, 1], [455, 0.036, 0.8]], [[120, 1400, 0.034, 1.6], [1400, 5000, 0.006, 0.7]]), S.rattle(sr, 0.4, 0.3)), 1)),
+      body: many(4, () => n(S.mix(S.hit(sr, 0.9, [[52, 0.2, 1.1], [83, 0.16, 1.1], [131, 0.11, 1], [208, 0.08, 0.95], [330, 0.05, 0.7]], [[60, 950, 0.06, 1.7], [500, 2600, 0.02, 0.6]]), S.rattle(sr, 0.75, 0.55)), 1)),
+      thud: many(3, () => n(S.hit(sr, 0.22, [[92, 0.05, 1], [150, 0.035, 0.8]], [[80, 900, 0.03, 1.3]]), 0.85)),
+      pad: many(4, () => n(S.hit(sr, 0.24, [[118, 0.04, 1], [212, 0.03, 0.9], [410, 0.014, 0.6]], [[150, 1700, 0.022, 1.6]]), 0.95)),
+      post: many(3, () => n(S.hit(sr, 1.5, [[1174, 0.42, 0.9], [2710, 0.3, 0.8], [4390, 0.17, 0.5], [6480, 0.09, 0.3], [587, 0.12, 0.4]], [[2000, 9000, 0.003, 1]]), 0.9)),
+      net: many(2, () => n(S.scrape(sr, 0.3, 1500, 600, 0.02, 0, 0.5), 0.5)),
+      whistle: [n((() => { const N = Math.floor(sr * 0.62), o = new Float32Array(N); let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = i / sr, tr = Math.sin(TAU * 41 * t), e = Math.min(1, t / 0.012) * Math.min(1, (0.62 - t) / 0.07); a += TAU * (3020 + tr * 75) / sr; b += TAU * (3560 + tr * 60) / sr; o[i] = (Math.sin(a) + 0.6 * Math.sin(b) + (Math.random() - 0.5) * 0.35) * (0.72 + 0.28 * tr) * e; } return o; })(), 0.55)],
+      horn: [n((() => { const L = 3.1, N = Math.floor(sr * L), o = new Float32Array(N), fs = [146.8, 185, 220, 293.7, 147.9], ph = fs.map(() => Math.random()); let lp = 0, l2 = 0; for (let i = 0; i < N; i++) { const t = i / sr, e = Math.min(1, t / 0.07) * Math.min(1, (L - t) / 0.35); let v = 0; fs.forEach((f, k) => { ph[k] += f * (1 + 0.012 * Math.exp(-t * 9)) / sr; const x = ph[k] % 1; v += (x * 2 - 1) * 0.35; }); v = Math.tanh(v * 1.4); lp += (v - lp) * 0.17; l2 += (lp - l2) * 0.22; o[i] = l2 * e; } return o; })(), 0.9)],
+      buzzer: [n((() => { const L = 1.5, N = Math.floor(sr * L), o = new Float32Array(N); let p1 = 0, p2 = 0, lp = 0; for (let i = 0; i < N; i++) { const t = i / sr; p1 += 311 / sr; p2 += 315.5 / sr; const v = (p1 % 1 < 0.5 ? 1 : -1) + (p2 % 1 < 0.5 ? 1 : -1); lp += (v - lp) * 0.28; o[i] = lp * Math.min(1, t / 0.01) * Math.min(1, (L - t) / 0.06); } return o; })(), 0.5)]
+    };
+  },
+  room(sr) { // arena impulse: a few slaps off the far boards and roof, then a dark tail
+    const L = 1.9, N = Math.floor(sr * L), ch = [new Float32Array(N), new Float32Array(N)];
+    for (const o of ch) { let lp = 0; for (let i = 0; i < N; i++) { const t = i / sr, k = 0.42 * Math.exp(-t * 1.3) + 0.05; lp += ((Math.random() * 2 - 1) - lp) * k; o[i] = t < 0.018 ? 0 : lp * Math.exp(-t / 0.42) * 0.5; } for (const at of [0.031, 0.052, 0.079, 0.118, 0.161]) { const i0 = Math.floor((at + Math.random() * 0.008) * sr); for (let i = 0; i < 90; i++) o[i0 + i] += (Math.random() * 2 - 1) * Math.exp(-i / 22) * (0.75 - at * 2.6); } }
+    return ch;
+  }
+};
+
+const clamp01 = v => Math.max(0, Math.min(1, v));
+class Sound {
+  constructor() { this.on = true; this.ctx = null; this.mood = 0; this.stick = 0; this.skate = 0; this.lastStr = 0; }
+  // The waveforms take a moment to compute, so they are made in small steps while the menu is up.
+  prepare() { const T = this.todo = [() => synth.bank(SR), () => synth.sticks(SR, this.stick), () => synth.skates(SR, this.skate), () => ({ room: synth.room(SR) })], go = () => { if (!T.length) return; this.step(); setTimeout(go, 60); }; setTimeout(go, 400); }
+  step() { const B = this.todo.shift()(); this.raw = Object.assign(this.raw || {}, B); }
+  start() { // must be called from a tap
+    if (this.ctx) { this.ctx.resume(); return; }
+    const C = root.AudioContext || root.webkitAudioContext; if (!C) return;
+    try {
+      if (!this.todo) this.prepare(); while (this.todo.length) this.step();
+      const c = this.ctx = new C({ latencyHint: 'interactive' }), sr = c.sampleRate, room = this.raw.room; this.b = {}; delete this.raw.room; this.load(this.raw); this.raw = null;
+      this.out = c.createGain(); this.out.gain.value = this.on ? 0.95 : 0; const lim = c.createDynamicsCompressor(); lim.threshold.value = -7; lim.ratio.value = 5; lim.attack.value = 0.004; lim.release.value = 0.12; const sg = c.createGain(), sh = c.createWaveShaper(), cu = new Float32Array(1025); sg.gain.value = 0.6; for (let i = 0; i < 1025; i++) cu[i] = Math.tanh((i / 512 - 1) * 1.7) / 0.935 * 0.95; sh.curve = cu; this.out.connect(lim); lim.connect(sg); sg.connect(sh); sh.connect(c.destination); // rounds off peaks instead of clipping
+      this.dry = c.createGain(); this.dry.connect(this.out); this.wet = c.createGain(); this.wet.gain.value = 0.55; const cv = c.createConvolver(), [l, r] = room, ib = c.createBuffer(2, l.length, sr); ib.copyToChannel(l, 0); ib.copyToChannel(r, 1); cv.normalize = true; cv.buffer = ib; this.wet.connect(cv); cv.connect(this.out);
+      // the crowd, the carrier's edges and the rest of the skaters run all the time, only their level moves
+      const nb = c.createBuffer(2, sr * 5, sr); for (let k = 0; k < 2; k++) { const d = nb.getChannelData(k); let a = 0, s = 0; for (let i = 0; i < d.length; i++) { a += ((Math.random() * 2 - 1) - a) * 0.12; if (i % 900 === 0) s = Math.random(); d[i] = a * (0.75 + s * 0.5); } for (let i = 0; i < 4000; i++) { const q = i / 4000; d[d.length - 4000 + i] = d[d.length - 4000 + i] * (1 - q) + d[i] * q; } }
+      this.crowd = this.loop(nb, 480, 0.5); this.roar = this.loop(nb, 1050, 0.7); this.edges();
+    } catch (e) { this.ctx = null; }
+  }
+  load(B) { const c = this.ctx; for (const k in B) this.b[k] = B[k].map(a => { const b = c.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); return b; }); }
+  loop(b, f, q, type) { const c = this.ctx, s = c.createBufferSource(); s.buffer = b; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(0, Math.random() * 3); return { g, fl, s }; }
+  edges() { for (const l of [this.edge, this.bed]) if (l) { l.s.stop(); l.g.disconnect(); } this.edge = this.loop(this.b.glide[0], 5200, 0.5, 'lowpass'); this.bed = this.loop(this.b.bed[0], 3800, 0.5, 'lowpass'); }
+  // choose a character by ear; plays an example straight away
+  choose(kind, v) {
+    this[kind] = v; this.start(); const c = this.ctx; if (!c) return; if (kind === 'stick') this.load(synth.sticks(SR, v)); else { this.load(synth.skates(SR, v)); this.edges(); }
+    for (const x of this.demo || []) if (x) x.stop(); const D = this.demo = []; // a new choice cuts off the last example
+    const go = () => { if (D !== this.demo) return; if (kind === 'stick') for (let i = 0; i < 3; i++) D.push(this.play('pass', 0.95, -22, 1, 0.6, 0.08 + i * 0.95), this.play('catch', 1.15, 22, 1, 0.7, 0.5 + i * 0.95)); else { for (let i = 0; i < 6; i++) D.push(this.play('stride', 0.5, i % 2 ? 4 : -4, 1, 0.12, 0.08 + i * 0.4)); D.push(this.play('stop', 0.6, 0, 1, 0.25, 2.6)); } };
+    c.state === 'running' ? go() : c.resume().then(go);
+  }
+  quiet() { const c = this.ctx; if (c) for (const l of [this.crowd, this.roar, this.edge, this.bed]) l.g.gain.setTargetAtTime(0, c.currentTime, 0.08); }
+  set(on) { this.on = on; if (this.ctx) this.out.gain.setTargetAtTime(on ? 0.95 : 0, this.ctx.currentTime, 0.03); }
+  play(k, vol, x, rate, wet, delay, far) {
+    const c = this.ctx; if (!c || !this.on || vol < 0.012) return; const L = this.b[k], s = c.createBufferSource(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = (rate || 1) * (0.95 + Math.random() * 0.1);
+    const g = c.createGain(); g.gain.value = vol; let o = g; if (far) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 9000 / (1 + far / 9); s.connect(f); f.connect(g); } else s.connect(g); if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-0.75, Math.min(0.75, (x || 0) / 55)); g.connect(p); o = p; }
+    o.connect(this.dry); if (wet) { const w = c.createGain(); w.gain.value = wet; o.connect(w); w.connect(this.wet); } s.start(c.currentTime + (delay || 0)); return s;
+  }
+  // sounds far from the play are quieter
+  near(e, M) { const p = M.puck, d = Math.hypot(e.x - p.x, e.y - p.y); return 1 / (1 + Math.pow(d / 26, 2)); }
+  event(e, M) {
+    if (!this.ctx) return; const q = this.near(e, M), v = e.v || 0, me = e.p && M.puck.c === e.p, d = Math.hypot(e.x - M.puck.x, e.y - M.puck.y);
+    switch (e.k) {
+      case 'stride': // the carrier up close, the two or three around him softer, the rest only in the background wash
+        if (me) this.play('stride', 0.15 + e.push * 0.11, e.x, 0.92 + v * 0.007, 0.12); else if (d < 22 && this.ctx.currentTime - this.lastStr > 0.13) { this.lastStr = this.ctx.currentTime; this.play('stride', 0.15 / (1 + (d / 9) * (d / 9)) * (0.5 + e.push * 0.5), e.x, 0.9 + v * 0.007, 0.2, 0, d); } break;
+      case 'stop': // one stop at a time, and only near the play
+        if ((me || d < 26) && this.ctx.currentTime - (this.lastStop || -1) > (me ? 0.15 : 0.6)) { this.lastStop = this.ctx.currentTime; this.play('stop', clamp01((v - 6) / 20) * (me ? 0.42 : 0.27 / (1 + (d / 14) * (d / 14))), e.x, 1.1 - v * 0.006, 0.25, 0, me ? 0 : d); } break;
+      case 'tap': this.play('tap', 0.13 + v * 0.05, e.x, 1, 0.2); break;
+      case 'wind': if (e.snap) this.play('drag', 0.22, e.x, 1, 0.15); break;
+      case 'pass': this.play('pass', 0.62 + v / 210, e.x, 0.96 + v / 1400, 0.6); break;
+      case 'catch': this.play(v < 24 ? 'tap' : 'catch', Math.min(1.25, 0.35 + v / 75), e.x, 0.94 + v / 1100, 0.7); break;
+      case 'shot': this.play(e.slap ? 'slap' : 'wrist', e.slap ? 1.3 : 0.95, e.x, e.slap ? 0.94 : 1, e.slap ? 0.75 : 0.5); if (e.slap) this.play('thud', 0.5, e.x, 0.8, 0.4); this.mood = Math.min(1, this.mood + 0.3); break;
+      case 'boards': if (e.body) this.play('body', Math.min(0.5, v / 90) * q, e.x, 1.1, 0.6); else this.play('boards', Math.min(1, 0.1 + v / 75), e.x, 1.08 - v / 900, 0.7); break;
+      case 'hit': if (e.boards) this.play('body', Math.min(1, 0.45 + v / 45), e.x, 1, 0.8); this.play('thud', Math.min(1, 0.4 + v / 50), e.x, 1, 0.4); this.mood = Math.min(1, this.mood + 0.25); break;
+      case 'save': this.play('pad', e.how === 'glove' ? 1 : 0.95, e.x, { glove: 1.75, blocker: 1.5, stick: 1.35, chest: 0.72 }[e.how] || 1, 0.5); this.mood = Math.min(1, this.mood + 0.35); break;
+      case 'pad': case 'block': this.play('pad', Math.min(0.8, 0.25 + v / 160), e.x, 1.1, 0.4); break;
+      case 'post': this.play('post', 0.95, e.x, 1, 0.8); this.mood = 1; break;
+      case 'net': this.play('net', 0.3, e.x, 1, 0.2); this.play('thud', 0.25, e.x, 1.6, 0.2); break;
+      case 'battle': case 'poke': case 'deflect': case 'steal': case 'tip': this.play('clash', Math.min(0.6, 0.22 + v / 160), e.x, 1, 0.3); break;
+      case 'faceoff': this.play('clash', 0.6, e.x, 0.9, 0.3); this.play('clash', 0.5, e.x, 1.1, 0.3, 0.05); break;
+      case 'whistle': this.play('whistle', 0.4, e.x, 1, 0.6); break;
+      case 'goal': this.play('net', 0.6, e.x, 1, 0.3); this.play('horn', M.user < 0 || e.team === M.user ? 0.6 : 0.2, 0, 1, 0.7, 0.35); this.mood = 1; this.cheer = M.user < 0 || e.team === M.user ? 4 : 1; break;
+      case 'buzzer': this.play('buzzer', 0.4, 0, 1, 0.8); break;
+    }
+  }
+  frame(M, dt) {
+    const c = this.ctx; if (!c) return; const p = M.puck, danger = M.state === 'play' ? Math.max(0, (Math.abs(p.y) - 45) / 45) * 0.35 : 0;
+    this.cheer = Math.max(0, (this.cheer || 0) - dt); this.mood = Math.max(danger, this.mood - dt * 0.45); const t = c.currentTime;
+    this.crowd.g.gain.setTargetAtTime(0.085 + this.mood * 0.12 + (this.cheer > 0 ? 0.35 : 0), t, 0.25); this.roar.g.gain.setTargetAtTime(this.mood * 0.11 + (this.cheer > 0 ? 0.5 : 0), t, 0.18);
+    const k = p.c, s = k ? Math.hypot(k.vx, k.vy) : 0; let turn = 0; if (k) { const a = Math.atan2(k.vy, k.vx); turn = Math.abs(Math.atan2(Math.sin(a - (this.la || a)), Math.cos(a - (this.la || a)))) / Math.max(dt, 0.004); this.la = a; } this.turn = (this.turn || 0) * 0.85 + turn * 0.15;
+    const live = M.state === 'play'; let push = 0; for (const p of M.players) push += p.pushing; push /= 10;
+    this.edge.g.gain.setTargetAtTime(live && k ? Math.min(0.11, s * 0.0012 + this.turn * s * 0.0017) : 0, t, 0.06); this.edge.fl.frequency.setTargetAtTime(1500 + s * 110, t, 0.08); this.bed.g.gain.setTargetAtTime(live ? 0.015 + push * 0.045 : 0, t, 0.25);
+  }
+}
+root.HockeySound = Sound; Sound.synth = synth;
+})(typeof window !== 'undefined' ? window : globalThis);

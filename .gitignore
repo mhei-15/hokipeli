@@ -1,0 +1,6 @@
+node_modules/
+__pycache__/
+.DS_Store
+# pictures written by the page tests
+test/*.png
+test/*.jpg
