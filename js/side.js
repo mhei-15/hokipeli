@@ -100,11 +100,6 @@ class Side {
   hull(L) { this.v.hull(L); }
   solid(pts, col, edge) { const g = this.g; g.beginPath(); this.hull(pts.map(p => this.P(...p))); if (edge) { g.strokeStyle = 'rgba(14,20,30,.62)'; g.lineWidth = edge * this.k; g.stroke(); } g.fillStyle = col; g.fill(); }
   quad(L, col) { const g = this.g; g.beginPath(); for (const p of L) { const q = this.P(...p); g.lineTo(q[0], q[1]); } g.closePath(); g.fillStyle = col; g.fill(); }
-  // knee or elbow: two bones between two points, bending towards o
-  joint(a, b, l1, l2, o) {
-    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.max(0.01, hyp(d[0], d[1], d[2])), k = Math.max(1, l / (l1 + l2) * 1.005); l1 *= k; l2 *= k; const m = (l * l + l1 * l1 - l2 * l2) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)), u = d.map(x => x / l), j = o[0] * u[0] + o[1] * u[1] + o[2] * u[2], n = [o[0] - u[0] * j, o[1] - u[1] * j, o[2] - u[2] * j], nl = hyp(n[0], n[1], n[2]) || 1;
-    return [0, 1, 2].map(i => a[i] + u[i] * m + n[i] / nl * h);
-  }
   // paint flat things (numbers, words) on a surface: r and d are the directions of "right" and "down", one foot long
   decal(o, r, d, fn) { const g = this.g, p = this.P(...o), a = this.P(o[0] + r[0], o[1] + r[1], o[2] + r[2]), b = this.P(o[0] + d[0], o[1] + d[1], o[2] + d[2]); g.save(); g.setTransform(a[0] - p[0], a[1] - p[1], b[0] - p[0], b[1] - p[1], p[0], p[1]); fn(g); g.restore(); }
 

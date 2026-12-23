@@ -12,6 +12,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/engine.js` | `Hockey.Match`: skating, puck, goalies, passes, shots, dump-ins, rules (offside, icing, penalties, overtime), line changes. No drawing, no sound. |
 | `js/spots.js` | Measured average positions for the players off the puck |
 | `js/ai.js` | `HockeyAI`: roles and spots for each team, decisions of the computer's puck carrier, `path` / `reach` / `lane` helpers |
+| `js/body.js` | `HockeyBody`: the skaters. `pose()` works out a skeleton in three dimensions once a frame, `Painter` draws it, for both cameras; the goalies borrow its trunk, arms and mask |
 | `js/render.js` | `View`: canvas drawing. `paintIce()` paints rink, boards, benches and crowd once; players are posed every frame |
 | `js/side.js` | `HockeySide`: the TV camera, for now only for goal replays. Borrows ice, skate marks and poses from the `View` and gives them height |
 | `js/audio.js` | All sounds. Sticks, shots, skates, boards and post are recordings, the rest is synthesised at start-up |
@@ -42,8 +43,12 @@ The person often has more than one Claude thread open on this project.
 - The puck carrier `puck.c` can be a goalie. He is not in `T.sk`, he does not skate with `move()` but with `mind()`, and `g.how` says what he is doing: `glove`, `stick` or `cover` (whistle on its way). `take()` gives him the puck, `freeze()` makes him cover it.
 - The net is solid: use `caged()` for anything that reaches for the puck.
 - `p.shT` is a player's own shift clock, `T.lineT` the average of the five.
-- `View.rig()` and `View.guard()` work out the poses for both views; `side.js` only adds height. A change there shows in both. The same goes for `View.cage()` (shape of the net and where the puck pushes it), `gear()` (each player's stick and tape), `yoke()` and the painted parts (`sprite`, `head`, `mitt`, `trapper`).
-- The top-down view has a slight perspective: `View.up(x, y, z)` leans whatever is above the ice away from the middle of the picture, as from a camera `HC` feet up. The ice itself is flat, so `toWorld()` and taps are unaffected.
+- `HockeyBody.pose()` (skaters) and `View.guard()` (goalies) work out the poses for both views, so a change shows in both. The same goes for `View.cage()` (shape of the net and where the puck pushes it), `gear()` (each player's stick and tape), `yoke()` and `trapper()`. Each view gives `Painter` a `lens()`: a projection and the way to the camera, for the light.
+- `pose()` reads the match but never changes it. Bodies are in feet on a man of six feet; `q.bx`, `q.by` and `q.ft` are in feet on the rink, because blade and puck must meet. Everything moves on damped springs (`ease`, `turn`): a target may jump, the body does not.
+- A skate on the ice points the way it moves over the ice (`f[2]` in `pose()`), so a new leg motion needs only a path for the foot; the toes turn out by themselves. `test/glide.js` measures how well they grip.
+- A pass has no wind-up in the engine, so `pose()` keeps its own memory of it (`q.act`) and plays sweep, weight shift and follow-through after the puck has gone.
+- Painting is the slow part, not the arithmetic: gradients and text cost most. Thin stripes are flat paint, names and numbers are painted once.
+- The top-down view has a slight perspective: `View.up(x, y, z)` leans whatever is above the ice away from the middle of the picture, as from a camera `HC` feet up, tipped by `TIP` so that backs and legs show. The ice itself is flat, so `toWorld()` and taps are unaffected.
 - The puck has height: `pk.z`, `pk.vz`, and `pk.wob` (wobble, looks only). `loft()` sends a shot up so that it reaches the goal line at `shot.z`. Above 4.12 it goes over, 3.9 to 4.12 is the crossbar, and nobody can play a loose puck above 2.4. Ice friction also acts on a flying puck, because `HockeyAI.path()` knows nothing of height.
 - `shot.spot` says where a shot was heading ("Top shelf, glove side"), and a goal carries `x`, `z` and `spot` for the banner. Keys in `CLIPS` have an optional last number, the lift of the front foot.
 - `View.men()` adds two linesmen and two referees. They are only drawn: the engine does not know them, and nothing can hit them.
@@ -69,6 +74,8 @@ The person often has more than one Claude thread open on this project.
 - Officials are on the ice, as on TV. They keep out of the way and are drawn under the players.
 - After a goal the scorer peels off with his arms up and the others skate to him. A high goal knocks the water bottle off the net.
 - The wrist shot is keyed from the person's slow-motion clip: puck dragged behind the hip, weight on the stick-side leg, other skate tucked up behind, stick wrapped round the far side.
+- Players have real proportions, measured from the person's clips: the head about a seventh of the height and low between wide shoulders, bulky pants, a deep knee bend. The person disliked the earlier "bobblehead" look and stiff motions.
+- The person wants to get closer to EA's NHL games. Agreed on 23 Dec 2026: first better bodies and motion in the present drawing (done), then a single skater in real 3D (WebGL) to try on the phone, and only then decide on the rest.
 - A slap shot cannot be picked up by a blocker: it bounces off as a loose puck.
 - Goalies give up rebounds: only the glove and the chest really hold on to a puck, about one save in six in all.
 - No whistle straight on a save. With an opponent on top of him the goalie covers it and the whistle comes 0.6-0.95 s later. Otherwise he has `G.hold` (3.5 s) to play it, then he covers it. Opponents hang back at first instead of running at him.
@@ -114,6 +121,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `sound.js <seconds>`: the recordings load, sit at the right level and vary
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
 - `again.js`: the second tap on a receiver, and the Shoot button on the left
+- `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, slap, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
