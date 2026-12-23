@@ -21,6 +21,15 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/main.js` | Game loop, input, score strip, goal replays |
 | `js/teams.js` | Two invented teams, used only by the tests |
 
+## Working in several threads
+
+The person often has more than one Claude thread open on this project.
+
+- `main` is the real game. The "Kaukalo hockey" artifact is only a copy of it: publish it only from `main`, after merging. Publishing from a branch that lacks the latest `main` removes other threads' work from the page, with no warning.
+- Merge each feature into `main` as soon as it is done. First bring the latest `main` into the branch, keep both sides' changes, and rerun the tests on the result.
+- Only one thread at a time changes gameplay (`engine.js`, `ai.js`). Two changes can merge cleanly and still upset the scoring balance together.
+- Other work (graphics, sound, season screens) can go on alongside it. Two threads at once is a sensible limit, as most features also touch `main.js`.
+
 ## Things to know
 
 - Units are feet and seconds. The engine steps at a fixed 1/120 s.
