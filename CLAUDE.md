@@ -118,6 +118,8 @@ Several Claude threads may be open on this project at once.
 - The goal banner shows goals and assists in this game, and season totals in a season game.
 - The TV camera stands at centre ice and turns, as measured from real broadcasts (about 106 ft back, 30-40 ft up). On an upright phone it is higher up, or the ice would be a thin band. Goal replays can be set to Side, Above or Off.
 - Sticks, shots, skates, boards and post hits are real recordings, picked by ear: synthesised ones sounded silly. Several takes of each, never the same twice running. `data/sounds/cut.py` says where they come from; source recordings that are not public stay out of the repository. Do not use NHL broadcasts, or fetch from Freesound (its robots.txt bars Claude). Sticks meeting (`clash`) are two of the recorded taps close together, pokes and tips (`knock`) one tap. Saves and bodies are still synthesised: no recording yet.
+- The front page has one line of instructions, so that the game being played behind the menu shows. The rest is in "How to play", on the front page and in the pause screen. Its picture of where to tap the net follows the tap zones in `main.js`.
+- Sounds are not a choice, only on or off. Synthesised sticks and skates remain for when the recordings cannot load.
 - Text in the game is plain English.
 
 ## Tests

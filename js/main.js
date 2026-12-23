@@ -4,8 +4,8 @@ const $ = id => document.getElementById(id), { Match, RINK } = window.Hockey, ST
 const view = new HockeyView($('rink')), side = new HockeySide(view), sound = new HockeySound();
 const store = { get(k, d) { try { const v = localStorage.getItem('kaukalo.' + k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo.' + k, v); } catch (e) { } } };
 let M, mode = 'menu', acc = 0, last = 0, fade = 0, callT = 0, goalT = 0, wavT = 0, shown = {};
-const opts = { sticks: +store.get('sticks', 3), skates: +store.get('skates', 3), lvl: +store.get('lvl', 1), len: +store.get('len', 120), snd: +store.get('snd', 1), tac: +store.get('tac', 0), rep: +store.get('rep', 1), brk: +store.get('brk', 1), hand: +store.get('hand', 0) };
-sound.on = !!opts.snd; sound.stick = opts.sticks; sound.skate = opts.skates; sound.prepare(); view.tactics = !!opts.tac;
+const opts = { lvl: +store.get('lvl', 1), len: +store.get('len', 120), snd: +store.get('snd', 1), tac: +store.get('tac', 0), rep: +store.get('rep', 1), brk: +store.get('brk', 1), hand: +store.get('hand', 0) };
+sound.on = !!opts.snd; sound.prepare(); view.tactics = !!opts.tac;
 
 // what is being played: the club game of the season, a quick game, or two computers
 let game = null;
@@ -107,7 +107,7 @@ function replayFrame(dt) {
 }
 function replayEnd() { view.rigs = rep.rigs; view.feet = rep.feet; rep = null; view.crew = null; view.bottle = [null, null]; view.zoom = 1; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('rep').hidden = true; mode = 'play'; screen(null); if (M.state === 'dead') M.stateT = Math.min(M.stateT, 0.05); view.camera(M, 0, true); fade = 1; if (duel) { mode = 'duel'; after(); } }
 function begin(user) { n = 0; cut(); up(); repT = 0; view.zoom = 1; $('rep').hidden = true;  const [teams, home] = sides(user); view.dress(home, teams); if (mode === 'play') theme(teams[0]); document.documentElement.style.setProperty('--away', teams[1].color); $('n0').textContent = teams[0].short; $('n1').textContent = teams[1].short; M = new Match({ teams, user, level: opts.lvl, period: mode === 'menu' ? 600 : opts.len, fouls: drill ? 0 : 1, wins: drill ? 0 : -1, solos: mode === 'play' && !!opts.brk, ends: mode === 'play' && user >= 0 && !(game && office.S.po) ? 1 : 0 }); if (drill) { M.ev.length = 0; M.clock = 1e6; advantage(); M.setupFaceoff(...M.next); } view.zamboni(); view.feet.clear(); view.rigs.clear(); view.crew = null; view.lamp = [0, 0]; acc = 0; lastTap = null; shown = {}; $('goal').classList.remove('on'); $('call').classList.remove('on'); view.camera(M, 0, true); }
-function screen(id) { for (const s of ['menu', 'paused', 'end', 'lab', 'office']) $(s).hidden = s !== id; const g = !id; $('bug').hidden = id === 'menu' || id === 'lab' || id === 'office'; $('pause').hidden = !g; $('shoot').hidden = $('pull').hidden = !(g && M && M.user >= 0 && !duel); $('so').hidden = !(g && duel); $('tip').hidden = !g; document.body.classList.toggle('duel', !!(duel || brk)); $('strip').hidden = !g || !!duel; $('who').hidden = !g; view.padT = id === 'menu' ? 6 : 50; view.padB = id === 'menu' ? $('menu').offsetHeight : 6; }
+function screen(id) { for (const s of ['menu', 'paused', 'end', 'howto', 'office']) $(s).hidden = s !== id; const g = !id; $('bug').hidden = id === 'menu' || id === 'howto' || id === 'office'; $('pause').hidden = !g; $('shoot').hidden = $('pull').hidden = !(g && M && M.user >= 0 && !duel); $('so').hidden = !(g && duel); $('tip').hidden = !g; document.body.classList.toggle('duel', !!(duel || brk)); $('strip').hidden = !g || !!duel; $('who').hidden = !g; view.padT = id === 'menu' ? 6 : 50; view.padB = id === 'menu' ? $('menu').offsetHeight : 6; }
 
 const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
 const cls = (id, c, on) => { if (shown[id + c] !== on) { shown[id + c] = on; $(id).classList.toggle(c, on); } };
@@ -211,9 +211,9 @@ addEventListener('keydown', e => { if (mode === 'replay' && (e.code === 'Space' 
 
 // ---------- menus ----------
 const seg = (id, key, fn) => { const el = $(id), show = () => { for (const b of el.children) b.setAttribute('aria-pressed', +b.dataset.v === opts[key]); }; el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; opts[key] = +b.dataset.v; store.set(key, opts[key]); show(); fn && fn(opts[key]); }); show(); };
-seg('len', 'len'); seg('lvl', 'lvl'); seg('stick', 'sticks', v => sound.choose('stick', v)); seg('skate', 'skates', v => sound.choose('skate', v)); let from = 'menu';
-for (const b of document.querySelectorAll('.lab')) b.onclick = () => { from = mode === 'paused' ? 'paused' : 'menu'; sound.start(); screen('lab'); };
-$('back').onclick = () => { if (from === 'menu') sound.quiet(); screen(from); };
+seg('len', 'len'); seg('lvl', 'lvl');
+for (const b of document.querySelectorAll('.help')) b.onclick = () => screen('howto'); // from the menu and from the pause screen
+$('back').onclick = () => screen(mode === 'paused' ? 'paused' : 'menu');
 seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0) return; if (v && !M.lv) M.level(opts.lvl, true); if (!v && M.solo) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); up(); }); const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
 function play(user, men) { sound.start(); duel = null; mode = 'play'; drill = men ? { men, tries: 0, goals: [0, 0], over: 0 } : null; begin(user); if (men) call('5 on ' + (5 - men), 1.6); screen(null); view.camera(M, 0, true); }
 function pause() { $('quit').textContent = game ? 'Leave, game won\u2019t count' : 'Quit to menu'; mode = 'paused'; sound.quiet(); screen('paused'); }

@@ -70,6 +70,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .opt{display:flex;align-items:center;gap:12px;margin:0 0 12px}.opt>span{flex:1;font-weight:600}
 .col{display:block}.col>span{display:block;margin-bottom:6px}.col .seg button{flex:1}
 .seg{display:flex;background:var(--deep);border-radius:6px;padding:3px}.seg button{min-height:44px;min-width:54px;padding:0 13px;border-radius:4px;font-weight:700}.seg button[aria-pressed=true]{background:var(--sky);color:var(--deep)}
+.sheet dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 12px;line-height:1.35}.sheet dt{font-weight:700}.sheet dd{margin:0}#aim{display:block;width:100%;max-width:400px;margin:0 auto 12px}
 .row{display:flex;gap:10px;margin-top:10px}.row button{flex:1;min-height:48px;border-radius:6px;background:var(--deep);font-weight:700}
 #stats{width:100%;border-collapse:collapse;margin:0 0 14px;font-variant-numeric:tabular-nums}#stats td{padding:6px 0;border-top:1px solid #ffffff2e;text-align:center}#stats td:first-child,#stats td:last-child{font:800 26px/1 var(--big);width:26%}#stats td:first-child{text-align:left}#stats td:last-child{text-align:right}
 </style>
@@ -81,7 +82,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 <button class="big" id="season">Season</button>
 <div class="row"><button id="play">Quick game</button><button id="duel">Shootout</button></div>
 <div class="row"><button id="pp4">5 on 4 power play</button><button id="pp3">5 on 3 power play</button></div>
-<div class="row"><button id="watch">Watch the AI</button><button class="lab">Choose sounds</button></div>
+<div class="row"><button id="watch">Watch the AI</button><button class="help">How to play</button></div>
 </div></section>
 <section class="sheet" id="paused" hidden><div>
 <h2>Paused</h2>
@@ -91,13 +92,21 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 <div class="opt"><span>Breakaway camera</span><div class="seg" id="brk"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
 <div class="opt"><span>Show roles and skating targets</span><div class="seg" id="tac"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
 <button class="big" id="resume">Back to the game</button>
-<div class="row"><button class="lab">Choose sounds</button><button id="quit">Quit to menu</button></div>
+<div class="row"><button class="help">How to play</button><button id="quit">Quit to menu</button></div>
 </div></section>
-<section class="sheet" id="lab" hidden><div>
-<h2>Sounds</h2>
-<p>Tap one to hear it. The sticks play three passes, the skates six strides and a stop. Real is recorded, the others are made by the game.</p>
-<div class="opt col"><span>Sticks</span><div class="seg" id="stick"><button data-v="3">Real</button><button data-v="0">Sharp</button><button data-v="1">Woody</button><button data-v="2">Crack</button></div></div>
-<div class="opt col"><span>Skates</span><div class="seg" id="skate"><button data-v="3">Real</button><button data-v="0">Crunchy</button><button data-v="1">Crisp</button><button data-v="2">Deep</button></div></div>
+<section class="sheet" id="howto" hidden><div>
+<h2>How to play</h2>
+<dl>
+<dt>Pass</dt><dd>Tap a teammate. Your players skate by themselves.</dd>
+<dt>Shoot</dt><dd>Tap the net, or the Shoot button to let your player pick the spot.</dd>
+<dt>Aim</dt><dd>Where you tap on the net is where the shot goes. Behind the goal line is high, in front of it is low:</dd>
+</dl>
+<svg id="aim" viewBox="0 0 340 150" role="img" aria-label="The net from above. Tap behind the goal line for a high shot, in front of it for a low one, to the left, in the middle or to the right. Low in the middle goes between the goalie's legs."><rect width="340" height="150" rx="6" fill="#eef4f8"/><path d="M92 76a78 58 0 0 0 156 0z" fill="#bfe0f3" stroke="#c8323c" stroke-width="2"/><path d="M106 76V34q0-18 18-18h92q18 0 18 18v42z" fill="#fff"/><path d="M118 17v59M130 16v60M142 16v60M154 16v60M166 16v60M178 16v60M190 16v60M202 16v60M214 16v60M226 18v58M107 28h126M106 40h128M106 52h128M106 64h128" stroke="#c3ccd3"/><path d="M0 76h340" stroke="#c8323c" stroke-width="3"/><path d="M106 76V34q0-18 18-18h92q18 0 18 18v42" fill="none" stroke="#c8323c" stroke-width="5" stroke-linecap="round"/><path d="M122 4v142M218 4v142" stroke="#14181d" stroke-width="1.5" stroke-dasharray="5 5"/><g fill="#14181d" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke" text-anchor="middle" font-size="16" font-weight="700"><text x="53" y="51">High left</text><text x="170" y="51">High</text><text x="287" y="51">High right</text><text x="53" y="106">Low left</text><text x="170" y="99">Between<tspan x="170" dy="18">the legs</tspan></text><text x="287" y="106">Low right</text></g></svg>
+<dl>
+<dt>Slap shot</dt><dd>Far out with nobody close, hold instead of tapping.</dd>
+<dt>One-timer</dt><dd>Tap the receiver again while the pass is on its way. Tap someone else for a one-touch pass.</dd>
+<dt>Your goalie</dt><dd>When he has the puck, pass it or tap Cover to stop play.</dd>
+</dl>
 <button class="big" id="back">Done</button>
 </div></section>
 <section class="sheet" id="end" hidden><div>
