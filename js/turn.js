@@ -22,7 +22,7 @@ const Turn = {
     if (M.solo) alone.set(M, M.solo); const s = alone.get(M); if (s) { flip(s, 'e', 'lane'); if (s.aim) put(s, 'aim', [-s.aim[0], s.aim[1]]); }
     const pk = M.puck; flip(pk, 'x', 'y', 'vx', 'vy'); if (pk.from) { const [x, y, t] = pk.from; put(pk, 'from', [-x, -y, 1 - t]); }
     spot(M, 'fo'); spot(M, 'next'); for (const k of ['offender', 'scored', 'ctl', 'wins']) swap(M, k); if (M.ic) swap(M.ic, 'team');
-    for (const e of M.ev) { flip(e, 'x', 'y'); swap(e, 'team'); }
+    for (const e of M.ev) { flip(e, 'x', 'y'); swap(e, 'team'); if (e.k === 'hit') spin(e, 'a'); }
     for (const T of M.teams) { put(T, 'dir', -T.dir); swap(T, 'id'); } put(M, 'teams', [M.teams[1], M.teams[0]]); put(M, 'user', 0); undo.set(M, old);
   },
   off(M) { const old = undo.get(M); if (!old) return; undo.delete(M); for (let i = old.length - 3; i >= 0; i -= 3) old[i][old[i + 1]] = old[i + 2]; },

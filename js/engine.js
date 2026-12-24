@@ -267,7 +267,7 @@ class Match {
   // ---------- stoppages ----------
   whistle(why, fx, fy, o) {
     if (this.state !== 'play') return;
-    if (this.solo) this.leave(why); this.state = 'dead'; this.stateT = why === 'goal' ? 3.6 : 1.7; this.why = why; this.next = [fx, fy]; this.hush();
+    if (this.solo) this.leave(why); for (const T of this.teams) T.body = null; this.state = 'dead'; this.stateT = why === 'goal' ? 3.6 : 1.7; this.why = why; this.next = [fx, fy]; this.hush();
     this.offender = o && o.offender !== undefined ? o.offender : -1;
     if (this.delayed) { if (why === 'goal' && this.scored !== this.delayed.T.id) this.delayed = null; else { const T = this.delayed.T; if (why !== 'goal') { this.why = why = 'penalty'; this.next = [sgn(this.puck.x || 1) * 22, -69 * T.dir]; this.offender = -1; } this.book(); } }
     if (why !== 'goal') this.emit('whistle', { why });
@@ -596,7 +596,7 @@ class Match {
     if (h.vx * dx + h.vy * dy < (go ? 4.5 : 6.5)) return; // the hitter has to be the one driving in
     h.hitCool = 2.2; T.st.hits++; T.body = null; const had = c === v, bd = board(v.x, v.y), into = -(bd.nx * dx + bd.ny * dy), slam = bd.d < 7 && into > 0.3, a0 = atan2(dy, dx), rel = Math.abs(angDiff(v.face, a0)); // rel: 0 hit from behind, a half turn from in front
     const power = rv + (h.a.def - v.a.def) * 9 + (slam ? 3 : 0) + (go ? 2 : 0) + this.gauss() * 3, behind = rel < 0.7, big = power > 15 && this.rand() < clamp((power - 13.5) / 17, 0.08, 0.7);
-    const push = big ? 0.85 : 0.6; if (!big) { v.clip = { k: 'stagger', t0: this.t, a: a0 }; v.wind = 0; v.one = v.fling = null; } v.vx += dx * rv * push; v.vy += dy * rv * push; v.ax += dx * 50; v.ay += dy * 50; h.vx -= dx * rv * 0.25; h.vy -= dy * rv * 0.25; h.noTouch = Math.max(h.noTouch, 0.18); if (!(h.wind > 0)) h.clip = { k: 'check', t0: this.t, a: a0 };
+    const push = big ? 0.85 : 0.6; if (!big && !(v.wind > 0) && !v.one) v.clip = { k: 'stagger', t0: this.t, a: a0 }; // a man who is shooting gets his shot away, if he keeps the puck v.vx += dx * rv * push; v.vy += dy * rv * push; v.ax += dx * 50; v.ay += dy * 50; h.vx -= dx * rv * 0.25; h.vy -= dy * rv * 0.25; h.noTouch = Math.max(h.noTouch, 0.18); if (!(h.wind > 0)) h.clip = { k: 'check', t0: this.t, a: a0 };
     this.emit('hit', { x: v.x, y: v.y, v: rv, boards: slam, big, by: h, p: v, a: a0 });
     if (this.rand() < (slam && behind ? 0.05 : had ? 0.012 : 0.02) * this.foulRate) { this.foul(h, slam && behind ? 'Boarding' : !had ? 'Interference' : this.rand() < 0.5 ? 'Roughing' : 'Charging'); if (this.state !== 'play') { if (big) this.fall(v, a0, rel, slam, bd); return; } }
     if (big) this.fall(v, a0, rel, slam, bd);
