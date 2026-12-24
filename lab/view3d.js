@@ -17,14 +17,15 @@ class View extends Flat {
     el.getContext('2d'); super(el); // asked for first, or it would not be see-through
     this.look = { angle: store.get('angle', LOOK.angle), wide: store.get('wide', LOOK.wide) }; this.cv3 = $('ice3d'); this.f = { x: 0, y: 0 }; this.gov = new Governor(() => this.sharpen()); this.idle = 0; this.stale = true;
     const beat = t => { this.beat = t; requestAnimationFrame(beat); }; this.beat = 0; requestAnimationFrame(beat); // when the screen shows the frames, however long the game takes over each
-    this.set(); watch(this.cv3, () => { this.scene = null; $('part').style.width = '0'; $('wait').hidden = false; }, () => this.set());
+    this.set(); watch(this.cv3, () => { // nobody can play without a picture. If the phone does not give the graphics back, say what helps
+      this.scene = null; $('part').style.width = '0'; $('wait').hidden = false; if (!$('pause').hidden) $('pause').click(); let left = 6; clearInterval(this.hope); this.hope = setInterval(() => { if (!document.hidden && --left <= 0) { clearInterval(this.hope); $('wait').firstChild.textContent = 'The picture was lost. Please reload the page'; } }, 1000); }, () => this.set());
     for (const [o, k] of [[document, 'visibilitychange'], [root, 'pageshow']]) o.addEventListener(k, () => { this.idle = 0; }); // a paused picture may be gone after a while in the background
   }
-  set() { try { this.scene = new Scene(this.cv3, this); this.make = this.scene.make(); this.stale = true; this.idle = 0; } catch (e) { this.scene = null; $('wait').hidden = false; $('wait').firstChild.textContent = 'This phone could not start the 3D drawing: ' + e.message; } }
+  set() { clearInterval(this.hope); $('wait').firstChild.textContent = 'Building the players'; try { this.scene = new Scene(this.cv3, this); this.make = this.scene.make(); this.stale = true; this.idle = 0; } catch (e) { this.scene = null; $('wait').hidden = false; $('wait').firstChild.textContent = 'This phone could not start the 3D drawing: ' + e.message; } }
   resize() { const r = this.el.getBoundingClientRect(), d = Math.min(root.devicePixelRatio || 1, 2); this.w = r.width; this.h = r.height; this.d = d; this.el.width = Math.round(r.width * d); this.el.height = Math.round(r.height * d); this.k = Math.min(this.w / 75, this.h / 100); if (!this.ice) { this.q = 13; this.paintIce(); } this.sharpen(); }
   sharpen() { const d = this.d * this.gov.sharp; this.cv3.width = Math.round(this.w * d); this.cv3.height = Math.round(this.h * d); this.idle = 0; }
   // new ice or new teams: the pictures go to the graphics chip before the next frame. Skate marks would have to go there every frame, so there are none
-  paintIce() { super.paintIce(); this.stale = true; this.mg = NONE; }
+  paintIce() { super.paintIce(); this.stale = true; this.mg = NONE; this.marks.width = this.marks.height = 0; }
   dress(home, teams) { super.dress(home, teams); this.stale = true; }
   zamboni() { }
 

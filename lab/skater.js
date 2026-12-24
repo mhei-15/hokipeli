@@ -28,6 +28,7 @@ function* shots(M, c, g) {
   }
 }
 function start() {
+  if (!scene) return;
   const L = HockeyLeague, all = L.create(6, 1), a = L.def(all.clubs[6]), b = L.def(all.clubs[2], true); view.rigs.clear(); view.feet.clear(); view.crew = null; view.parts.length = 0; focus = null; 
   view.q = 13; view.crestKey = ''; view.dress(a, [a, b]); view.paintIce(); scene.dress(a); S = scene.S;
   M = new Match({ teams: [a, b], user: -1, seed: 7, period: 600, fouls: 0 }); if (opts.who !== 'all') { const net = opts.who === 'goal';
