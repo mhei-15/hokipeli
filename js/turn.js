@@ -21,7 +21,7 @@ const Turn = {
     // a breakaway, also when it is over: the camera is still on its way back from it
     if (M.solo) alone.set(M, M.solo); const s = alone.get(M); if (s) { flip(s, 'e', 'lane'); if (s.aim) put(s, 'aim', [-s.aim[0], s.aim[1]]); }
     const pk = M.puck; flip(pk, 'x', 'y', 'vx', 'vy'); if (pk.from) { const [x, y, t] = pk.from; put(pk, 'from', [-x, -y, 1 - t]); }
-    spot(M, 'fo'); spot(M, 'next'); if (M.faceoff) { const D = M.faceoff; put(D, 'q', [D.q[1], D.q[0]]); swap(D, 'won'); } for (const k of ['offender', 'scored', 'ctl', 'wins']) swap(M, k); if (M.ic) swap(M.ic, 'team');
+    spot(M, 'fo'); spot(M, 'next'); if (M.faceoff) { const D = M.faceoff; for (const q of D.q) if (q) spin(q, 'a'); put(D, 'q', [D.q[1], D.q[0]]); swap(D, 'won'); } for (const k of ['offender', 'scored', 'ctl', 'wins']) swap(M, k); if (M.ic) swap(M.ic, 'team');
     for (const e of M.ev) { flip(e, 'x', 'y'); swap(e, 'team'); if (e.k === 'hit') spin(e, 'a'); }
     for (const T of M.teams) { put(T, 'dir', -T.dir); swap(T, 'id'); } put(M, 'teams', [M.teams[1], M.teams[0]]); put(M, 'user', 0); undo.set(M, old);
   },

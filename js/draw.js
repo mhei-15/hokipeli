@@ -7,6 +7,7 @@ const STAY = 0.95; // how long the window stays after the draw is decided
 
 class Draw {
   constructor(el, store) { this.el = el; this.g = el.getContext('2d'); this.store = store; this.told = +store.get('drawn', 0); this.on = false; this.was = null; }
+  clear() { this.on = false; this.was = null; this.el.classList.remove('on', 'low'); } // another game
   // is there anything to show?
   live(M) { const D = M.faceoff; return !!D && M.user >= 0 && (M.state === 'faceoff' || M.state === 'play' && D.won >= 0 && M.t - D.over < STAY); }
   frame(M, dt) {

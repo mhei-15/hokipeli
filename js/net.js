@@ -79,9 +79,10 @@ class Pace {
 
 // ---------- taps ----------
 // What goes over the line is what a tap meant, not where it was: by the time it counts, the men have moved on.
-// ['p', i] to the i-th man of T.all, 6 the goalie; ['o', x, y] into space; ['s', aim, high, held]; ['t'] a one-timer after the pass that waits; ['l'] finger up; ['g', on] goalie out;
+// ['p', i] to the i-th man of T.all, 6 the goalie; ['o', x, y] into space; ['s', aim, high, held]; ['t'] a one-timer after the pass that waits; ['l'] finger up; ['g', on] goalie out; ['b', 0-2] posture;
+// ['d', angle, when] a flick at a faceoff, with the time of the match at which the finger moved;
 // alone with the goalie: ['f', x, z] at that spot of the net, ['c', d] cut across by d feet, from where he is by then
-const FORM = { p: t => whole(t[1]) && t[1] >= 0 && t[1] < 7, o: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), s: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), f: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), c: t => Number.isFinite(t[1]), t: () => true, l: () => true, g: t => t[1] === 0 || t[1] === 1 }, good = t => Array.isArray(t) && typeof t[0] === 'string' && Object.hasOwn(FORM, t[0]) && FORM[t[0]](t);
+const FORM = { p: t => whole(t[1]) && t[1] >= 0 && t[1] < 7, o: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), s: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), f: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), c: t => Number.isFinite(t[1]), t: () => true, l: () => true, g: t => t[1] === 0 || t[1] === 1, b: t => [0, 1, 2].includes(t[1]), d: t => Number.isFinite(t[1]) && Number.isFinite(t[2]) }, good = t => Array.isArray(t) && typeof t[0] === 'string' && Object.hasOwn(FORM, t[0]) && FORM[t[0]](t);
 // does it, through run(f, args): the same on both phones
 const side = (v, w) => v > w ? 1 : v < -w ? -1 : 0;
 function count(M, u, t, run) {
