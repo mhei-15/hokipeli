@@ -68,7 +68,7 @@ class View {
     { const n = Math.round(round(1.8) / 5.2); for (let i = 0; i < n; i++) { const [x, y, a] = edge(i / n, 1.8); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#5b6771'; g.fillRect(-0.24, -0.16, 0.5, 0.32); g.restore(); } }
     for (const e of [1, -1]) { g.fillStyle = cr.color; g.fillRect(this.turned ? RINK.W + 1.59 : -RINK.W - 1.95, e > 0 ? 3 : -27, 0.36, 24); } // no glass in front of the benches
     { const n = Math.round(round(0.7) / 8); g.strokeStyle = 'rgba(70,86,100,.4)'; g.lineWidth = 0.07; for (let i = 0; i < n; i++) { const [x, y, a] = edge((i + 0.5) / n, 0.3), [u, v] = [Math.cos(a), Math.sin(a)]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + u * 0.85, y + v * 0.85); g.stroke(); } } // panel joints
-    if (cr.name) for (const sd of [-1, 1]) for (const y of [-54, -36, 36, 54]) { g.save(); g.translate(sd * (RINK.W + 0.72), y); g.rotate(-sd * Math.PI / 2); g.fillStyle = cr.color; g.fillRect(-6.4, -0.42, 12.8, 0.84); g.fillStyle = '#fff'; g.font = '800 0.95px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(cr.name.toUpperCase(), 0, 0.05); g.restore(); }
+    { const A = root.HockeyAds, L = [2, 13, 9, 16, 4, 11, 3, 7]; let i = 0; for (const sd of [-1, 1]) for (const y of [-63, -50, -37, 37, 50, 63]) { g.save(); g.translate(sd * (RINK.W + 0.72), y); g.rotate(-sd * Math.PI / 2); g.imageSmoothingQuality = 'high'; const k = L[i++ % L.length], C = k < A.COUNT ? A.ADS[k] : null; g.fillStyle = C ? C.bg : cr.color; g.fillRect(-5.6, -0.42, 11.2, 0.84); g.fillStyle = C ? C.ink : '#fff'; g.font = '800 0.9px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; const T = C ? C.n : (cr.name || '').toUpperCase(), l = g.measureText(T).width; g.scale(Math.min(1.2, 10 / (l || 1)), 1); g.fillText(T, 0, 0.05); g.restore(); } } // adverts, seen from above: the names only
     for (const e of [1, -1]) { g.fillStyle = '#2a3038'; g.fillRect(-1.5, e * (RINK.H + 3) - 0.6, 3, 1.2); g.fillStyle = '#c21f2c'; g.beginPath(); g.arc(-0.65, e * (RINK.H + 3), 0.42, 0, TAU); g.arc(0.65, e * (RINK.H + 3), 0.42, 0, TAU); g.fill(); } // goal lamps
     g.fillStyle = '#e4bd2f'; shape(0.34); g.fill(); g.strokeStyle = 'rgba(90,66,0,.35)'; g.lineWidth = 0.07; shape(0.34); g.stroke();
 
@@ -85,6 +85,8 @@ class View {
     for (const x of [-22, 22]) for (const y of [-69, 69]) { line(RED, 0.17, () => ring(x, y, 15)); line(RED, 0.17, () => { for (const a of [-1, 1]) for (const b of [-1, 1]) { g.moveTo(x + a * 2, y + b * 3.7); g.lineTo(x + a * 2, y + b * 0.75); g.lineTo(x + a * 6, y + b * 0.75); seg(x + a * 14.75, y + b * 2.9, x + a * 16.75, y + b * 2.9); } }); dot(x, y); }
     // crease: a half circle of six feet
     for (const e of [-1, 1]) { g.globalAlpha = 0.8; g.fillStyle = '#69a9e4'; g.beginPath(); g.arc(0, e * 89, 6, e > 0 ? Math.PI : 0, e > 0 ? TAU : Math.PI); g.closePath(); g.fill(); g.globalAlpha = 1; line(RED, 0.17, () => ring(0, e * 89, 6, e > 0 ? Math.PI : 0, e > 0 ? TAU : Math.PI)); line(RED, 0.17, () => { for (const a of [-1, 1]) { g.moveTo(a * 4, e * 85); g.lineTo(a * 4, e * 84.6); g.moveTo(a * 4, e * 85); g.lineTo(a * 3.6, e * 85); } }); line(RED, 0.17, () => seg(-6.2, e * 89, 6.2, e * 89)); }
+    // adverts under the ice between the blue lines, pale enough not to hide a puck
+    { const A = root.HockeyAds; g.save(); g.globalAlpha = 0.5; for (const [x, y, k] of [[-29, -9, 0], [29, -9, 5], [-29, 9, 11], [29, 9, 6]]) g.drawImage(A.picture(k, cr, 600, 112), x - 8.6, y - 1.6, 17.2, 3.2); g.restore(); }
     // centre circle with the home club's name painted in it
     line(BLUE, 0.17, () => ring(0, 0, 15)); this.emblem(g);
     // the ice above the paint: resurfacer lanes, grain, a day's worth of blades
@@ -116,8 +118,9 @@ class View {
   // ---------- things painted once per team ----------
   part(key, w, h, u, fn) { let c = this.sprites[key]; if (c) return c; c = cv(w * u, h * u); const g = c.getContext('2d'); g.setTransform(u, 0, 0, u, w * u / 2, h * u / 2); g.lineJoin = g.lineCap = 'round'; fn(g); return this.sprites[key] = c; }
   yoke(K) { return K.zebra ? K.body : K.white || K.num !== '#ffffff' ? K.trim : K.dark; }
-  // every player tapes and picks his own stick
-  gear(p) { const n = p.a.num, K = p.T.def.kit; return { tape: n % 3 === 0 ? '#f1f3f4' : '#0c0e11', shaft: n % 4 === 1 ? '#e9ecee' : '#1a1d22', brand: n % 2 ? K.trim : '#c9d2d9' }; }
+  // Every player picks his own stick and tapes it his own way, always the same. The jobs are taken from pictures of real ones: 0 black from heel to toe, 1 one white strip along the middle,
+  // 2 white round the toe and a strip marked out behind it, 3 white all over and full of puck marks, 4 black round the toe with loose turns across it, 5 white round the toe and a white strip behind it, 6 clean white
+  gear(p) { const n = p.a.num, K = p.T.def.kit, s = String(p.a.name || ''); let h = n * 31 + 7; for (let i = 0; i < s.length; i++) h = h * 33 + s.charCodeAt(i) & 0xfffffff; const job = [0, 1, 2, 3, 4, 5, 0, 4, 1, 6, 5][(h >> 3) % 11]; return { job, tape: job === 3 || job === 6 ? '#f1f3f4' : '#0c0e11', shaft: n % 4 === 1 ? '#e9ecee' : '#1a1d22', brand: n % 2 ? K.trim : '#c9d2d9' }; }
   // the catching glove, open towards the shooter: cuff, thumb, fingers, and the laced pocket between them. y points away from the body
   trapper(p) {
     const K = p.T.def.kit, A = K.white ? K.trim : K.body; return this.part(p.T.def.short + 'trap', 1.6, 1.6, 64, g => {

@@ -1,0 +1,11 @@
+// The seven ways of taping a blade, close up in 3D: test/tape.jpg, and which of them the men of a club have
+const { chromium } = require('playwright'), path = require('path');
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 1500, height: 1500 }, deviceScaleFactor: 1 })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(require('url').pathToFileURL(path.join(__dirname, '../skater3d.html')).href, { waitUntil: 'commit' }); await p.waitForFunction(() => window.__3, null, { timeout: 60000, polling: 200 });
+  const img = await p.evaluate(() => {
+    window.requestAnimationFrame = () => 0; const T = __3, cv = document.getElementById('c'), W = 480, out = document.createElement('canvas'); out.width = W * 4; out.height = 720; const g = out.getContext('2d'); T.set('who', 'one'); T.start(); const M = T.M, c = T.me; HockeyAI.update = () => { M.clock = 99; M.state = 'play'; c.tx = c.x; c.ty = c.y; c.urg = 0; }; M.pickups = () => { }; M.place(c, 0, 5); Object.assign(M.puck, { c: null, x: -30, y: 80, vx: 0, vy: 0 }); T.step(90);
+    const old = T.view.gear; for (let j = 0; j < 7; j++) { T.view.gear = q => Object.assign(old.call(T.view, q), { job: j, tape: j === 3 || j === 6 ? '#f1f3f4' : '#0c0e11' }); c.a = Object.assign({}, c.a, { num: 60 + j }); T.cam(j ? 3.14 : 3.14, 0.12, 1); T.draw(1e-6); let q = null; const t = document.createElement('canvas'); t.width = t.height = 1500; const k = t.getContext('2d'); k.drawImage(cv, 0, 0, 1500, 1500); window.shot = window.shot || []; g.drawImage(t, 1170, 1000, 320, 240, (j % 4) * W, Math.floor(j / 4) * 360, W, 360); g.fillStyle = '#d00'; g.font = '700 22px sans-serif'; g.fillText(j, (j % 4) * W + 8, Math.floor(j / 4) * 360 + 24); if (j === 0) window.full = t.toDataURL('image/jpeg', 0.8); }
+    return [out.toDataURL('image/jpeg', 0.92), window.full, !!T.scene]; });
+  for (const [i, n] of ['tape', 'tape_full'].entries()) require('fs').writeFileSync(path.join(__dirname, n + '.jpg'), Buffer.from(img[i].split(',')[1], 'base64')); console.log('errors', errs); await b.close();
+})();
