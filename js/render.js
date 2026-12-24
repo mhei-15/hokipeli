@@ -300,7 +300,7 @@ class View {
     // Leg pads, 38 by 11 inches: standing, the faces look at the shooter and lean back; down in the butterfly they lie along the ice from the knees
     // out, with the face still to him; one is kicked out to a low shot, or laid along the post
     const pads = [1, -1].map(sd => {
-      const kk = Math.max(0, kick * sd), at = Math.max(0, p.pz * sd), w = dn * (1 - at * 0.35), ext = kk * (k === 'pad' ? clamp(reach - 1.3, 0, 0.7) : 0.3), j = sh * sd, a = [0.42, sd * (lerp(0.43, 0.2, w) + ext * 0.6) + j, lerp(2.9, 0.62, w)], b = [lerp(0.62, 0.36 - at * 0.2, w), sd * (lerp(0.66, 1.86, w) + ext) + j, lerp(0.3, 0.62, w)], wy = (1 - w) * 0.39, wz = w * 0.6;
+      const kk = Math.max(0, kick * sd), at = Math.max(0, p.pz * sd), w = dn * (1 - at * 0.35), ext = kk * (k === 'pad' ? clamp(reach - 1.3, 0, 0.7) : 0.3), j = sh * sd, a = [0.42, sd * (lerp(0.43, 0.2, w) + ext * 0.6) + j, lerp(2.9, 0.62, w)], b = [lerp(0.56, 0.36 - at * 0.2, w), sd * (lerp(0.88, 1.86, w) + ext) + j, lerp(0.3, 0.62, w)], wy = (1 - w) * 0.39, wz = w * 0.6;
       const c = (t, s, f) => P(lerp(a[0], b[0], t) + f * 0.17, lerp(a[1], b[1], t) + s * wy, Math.max(0, lerp(a[2], b[2], t) + s * wz)); return { sd, w, a, b, c };
     });
     for (const { sd, w, b, c } of pads) { // the skate sticks out at the end of it
@@ -312,7 +312,7 @@ class View {
     }
     // chest, arms and mask are drawn the way the skaters are; W turns his own x and y into the rink's
     const base = this.flat, B3 = new root.HockeyBody.Painter(this.lens(p.x, p.y, ...this.tilt(p.x, p.y)), p), W = (x, y, z) => [...rot(p.face, x, y), z], solid = fn => { g.save(); g.setTransform(base); fn(); g.restore(); }, pk = M.puck, look = sad ? p.face : p.face + clamp(angDiff(Math.atan2(pk.y - p.y, pk.x - p.x), p.face), -1, 1);
-    const hold = 1.75 - dn * 0.5, body = B3.trunk(W(-0.42, lean * 0.3, lerp(2.35, 1.35, dn)), p.face, lerp(0.62, sad ? 0.8 : 0.42, dn), lean * 0.3, look, sad ? 0.7 : 0.18), arm = (h, sd) => { const o = rot(p.face, -0.4, sd); solid(() => B3.sleeve(body.sho(sd), h, [o[0], o[1], -0.7])); };
+    const hold = 1.75 - dn * 0.5, body = B3.trunk(W(-0.6 + dn * 0.18, lean * 0.3, lerp(2.3, 1.35, dn)), p.face, lerp(0.8, sad ? 0.8 : 0.42, dn), lean * 0.3, look, sad ? 0.7 : 0.18), arm = (h, sd) => { const o = rot(p.face, -0.4, sd); solid(() => B3.sleeve(body.sho(sd), h, [o[0], o[1], -0.7])); };
     // hands: x, y and height. They go where the puck is going, as high as it is
     const bh = [0.86, -hs * (1.2 + dn * 0.22) + lean * 0.4, hold + 0.7], ch = [0.7 + dn * 0.1, hs * (1.28 + dn * 0.32) + lean * 0.4, hold + 1.1], vz = v && v.z !== undefined ? clamp(v.z, 1, 4.2) : 3;
     if (k === 'glove') { ch[0] = lerp(ch[0], 0.85, ex); ch[1] = lerp(ch[1], hs * Math.max(1.5, reach), ex); ch[2] = lerp(ch[2], vz, ex); } if (k === 'blocker') { bh[0] = lerp(bh[0], 0.95, ex); bh[1] = lerp(bh[1], -hs * Math.max(1.45, reach), ex); bh[2] = lerp(bh[2], vz, ex); }

@@ -131,7 +131,8 @@ After a medium to big feature update, start an independent subagent to review th
   - snapshot: from further out than 36 ft or straight after getting the puck. Puck back behind the skates, a lunge on the other leg with the back knee near the ice, the stick cut short in front of the chest
   - slap shot: in the backswing the top hand stays down at the hip, the lower arm goes straight back at the height of the shoulder and the blade over the head. At the puck the top hand is at the chin and the weight over the front skate, and the stick ends up pointing at the target, never round his back
   - one-timer: the same backswing, a long step at the target, the puck hit back between the skates while the back knee goes down
-- Players have real proportions, measured from video: the head about a seventh of the height and low between wide shoulders, bulky pants, a deep knee bend. No oversized heads, no stiff motions.
+- Players have real proportions, measured from video: the head about a seventh of the height and low between wide shoulders, bulky pants, a deep knee bend. No oversized heads, no stiff motions. They stand as in photographs: hips behind the heels, trunk bent about 45 degrees, shoulders over the toes, shins tipped forward about 25 degrees and the boot with them. Hips straight over the skates look like sitting on a chair and leaning back. Shafts are thin.
+- Goalies crouch with the chest over the knees, knees in and skates wide, the pads flaring out. They are drawn no wider than about what `cover()` in `solo.js` stops.
 - The look aims towards modern console hockey games, in steps: first better bodies and motion in the present drawing (done), then real 3D (WebGL) as a setting beside the classic look. Classic is the default, and what phones without 3D get.
 - A slap shot cannot be picked up by a blocker: it bounces off as a loose puck.
 - Goalies give up rebounds: only the glove and the chest really hold on to a puck, about one save in six in all.
@@ -206,6 +207,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `limbs.js`: joints through real play: how often and in what situation one goes where none can, or too fast. `film.js <what> <seed>`: strips of real play following one man (pass, receive, shot, turn, stop, back). Look at these and not only at `moves.js`: flailing limbs in real play did not show in posed scenes
 - `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, slap, held, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
+- `looks.js [close]`: the 3D skater standing, ready, carrying and at speed, and the goalie, from several sides, to lay beside photographs
 - `shots.js [name[:yaw[:pitch]] ...]`: `slap`, `one`, `quick`, `drive`, `snap` close up in 3D at fourteen moments, from any side, to lay beside film of real ones
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
