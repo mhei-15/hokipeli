@@ -1,0 +1,17 @@
+# The relay on Cloudflare. A push to main that changes this folder puts it live by itself (Workers Builds, root directory: relay)
+name = "kaukalo-relay"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# pages that may use it, with commas in between
+ORIGINS = "https://mhei-15.github.io"
+
+[[durable_objects.bindings]]
+name = "GAMES"
+class_name = "Game"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Game"]
