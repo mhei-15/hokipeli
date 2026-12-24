@@ -131,6 +131,8 @@ class View {
   // Two linesmen on the blue lines and two referees, one deep at each end. They are only drawn: the engine knows nothing of them, so nothing can hit
   // them. They keep to the boards, out of the way of play, and a linesman drops the puck.
   men(M, dt) {
+    // every way of drawing comes by here once a frame, so this is where the ice is painted for the end it is seen from
+    const turned = !!root.HockeyTurn && root.HockeyTurn.is(M); if (turned !== !!this.turned) { this.turned = turned; this.paintIce(); }
     if (!this.crew) { const kit = arm => ({ body: '#f4f6f7', dark: '#16191d', trim: '#16191d', light: '#16191d', num: '#16191d', pants: '#17191e', sock: '#17191e', helmet: '#17191e', glove: '#d9a98a', white: 1, zebra: 1, arm }); this.crew = [[0, 1], [0, -1], [1, 1], [1, -1]].map(([ref, e], i) => ({ pos: 'O', ref, e, T: { has: true, sk: [], def: { short: ref ? 'REF' : 'LIN', kit: kit(ref ? '#f07a1c' : '') } }, a: { left: i % 2 === 0, num: 0, name: '' }, x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, face: 0, hip: 0, stride: i, pushing: 0, brake: 0, stun: 0, wind: 0, rush: 0, role: '', seed: i * 2.3, bk: false, clip: null, one: null, fresh: 1 })); }
     const pk = M.puck, fo = M.state === 'faceoff' && M.fo; for (const o of this.crew) {
       const e = o.e, far = pk.y * e; let x, y; if (o.ref) { x = -e * 38; y = e * (far > 8 ? 81 : clamp(far + 42, 12, 74)); if (hyp(pk.x - x, pk.y - y) < 17) y = e * (pk.y * e > 74 ? 60 : 88); }
@@ -162,7 +164,6 @@ class View {
   burst(x, y, vx, vy, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random() * sp; this.parts.push({ x, y, vx: vx + Math.cos(a) * s, vy: vy + Math.sin(a) * s, t: 0, l: 0.25 + Math.random() * 0.35, r: 0.18 + Math.random() * 0.3 }); } }
 
   draw(M, dt, fr, ui) {
-    const turned = !!root.HockeyTurn && root.HockeyTurn.is(M); if (turned !== !!this.turned) { this.turned = turned; this.paintIce(); }
     const g = this.g, k = this.k * this.d * this.zoom, W = RINK.W + PADX, H = RINK.H + PADY, pk = M.puck, men = this.men(M, dt); this.time = (this.time || 0) + dt;
     this.shake = Math.max(0, this.shake - dt * 5); const jx = (Math.random() - 0.5) * this.shake * 0.5, jy = (Math.random() - 0.5) * this.shake * 0.5;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#12161b'; g.fillRect(0, 0, this.el.width, this.el.height);

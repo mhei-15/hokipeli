@@ -1,6 +1,6 @@
 // The match as the person of team 1 sees it, when two people play each other. Both phones work out the same match, in which team 1 attacks down. On the phone of
 // team 1 it is turned half round and the teams change places while it is looked at, so there too the person's team is number 0 and attacks up, and
-// pictures, sounds, taps and screens need not know (only the benches, which the picture then has on the right, see View.draw). Works for every way of drawing. The phone of team 0, and any game against the computer, is left alone.
+// pictures, sounds, taps and screens need not know (only the benches, which the picture then has on the right, see View.men). Works for every way of drawing. The phone of team 0, and any game against the computer, is left alone.
 // main.js keeps the match turned all the time and turns it back only to step it or to pass on a tap: two phones must never step or compare (sum) a turned one.
 (function (root) {
 'use strict';
