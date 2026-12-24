@@ -154,7 +154,7 @@ function events() {
     if (e.k === 'penalty') call(e.kind + ', ' + M.teams[e.team].def.short + ' ' + e.a.num + ' ' + e.a.name, 2.2);
     if (e.k === 'period') { call(e.period > 3 ? 'Overtime' : 'End of ' + ORD[e.period - 1], 2.6); }
     if (e.k === 'goal') { const g = e.g, el = $('goal'); el.classList.toggle('away', e.team === 1); scorers(g); el.classList.add('on'); goalT = 3.5; goalN = n; goalE = M.teams[e.team].dir; if (shotN < n - 360) shotN = n - 90; repT = opts.rep && tape.length ? 2.9 : 0; }
-    if (e.k === 'final') setTimeout(finish, 1200);
+    if (e.k === 'final') { const m = M; setTimeout(() => { if (M === m) finish(); }, 1200); }
   }
   M.ev.length = 0;
 }
@@ -217,7 +217,10 @@ for (const b of document.querySelectorAll('.help')) b.onclick = () => screen('ho
 $('back').onclick = () => screen(mode === 'paused' ? 'paused' : 'menu');
 seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0) return; if (v && !M.lv) M.level(opts.lvl, true); if (!v && M.solo) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); up(); }); const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
 function play(user, men) { sound.start(); duel = null; mode = 'play'; drill = men ? { men, tries: 0, goals: [0, 0], over: 0 } : null; begin(user); if (men) call('5 on ' + (5 - men), 1.6); screen(null); view.camera(M, 0, true); }
-function pause() { $('quit').textContent = game ? 'Leave, game won\u2019t count' : 'Quit to menu'; mode = 'paused'; sound.quiet(); screen('paused'); }
+function pause() {
+  if (mode === 'play' && M.state === 'over' && M.teams[0].score !== M.teams[1].score) { finish(); return; } // the game is over already: there is nothing to pause, only the result to see. A level one goes on to its shootout
+  $('quit').textContent = game ? 'Leave, game won\u2019t count' : 'Quit to menu'; mode = 'paused'; sound.quiet(); screen('paused');
+}
 function resume() { mode = duel ? 'duel' : 'play'; if (sound.ctx) sound.ctx.resume(); screen(null); last = performance.now(); }
 function openOffice() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); screen('office'); office.show(); }
 const office = new HockeyOffice($('office'), { theme, exit: () => menu(), playing: () => !!game, changed: () => { theme(HockeyLeague.def(office.club)); if (!$('menu').hidden) $('season').textContent = 'Continue season ' + office.S.year; }, play: m => { game = m; play(0); } });
