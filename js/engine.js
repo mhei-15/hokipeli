@@ -223,7 +223,7 @@ class Match {
   // The state of play in one number, for two phones to compare at the same step. The last bit of any place or speed changes it, and so does a waiting tap that only one
   // of them knows of. Not everything is in it (small timers, how tired the men on the bench are): such a difference shows a little later, when it moves somebody or the dice
   sum() {
-    let h = this.rs; const put = v => { BITS[0] = v === undefined ? -1e9 : +v; h = Math.imul(h ^ WORD[0], 0x5BD1E995); h = Math.imul(h ^ h >>> 15 ^ WORD[1], 0x1B873593); h ^= h >>> 13; }, pk = this.puck;
+    let h = this.rs; const put = v => { BITS[0] = v === undefined ? -1e9 : +v + 0; /* + 0: minus nothing is nothing */ h = Math.imul(h ^ WORD[0], 0x5BD1E995); h = Math.imul(h ^ h >>> 15 ^ WORD[1], 0x1B873593); h ^= h >>> 13; }, pk = this.puck;
     for (const v of [this.t, this.clock, this.period, pk.x, pk.y, pk.z, pk.vx, pk.vy, pk.vz, pk.wob, pk.inNet, STATES.indexOf(this.state), this.stateT, pk.c ? this.players.indexOf(pk.c) : -1]) put(v);
     { const s = this.solo; for (const v of s ? [1 + this.players.indexOf(s.p), s.lane, s.aim && s.aim[0], s.aim && s.aim[1], s.readT] : [0]) put(v); }
     for (const T of this.teams) { const q = T.queue; for (const v of [T.score, T.line, T.lineT, T.out, T.held, T.box.length, T.box.length ? T.box[0].t : 0, q ? 1 + ['pass', 'space', 'shoot'].indexOf(q.k) : 0, q ? q.until : 0, q && q.to ? this.players.indexOf(q.to) : -1, q && q.aim, q && q.high, q && q.then]) put(v); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip, p.stun, p.tx, p.ty, p.wind, p.cool, p.noTouch, p.shT, p.stride]) put(v); return h >>> 0;

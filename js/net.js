@@ -5,7 +5,7 @@
 const RELAY = 'wss://kaukalo-relay.unknown92.workers.dev'; // of relay/. Without one nobody can play a friend
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // of a code: none that look alike
 const WHY = { 4404: 'none', 4409: 'taken', 4403: 'full', 4408: 'elsewhere', 4410: 'old' }; // why the relay closed the line for good. After anything else we come back, 1000 too: that a friend has left is said in words (!left)
-const cent = v => Math.round(v * 100) / 100, clamp = (v, a, b) => v < a ? a : v > b ? b : v, whole = v => Number.isInteger(v);
+const cent = v => Math.round(v * 100) / 100 + 0, clamp = (v, a, b) => v < a ? a : v > b ? b : v, whole = v => Number.isInteger(v);
 const secret = (n, set) => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => set[v % set.length]).join('');
 
 // ---------- the line ----------
@@ -53,7 +53,8 @@ class Pace {
     if (this.n % LOOK === 0) { this.sums.set(this.n, sum()); this.sums.delete(this.n - LOOK * 8); this.compare(); }
   }
   compare() { if (this.told && this.sums.has(this.told[0]) && this.sums.get(this.told[0]) !== this.told[1]) this.apart = this.apart || this.told[0]; }
-  tap(t) { const s = Math.max(this.h + 1, this.n + this.lead); this.mine.push([s, t]); this.h = s; this.urgent = true; return s; }
+  // Kept as the other one will get it: over the line -0 becomes 0, and the two phones must work with the very same
+  tap(t) { t = JSON.parse(JSON.stringify(t)); const s = Math.max(this.h + 1, this.n + this.lead); this.mine.push([s, t]); this.h = s; this.urgent = true; return s; }
   // taps of our own that do not count yet
   waiting() { return this.mine.filter(t => t[0] >= this.n).map(t => t[1]); }
   // How fast to play: whoever is ahead of the other goes a hair slower, so that both wait equally little
@@ -79,17 +80,18 @@ class Pace {
 // ---------- taps ----------
 // What goes over the line is what a tap meant, not where it was: by the time it counts, the men have moved on.
 // ['p', i] to the i-th man of T.all, 6 the goalie; ['o', x, y] into space; ['s', aim, high, held]; ['t'] a one-timer after the pass that waits; ['l'] finger up; ['g', on] goalie out;
-// alone with the goalie: ['f', x, z] at that spot of the net, ['c', x] cut across to there
+// alone with the goalie: ['f', x, z] at that spot of the net, ['c', d] cut across by d feet, from where he is by then
 const FORM = { p: t => whole(t[1]) && t[1] >= 0 && t[1] < 7, o: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), s: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), f: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), c: t => Number.isFinite(t[1]), t: () => true, l: () => true, g: t => t[1] === 0 || t[1] === 1 }, good = t => Array.isArray(t) && typeof t[0] === 'string' && Object.hasOwn(FORM, t[0]) && FORM[t[0]](t);
 // does it, through run(f, args): the same on both phones
+const side = (v, w) => v > w ? 1 : v < -w ? -1 : 0;
 function count(M, u, t, run) {
   const T = M.teams[u]; switch (t[0]) {
     case 'p': { const p = t[1] === 6 ? T.g : T.all[t[1]]; if (t[1] === 6 ? M.puck.c !== p : !T.sk.includes(p)) return null; const two = M.again(p.x, p.y, p, u); if (two) return two.on ? two.then ? run('tapThen', [u]) : run('tapShoot', [0, 0, false, u]) : null; return run('tapPass', [p.x, p.y, u]); } // he may have been passed to since: then it is a second tap
     case 'o': return run('tapPass', [t[1], t[2], u]);
     case 's': return run('tapShoot', [t[1], t[2], !!t[3], u]);
     case 't': return T.queue && T.queue.k === 'pass' ? run('tapThen', [u]) : run('tapShoot', [0, 0, false, u]);
-    case 'f': return run('fire', [t[1], t[2], u]);
-    case 'c': return run('cut', [t[1], u]);
+    case 'f': { const c = M.puck.c; if (!M.solo && c && c.team === u && c.pos !== 'G') return run('tapShoot', [side(t[1], 1.5), side(t[2] - 1.8, 0.7), false, u]); return run('fire', [t[1], t[2], u]); } // caught in the meantime, but the puck is still his: then an ordinary shot at that side
+    case 'c': return M.solo ? run('cut', [M.solo.p.x + t[1], u]) : null;
     case 'l': return run('lift', [u]);
     case 'g': return run('pullUser', [!!t[1], u]);
   }
@@ -100,7 +102,7 @@ const man = (T, p) => p === T.g ? 6 : T.all.indexOf(p), back = (M, C, u, r) => r
 // f and its arguments as main.js would call them on M. Gives what goes over the line (or null: this tap does nothing) and what it will do, for the ring on the ice
 function mean(M, u, taps, f, a) {
   if (f === 'lift') return { t: ['l'], r: true }; if (f === 'pullUser') return { t: ['g', a[0] ? 1 : 0], r: true }; if (f === 'tapThen') return { t: ['t'], r: true };
-  if (f === 'fire' || f === 'cut') { const at = a.slice(0, f === 'fire' ? 2 : 1).map(cent), r = soon(M, u, taps)[f](...at, u); return { t: r ? [f[0], ...at] : null, r }; }
+  if (f === 'fire' || f === 'cut') { const C = soon(M, u, taps), t = f === 'fire' ? ['f', cent(a[0]), cent(a[1])] : ['c', M.solo ? cent(a[0] - M.solo.p.x) : 0], r = !!C.solo && count(C, u, t, (g, b) => C[g](...b)); return { t: r ? t : null, r }; }
   const C = soon(M, u, taps), args = f === 'tapPass' ? [a[0], a[1]] : [a[0] || 0, a[1] || 0, !!a[2]], r = C[f](...args, u); if (!r) return { t: null, r: null };
   return { t: f === 'tapShoot' ? ['s', args[0], args[1], args[2] ? 1 : 0] : r.to ? ['p', man(C.teams[u], r.to)] : ['o', cent(r.pt[0]), cent(r.pt[1])], r: back(M, C, u, r) };
 }
@@ -109,7 +111,7 @@ function again(M, u, taps, x, y, same) { const C = soon(M, u, taps), i = same ? 
 // Do both phones have the same game? Two versions of it would play two different matches. text(name): gives, or promises, what is in js/name.js. The files themselves,
 // because constants inside them count as much as functions; and what is running, in case a newer file has been stored since the page was opened
 async function version(text) {
-  const { Match } = root.Hockey, run = [Match, ...Object.getOwnPropertyNames(root.HockeyAI).sort().map(k => root.HockeyAI[k])].map(String); let h = 7;
+  const { Match } = root.Hockey, P = Match.prototype, run = [Match, JSON.stringify(root.HockeySolo), ...Object.getOwnPropertyNames(P).sort().map(k => Object.getOwnPropertyDescriptor(P, k).value), ...Object.getOwnPropertyNames(root.HockeyAI).sort().map(k => root.HockeyAI[k])].map(String); let h = 7;
   const s = (await Promise.all(['engine', 'spots', 'ai', 'solo', 'liiga', 'league', 'net'].map(text))).concat(run).join('\n'); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995) ^ h >>> 13; return h >>> 0;
 }
 
