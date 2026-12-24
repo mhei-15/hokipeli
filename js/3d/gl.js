@@ -1,4 +1,4 @@
-// Draws the 3D trial straight on the graphics chip (WebGL 2, no library): one call per skater, a shadow map, the rink mirrored in the ice, and an arena
+// Draws the 3D look straight on the graphics chip (WebGL 2, no library): one call per skater, a shadow map, the rink mirrored in the ice, and an arena
 // worked out as a formula, so that helmets and visors have lamps to shine in.
 (function (root) {
 'use strict';

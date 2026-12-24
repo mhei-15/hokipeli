@@ -59,10 +59,10 @@ class View extends Flat {
   }
   show(M, dt, fr, cam, o) {
     this.M = M; this.wipe(); if (!this.scene) return; if (!$('office').hidden) { this.gov.before = 0; return; } // the season's screens cover everything
-    if (!this.scene.ready) { const s = this.make.next(); $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (s.done) $('wait').hidden = true; return; }
+    if (!this.scene.ready) { let s; try { s = this.make.next(); } catch (e) { this.scene = null; if (this.fail) this.fail(); return; } $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (s.done) $('wait').hidden = true; return; }
     if (this.stale) { this.stale = false; this.scene.dress(this.crest); this.idle = 0; } { const kind = o.near ? 1 : cam.at[2] ? 2 : 3; if (kind !== this.kind) { this.kind = kind; this.idle = 0; } } if (dt === 0 && this.idle++ > 1) return; if (dt > 0) this.idle = 0; // a still picture need not be drawn again: the phone can cool down while the game is paused
     this.time = (this.time || 0) + dt; this.shake = Math.max(0, this.shake - dt * 5); for (let i = 0; i < 2; i++) { this.bulge[i] = Math.max(0, this.bulge[i] - dt * 1.6); this.lamp[i] = Math.max(0, this.lamp[i] - dt); } if (this.padB > 100) this.gov.before = 0; else if (dt > 0 && this.gov.count(this.beat)) figures(this); // the menu leaves out frames itself
-    this.scene.paint(M, o.not ? this.men(M, dt).filter(p => p !== o.not) : this.men(M, dt), dt, fr, cam, Object.assign({ cs: SIZE, puck: 3.4, high: true }, o));
+    this.scene.paint(M, o.not ? this.men(M, dt).filter(p => p !== o.not) : this.men(M, dt), dt, fr, cam, Object.assign({ cs: SIZE, puck: 3.4, high: true }, o)); if (this.well && (this.shown = (this.shown || 0) + 1) > 90) { this.well(); this.well = null; }
   }
   marksOf(M) {
     const L = [], u = M.user, T = M.teams[u], c = M.puck.c, live = M.state === 'play'; if (!T) return L; const C = this.col && this.col[0] === T.def.color ? this.col[1] : (this.col = [T.def.color, rgb(T.def.color).map(v => Math.pow(v, 1 / 2.2))])[1], INK = [0.07, 0.09, 0.12];

@@ -1,4 +1,4 @@
-// The still things of the 3D trial: ice, boards, glass, stands, nets and the puck
+// The still things of the 3D look: ice, boards, glass, stands, nets and the puck
 (function (root) {
 'use strict';
 const { RINK } = root.Hockey, { unit, cross } = root.Stage3D, TAU = Math.PI * 2, hyp = Math.hypot;

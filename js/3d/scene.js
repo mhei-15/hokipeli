@@ -1,4 +1,4 @@
-// The 3D picture of a match, for the trial page and for the game in 3D: who wears what, which model for whom, and how sharp a picture the phone can keep up with.
+// The 3D picture of a match, for the game and for the development page (lab/): who wears what, which model for whom, and how sharp a picture the phone can keep up with.
 // Whoever uses it brings a camera (eye, at, up, fov) and the HockeyView that keeps the poses, the ice and the snow
 (function (root) {
 'use strict';
