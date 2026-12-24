@@ -2,9 +2,9 @@
 // `Pace` keeps the two matches in step, `Pair` is the whole of it from finding each other to playing again. No page and no drawing in here, so it also runs in Node.
 (function (root) {
 'use strict';
-const RELAY = '';                                       // wss://... of the relay. While it is empty nobody can play a friend
+const RELAY = 'wss://kaukalo-relay.unknown92.workers.dev'; // of relay/. Without one nobody can play a friend
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // of a code: none that look alike
-const WHY = { 4404: 'none', 4409: 'taken', 4403: 'full', 4408: 'elsewhere', 4410: 'old', 1000: 'left' }; // why the relay closed the line for good. After anything else we come back
+const WHY = { 4404: 'none', 4409: 'taken', 4403: 'full', 4408: 'elsewhere', 4410: 'old' }; // why the relay closed the line for good. After anything else we come back, 1000 too: that a friend has left is said in words (!left)
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, whole = v => Number.isInteger(v);
 const secret = (n, set) => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => set[v % set.length]).join('');
 

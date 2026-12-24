@@ -193,7 +193,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `goaliepic.js`: the person's goalie with the puck, and the taps for him
 - `practice.js`: the 5 on 4 and 5 on 3 practice, and that nothing of it is left in a normal game
 - `turn.js [classic|3d] <seed>`: two pages play each other, each tapped on its own screen and told only the other one's taps: the same game to the end, both attacking up, replays, scoreboard and goal lights the right way round
-- `pair.js [classic|3d] [game|after]`: "Play a friend" on two pages in real time through the relay on this computer: the code, taps, a pause, a lost line, a stall, a goal and its replay, the result, another game, the same club twice, leaving. Needs Bun, and in the cloud `NO_PROXY=localhost,127.0.0.1`
+- `pair.js [classic|3d] [game|after]`: "Play a friend" on two pages in real time through the relay on this computer: the code, taps, a pause, a lost line, a stall, a goal and its replay, the result, another game, the same club twice, leaving. Needs Bun, and in the cloud `NO_PROXY=localhost,127.0.0.1`. `REAL=1` in front goes through the real relay instead: run it after every change to `relay/`
 - `sound.js <seconds>`: the recordings load, sit at the right level and vary
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
 - `again.js`: the second tap on a receiver, and the Shoot button on the left
