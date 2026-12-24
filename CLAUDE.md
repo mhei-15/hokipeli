@@ -160,6 +160,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `rink.js`, `icepic.js`, `hud.js`, `play.js`, `replay.js`, `season.js`, `shop.js`, `score.js`, `cloud.js`, `dumppic.js`
 - `brk.js [upright|sideways]`: breakaways in a real game: strips of the camera's way down and back, taps, a goal and its replay, the switch, and a tied game going to a shootout
 - `awards.js`: the Awards tab, a player's career, and that everything fits a small phone
+- `final.js`: pausing or going to the background just after the final whistle shows the result, and a season game counts
 - `tied.js`: a season game decided by a shootout: the table, the save, nobody's goals counted, none in the playoffs
 - `app.js`: over https in a subfolder, as on GitHub Pages: offline, updates, half an update, carrying a season across, and the insets of an iPhone. Needs `openssl`
 - `duel.js <seed>`: the shootout on an upright phone and on its side: taps, both cameras, pause, the end, and a normal game afterwards
