@@ -2,14 +2,14 @@
 // and a spot to skate to. All positions below are in the team's local frame: +y is up ice, own net at y=-89, left wing at -x.
 (function (root) {
 'use strict';
-const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey;
+const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
 function xg(x, y) {
   if (y > 88) return 0.004;
   const dy = 89 - y, d = hyp(x, dy), c = dy / (d || 1);
-  return 0.34 * Math.exp(-d / 17) * Math.pow(Math.max(0.05, c), 0.9);
+  return 0.34 * exp(-d / 17) * pow(Math.max(0.05, c), 0.9);
 }
 function threat(x, y) {
   if (y < -25) return 0.004 + 0.012 * (y + 100) / 75;
@@ -187,7 +187,7 @@ const AI = {
     if (loose) {
       const net = role === 'net front', r = net ? 3 : loose, ax = pk.x, ay = pk.y; let best = -1e9, bx = x, by = y;
       for (let i = 0; i < 13; i++) {
-        const a = i * Math.PI / 3 + (i > 6 ? 0.5 : 0), q = i === 0 ? 0 : i > 6 ? r * 1.7 : r, cx = x + Math.cos(a) * q, cy = y + Math.sin(a) * q;
+        const a = i * Math.PI / 3 + (i > 6 ? 0.5 : 0), q = i === 0 ? 0 : i > 6 ? r * 1.7 : r, cx = x + cos(a) * q, cy = y + sin(a) * q;
         if (board(cx, cy).d < 2.5) continue; if (X.py > 25.3 && y > 26 && cy < 27.5) continue;
         let sep = 99; for (const o of X.O.sk) { const l = X.me(o); sep = Math.min(sep, hyp(l.x + l.vx * 0.3 - cx, l.y + l.vy * 0.3 - cy)); }
         let v = lane(M, T, ax, ay, cx * d, cy * d, 65) * 1.1 + Math.min(sep, 13) * 0.055 - q * 0.028 - hyp(cx - me.x, cy - me.y) * 0.006;
@@ -226,7 +226,7 @@ const AI = {
 
   // Going that way at that speed, does somebody run into him? 0: no. 1: a big hit, right now. Everybody near is taken to come straight at him.
   bump(X, c, foes, a, v) {
-    const me = X.me(c), wx = Math.cos(a) * v, wy = Math.sin(a) * v; let worst = 0;
+    const me = X.me(c), wx = cos(a) * v, wy = sin(a) * v; let worst = 0;
     for (const o of foes) {
       const l = X.me(o); let x = me.x, y = me.y, vx = me.vx, vy = me.vy, ox = l.x, oy = l.y, ux = l.vx, uy = l.vy;
       for (let i = 1; i <= 9; i++) {
@@ -287,7 +287,7 @@ const AI = {
       urg = 0.9;
     } else { goals = me.y > 48 ? [[ox * 10, 70, 0], [ox * 20, 32, -6]] : [[-ox * 5, 37, 0], [ox * 25, 33, -2], [ox * 14, 52, -3]]; urg = near > 14 ? 0.55 : 0.75; }
     const work = X.pp && T.spot && me.y > 26; if (work) { // man up: work the spot, drifting up and down it, no rushing
-      const z = T.spot, w = Math.sin(M.t * 1.3 + c.seed); goals = z[2].includes('flank') ? [[z[0] * (0.9 + 0.1 * w), 60 + 9 * w, 0]] : z[2] === 'point' ? [[14 * w, 35, 0]] : [[z[0], z[1], 0]]; urg = near < 8 ? 0.8 : 0.45; }
+      const z = T.spot, w = sin(M.t * 1.3 + c.seed); goals = z[2].includes('flank') ? [[z[0] * (0.9 + 0.1 * w), 60 + 9 * w, 0]] : z[2] === 'point' ? [[14 * w, 35, 0]] : [[z[0], z[1], 0]]; urg = near < 8 ? 0.8 : 0.45; }
     // Clear path: nobody can get between him and the net any more. Then there is only one place to go. With open ice in front of him
     // but somebody still back, he takes that ice, straight up the middle, and only decides what to do when he meets the man.
     const legal = me.y > -30 && me.y < 80 && !T.offs && !(waiting && me.y < 24.5), room = legal ? this.room(X, c) : 0, open = room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
@@ -309,20 +309,20 @@ const AI = {
     const wary = HURT * (T.person ? 1 : T.bite * T.bite); // the computer's carriers see a hit coming less well on the easier levels
     let best = -1e9, ba = null; const foes = O.filter(o => { const l = X.me(o); return o.stun <= 0 && hyp(l.x - me.x, l.y - me.y) < 26; });
     for (let i = 0; i < 18; i++) {
-      const a = i * Math.PI / 9, look = 0.75, v = 24 * urg, nx = me.x + me.vx * 0.3 + Math.cos(a) * v * (look - 0.25), ny = me.y + me.vy * 0.3 + Math.sin(a) * v * (look - 0.25);
+      const a = i * Math.PI / 9, look = 0.75, v = 24 * urg, nx = me.x + me.vx * 0.3 + cos(a) * v * (look - 0.25), ny = me.y + me.vy * 0.3 + sin(a) * v * (look - 0.25);
       const b = board(nx, ny).d; if (b < 0.5) continue; if (Math.abs(nx) < 5 && ny > 85 && ny < 95) continue; if (Math.abs(nx) < 6 && ny < -84 && ny > -95) continue;
       let q = -1e9; for (const g of goals) q = Math.max(q, g[2] - hyp(nx - g[0], ny - g[1]) * 0.42);
-      for (const o of O) { const l = X.me(o), ex = l.x + l.vx * 0.4, ey = l.y + l.vy * 0.4, dd = hyp(ex - nx, ey - ny), path = segNear(me.x, me.y, nx, ny, ex, ey)[1]; if (dd < 14 && !(c.driving && l.y < me.y - 1)) q -= Math.pow((14 - dd) / 14, 2) * 13; if (path < 5) q -= (5 - path) * 1.5; }
+      for (const o of O) { const l = X.me(o), ex = l.x + l.vx * 0.4, ey = l.y + l.vy * 0.4, dd = hyp(ex - nx, ey - ny), path = segNear(me.x, me.y, nx, ny, ex, ey)[1]; if (dd < 14 && !(c.driving && l.y < me.y - 1)) q -= ((14 - dd) / 14) * ((14 - dd) / 14) * 13; if (path < 5) q -= (5 - path) * 1.5; }
       if (b < 5) q -= (5 - b) * 0.7;
       if (foes.length) q -= this.bump(X, c, foes, a, v) * wary;
       if (me.y > 25.5 && ny < 31) q -= 6 + (31 - ny) * 1.6 + (ny < 26.5 ? 12 : 0); if (me.y < 24.5 && (T.offs || waiting) && ny > 23) q -= 14;
       if (me.y > -25 && ny < me.y - 4 && me.y < 25 && !back) q -= 2;
-      if (sp > 6) q -= Math.abs(angDiff(a, Math.atan2(me.vy, me.vx))) * 1.5 * stiff; if (c.carryA !== null && c.carryA !== undefined) q -= Math.abs(angDiff(a, c.carryA)) * 0.7 * stiff;
+      if (sp > 6) q -= Math.abs(angDiff(a, atan2(me.vy, me.vx))) * 1.5 * stiff; if (c.carryA !== null && c.carryA !== undefined) q -= Math.abs(angDiff(a, c.carryA)) * 0.7 * stiff;
       if (q > best) { best = q; ba = a; }
     }
-    if (ba === null) ba = Math.atan2(-me.y, -me.x);
+    if (ba === null) ba = atan2(-me.y, -me.x);
     if (c.carryA !== null && c.carryA !== undefined) ba = c.carryA + clamp(angDiff(ba, c.carryA), -0.55, 0.55); // steer, don't snap
-    c.carryA = ba; c.tx = c.x + Math.cos(ba) * 18 * d; c.ty = c.y + Math.sin(ba) * 18 * d; c.thru = true; c.urg = near < 6 ? Math.max(urg, 0.85) : urg; c.role = 'puck: ' + (open ? 'clear path' : drive ? 'up the middle' : c.plan && c.plan.k || 'carry'); c.slot = 'puck carrier';
+    c.carryA = ba; c.tx = c.x + cos(ba) * 18 * d; c.ty = c.y + sin(ba) * 18 * d; c.thru = true; c.urg = near < 6 ? Math.max(urg, 0.85) : urg; c.role = 'puck: ' + (open ? 'clear path' : drive ? 'up the middle' : c.plan && c.plan.k || 'carry'); c.slot = 'puck carrier';
   },
 
   // ================= without the puck =================
