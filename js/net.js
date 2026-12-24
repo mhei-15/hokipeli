@@ -4,7 +4,7 @@
 'use strict';
 const RELAY = '';                                       // wss://... of the relay. While it is empty nobody can play a friend
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // of a code: none that look alike
-const WHY = { 4404: 'none', 4409: 'taken', 4403: 'full', 4410: 'old', 1000: 'left' }; // why the relay closed the line for good. After anything else we come back
+const WHY = { 4404: 'none', 4409: 'taken', 4403: 'full', 4408: 'elsewhere', 4410: 'old', 1000: 'left' }; // why the relay closed the line for good. After anything else we come back
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, whole = v => Number.isInteger(v);
 const secret = (n, set) => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => set[v % set.length]).join('');
 
@@ -19,6 +19,7 @@ class Link {
     ws.onclose = e => { if (ws === this.ws && !this.over) this.down(WHY[e.code]); }; ws.onerror = () => { };
   }
   down(why) {
+    if (why === 'elsewhere' && !this.make) why = ''; // in a match that is only an older try of our own that got there late. While a new game waits it is the same page open twice, and the two would throw each other out for ever
     if (why) { this.end(why); return; } if (this.up) { this.up = false; this.on.line(false); }
     const ws = this.ws; this.ws = null; try { ws && ws.close(); } catch (e) { } clearTimeout(this.again); this.again = setTimeout(() => this.open(), Math.min(4000, 300 * 2 ** this.tries++));
   }
@@ -123,7 +124,7 @@ class Pair {
   greet() { this.say({ k: 'hi', v: this.ver, club: this.club, game: this.game }); if (this.set && !this.seat) this.say(this.set); this.say({ k: 'pause', on: this.held }); if (this.more) this.say({ k: 'more', game: this.more }); }
   text(t) {
     let m; this.heard = this.now(); try { m = JSON.parse(t); } catch (e) { return; } if (Array.isArray(m)) { if (this.pace && m[0] === this.game && !this.pace.hear(m.slice(1), this.now())) this.done('broken'); return; } if (!m || typeof m !== 'object') return;
-    if (m.k === 'hi') { if (m.v !== this.ver) { this.done('version'); return; } if (!this.known(m.club)) return; this.theirs = m.club; if (!this.game) this.on.met && this.on.met(); if (!this.seat && !this.game) this.next(); }
+    if (m.k === 'hi') { if (m.v !== this.ver) { this.done('version'); return; } if (!this.known(m.club)) return; if (!this.seat && !this.game && m.game > 0) { this.done('begun'); return; } /* he plays already, against this page before it was closed */ this.theirs = m.club; if (!this.game) this.on.met && this.on.met(); if (!this.seat && !this.game) this.next(); }
     else if (m.k === 'go' && this.seat && whole(m.game) && m.game > this.game && whole(m.seed) && m.seed > 0 && m.period > 0 && m.period < 1000 && Array.isArray(m.clubs) && m.clubs.length === 2 && m.clubs.every(c => this.known(c))) this.begin(m);
     else if (m.k === 'pause') { this.paused = !!m.on; this.tell(); } else if (m.k === 'more' && m.game === this.game) { this.theirMore = m.game; this.rematch(); }
   }
