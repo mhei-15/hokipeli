@@ -68,6 +68,7 @@ class Pace {
     for (const t of taps) if (t[0] > this.H && t[0] <= h) this.theirs.push(t); this.H = Math.max(this.H, h); this.seen = Math.max(this.seen, Math.min(seen, this.h)); if (!this.their || n >= this.their.n) this.their = { n, t: now }; this.echo = [clock, now];
     if (Array.isArray(sum) && (!this.told || sum[0] > this.told[0])) { this.told = sum; this.compare(); } if (Array.isArray(echo)) { const r = now - echo[0] - echo[1]; if (r >= 0 && r < 5000) this.rtt = this.rtt ? this.rtt * 0.9 + r * 0.1 : r; }
     // More lead at once when he ran short, and then a while to see what it did; less only bit by bit
+    if (this.held) return true; // in a pause the lead stays, or the other one would get a few steps further each time it grows
     if (spare < 2 && now > this.setT) { this.setT = now + 2500; this.lead = clamp(this.lead + Math.min(16, 4 - spare), ...LEAD); } else if (spare > 6 && spare < 99 && now > this.setT) { this.setT = now + 800; this.lead = clamp(this.lead - 1, ...LEAD); }
     return true;
   }
@@ -132,7 +133,7 @@ class Pair {
   begin(m) { this.game = m.game; this.more = 0; this.user = this.seat ^ (m.flip ? 1 : 0); this.pace = new Pace({ u: this.user }); this.paused = this.held = false; this.heard = this.now(); if (this.link) this.link.make = false; /* from now on a game that is gone is over, not one to make again */ this.on.go({ seed: m.seed, period: m.period, clubs: m.clubs, user: this.user }); this.tell(); }
   playAgain() { this.more = this.game; this.say({ k: 'more', game: this.game }); this.rematch(); }
   rematch() { if (!this.seat && this.more === this.game && this.theirMore === this.game) this.next(); }
-  hold(on) { this.held = on; this.say({ k: 'pause', on }); } // we have paused, or play on
+  hold(on) { this.held = on; if (this.pace) this.pace.held = on; this.say({ k: 'pause', on }); } // we have paused, or play on
   // Why the match stands still, for the screen. A locked phone may say nothing for a while and yet keep its line
   tell() { const why = this.over ? null : this.cut ? 'line' : this.game && this.away ? 'away' : this.paused ? 'pause' : this.game && this.now() - this.heard > 2500 ? 'away' : null; if (why !== this.why) { this.why = why; this.on.wait && this.on.wait(why); } }
   now() { return root.performance.now(); }
