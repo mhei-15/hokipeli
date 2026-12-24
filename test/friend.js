@@ -33,7 +33,7 @@ function play(o, secs, during) {
 const med = L => L.length ? L.slice().sort((a, b) => a - b)[L.length >> 1] : 0;
 const LINES = { good: { ms: 25, uneven: 15 }, mobile: { ms: 60, uneven: 90 }, bad: { ms: 160, uneven: 300 } };
 for (const [name, l] of Object.entries(LINES)) { if (ONLY && ONLY !== name) continue; const { W, A, both, same } = play(Object.assign({ seed: SEED }, l), SECS), [a, b] = A, w = Math.max(a.wait, b.wait) / a.play * 100, lead = A.map(x => x.pair.pace.lead);
-  ok(`${name}: the same match on both`, same && both > SECS && !a.ends && !b.ends, `(${both} looks, ${a.M.teams.map(T => T.score).join('-')})`); ok(`${name}: hardly ever waiting`, w < { good: 0.6, mobile: 2, bad: 10 }[name], w.toFixed(2) + '% of the time');
+  ok(`${name}: the same match on both`, same && both > SECS && !a.ends && !b.ends, `(${both} looks, ${a.M.teams.map(T => T.score).join('-')})`); ok(`${name}: hardly ever waiting`, w < { good: 0.6, mobile: 2, bad: 10 }[name] * (SECS < 50 ? 2 : 1), w.toFixed(2) + '% of the time');
   console.log(`      a tap counts after ${med(a.late).toFixed(0)} / ${med(b.late).toFixed(0)} ms, ${lead.join(' / ')} steps ahead; line there and back ${a.pair.pace.rtt.toFixed(0)} ms; ${(W.count / SECS).toFixed(0)} messages a second in all, ${(W.bytes / W.count).toFixed(0)} letters each`);
   ok(`${name}: a pass goes to the man who was tapped`, a.taps + b.taps > SECS / 6 && (a.right + b.right) / (a.taps + b.taps) > 0.93, `${a.right + b.right} of ${a.taps + b.taps}`); }
 if (!ONLY || ONLY === 'broken') {

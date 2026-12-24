@@ -108,15 +108,15 @@ async function version(text) {
 }
 
 // ---------- the two of them ----------
-// on: code(c) to tell the friend, met(), go({ seed, period, clubs, user }) a match begins, wait(why) the other one is not here or has paused, or null; end(why) for good
-// Make a game: new Pair({ ver, club, period, on }), ver from version(). Join one: new Pair({ ver, club, code, on }). clubs: how many there are to choose from.
+// on: code(c) made up, seat(0|1) the relay has us (0 made the game: now the code is good), met(), go({ seed, period, clubs, user }) a match begins, wait(why) the other one is not here or has paused, or null; end(why) for good
+// Make a game: new Pair({ ver, club, period, on }), ver from version(). Join one: new Pair({ ver, club, code, on }). Back to our own after the page was closed: { make: true, code, key } as they were. clubs: how many there are to choose from.
 // The page calls frame() every frame, also while paused, and wake() when it comes back from the background. It needs a way out of its own while it waits
 class Pair {
-  constructor(o) { Object.assign(this, { game: 0, ver: 0, clubs: 99, away: true, heard: 0, paused: false, held: false, more: 0, theirMore: 0, pace: null, on: {} }, o); this.make = this.code === undefined; if (!this.make) { this.code = String(this.code).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z2-9]{6}$/.test(this.code)) { setTimeout(() => this.done('none')); return; } } this.dial(); }
+  constructor(o) { Object.assign(this, { game: 0, ver: 0, clubs: 99, away: true, heard: 0, paused: false, held: false, more: 0, theirMore: 0, pace: null, on: {} }, o); this.make = this.make || this.code === undefined; this.key = this.key || secret(24, LETTERS); if (this.code !== undefined) { this.code = String(this.code).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z2-9]{6}$/.test(this.code)) { setTimeout(() => this.done('none')); return; } } this.dial(); }
   dial() {
-    if (this.make) { this.code = secret(6, LETTERS); this.on.code && this.on.code(this.code); }
-    const line = { seat: s => { this.seat = s; this.away = true; this.tell(); }, there: on => { this.away = !on; if (on) this.greet(); this.tell(); }, line: on => { this.cut = !on; this.tell(); }, text: t => this.text(t), end: why => { if (why === 'taken' && this.make && !this.game) { this.dial(); return; } this.done(why === 'none' && this.game ? 'left' : why); } };
-    this.link = this.wire ? this.wire(this, line) : new Link({ relay: this.relay || RELAY, code: this.code, make: this.make, on: line });
+    if (this.code === undefined) { this.code = secret(6, LETTERS); this.on.code && this.on.code(this.code); }
+    const line = { seat: s => { this.seat = s; this.away = true; this.tell(); this.on.seat && this.on.seat(s); }, there: on => { this.away = !on; if (on) this.greet(); this.tell(); }, line: on => { this.cut = !on; this.tell(); }, text: t => this.text(t), end: why => { if (why === 'taken' && this.make && !this.game) { this.code = undefined; this.dial(); return; } this.done(why === 'none' && this.game ? 'left' : why); } };
+    this.link = this.wire ? this.wire(this, line) : new Link({ relay: this.relay || RELAY, code: this.code, key: this.key, make: this.make, on: line });
   }
   say(o) { this.link.send(JSON.stringify(o)); }
   // said again whenever the line comes back, so nothing that matters gets lost with it
