@@ -1,4 +1,4 @@
-// The relay (relay/worker.js) on this computer, for tests: Bun, with stand-ins for what Cloudflare gives it. bun test/relay-local.js [port]
+// The relay (relay/worker.js) on this computer, for tests: Bun, with stand-ins for what Cloudflare gives it.
 // Sleeping is played too: before every message the Game may be made anew, as Cloudflare does, so nothing it needs may be in its memory
 const SLEEPY = process.env.SLEEPY !== '0', pairs = new WeakMap();
 class End { constructor() { this.readyState = 1; this.tags = []; this.out = []; } serializeAttachment(v) { this.kept = JSON.stringify(v); } deserializeAttachment() { return this.kept === undefined ? null : JSON.parse(this.kept); } send(t) { if (this.readyState !== 1) throw new Error('closed'); this.real ? this.real.send(t) : this.out.push(['send', t]); } close(c, w) { if (!(c === 1000 || c >= 3000 && c < 5000)) throw new Error('close code ' + c); if (this.readyState !== 1) return; this.readyState = 2; this.real ? this.real.close(c, w) : this.out.push(['close', c, w]); } accept() { } }
@@ -21,4 +21,3 @@ async function start(port = 0, env = {}) {
   return { url: 'ws://localhost:' + server.port, http: 'http://localhost:' + server.port, games, stop: () => server.stop(true) };
 }
 module.exports = { start };
-if (require.main === module) start(+process.argv[2] || 8787).then(s => console.log('relay on ' + s.url));

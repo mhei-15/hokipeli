@@ -63,6 +63,11 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 .duel #call{top:auto;bottom:25%}.duel #goal{top:auto;bottom:0;padding-bottom:max(18px,env(safe-area-inset-bottom))}.duel #call.away b{background:var(--away);color:#fff}
 </style>
 <canvas id="ice3d" aria-hidden="true"></canvas>
+<style>
+#hold{position:fixed;left:0;right:0;top:24%;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}#hold span{background:var(--ice);color:var(--ink);font:800 27px/1 var(--big);padding:8px 16px 10px;border-radius:5px;max-width:92vw;text-align:center;box-shadow:0 5px 18px #0006}#hold button{pointer-events:auto;min-height:46px;padding:0 18px;border-radius:6px;background:#12161bd9;color:#fff;font-weight:700}
+#fclub,#fcode{min-height:48px;border:0;border-radius:6px;background:#fff;color:#14181d;font:700 17px "Sofia Sans",system-ui,sans-serif;padding:0 12px;user-select:text;-webkit-user-select:text}#fclub{max-width:62%}.sheet .join{margin-top:14px}#fcode{flex:1;text-transform:uppercase;letter-spacing:.08em}#fcode::placeholder{text-transform:none;letter-spacing:0;font-weight:400;color:#5b6670}#fjoin{min-height:48px;padding:0 24px;border-radius:6px;background:var(--deep);font-weight:700}
+#fnum{display:block;font:800 76px/1 var(--big);letter-spacing:.08em;text-align:center;margin:0 0 10px;user-select:text;-webkit-user-select:text}
+</style>
 <canvas id="rink" aria-label="Hockey rink seen from above"></canvas>
 <div id="bug" aria-live="off"><span class="t0" id="n0">SAI</span><span class="s" id="s0">0</span><span class="t1" id="n1">INA</span><span class="s" id="s1">0</span><span class="p" id="per">1st</span><span class="c" id="clk">2:00</span></div>
 <div id="strip" class="off"></div>
@@ -76,6 +81,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <div id="who" class="off"></div>
 <div id="call"><b></b></div>
 <div id="goal"><b>Goal</b><div id="spot"><svg viewBox="0 0 72 50" aria-hidden="true"><clipPath id="mouth"><path d="M6 46V6h60v40z"/></clipPath><path d="M6 46V6h60v40z" fill="#0003"/><path d="M-12 6L8 46M8 6L-12 46M-4 6L16 46M16 6L-4 46M4 6L24 46M24 6L4 46M12 6L32 46M32 6L12 46M20 6L40 46M40 6L20 46M28 6L48 46M48 6L28 46M36 6L56 46M56 6L36 46M44 6L64 46M64 6L44 46M52 6L72 46M72 6L52 46M60 6L80 46M80 6L60 46" clip-path="url(#mouth)" fill="none" stroke="#fff" stroke-opacity=".45"/><path d="M6 47V6h60v41" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle id="dot" r="4.6" fill="#0c0e11" stroke="#fff" stroke-width="1.6"/></svg><span></span></div><table id="pts"></table></div>
+<div id="hold" role="status" hidden><span id="hwhy"></span><button id="hleave">Leave the game</button></div>
 <button id="pull" class="off">Pull goalie</button>
 <button id="shoot" class="off">Shoot</button>
 <style>
@@ -101,7 +107,19 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <button class="big" id="season">Season</button>
 <div class="row"><button id="play">Quick game</button><button id="duel">Shootout</button></div>
 <div class="row"><button id="pp4">5 on 4 power play</button><button id="pp3">5 on 3 power play</button></div>
+<div class="row"><button id="friend-b" hidden>Play a friend</button></div>
 <div class="row"><button id="watch">Watch the AI</button><button class="help">How to play</button></div>
+</div></section>
+<section class="sheet" id="friend" hidden><div>
+<h2>Play a friend</h2>
+<p id="fsay" role="status" hidden></p>
+<div id="fask">
+<label class="opt"><span>Your club</span><select id="fclub"></select></label>
+<button class="big" id="fmake">Start a new game</button>
+<div class="opt join"><input id="fcode" aria-label="Your friend’s code" placeholder="Friend’s code" maxlength="8" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="fjoin">Join</button></div>
+</div>
+<div id="fwait" hidden><b id="fnum"></b><p id="fhint" hidden>Your friend opens the game, taps Play a friend and types this code. It works as long as you keep this page open.</p><button class="big" id="fshare" hidden>Send it</button></div>
+<div class="row"><button id="fback">Back to menu</button></div>
 </div></section>
 <section class="sheet" id="paused" hidden><div>
 <h2>Paused</h2>
@@ -133,6 +151,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <section class="sheet" id="end" hidden><div>
 <h2 id="res"></h2>
 <table id="stats"></table>
+<p id="gone" role="status" hidden></p>
 <button class="big" id="again">Play again</button>
 <div class="row"><button id="tomenu">Menu</button></div>
 </div></section>
@@ -180,6 +199,8 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <script src="js/3d/arena.js"></script>
 <script src="js/3d/scene.js"></script>
 <script src="js/3d/view3d.js"></script>
+<script src="js/net.js"></script>
+<script src="js/friend.js"></script>
 <script src="js/main.js"></script>
 <script src="js/app.js"></script>
 </body>

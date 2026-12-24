@@ -103,7 +103,7 @@ function again(M, u, taps, x, y, same) { const C = soon(M, u, taps), i = same ? 
 // because constants inside them count as much as functions; and what is running, in case a newer file has been stored since the page was opened
 async function version(text) {
   const { Match } = root.Hockey, run = [Match, ...Object.getOwnPropertyNames(root.HockeyAI).sort().map(k => root.HockeyAI[k])].map(String); let h = 7;
-  const s = (await Promise.all(['engine', 'spots', 'ai', 'solo', 'net'].map(text))).concat(run).join('\n'); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995) ^ h >>> 13; return h >>> 0;
+  const s = (await Promise.all(['engine', 'spots', 'ai', 'solo', 'liiga', 'league', 'net'].map(text))).concat(run).join('\n'); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995) ^ h >>> 13; return h >>> 0;
 }
 
 // ---------- the two of them ----------
@@ -111,7 +111,7 @@ async function version(text) {
 // Make a game: new Pair({ ver, club, period, on }), ver from version(). Join one: new Pair({ ver, club, code, on }). clubs: how many there are to choose from.
 // The page calls frame() every frame, also while paused, and wake() when it comes back from the background. It needs a way out of its own while it waits
 class Pair {
-  constructor(o) { Object.assign(this, { game: 0, ver: 0, clubs: 99, away: true, heard: 0, paused: false, held: false, more: 0, theirMore: 0, pace: null, on: {} }, o); this.make = !this.code; if (!this.make) { this.code = String(this.code).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z2-9]{6}$/.test(this.code)) { setTimeout(() => this.done('none')); return; } } this.dial(); }
+  constructor(o) { Object.assign(this, { game: 0, ver: 0, clubs: 99, away: true, heard: 0, paused: false, held: false, more: 0, theirMore: 0, pace: null, on: {} }, o); this.make = this.code === undefined; if (!this.make) { this.code = String(this.code).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z2-9]{6}$/.test(this.code)) { setTimeout(() => this.done('none')); return; } } this.dial(); }
   dial() {
     if (this.make) { this.code = secret(6, LETTERS); this.on.code && this.on.code(this.code); }
     const line = { seat: s => { this.seat = s; this.away = true; this.tell(); }, there: on => { this.away = !on; if (on) this.greet(); this.tell(); }, line: on => { this.cut = !on; this.tell(); }, text: t => this.text(t), end: why => { if (why === 'taken' && this.make && !this.game) { this.dial(); return; } this.done(why === 'none' && this.game ? 'left' : why); } };
