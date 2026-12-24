@@ -53,19 +53,20 @@ class View {
     // walkway behind the glass
     g.fillStyle = '#252b32'; shape(3.9); g.fill(); g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 0.12; shape(3.9); g.stroke();
 
-    // benches on the left, home team nearest the bottom; penalty boxes and the timekeepers on the right
+    // benches on the left, home team nearest the bottom; penalty boxes and the timekeepers on the right. The other way round in a turned match
+    g.save(); if (this.turned) g.scale(-1, 1);
     const seat = (x, y, a, body, dark, lid, trim) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(-0.05, 0.12, 0.78, 1.12, 0, 0, TAU); g.fill(); g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, 0.72, 1.06, 0, 0, TAU); g.fill(); g.strokeStyle = trim; g.lineWidth = 0.14; g.beginPath(); g.ellipse(0, 0, 0.5, 0.84, 0, -1, 1); g.stroke(); g.fillStyle = dark; g.beginPath(); g.ellipse(0.55, -0.62, 0.36, 0.2, 0.3, 0, TAU); g.ellipse(0.55, 0.62, 0.36, 0.2, -0.3, 0, TAU); g.fill(); g.fillStyle = lid; g.beginPath(); g.ellipse(0.06, 0, 0.46, 0.4, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(0.14, -0.12, 0.13, 0.09, 0, 0, TAU); g.fill(); g.restore(); };
     const suit = (x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#171b21'; g.beginPath(); g.ellipse(0, 0, 0.6, 0.95, 0, 0, TAU); g.fill(); g.fillStyle = '#eef1f3'; g.fillRect(0.3, -0.12, 0.22, 0.24); g.fillStyle = '#6d5138'; g.beginPath(); g.arc(0.05, 0, 0.36, 0, TAU); g.fill(); g.restore(); };
     const BX = RINK.W + 1.9; for (const e of [1, -1]) { const K = this.kits && this.kits[e > 0 ? 0 : 1]; g.fillStyle = '#2f363e'; g.fillRect(-BX - 6, e > 0 ? 2 : -28, 6, 26); g.fillStyle = '#3d4650'; g.fillRect(-BX - 3.5, e > 0 ? 3 : -27, 1.5, 24); g.strokeStyle = '#8b97a2'; g.lineWidth = 0.18; g.strokeRect(-BX - 6, e > 0 ? 2 : -28, 6, 26);
       if (K) for (let i = 0; i < 9; i++) seat(-BX - 2.4 + (rnd() - 0.5) * 0.3, e * (4.3 + i * 2.65), (rnd() - 0.5) * 0.7, K.body, K.dark, K.helmet, K.trim); suit(-BX - 5, e * 9, 0); suit(-BX - 5, e * 18.5, 0.3); }
     for (const e of [1, -1]) { g.fillStyle = '#2f363e'; g.fillRect(BX, e > 0 ? 6.5 : -16.5, 5, 10); g.fillStyle = '#3d4650'; g.fillRect(BX + 2.4, e > 0 ? 7.2 : -15.8, 1.4, 8.6); g.strokeStyle = '#8b97a2'; g.lineWidth = 0.18; g.strokeRect(BX, e > 0 ? 6.5 : -16.5, 5, 10); }
-    g.fillStyle = '#39424c'; g.fillRect(BX + 0.5, -5.4, 1.5, 10.8); for (let i = -1; i < 2; i++) suit(BX + 2.9, i * 3.3, Math.PI);
+    g.fillStyle = '#39424c'; g.fillRect(BX + 0.5, -5.4, 1.5, 10.8); for (let i = -1; i < 2; i++) suit(BX + 2.9, i * 3.3, Math.PI); g.restore();
 
     // boards, from the outside in: glass on its posts, cap rail, white dasher, yellow kick plate
     g.save(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 2.2 * q; g.fillStyle = '#7d8992'; shape(1.95); g.fill(); g.restore();
     g.fillStyle = '#a8cbd8'; shape(1.9); g.fill(); g.fillStyle = '#e9f6fb'; shape(1.72); g.fill(); g.fillStyle = cr.color; shape(1.62); g.fill(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 0.08; shape(1.5); g.stroke(); g.fillStyle = '#c9d1d8'; shape(1.22); g.fill(); g.fillStyle = '#f7f9fa'; shape(1.12); g.fill();
     { const n = Math.round(round(1.8) / 5.2); for (let i = 0; i < n; i++) { const [x, y, a] = edge(i / n, 1.8); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#5b6771'; g.fillRect(-0.24, -0.16, 0.5, 0.32); g.restore(); } }
-    for (const e of [1, -1]) { g.fillStyle = cr.color; g.fillRect(-RINK.W - 1.95, e > 0 ? 3 : -27, 0.36, 24); } // no glass in front of the benches
+    for (const e of [1, -1]) { g.fillStyle = cr.color; g.fillRect(this.turned ? RINK.W + 1.59 : -RINK.W - 1.95, e > 0 ? 3 : -27, 0.36, 24); } // no glass in front of the benches
     { const n = Math.round(round(0.7) / 8); g.strokeStyle = 'rgba(70,86,100,.4)'; g.lineWidth = 0.07; for (let i = 0; i < n; i++) { const [x, y, a] = edge((i + 0.5) / n, 0.3), [u, v] = [Math.cos(a), Math.sin(a)]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + u * 0.85, y + v * 0.85); g.stroke(); } } // panel joints
     if (cr.name) for (const sd of [-1, 1]) for (const y of [-54, -36, 36, 54]) { g.save(); g.translate(sd * (RINK.W + 0.72), y); g.rotate(-sd * Math.PI / 2); g.fillStyle = cr.color; g.fillRect(-6.4, -0.42, 12.8, 0.84); g.fillStyle = '#fff'; g.font = '800 0.95px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(cr.name.toUpperCase(), 0, 0.05); g.restore(); }
     for (const e of [1, -1]) { g.fillStyle = '#2a3038'; g.fillRect(-1.5, e * (RINK.H + 3) - 0.6, 3, 1.2); g.fillStyle = '#c21f2c'; g.beginPath(); g.arc(-0.65, e * (RINK.H + 3), 0.42, 0, TAU); g.arc(0.65, e * (RINK.H + 3), 0.42, 0, TAU); g.fill(); } // goal lamps
@@ -78,7 +79,7 @@ class View {
     const RED = '#c8202f', BLUE = '#1c4c9c', line = (col, w, f) => { g.lineCap = 'butt'; g.strokeStyle = col; g.globalAlpha = 0.16; g.lineWidth = w + 0.16; g.beginPath(); f(); g.stroke(); g.globalAlpha = 0.82; g.lineWidth = w; g.beginPath(); f(); g.stroke(); g.globalAlpha = 1; }, seg = (x1, y1, x2, y2) => { g.moveTo(x1, y1); g.lineTo(x2, y2); }, ring = (x, y, r, a = 0, b = TAU) => { g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.arc(x, y, r, a, b); };
     for (const e of [-1, 1]) { line(BLUE, 1, () => seg(-W, e * (RINK.BL + 0.5), W, e * (RINK.BL + 0.5))); line(RED, 0.17, () => seg(-W, e * RINK.GL, W, e * RINK.GL)); }
     line(RED, 1, () => seg(-W, 0, W, 0)); g.globalAlpha = 0.92; g.fillStyle = '#f4f8fb'; for (let x = -42.2; x < 43; x += 1.7) g.fillRect(x, -0.2, 0.85, 0.4); g.globalAlpha = 1;
-    line(RED, 0.17, () => ring(RINK.W, 0, 10, Math.PI / 2, Math.PI * 1.5)); // officials' crease
+    { const t = this.turned ? 1 : 0; line(RED, 0.17, () => ring(t ? -RINK.W : RINK.W, 0, 10, Math.PI * (0.5 - t), Math.PI * (1.5 - t))); } // officials' crease, on the side of the timekeepers
     const dot = (x, y) => { g.globalAlpha = 0.86; g.fillStyle = RED; g.beginPath(); g.arc(x, y, 1, 0, TAU); g.fill(); g.fillStyle = '#f4f8fb'; g.beginPath(); g.arc(x, y, 0.84, -0.72, 0.72); g.lineTo(x + 0.62, y + 0.56); g.closePath(); g.arc(x, y, 0.84, Math.PI - 0.72, Math.PI + 0.72); g.closePath(); g.fill(); g.globalAlpha = 1; };
     for (const x of [-22, 22]) for (const y of [-20, 20]) dot(x, y);
     for (const x of [-22, 22]) for (const y of [-69, 69]) { line(RED, 0.17, () => ring(x, y, 15)); line(RED, 0.17, () => { for (const a of [-1, 1]) for (const b of [-1, 1]) { g.moveTo(x + a * 2, y + b * 3.7); g.lineTo(x + a * 2, y + b * 0.75); g.lineTo(x + a * 6, y + b * 0.75); seg(x + a * 14.75, y + b * 2.9, x + a * 16.75, y + b * 2.9); } }); dot(x, y); }
@@ -161,6 +162,7 @@ class View {
   burst(x, y, vx, vy, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random() * sp; this.parts.push({ x, y, vx: vx + Math.cos(a) * s, vy: vy + Math.sin(a) * s, t: 0, l: 0.25 + Math.random() * 0.35, r: 0.18 + Math.random() * 0.3 }); } }
 
   draw(M, dt, fr, ui) {
+    const turned = !!root.HockeyTurn && root.HockeyTurn.is(M); if (turned !== !!this.turned) { this.turned = turned; this.paintIce(); }
     const g = this.g, k = this.k * this.d * this.zoom, W = RINK.W + PADX, H = RINK.H + PADY, pk = M.puck, men = this.men(M, dt); this.time = (this.time || 0) + dt;
     this.shake = Math.max(0, this.shake - dt * 5); const jx = (Math.random() - 0.5) * this.shake * 0.5, jy = (Math.random() - 0.5) * this.shake * 0.5;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#12161b'; g.fillRect(0, 0, this.el.width, this.el.height);
