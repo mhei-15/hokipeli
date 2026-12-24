@@ -5,7 +5,7 @@
 const RELAY = 'wss://kaukalo-relay.unknown92.workers.dev'; // of relay/. Without one nobody can play a friend
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // of a code: none that look alike
 const WHY = { 4404: 'none', 4409: 'taken', 4403: 'full', 4408: 'elsewhere', 4410: 'old' }; // why the relay closed the line for good. After anything else we come back, 1000 too: that a friend has left is said in words (!left)
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, whole = v => Number.isInteger(v);
+const cent = v => Math.round(v * 100) / 100, clamp = (v, a, b) => v < a ? a : v > b ? b : v, whole = v => Number.isInteger(v);
 const secret = (n, set) => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => set[v % set.length]).join('');
 
 // ---------- the line ----------
@@ -78,8 +78,9 @@ class Pace {
 
 // ---------- taps ----------
 // What goes over the line is what a tap meant, not where it was: by the time it counts, the men have moved on.
-// ['p', i] to the i-th man of T.all, 6 the goalie; ['o', x, y] into space; ['s', aim, high, held]; ['t'] a one-timer after the pass that waits; ['l'] finger up; ['g', on] goalie out
-const FORM = { p: t => whole(t[1]) && t[1] >= 0 && t[1] < 7, o: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), s: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), t: () => true, l: () => true, g: t => t[1] === 0 || t[1] === 1 }, good = t => Array.isArray(t) && typeof t[0] === 'string' && Object.hasOwn(FORM, t[0]) && FORM[t[0]](t);
+// ['p', i] to the i-th man of T.all, 6 the goalie; ['o', x, y] into space; ['s', aim, high, held]; ['t'] a one-timer after the pass that waits; ['l'] finger up; ['g', on] goalie out;
+// alone with the goalie: ['f', x, z] at that spot of the net, ['c', x] cut across to there
+const FORM = { p: t => whole(t[1]) && t[1] >= 0 && t[1] < 7, o: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), s: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), f: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), c: t => Number.isFinite(t[1]), t: () => true, l: () => true, g: t => t[1] === 0 || t[1] === 1 }, good = t => Array.isArray(t) && typeof t[0] === 'string' && Object.hasOwn(FORM, t[0]) && FORM[t[0]](t);
 // does it, through run(f, args): the same on both phones
 function count(M, u, t, run) {
   const T = M.teams[u]; switch (t[0]) {
@@ -87,6 +88,8 @@ function count(M, u, t, run) {
     case 'o': return run('tapPass', [t[1], t[2], u]);
     case 's': return run('tapShoot', [t[1], t[2], !!t[3], u]);
     case 't': return T.queue && T.queue.k === 'pass' ? run('tapThen', [u]) : run('tapShoot', [0, 0, false, u]);
+    case 'f': return run('fire', [t[1], t[2], u]);
+    case 'c': return run('cut', [t[1], u]);
     case 'l': return run('lift', [u]);
     case 'g': return run('pullUser', [!!t[1], u]);
   }
@@ -97,8 +100,9 @@ const man = (T, p) => p === T.g ? 6 : T.all.indexOf(p), back = (M, C, u, r) => r
 // f and its arguments as main.js would call them on M. Gives what goes over the line (or null: this tap does nothing) and what it will do, for the ring on the ice
 function mean(M, u, taps, f, a) {
   if (f === 'lift') return { t: ['l'], r: true }; if (f === 'pullUser') return { t: ['g', a[0] ? 1 : 0], r: true }; if (f === 'tapThen') return { t: ['t'], r: true };
+  if (f === 'fire' || f === 'cut') { const at = a.slice(0, f === 'fire' ? 2 : 1).map(cent), r = soon(M, u, taps)[f](...at, u); return { t: r ? [f[0], ...at] : null, r }; }
   const C = soon(M, u, taps), args = f === 'tapPass' ? [a[0], a[1]] : [a[0] || 0, a[1] || 0, !!a[2]], r = C[f](...args, u); if (!r) return { t: null, r: null };
-  return { t: f === 'tapShoot' ? ['s', args[0], args[1], args[2] ? 1 : 0] : r.to ? ['p', man(C.teams[u], r.to)] : ['o', Math.round(r.pt[0] * 100) / 100, Math.round(r.pt[1] * 100) / 100], r: back(M, C, u, r) };
+  return { t: f === 'tapShoot' ? ['s', args[0], args[1], args[2] ? 1 : 0] : r.to ? ['p', man(C.teams[u], r.to)] : ['o', cent(r.pt[0]), cent(r.pt[1])], r: back(M, C, u, r) };
 }
 function again(M, u, taps, x, y, same) { const C = soon(M, u, taps), i = same ? man(M.teams[u], same) : -1, r = C.again(x, y, i < 0 ? null : i === 6 ? C.teams[u].g : C.teams[u].all[i], u); return back(M, C, u, r); }
 

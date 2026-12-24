@@ -104,7 +104,7 @@ function clipAt(c, t) {
 }
 
 // Two people against each other, the same for both: halfway between what one person has against the computer on Normal (0.68, 0.7, -0.6)
-// and no help at all (1, 1, 0). Goals for each in test/two.js, ordinary players and very good ones: 1.3 and 6; on Normal's numbers 1.9 and 7, with no help 0.7 and 4
+// and no help at all (1, 1, 0). Goals for each in SOLO=0 test/two.js (without breakaways), ordinary players and very good ones: 1.3 and 6; on Normal's numbers 1.9 and 7, with no help 0.7 and 4
 const BITS = new Float64Array(1), WORD = new Uint32Array(BITS.buffer), STATES = ['faceoff', 'play', 'dead', 'break', 'over']; // for sum()
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
@@ -132,7 +132,7 @@ class Match {
     for (const T of this.teams) { T.all = ALL.map(pos => this.mk(T, pos)); T.g = this.mk(T, 'G'); T.box = []; T.out = 0; T.sk = T.all.slice(0, 5); }
     for (const T of this.teams) { this.refit(T); this.dress(T); }
     this.puck = { x: 0, y: 0, vx: 0, vy: 0, z: 0, c: null, vz: 0, wob: 0, pass: null, shot: null, last: null, lastT: 0, from: null, spin: 0 }; // wob: how badly it wobbles, 0 flat on the ice to 1 rolling on its edge
-    this.solo = null; this.solos = !!opts.solos && people.length === 1; if (this.solos) this.level(opts.level, true); // breakaways are played one against one (solo.js)
+    this.solo = null; this.solos = !!opts.solos && people.length > 0; if (this.solos) this.level(two ? 1 : opts.level, !two); /* two people: the goalie of the shootout on Normal, whatever is set on either phone. An ordinary shot beats him half the time, the sharp one a third */ // breakaways are played one against one (solo.js)
     this.ends = opts.ends || 0; // a game still level after overtime: 0 plays on, 1 stops there for a shootout
     this.wins = opts.wins === undefined ? -1 : opts.wins; // a team that wins every faceoff, for practice
     this.goals = [];
@@ -225,6 +225,7 @@ class Match {
   sum() {
     let h = this.rs; const put = v => { BITS[0] = v === undefined ? -1e9 : +v; h = Math.imul(h ^ WORD[0], 0x5BD1E995); h = Math.imul(h ^ h >>> 15 ^ WORD[1], 0x1B873593); h ^= h >>> 13; }, pk = this.puck;
     for (const v of [this.t, this.clock, this.period, pk.x, pk.y, pk.z, pk.vx, pk.vy, pk.vz, pk.wob, pk.inNet, STATES.indexOf(this.state), this.stateT, pk.c ? this.players.indexOf(pk.c) : -1]) put(v);
+    { const s = this.solo; for (const v of s ? [1 + this.players.indexOf(s.p), s.lane, s.aim && s.aim[0], s.aim && s.aim[1], s.readT] : [0]) put(v); }
     for (const T of this.teams) { const q = T.queue; for (const v of [T.score, T.line, T.lineT, T.out, T.held, T.box.length, T.box.length ? T.box[0].t : 0, q ? 1 + ['pass', 'space', 'shoot'].indexOf(q.k) : 0, q ? q.until : 0, q && q.to ? this.players.indexOf(q.to) : -1, q && q.aim, q && q.high, q && q.then]) put(v); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip, p.stun, p.tx, p.ty, p.wind, p.cool, p.noTouch, p.shT, p.stride]) put(v); return h >>> 0;
   }
   emit(k, o) { this.ev.push(Object.assign({ k, x: this.puck.x, y: this.puck.y }, o)); }

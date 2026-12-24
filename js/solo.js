@@ -1,5 +1,6 @@
 // One against one: a man alone with the goalie, in the shootout (shootout.js) and on breakaways in a game, where watch() finds them. While this.solo
 // is there the shooter skates by drive(), the goalie by track(), and the person aims at any spot in the net or, in goal, sends the goalie to one.
+// With two people only the shooter plays it: the goalie is the computer's, whoever's he is. s.me: a person shoots; whose breakaway it is says s.p.team.
 // A shot is stopped when something of the goalie really is where the puck passes him: his body as he stands or kneels there, or the glove, blocker,
 // pad or stick he has thrown out, as far as it has got. cover() has the measures, which are those of the drawn goalie.
 (function (root) {
@@ -52,9 +53,10 @@ const solo = {
 
   // ---------- taps ----------
   // where in the net, x across (as the camera sees it) and z up, both in feet
-  fire(x, z) { const s = this.solo; if (!s || !s.me || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return false; s.aim = [clamp(x, -2.62, 2.62), clamp(z, 0, 3.6)]; this.draw(); return true; },
+  // u: whose tap it is
+  fire(x, z, u = this.user) { const s = this.solo; if (!s || !s.me || s.p.team !== u || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return false; s.aim = [clamp(x, -2.62, 2.62), clamp(z, 0, 3.6)]; this.draw(); return true; },
   // towards x across the ice: the further out the net is, the wider he can go
-  cut(x) { const s = this.solo; if (!s || !s.me || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return false; const p = s.p, m = clamp((89 - p.y * s.e) * 0.6, 8, 28), d = sgn(x - p.x); s.lane = clamp(d * Math.max(8, Math.abs(x - p.x)) + p.x, -m, m); p.deke = 0; return true; },
+  cut(x, u = this.user) { const s = this.solo; if (!s || !s.me || s.p.team !== u || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return false; const p = s.p, m = clamp((89 - p.y * s.e) * 0.6, 8, 28), d = sgn(x - p.x); s.lane = clamp(d * Math.max(8, Math.abs(x - p.x)) + p.x, -m, m); p.deke = 0; return true; },
   // your goalie goes for a spot in the net. Once he has gone it takes him a moment to get back
   stop(x, z) { const s = this.solo; if (!s || s.me || s.wait) return false; const v = s.g.sv; if (v && this.t - v.t0 < 0.5) return false; this.goFor(clamp(x, -3, 3), clamp(z, 0, 3.8)); return true; },
   // the Shoot button, or a tap from above just before the camera came down: he picks the spot, on that side if one was named
@@ -79,7 +81,7 @@ const solo = {
   },
   // follows the puck from side to side and backs in as it comes, a step behind (Match.moveGoalie() without the loose pucks and passes)
   track(g, dt) {
-    const s = this.solo, pk = this.puck, e = s.e, mine = g.T.person; g.down = Math.max(0, g.down - dt); (g.seen = g.seen || []).push([pk.x, pk.y]); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
+    const s = this.solo, pk = this.puck, e = s.e, mine = !s.me; g.down = Math.max(0, g.down - dt); (g.seen = g.seen || []).push([pk.x, pk.y]); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
     const [sx, sy] = g.seen[0], dx = sx, dy = Math.max(1, 89 - sy * e), l = hyp(dx, dy), side = clamp((Math.abs(dx) / l - 0.15) * 2, 0, 1), dep = clamp(1.4 + l * 0.085, 1.8, 5) * lerp(1, SET.flat, side), busy = g.sv && this.t - g.sv.t0 < 0.6, tx = busy ? g.x : clamp(dx / l * dep + sgn(dx) * side * SET.post, -2.9, 2.9) + (mine ? 0 : clamp(s.p.vx * this.lv.cheat, -SET.cap, SET.cap) * clamp((60 - l) / 25, 0, 1)), ty = (89 - Math.max(1, dy / l * dep)) * e, wx = (tx - g.x) * 9, wy = (ty - g.y) * 9, sp = hyp(wx, wy), m = g.down > 0.15 ? 4 : mine ? 12 : this.lv.quick * g.a.speed, k = sp > m ? m / sp : 1, ac = 70 * dt;
     g.vx += clamp(wx * k - g.vx, -ac, ac); g.vy += clamp(wy * k - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4;
     const f = -e * Math.PI / 2, to = f + clamp(angDiff(atan2(pk.y - g.y, pk.x - g.x), f), -1.15, 1.15); if (!(pk.shot && pk.shot.solo)) g.face += clamp(angDiff(to, g.face), -9 * dt, 9 * dt); s.low += ((g.down > 0.05 ? 1 : 0) - s.low) * (1 - exp(-dt * 20));

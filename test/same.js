@@ -8,9 +8,9 @@ if (process.env.PART) {
   if (process.env.PART === 'off') for (const f of LOOSE) { const was = Math[f]; Math[f] = (...a) => was(...a) * (1 + 1e-15); }
   for (const f of FILES) require(js(f)); const out = [];
   for (let g = A; g < A + N; g++) { // two people, one with breakaways, or nobody
-    const k = g % 3, M0 = new Hockey.Match(Object.assign({ teams: HockeyTeams, seed: g, period: 80, level: g % 2 + 1 }, [{ people: [0, 1], user: process.env.PART === 'off' ? 1 : 0 }, { user: 0, solos: true }, { user: -1 }][k])); let M = M0, q = g * 7 + 1, n = 0; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
+    const k = g % 3, M0 = new Hockey.Match(Object.assign({ teams: HockeyTeams, seed: g, period: 80, level: g % 2 + 1 }, [{ people: [0, 1], solos: true, user: process.env.PART === 'off' ? 1 : 0 }, { user: 0, solos: true }, { user: -1 }][k])); let M = M0, q = g * 7 + 1, n = 0; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
     while (M.state !== 'over' && M.period < 5) {
-      for (const T of M.teams) if (T.person) { if (M.solo && r() < 0.03) { const u = r() * 6 - 3, z = r() * 4; M.solo.me ? r() < 0.4 ? M.fire(u, z) : M.cut(u * 8) : M.stop(u, z); }
+      for (const T of M.teams) if (T.person) { if (M.solo && r() < 0.03) { const u = r() * 6 - 3, z = r() * 4; const t = M.solo.p.team; M.solo.me ? r() < 0.4 ? M.fire(u, z, t) : M.cut(u * 8, t) : M.stop(u, z); }
         if (r() < 0.013) { const p = T.sk[Math.floor(r() * T.sk.length)]; r() < 0.3 ? M.tapShoot(Math.floor(r() * 3) - 1, Math.floor(r() * 3) - 1, r() < 0.4, T.id) : M.tapPass(p.x, p.y, T.id); } if (r() < 0.02) M.lift(T.id); }
       M.step(1 / 120); M.ev.length = 0; if (++n % 600 === 0) out.push(M.sum()); if (n === 9000) M = M.copy(); }
     out.push('game ' + g + ' ' + M.teams.map(T => T.score).join('-') + ' ' + M.sum()); }

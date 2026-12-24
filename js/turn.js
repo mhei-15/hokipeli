@@ -4,7 +4,7 @@
 // main.js keeps the match turned all the time and turns it back only to step it or to pass on a tap: two phones must never step or compare (sum) a turned one.
 (function (root) {
 'use strict';
-const undo = new WeakMap(), HALF = Math.PI;
+const undo = new WeakMap(), alone = new WeakMap(), HALF = Math.PI;
 
 const Turn = {
   // Has it been turned?
@@ -18,6 +18,8 @@ const Turn = {
       flip(p, 'x', 'y', 'vx', 'vy', 'tx', 'ty', 'wx', 'wy', 'ax', 'ay', 'post', 'slideX'); spin(p, 'face', 'hip'); spot(p, 'look'); swap(p, 'team');
       if (p.clip) { flip(p.clip, 'x', 'y'); spin(p.clip, 'a'); } if (p.one) { flip(p.one, 'cx', 'cy', 'ox', 'oy'); spin(p.one, 'a'); }
     }
+    // a breakaway, also when it is over: the camera is still on its way back from it
+    if (M.solo) alone.set(M, M.solo); const s = alone.get(M); if (s) { flip(s, 'e', 'lane'); if (s.aim) put(s, 'aim', [-s.aim[0], s.aim[1]]); }
     const pk = M.puck; flip(pk, 'x', 'y', 'vx', 'vy'); if (pk.from) { const [x, y, t] = pk.from; put(pk, 'from', [-x, -y, 1 - t]); }
     spot(M, 'fo'); spot(M, 'next'); for (const k of ['offender', 'scored', 'ctl', 'wins']) swap(M, k); if (M.ic) swap(M.ic, 'team');
     for (const e of M.ev) { flip(e, 'x', 'y'); swap(e, 'team'); }
@@ -25,7 +27,7 @@ const Turn = {
   },
   off(M) { const old = undo.get(M); if (!old) return; undo.delete(M); for (let i = old.length - 3; i >= 0; i -= 3) old[i][old[i + 1]] = old[i + 2]; },
   // A tap as the match wants it: f and its arguments a, as they are on this phone's screen
-  tap(M, f, a) { return !undo.has(M) ? a : f === 'tapPass' ? [-a[0], -a[1], ...a.slice(2)] : f === 'tapShoot' ? [-a[0] || 0, ...a.slice(1)] : a; },
+  tap(M, f, a) { return !undo.has(M) ? a : f === 'tapPass' ? [-a[0], -a[1], ...a.slice(2)] : f === 'tapShoot' ? [-a[0] || 0, ...a.slice(1)] : f === 'fire' || f === 'cut' ? [-a[0], ...a.slice(1)] : a; },
   // and what came of it, for the ring on the ice. Not changed in place: it may be what is waiting in the queue
   spot(M, r) { return r && r.pt && undo.has(M) ? Object.assign({}, r, { pt: r.pt.map(v => -v) }) : r; }
 };
