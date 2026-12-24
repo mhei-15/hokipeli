@@ -71,16 +71,25 @@ function draw(dt) {
 }
 // The counter, and the governor: a phone slows down as it warms up, so when frames start to come late the picture gets a little less sharp, one step at a
 // time. It gets sharper again only after a good while, longer each time that went wrong
-const STEPS = [1, 0.86, 0.74, 0.63, 0.54]; let frames = 0, since = 0, before = 0, first = 0, low = 0, lowAt = 0, step = 0, late = 0, calm = 0, hush = 0, mean = 0, was = 0, wait = 20, locked = false;
-function fresh() { first = 0; low = 0; late = calm = 0; hush = 1.5; since = 0; }
+const STEPS = [1, 0.86, 0.74, 0.63, 0.54]; let frames = 0, since = 0, before = 0, first = 0, low = 0, lowAt = 0, step = 0, late = 0, calm = 0, hush = 0, mean = 0, was = 0, wait = 20, locked = false, log = [];
+function fresh() { log = []; first = 0; low = 0; late = calm = 0; hush = 1.5; since = 0; }
 function count(t) {
   const d = t - before; before = t; if (d > 400) { since = 0; frames = 0; hush = 1; return; } if (!since) { since = t; frames = 0; } if (hush > 0) { hush -= d / 1000; since = t; frames = 0; return; } if (!first) first = t; frames++;
   const slow = locked ? 45 : 20; late = lerp(late, d > slow ? 1 : 0, 0.03); mean = lerp(mean || d, d, 0.05); if (d > slow) calm = 0; else calm += d / 1000;
   if (late > 0.4 && step < STEPS.length - 1) { // two steps down and not a bit faster: the phone is holding it at 30 itself, as in Low Power Mode
     if (!step) was = mean; if (step === 2 && !locked && mean > was * 0.92 && mean > 30 && mean < 37) { locked = true; step = 0; } else { step++; wait *= 1.6; } late = calm = mean = 0; hush = 0.7; size(); }
   else if (step && calm > wait) { step--; calm = 0; hush = 0.7; size(); }
-  if (t - since > 1000) { const f = Math.round(frames * 1000 / (t - since)), at = Math.round((t - first) / 1000), mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (!low || f < low) { low = f; lowAt = at; } $('fps').firstChild.textContent = f; $('fps').lastChild.textContent = `lowest ${low}, at ${mmss(lowAt)} of ${mmss(at)}\nsharpness ${Math.round(STEPS[step] * 100)}%`; frames = 0; since = t; }
+  if (t - since > 1000) { const f = Math.round(frames * 1000 / (t - since)), at = Math.round((t - first) / 1000), mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); log.push([f, Math.round(STEPS[step] * 100)]); if (log.length > 1800) log.shift(); if (!low || f < low) { low = f; lowAt = at; } $('fps').firstChild.textContent = f; $('fps').lastChild.textContent = `lowest ${low}, at ${mmss(lowAt)} of ${mmss(at)}\nsharpness ${Math.round(STEPS[step] * 100)}%`; frames = 0; since = t; }
 }
+// the figures as text, to paste somewhere: the whole run in steps of ten seconds, the lowest rate and sharpness of each
+function report() {
+  const name = (id, v) => $(id).querySelector(`[data-v="${v}"]`).textContent, tens = []; for (let i = 0; i < log.length; i += 10) { const L = log.slice(i, i + 10); tens.push(Math.min(...L.map(a => a[0])) + '@' + Math.min(...L.map(a => a[1]))); } const g = stage.g, x = g.getExtension('WEBGL_debug_renderer_info'), os = /(iPhone OS|CPU OS|Android|Mac OS X) [\d_.]+/.exec(navigator.userAgent), av = log.reduce((a, b) => a + b[0], 0) / (log.length || 1);
+  return ['Kaukalo 3D test: ' + [name('who', opts.who), name('cam', opts.cam), name('det', opts.det)].join(', '), $('fps').firstChild.textContent + ' frames a second, average ' + av.toFixed(0), $('fps').lastChild.textContent.replace('\n', ', ') + (locked ? ', held at 30 by the phone' : ''), 'Every 10 seconds, lowest frames@sharpness: ' + tens.join(' '), `Screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}, drawn ${cv.width}x${cv.height}`, [os && os[0].replace(/_/g, '.'), x && g.getParameter(x.UNMASKED_RENDERER_WEBGL)].filter(Boolean).join(', ')].join('\n');
+}
+$('copy').addEventListener('click', async () => {
+  const b = $('copy'), t = $('text'); if (!stage) return; if (!t.hidden) { t.hidden = true; b.textContent = 'Copy'; return; } t.value = report(); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { }
+  if (!ok) { t.hidden = false; t.focus(); t.setSelectionRange(0, t.value.length); try { ok = document.execCommand('copy'); } catch (e) { } if (ok) t.hidden = true; } b.textContent = ok ? 'Copied' : 'Close'; if (ok) setTimeout(() => { b.textContent = 'Copy'; }, 1600); // where the page may not copy, the text is there to be marked by hand
+});
 function size() { const d = Math.min(devicePixelRatio || 1, opts.det ? 2 : 1.25) * STEPS[step]; cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); }
 
 // ---------- fingers and buttons ----------
