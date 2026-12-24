@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kaukalo 3D skater</title>
+<meta name="claude:search" content="A trial of the hockey game Kaukalo in real 3D: one skater, a goalie facing shots, or two full teams, on a mirrored sheet of ice in an arena, moving exactly as in the game. The person turns the camera with a finger, switches between a close, a TV and a game camera, and reads how many frames a second the phone manages, with a button that copies the figures as text.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#07090b;color:#f1f5f8;font:15px/1.4 "Sofia Sans",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#fps{position:fixed;top:12px;left:12px;background:#0b0e12d9;border-radius:6px;padding:6px 11px 7px;font-variant-numeric:tabular-nums;pointer-events:none}#fps b{font:800 26px/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;margin-right:4px}#fps small{display:block;white-space:pre;font-size:13px;opacity:.8}
+#copy{position:fixed;top:12px;right:12px;font:inherit;font-weight:700;color:inherit;background:#0b0e12d9;border:0;border-radius:6px;min-width:84px;min-height:44px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+#text{position:fixed;top:96px;left:12px;right:12px;height:210px;font:16px/1.4 "Sofia Sans",system-ui,sans-serif;background:#0b0e12;color:inherit;border:1px solid #556;border-radius:6px;padding:10px;user-select:text;-webkit-user-select:text}#text[hidden]{display:none}
+#bar{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 10px}
+.seg{display:flex;background:#0b0e12d9;border-radius:7px;padding:3px}.seg button{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-radius:5px;min-height:44px;padding:0 13px;cursor:pointer;touch-action:manipulation}.seg button[aria-pressed=true]{background:#f0bf14;color:#15130c}button:focus-visible{outline:3px solid #a9dcee}
+#wait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#07090b;font-size:18px}#wait[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A hockey player in 3D on the ice. Drag to look round him"></canvas>
+<div id="fps"><b>0</b>frames a second<small></small></div>
+<button id="copy">Copy</button>
+<textarea id="text" readonly hidden aria-label="The figures, to copy by hand"></textarea>
+<div id="bar">
+<div class="seg" id="cam"><button data-v="close">Close</button><button data-v="tv">TV</button><button data-v="game">Game</button></div>
+<div class="seg" id="det"><button data-v="1">High</button><button data-v="0">Low</button></div>
+<div class="seg" id="who"><button data-v="one">Skater</button><button data-v="goal">Goalie</button><button data-v="all">Both teams</button></div>
+</div>
+<div id="wait">Building the players</div>
+<script src="js/engine.js"></script>
+<script src="js/spots.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/solo.js"></script>
+<script src="js/body.js"></script>
+<script src="js/render.js"></script>
+<script src="js/liiga.js"></script>
+<script src="js/league.js"></script>
+<script src="js/3d/model.js"></script>
+<script src="js/3d/gl.js"></script>
+<script src="js/3d/arena.js"></script>
+<script src="js/3d/scene.js"></script>
+<script src="lab/skater.js"></script>
+</body>
+</html>

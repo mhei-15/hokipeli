@@ -1,0 +1,169 @@
+// Draws the 3D look straight on the graphics chip (WebGL 2, no library): one call per skater, a shadow map, the rink mirrored in the ice, and an arena
+// worked out as a formula, so that helmets and visors have lamps to shine in.
+(function (root) {
+'use strict';
+const { BONES } = root.Skater3D, hyp = Math.hypot;
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+const persp = (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); }, ortho = (w, h, n, f) => new Float32Array([1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1]);
+const unit = a => { const l = hyp(...a) || 1; return a.map(v => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const look = (e, t, up) => { const z = unit([e[0] - t[0], e[1] - t[1], e[2] - t[2]]), x = unit(cross(up, z)), y = cross(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]); };
+const rgb = h => { if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [1, 3, 5].map(i => Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2)); };
+
+const HEAD = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DShadow;
+`, LIGHT = `
+uniform vec3 uEye, uSun; uniform mat4 uShadowM; uniform highp sampler2DShadow uShadow; uniform float uSoft;
+vec3 env(vec3 d, float r) {
+  vec2 c = abs(fract(d.xy / max(d.z, .12) * .95 + .5) - .5); float b = .03 + r * .55, far = smoothstep(.42, .8, d.z) * smoothstep(.75, .3, r), lamp = (1. - smoothstep(.15 - b * .3, .15 + b, c.x)) * (1. - smoothstep(.36 - b * .3, .36 + b, c.y));
+  vec3 up = mix(vec3(.06, .065, .08), vec3(6.2, 6.5, 6.9), mix(.13, lamp, far)), ice = vec3(.70, .76, .82), wall = vec3(.15, .16, .185);
+  return d.z > 0. ? mix(wall, up, smoothstep(.06, .4 + r * .2, d.z)) : mix(ice, wall, smoothstep(-.16 - r * .4, 0., d.z));
+}
+vec3 sky(vec3 n) { float t = n.z * .5 + .5; return mix(vec3(.46, .5, .55), vec3(.98, 1., 1.05), t * t) * (.82 + .18 * abs(n.z)); }
+#ifdef FINE
+float shade(vec3 p) { vec4 q = uShadowM * vec4(p, 1.); vec3 c = q.xyz * .5 + .5; if (c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; c.z -= .0008; float s = 0.;
+  for (int i = 0; i < 12; i++) { float a = float(i) * 2.4, r = sqrt((float(i) + .5) / 12.) * uSoft; s += texture(uShadow, vec3(c.xy + vec2(cos(a), sin(a)) * r, c.z)); } return s / 12.;
+}
+#endif
+vec3 film(vec3 c) { c *= .86; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+`;
+const SHADED = '\n#ifdef FINE\n nl > 0. ? shade(vW + N * .12 + uSun * (.08 + .3 * (1. - nl))) : 0.;\n#else\n .9;\n#endif\n';
+const VERT = HEAD + `
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aBind; layout(location=3) in vec4 aBone; layout(location=4) in vec4 aWgt; layout(location=5) in float aMat; layout(location=6) in float aAo;
+uniform mat4 uVP; uniform mat4 uB[${BONES}]; uniform float uSkin, uHand, uFlip; uniform vec3 uNet; out vec3 vW, vN, vB; out float vAo; flat out int vM;
+void main() { vec3 p = aPos; if (uSkin > .5 && aMat > 9.5 && aMat < 10.5) p.y -= uHand * .2 * aBind.x * aBind.x; mat4 m = mat4(1.); if (uSkin > .5) m = uB[int(aBone.x)] * aWgt.x + uB[int(aBone.y)] * aWgt.y + uB[int(aBone.z)] * aWgt.z + uB[int(aBone.w)] * aWgt.w;
+  vec4 w = m * vec4(p, 1.); if (uSkin < .5 && aMat > 25.5 && aMat < 26.5 && w.y * uNet.z > 0. && w.z < 4.7) { vec2 q = (w.xz - uNet.xy) / vec2(1.3, 1.6); w.y += uNet.z * exp(-dot(q, q)) * smoothstep(89., 90.5, abs(w.y)); } vW = w.xyz; vN = mat3(m) * aNor; vB = aBind; vAo = aAo; vM = int(aMat + .5); gl_Position = uVP * vec4(w.xy, w.z * uFlip, 1.); }`;
+const FRAG = HEAD + LIGHT + `
+in vec3 vW, vN, vB; in float vAo; flat in int vM; out vec4 o; uniform vec3 uBody, uDark, uTrim, uSecond, uYoke, uPants, uHelmet, uGlove, uSock, uNum, uName, uEdge, uShaft, uBrand, uTape, uSkinC, uPadA, uPadB, uHome, uHomeTrim; uniform float uZebra, uFade; uniform sampler2D uTag, uWord;
+vec3 crease(vec3 N, vec3 p, float amp) { float f = min(length(fwidth(p)) * 7., 1.); float h = noise(p.yz * vec2(5., 2.6) + p.x * 3.1) + .5 * noise(p.xz * 7.3 + p.y * 4.7); h = 1. - sqrt((h - .75) * (h - .75) + .012) * 1.5; h *= amp * (1. - f); vec3 a = dFdx(vW), b = dFdy(vW), r1 = cross(b, N), r2 = cross(N, a); float d = dot(a, r1); vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(d) * N - g); }
+float band(float v, float a, float b) { float w = fwidth(v) + 1e-5; return smoothstep(a - w, a + w, v) * (1. - smoothstep(b - w, b + w, v)); }
+void main() {
+#ifdef PANE
+  o = vec4(.74, .8, .84, .045 + .22 * band(fract(vB.x / 4.), .0, .03) + .3 * band(vB.y, 7.9, 9.)); return;
+#endif
+#ifdef FADE
+  { vec2 q = mod(floor(gl_FragCoord.xy), 4.); float a = mod(q.x * 2. + q.y * 3. + floor(q.y * .5) * 5., 8.); if ((a + .5) / 8. > uFade) discard; }
+#endif
+  vec3 p = vB, px = dFdx(vB), py = dFdy(vB), N = normalize(vN), V = normalize(uEye - vW); if (dot(N, V) < 0. && vM != 11) N = -N; vec3 c = vec3(.5); float rough = .8, f0 = .04, metal = 0., sheen = 0., alpha = 1., emit = 0.; 
+#ifdef FINE
+  if (vM == 0) N = crease(N, p, .05); else if (vM == 1) N = crease(N, p + 3., .035); else if (vM == 2) N = crease(N, p + 5., .018);
+#endif
+#ifdef MEN
+  if (vM < 20) {
+  if (vM == 0) { float sd = sign(p.y), y = abs(p.y) - .63, z = p.z - 4.77, s = y * .669 - z * .743, t = y * .743 + z * .669, h = p.z - 3.5; bool arm = s > .3 && abs(t) < .43; c = uBody; sheen = .5; rough = .85;
+    if (uZebra > .5) { float q = arm ? s * 2.6 : p.y * 3.1 + .5; c = mix(vec3(.86), vec3(.012), smoothstep(-.06, .06, sin(q * 6.2832))); }
+    else if (arm) { c = mix(c, uSecond, band(s, 1.44, 1.86)); c = mix(c, uTrim, band(s, 1.52, 1.78)); }
+    else { float e = h - 1.17 + abs(p.y) * .1 - p.x * .16; c = mix(c, uSecond, band(e, -.035, 9.)); c = mix(c, uYoke, band(e, 0., 9.)); c = mix(c, uSecond, band(h, -.06, .0)); c = mix(c, uTrim, band(h, -.27, -.1));
+      vec2 u = p.x < 0. ? vec2(.25 - p.y / 1.6 * .5, (h - .63) / 1.6 + .5) : vec2(.75 + p.y / 1.15 * .5, (h - .68) / 1.15 + .5); if (abs(p.y) < (p.x < 0. ? .74 : .55) && u.y > .02 && u.y < .98) { vec4 k = textureGrad(uTag, u, p.x < 0. ? vec2(-px.y / 3.2, px.z / 1.6) : vec2(px.y / 2.3, px.z / 1.15), p.x < 0. ? vec2(-py.y / 3.2, py.z / 1.6) : vec2(py.y / 2.3, py.z / 1.15)); c = mix(c, uEdge, k.g); c = mix(c, uNum, k.r); c = mix(c, uName, k.b); } }
+    float w = length(fwidth(p)) * 34.; if (w < 1.) { vec2 m = arm ? vec2(s, p.x) : vec2(p.y, p.z); c *= 1. - .17 * (1. - w) * smoothstep(.55, 1., sin(m.x * 214.) * sin(m.y * 214.)); } }
+  else if (vM == 1) { float v = abs(p.y) - .335; c = uPants; rough = .74; sheen = .4; if (v > .1) { c = mix(c, uSecond, band(p.x, -.12, .12) * step(.5, 1. - uZebra)); c = mix(c, uTrim, band(p.x, -.075, .075) * step(.5, 1. - uZebra)); } c *= 1. - .25 * band(p.z, 2.62, 2.635); }
+  else if (vM == 2) { c = uSock; sheen = .4; rough = .9; if (uZebra < .5) { c = mix(c, uSecond, band(p.z, .98, 1.42)); c = mix(c, uTrim, band(p.z, 1.07, 1.33)); } float w = length(fwidth(p)) * 60.; if (w < 1.) c *= 1. - .1 * (1. - w) * (.5 + .5 * sin(p.z * 380.)); }
+  else if (vM == 3) { vec3 q = p - vec3(.13, 0., 5.52); float v = abs(q.y); c = uHelmet; rough = .3; f0 = .06; float d = 0.; for (int i = 0; i < 3; i++) { float x = .17 - float(i) * .19; d = max(d, band(q.x + (v - .2) * .25, x - .055, x + .055) * band(v, .185 + float(i) * .01, .215 + float(i) * .01)); } if (q.z > .12) { c = mix(c, vec3(.006), d); rough = mix(rough, .7, d); } }
+  else if (vM == 4) { vec3 q = p - vec3(.13, 0., 5.52); c = uSkinC; rough = .5; float v = abs(q.y); c = mix(c, uSkinC * vec3(.34, .24, .2), .42 * smoothstep(-.1, -.27, q.z) * smoothstep(-.6, -.4, q.z) * smoothstep(-.02, .2, q.x)); if (q.x > .28) { c = mix(c, uSkinC * vec3(.62, .36, .36), .7 * band(q.z, -.272, -.222) * band(v, -1., .075)); c = mix(c, vec3(.05, .03, .02), .85 * band(q.z + v * .12, .025, .068) * band(v, .05, .19)); } c *= mix(vec3(1.), vec3(1.05, .93, .9), .5); }
+  else if (vM == 5) { c = uGlove; rough = .66; sheen = .2; float palm = smoothstep(-.03, -.07, p.y); c = mix(c, vec3(.022, .018, .016), palm * step(-.2, p.x)); c = mix(c, uTrim, band(p.x, -.5, -.3)); c = mix(c, uSecond, band(p.x, -.3, -.265)); if (uZebra > .5) { c = uSkinC; if (p.x < -.2) c = vec3(.02); } }
+  else if (vM == 6) { c = vec3(.017, .018, .021); rough = .42; float v = abs(p.y) - .31; c = mix(c, vec3(.62), band(p.z - p.x * .25, .4, .425) * step(p.x, .25)); if (p.x > .36) rough = .2; }
+  else if (vM == 7) { c = vec3(.83); rough = .4; } else if (vM == 8) { c = vec3(.78, .8, .83); metal = 1.; rough = .14; }
+  else if (vM == 9) { float t = p.x; c = uShaft; rough = .24; c = mix(c, uBrand, band(t, .52, .84)); c = mix(c, uShaft, band(t, .6, .615) + band(t, .75, .765)); if (t < .085) { c = vec3(.8); rough = .9; c *= .82 + .18 * sin(t * 420.); } }
+  else if (vM == 10) { c = uTape; rough = .92; float k = p.x * 24. + p.z * 9.; c *= .78 + .3 * smoothstep(.0, .5, abs(fract(k) - .5)); if (p.x < .1) { c = uShaft; rough = .3; } }
+  else if (vM == 11) { c = vec3(.75, .85, .9); rough = .03; f0 = .05; alpha = .1; }
+  else if (vM == 14) { c = vec3(.8, .81, .82); rough = .42; float t = (p.x + .52) / 2.2; if (p.z > .1) { c = mix(c, uPadA, band(t, .07, .15) + band(t, .42, .56)); c = mix(c, uPadB, band(t, .56, .6) + band(t, .84, .9)); c = mix(c, uPadA, step(.31, abs(p.y)) * band(t, .15, .42)); } else { float b = step(p.z, -.03); c = mix(c, uSock * .8, b); rough = mix(rough, .92, b); c = mix(c, vec3(.03), b * (band(p.x, .3, .36) + band(p.x, .75, .81) + band(p.x, 1.15, 1.2))); } }
+  else if (vM == 15) { rough = .42; c = vec3(.8, .81, .82); if (p.x > .1) { vec2 q = abs(vec2(p.y, p.z - .08)); c = mix(c, uPadA, step(q.x, .25) * step(q.y, .5)); c = mix(c, vec3(.8), step(q.x, .25) * band(p.z, .02, .14)); } else if (p.x < .02) c = vec3(.03); }
+  else if (vM == 16) { rough = .45; c = uPadA; vec2 q = vec2(p.y - .12, p.z - .2); float e = length(q / vec2(.36, .41)); if (p.x > -.02 && e < .93) { c = uPadA * .45; vec2 w = abs(fract(q * 9.) - .5); if (q.y > .02 && abs(q.x) < .2) c = mix(vec3(.012), vec3(.7), step(.4, max(w.x, w.y))); } if (p.z < -.2) { c = vec3(.8, .81, .82); c = mix(c, uPadB, band(p.z, -.32, -.27)); } if (p.x < -.2) c = vec3(.03); }
+  else if (vM == 17) { vec3 q = p - vec3(.13, 0., 5.52); rough = .2; f0 = .05; c = uHelmet; float v = abs(q.y); c = mix(c, uPadB, band(q.z - q.x * .5, .02, .14) * step(.1, v)); c = mix(c, uPadA, band(q.z - q.x * .5, .05, .11) * step(.1, v)); c = mix(c, uPadA, step(q.z, -.36)); if (q.x < .3 && q.x > .1 && v < .2 && q.z < .1) c = vec3(.02); }
+  else if (vM == 18) { c = vec3(.82); rough = .3; c = mix(c, uPadA, band(p.x, -1.75, -.95) * step(abs(p.y), .1)); c = mix(c, uShaft, step(p.x, -4.2)); }
+  else if (vM == 12) { c = vec3(.03, .02, .013); rough = .7; } else if (vM == 13) { float o1 = length(p.yz + vec2(0., .06)) ; c = mix(vec3(.05, .07, .085), vec3(.42, .39, .37), smoothstep(.5, .56, o1)); c = mix(vec3(.004), c, smoothstep(.2, .26, o1)); rough = .12; float lid = max(smoothstep(.2, .27, p.z), smoothstep(-.42, -.5, p.z)); c = mix(c, uSkinC * vec3(.8, .68, .64), lid); c = mix(c, vec3(.02, .012, .01), band(p.z, .19, .27)); rough = mix(rough, .6, lid); }
+  }
+#endif
+#ifdef THINGS
+  if (vM == 20) { c = vec3(.86, .87, .88); rough = .3; float seg = floor(p.x / 26.), u = 1. - (fract(p.x / 26.) * 26. - 7.) / 12.; if (u > 0. && u < 1. && p.y > .9 && p.y < 3.4) { float k = textureGrad(uWord, vec2(u, mod(seg, 2.) * .5 + (p.y - .9) / 2.5 * .5), vec2(-px.x / 12., px.y / 5.), vec2(-py.x / 12., py.y / 5.)).r; c = mix(c, mod(seg, 2.) > .5 ? uHome : vec3(.08, .1, .12), k); } c *= 1. - .3 * band(fract(p.x / 8.), .0, .004); }
+  else if (vM == 21) { c = vec3(.86, .55, .04); rough = .35; } else if (vM == 22) { c = uHome; rough = .3; }
+  else if (vM == 24) { vec2 q = vec2(p.x / 1.75, p.y / 2.6), id = floor(q), f = fract(q) - .5; float h = hash(id), h2 = hash(id + 7.3); vec3 coat = h < .3 ? uHome : h < .42 ? uHomeTrim : mix(vec3(.02, .025, .035), vec3(.2, .19, .18), h2 * h2); c = vec3(.012, .013, .016); f.x += (h2 - .5) * .2; if (h2 > .07) { c = mix(c, coat, smoothstep(.36, .3, length(vec2(f.x, max(0., f.y + .22) * .9)))); c = mix(c, h2 < .3 ? uHome * .7 : vec3(.09, .05, .03) * (1. + h), smoothstep(.17, .13, length(f - vec2(0., .2)))); c = mix(c, vec3(.5, .3, .22), smoothstep(.13, .1, length(f - vec2(0., .15)))); } rough = 1.; float gr = dot(c, vec3(.3, .6, .1)); c = mix(vec3(gr), c, .72); emit = .085 * smoothstep(80., 2., p.y); }
+  else if (vM == 25) { c = vec3(.6, .012, .022); rough = .3; } else if (vM == 26) { c = vec3(.84); rough = .5; } else if (vM == 27) { c = vec3(.012); rough = .55; } else if (vM == 28) { c = vec3(.02, .022, .027); rough = .9; }
+  else if (vM == 23) { c = vec3(.7, .8, .85); rough = .04; alpha = .05 + .3 * band(fract(p.x / 4.), .0, .03) + .4 * band(p.y, 7.9, 9.); }
+#endif
+#ifdef MIRROR
+  o = vec4(film(emit > 0. ? c * emit * 6. : c * (sky(N) * vAo + vec3(1.0, .97, .92) * max(dot(N, uSun), 0.)) + vec3(.02)), 1.); return;
+#endif
+  if (emit > 0.) { o = vec4(film(c * emit * 6.), 1.); return; }
+  float nv = clamp(dot(N, V), .02, 1.), nl = max(dot(N, uSun), 0.), s = uSkinShadow(nl); vec3 R = reflect(-V, N), F0 = mix(vec3(f0), c, metal); float ao = vAo; vec3 F = F0 + (max(vec3(1. - rough), F0) - F0) * pow(1. - nv, 5.);
+  vec3 lit = c * (1. - metal) * (sky(N) * ao + vec3(1.18, 1.14, 1.08) * nl * s); lit += sheen * c * pow(1. - nv, 3.) * ao; vec3 H = normalize(uSun + V); float a = rough * rough, d = max(dot(N, H), 0.), q = d * d * (a * a - 1.) + 1.;
+  lit += F * env(R, rough) * mix(1., ao, .7) * mix(1., .3, smoothstep(.5, .75, rough)) + F0 * min(a * a / (3.14 * q * q), 40.) * nl * s * .5; 
+#ifdef GLASS
+  { float k = clamp(alpha + dot(F, vec3(.33)) * 1.2, 0., .9); vec3 g = env(R, rough); o = vec4(film(c * .25 * alpha + g * F * 1.6) , k * .75 + min(.25, dot(g * F, vec3(.4)))); return; }
+#endif
+ 
+  o = vec4(film(lit), 1.);
+}`.replace('uSkinShadow(nl);', SHADED);
+const ICEV = HEAD + `layout(location=0) in vec3 aPos; uniform mat4 uVP; out vec3 vW; out vec4 vC; void main() { vW = aPos; vC = uVP * vec4(aPos, 1.); gl_Position = vC; }`;
+// The shadows on the ice are one small soft picture, made once a frame, seen from where the light comes from (uCover): read sharp for the shadow itself and blurred
+// for the darker ice around a man. The ice is most of the screen, so whatever is done here is paid for a million times a frame
+const ICEF = HEAD + LIGHT + `in vec3 vW; in vec4 vC; out vec4 o; uniform sampler2D uIce, uMirror, uCover; uniform vec2 uBlur; uniform float uMirrorOn;
+void main() { vec3 V = normalize(uEye - vW); vec3 c = texture(uIce, vec2((vW.x + 52.5) / 105., (vW.y + 117.) / 234.)).rgb;
+#ifdef FINE
+  float n1 = noise(vW.xy * 3.1) - .5, n2 = (noise(vW.xy * 13.) - .5) * smoothstep(.12, .03, length(fwidth(vW.xy))); vec3 N = normalize(vec3(n1 * .012 + n2 * .012, n2 * .012 - n1 * .01, 1.));
+#else
+  const float n2 = 0.; const vec3 N = vec3(0., 0., 1.);
+#endif
+  vec2 q = (uShadowM * vec4(vW, 1.)).xy; float in1 = step(max(abs(q.x), abs(q.y)), .99); q = q * .5 + .5; float s = 1. - in1 * textureLod(uCover, q, uBlur.x).r, wide = 1. - in1 * textureLod(uCover, q, uBlur.y).r;
+  float nv = clamp(dot(N, V), .03, 1.), F = .035 + .8 * pow(1. - nv, 4.); vec3 lit = c * (vec3(.62, .66, .7) * mix(.62, 1., wide) + vec3(.46, .44, .41) * s), R = reflect(-V, N), e = env(R, .22);
+  if (uMirrorOn > .5) { vec2 k = vC.xy / vC.w * .5 + .5; k += N.xy * .25;
+#ifdef FINE
+    vec4 m = vec4(0.); float w = 0.; for (int i = 0; i < 5; i++) { float j = float(i) - 2., g = exp(-j * j * .3); m += g * texture(uMirror, k + vec2(n2 * .002, j * .0042)); w += g; } m /= w;
+#else
+    vec4 m = texture(uMirror, k);
+#endif
+    vec3 r = m.rgb * m.rgb; e = mix(e, r * 1.15, m.a); lit *= 1. - .1 * m.a * (1. - F); lit += r * m.a * .045; }
+  o = vec4(film(lit + e * F), 1.); }`;
+const SNOWV = HEAD + `layout(location=0) in vec4 aPos; uniform mat4 uVP; uniform float uPx; out float vA; void main() { gl_Position = uVP * vec4(aPos.xyz, 1.); gl_PointSize = clamp(uPx * (.03 + .07 * fract(aPos.x * 13.7 + aPos.y * 7.1)) / gl_Position.w, 1., 40.); vA = aPos.w; }`, SNOWF = HEAD + `in float vA; out vec4 o; void main() { float d = length(gl_PointCoord - .5); o = vec4(vec3(.97, .985, 1.), smoothstep(.5, .1, d) * vA); }`;
+// flat rings on the ice: whose man is whose, who has the puck, where a finger came down. uPart: how much of the ring is there, from the top round
+const RINGV = HEAD + `layout(location=0) in vec2 aPos; uniform mat4 uVP; uniform vec4 uRing; out vec2 vQ; void main() { vQ = aPos * (uRing.z + uRing.w); gl_Position = uVP * vec4(uRing.xy + vQ, .04, 1.); }`;
+const RINGF = HEAD + `in vec2 vQ; out vec4 o; uniform vec4 uRing, uColor; uniform float uPart, uDash; void main() { float d = abs(length(vQ) - uRing.z) - uRing.w * .5, w = fwidth(d), a = 1. - smoothstep(-w, w, d), t = fract(atan(-vQ.x, vQ.y) / 6.28318 + 1.); if (t > uPart) a = 0.; if (uDash > 0.) a *= step(fract(t * uDash), .58); o = vec4(uColor.rgb, uColor.a * a); }`;
+const DEEPV = HEAD + `
+layout(location=0) in vec3 aPos; layout(location=3) in vec4 aBone; layout(location=4) in vec4 aWgt; uniform mat4 uVP; uniform mat4 uB[${BONES}]; uniform float uSkin;
+void main() { vec4 w = vec4(aPos, 1.); if (uSkin > .5) { ivec4 b = ivec4(aBone); w = (uB[b.x] * w) * aWgt.x + (uB[b.y] * w) * aWgt.y + (uB[b.z] * w) * aWgt.z + (uB[b.w] * w) * aWgt.w; } gl_Position = uVP * vec4(w.xyz, 1.); }`, DEPF = HEAD + `void main() { }`, COVF = HEAD + `out vec4 o; void main() { o = vec4(1.); }`;
+const kind = (s, ...d) => s.replace('#version 300 es', '#version 300 es\n' + d.map(k => '#define ' + k + ' 1').join('\n'));
+
+const COVER = [512, 768]; // the picture of the shadows on the ice
+
+class Stage {
+  constructor(cv) {
+    const g = this.g = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!g) throw new Error('This browser has no WebGL 2'); this.cv = cv; this.any = g.getExtension('EXT_texture_filter_anisotropic'); { const e = g.getExtension('WEBGL_provoking_vertex'); if (e) e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL); } // Metal takes flat values from the first corner of a triangle. All three have the same here, and it saves the browser from shuffling them
+    const prog = (v, f) => { const p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]]) { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); if (!g.getShaderParameter(h, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(h)); g.attachShader(p, h); } g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p)); const u = {}, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = g.getUniformLocation(p, a); } return { p, u }; };
+    this.men = prog(VERT, kind(FRAG, 'MEN')); this.near = prog(VERT, kind(FRAG, 'MEN', 'FINE')); this.things = prog(VERT, kind(FRAG, 'THINGS')); this.ghost = prog(VERT, kind(FRAG, 'MEN', 'FADE')); this.glass = prog(VERT, kind(FRAG, 'MEN', 'THINGS', 'GLASS')); this.twin = prog(VERT, kind(FRAG, 'MEN', 'THINGS', 'MIRROR')); this.deep = prog(DEEPV, DEPF); this.over = prog(DEEPV, COVF); this.pane = prog(VERT, kind(FRAG, 'PANE')); this.ice = prog(ICEV, ICEF); this.iceFine = prog(ICEV, kind(ICEF, 'FINE')); this.flake = prog(SNOWV, SNOWF); this.ring = prog(RINGV, RINGF); this.ringA = g.createVertexArray(); g.bindVertexArray(this.ringA); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.bindVertexArray(null); this.size = 1536; this.shadowT = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.shadowT); g.texStorage2D(g.TEXTURE_2D, 1, g.DEPTH_COMPONENT16, this.size, this.size);
+    for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE], [g.TEXTURE_COMPARE_FUNC, g.LEQUAL], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
+    this.shadowF = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, this.shadowF); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, this.shadowT, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); g.bindFramebuffer(g.FRAMEBUFFER, null); this.coverT = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.coverT); g.texStorage2D(g.TEXTURE_2D, 10, g.R8, ...COVER); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); this.coverF = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, this.coverF); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, this.coverT, 0); g.bindFramebuffer(g.FRAMEBUFFER, null); this.mirror = null; this.snowB = g.createBuffer(); this.snowA = g.createVertexArray(); g.bindVertexArray(this.snowA); g.bindBuffer(g.ARRAY_BUFFER, this.snowB); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0); g.bindVertexArray(null);
+    this.sun = unit([0.3, -0.34, 0.92]); this.detail = 1;
+  }
+  mesh(m) { // positions, normals and so on as model.js makes them
+    { const P = m.pos, N = m.nor, I = m.idx; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; if ((uy * vz - uz * vy) * (N[a] + N[b] + N[c]) + (uz * vx - ux * vz) * (N[a + 1] + N[b + 1] + N[c + 1]) + (ux * vy - uy * vx) * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } } } // so that far sides need no painting
+    const g = this.g, a = g.createVertexArray(); g.bindVertexArray(a); const at = (i, d, n, t, norm) => { const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, d, g.STATIC_DRAW); g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, t, !!norm, 0, 0); }; at(0, m.pos, 3, g.FLOAT); at(1, m.nor, 3, g.FLOAT); at(2, m.bind, 3, g.FLOAT); if (m.bone) { at(3, m.bone, 4, g.UNSIGNED_BYTE); at(4, m.wgt, 4, g.UNSIGNED_BYTE, true); } at(5, m.mat, 1, g.UNSIGNED_BYTE); at(6, m.ao, 1, g.FLOAT);
+    const all = new Uint32Array(m.idx.length + m.glass.length); all.set(m.idx); all.set(m.glass, m.idx.length); const e = g.createBuffer(); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, e); g.bufferData(g.ELEMENT_ARRAY_BUFFER, all, g.STATIC_DRAW); g.bindVertexArray(null); return { a, n: m.idx.length, bare: m.bare, glass: m.glass.length };
+  }
+  picture(c, o = {}) { const g = this.g, t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, o.colours ? g.SRGB8_ALPHA8 : g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); if (this.any) g.texParameterf(g.TEXTURE_2D, this.any.TEXTURE_MAX_ANISOTROPY_EXT, 4); return t; }
+  reflect(w, h) { const g = this.g; if (this.mirror && this.mirror.w === w && this.mirror.h === h) return this.mirror; if (this.mirror) { g.deleteTexture(this.mirror.t); g.deleteRenderbuffer(this.mirror.d); g.deleteFramebuffer(this.mirror.f); } g.activeTexture(g.TEXTURE3); const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, w, h); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); const d = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, d); g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT16, w, h); g.bindTexture(g.TEXTURE_2D, null); const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, d); return this.mirror = { t, d, f, w, h }; }
+  // S: eye, at, up, fov; men [{ mesh, lite, bones, look, tag, hand, fine, turned }]; props, the still things; panes, their glass; flakes; focus and reach of the shadow
+  draw(S) {
+    const g = this.g, W = this.cv.width, H = this.cv.height, LENS = persp(S.fov, W / H, S.near || 1, 420), VP = (LENS[9] = S.shift || 0, mul(LENS, look(S.eye, S.at, S.up || [0, 0, 1]))), f = S.focus, r = S.reach, e = [0, 1, 2].map(i => f[i] + this.sun[i] * 60), ry = S.reachY || r, rz = Math.max(r, ry), SM = mul(ortho(r, ry, 60 - rz - 12, 60 + rz + 12), look(e, f, [0, 1, 0])), eye = S.eye, close = S.fine; SM[12] = Math.round(SM[12] * COVER[0] / 2) * 2 / COVER[0]; SM[13] = Math.round(SM[13] * COVER[1] / 2) * 2 / COVER[1]; // in whole pixels, or thin shadows flicker as the camera moves
+    const use = (P, vp, from) => { const u = P.u; g.useProgram(P.p); g.uniformMatrix4fv(u.uVP, false, vp); if (u.uEye) g.uniform3fv(u.uEye, from); if (u.uSun) g.uniform3fv(u.uSun, this.sun); if (u.uShadowM) g.uniformMatrix4fv(u.uShadowM, false, SM); if (u.uShadow) { g.uniform1f(u.uSoft, 0.3 / r * 0.5); g.uniform1i(u.uShadow, 0); } if (u.uFlip) g.uniform1f(u.uFlip, from[2] < 0 ? -1 : 1); if (u.uTag) g.uniform1i(u.uTag, 1); if (u.uWord) g.uniform1i(u.uWord, 2); if (u.uHome) { g.uniform3fv(u.uHome, S.home[0]); g.uniform3fv(u.uHomeTrim, S.home[1]); } if (u.uSkin) g.uniform1f(u.uSkin, 1); if (u.uNet) g.uniform3fv(u.uNet, S.net || [0, 0, 0]); };
+    const men = (P, how) => { const u = P.u; for (const m of S.men) { const mesh = how === 'lite' || how === 'shadow' ? m.lite : m.mesh; if (how === 'lite' ? !m.twin : how !== 'shadow' && !m.on) continue; const faint = m.fade !== undefined && m.fade < 1; if (how === 'near' && (!m.fine || faint) || how === 'far' && (m.fine || faint) || how === 'faint' && !faint || how === 'glass' && (!mesh.glass || faint)) continue; if (u.uFade) g.uniform1f(u.uFade, faint ? m.fade : 1); g.uniformMatrix4fv(u.uB, false, m.bones); if (u.uHand) g.uniform1f(u.uHand, m.hand); if (how !== 'shadow') { for (const [k, v, one] of m.look) if (u[k]) one ? g.uniform1f(u[k], v) : g.uniform3fv(u[k], v); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, m.tag); } if (m.turned) g.disable(g.CULL_FACE); g.bindVertexArray(mesh.a); how === 'glass' ? g.drawElements(g.TRIANGLES, mesh.glass, g.UNSIGNED_INT, mesh.n * 4) : g.drawElements(g.TRIANGLES, m.bare ? mesh.bare : mesh.n, g.UNSIGNED_INT, 0); if (m.turned && how !== 'glass') g.enable(g.CULL_FACE); } }, still = (P, L) => { g.uniform1f(P.u.uSkin, 0); for (const m of L) { g.bindVertexArray(m.a); g.drawElements(g.TRIANGLES, m.n, g.UNSIGNED_INT, 0); } g.uniform1f(P.u.uSkin, 1); };
+    // who is in the picture, and who in its mirror image: a ball of six feet round each
+    const sees = (x, y, z, r) => { const w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15], a = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], b = VP[1] * x + VP[5] * y + VP[9] * z + VP[13]; return w > -r && Math.abs(a) < w + r * LENS[0] && Math.abs(b) < w + r * (LENS[5] + Math.abs(LENS[9])); }; for (const m of S.men) { m.on = !m.at || sees(m.at[0], m.at[1], 3, 7); m.twin = !m.at || sees(m.at[0], m.at[1], -3, 7); }
+    g.enable(g.DEPTH_TEST); g.disable(g.BLEND); g.enable(g.CULL_FACE); g.cullFace(g.BACK); g.frontFace(g.CCW); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, null);
+    // shadows: on the ice, and only close up the finer ones that a man throws on himself
+    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, null); g.bindFramebuffer(g.FRAMEBUFFER, this.coverF); g.viewport(0, 0, ...COVER); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.disable(g.DEPTH_TEST); use(this.over, SM, eye); men(this.over, 'shadow'); still(this.over, S.cast || []); g.enable(g.DEPTH_TEST);
+    if (close) { g.bindFramebuffer(g.FRAMEBUFFER, this.shadowF); g.viewport(0, 0, this.size, this.size); g.clear(g.DEPTH_BUFFER_BIT); use(this.deep, SM, eye); g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(1.5, 3); men(this.deep, 'shadow'); g.disable(g.POLYGON_OFFSET_FILL); g.invalidateFramebuffer(g.FRAMEBUFFER, []); }
+    g.bindFramebuffer(g.FRAMEBUFFER, null); g.bindTexture(g.TEXTURE_2D, this.coverT); g.generateMipmap(g.TEXTURE_2D);
+    g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, S.word); const mir = this.detail > 0;
+    if (mir) { const M = this.reflect(Math.ceil(W / (S.fine ? 2 : 3)), Math.ceil(H / (S.fine ? 2 : 3))); g.bindFramebuffer(g.FRAMEBUFFER, M.f); g.viewport(0, 0, M.w, M.h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.frontFace(g.CW); use(this.twin, VP, [eye[0], eye[1], -eye[2]]); men(this.twin, 'lite'); still(this.twin, S.twins || S.props); g.frontFace(g.CCW); g.invalidateFramebuffer(g.FRAMEBUFFER, [g.DEPTH_ATTACHMENT]); }
+    g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, H); g.clearColor(0.02, 0.022, 0.027, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.shadowT);
+    if (close) { use(this.near, VP, eye); men(this.near, 'near'); } use(this.men, VP, eye); men(this.men, 'far'); if (S.men.some(m => m.fade < 1)) { use(this.ghost, VP, eye); men(this.ghost, 'faint'); } use(this.things, VP, eye); still(this.things, S.props);
+    const I = S.fine ? this.iceFine : this.ice; use(I, VP, eye); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, S.iceT); g.uniform1i(I.u.uIce, 1); g.uniform1i(I.u.uMirror, 2); g.uniform1i(I.u.uCover, 3); g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.coverT); { const px = 2 * r / COVER[0]; g.uniform2f(I.u.uBlur, Math.max(0, Math.log2(0.3 / px)), Math.max(0, Math.log2(2.4 / px))); } g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, mir ? this.mirror.t : S.word); g.uniform1f(I.u.uMirrorOn, mir ? 1 : 0); g.disable(g.CULL_FACE); g.bindVertexArray(S.sheet.a); g.drawElements(g.TRIANGLES, S.sheet.n, g.UNSIGNED_INT, 0);
+    g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false);
+    if (S.rings && S.rings.length) { const K = this.ring; g.useProgram(K.p); g.uniformMatrix4fv(K.u.uVP, false, VP); g.bindVertexArray(this.ringA); for (const q of S.rings) { g.uniform4f(K.u.uRing, q.x, q.y, q.r, q.w); g.uniform4f(K.u.uColor, ...q.c, q.a); g.uniform1f(K.u.uPart, q.part === undefined ? 1 : q.part); g.uniform1f(K.u.uDash, q.dash || 0); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); } }
+    if (S.flakes && S.flakes.length) { const K = this.flake; g.useProgram(K.p); g.uniformMatrix4fv(K.u.uVP, false, VP); g.uniform1f(K.u.uPx, H / Math.tan(S.fov / 2)); g.bindVertexArray(this.snowA); g.bindBuffer(g.ARRAY_BUFFER, this.snowB); g.bufferData(g.ARRAY_BUFFER, S.flakes, g.DYNAMIC_DRAW); g.drawArrays(g.POINTS, 0, S.flakes.length / 4); }
+    use(this.glass, VP, eye); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, S.word); men(this.glass, 'glass'); if (S.panes) { g.enable(g.CULL_FACE); use(this.pane, VP, eye); still(this.pane, S.panes); g.disable(g.CULL_FACE); } g.depthMask(true); g.disable(g.BLEND); g.bindVertexArray(null);
+  }
+}
+root.Stage3D = { Stage, rgb, unit, cross };
+})(window);

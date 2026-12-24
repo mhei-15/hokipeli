@@ -1,0 +1,75 @@
+// The 3D picture of a match, for the game and for the development page (lab/): who wears what, which model for whom, and how sharp a picture the phone can keep up with.
+// Whoever uses it brings a camera (eye, at, up, fov) and the HockeyView that keeps the poses, the ice and the snow
+(function (root) {
+'use strict';
+const { BODY } = root.Hockey, { Stage, rgb } = root.Stage3D, { build, skin, joints, keeper, BONES } = root.Skater3D, UP = root.HockeySolo.TALL, { pose, solve } = root.HockeyBody, lerp = (a, b, t) => a + (b - a) * t;
+const dark = c => { const [r, g, b] = rgb(c); return r * 0.3 + g * 0.6 + b * 0.1 < 0.35; }, SKINS = ['#e2b093', '#d9a385', '#c98f6e', '#e8bca2', '#8a5a3e'];
+// models from fine to rough: [size of a triangle in feet, for whoever stands at least this many pixels tall]
+const FINE = [[0.05, 640], [0.08, 300], [0.11, 210], [0.16, 0]], ROUGH = 0.24;
+const SNOW = new Float32Array(520 * 4);
+const MADE = new Map(); // the models, kept: if the phone takes the graphics away, they only have to be handed over again
+const model = (h, K) => { const k = h + ' ' + K; if (!MADE.has(k)) MADE.set(k, build(h, K)); return MADE.get(k); };
+// lost: they are gone, and until back() everything drawn goes nowhere. After that a new Scene has to be made on the same canvas
+function watch(cv, lost, back) { cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost(); }); cv.addEventListener('webglcontextrestored', back); }
+class Scene {
+  constructor(cv, view) { this.cv = cv; this.view = view; this.stage = new Stage(cv); this.arena = root.Arena3D(this.stage); this.meshes = []; this.masks = []; this.tags = new Map(); this.looks = new Map(); this.bones = new Map(); this.S = {}; this.ready = false; }
+  // the models take a few seconds to make: one a step, so that a page can show how far it is
+  *make() { const L = [...FINE.map(f => f[0]), ROUGH], n = L.length * 2; let i = 0; for (const K of [false, true]) for (const h of L) { (K ? this.masks : this.meshes).push(this.stage.mesh(model(h, K))); yield ++i / n; } this.ready = true; }
+  // a new pair of teams, and the ice painted for them
+  dress(home) {
+    const g0 = this.stage.g, S = this.S; for (const t of [...this.tags.values(), S.iceT, S.word]) if (t) g0.deleteTexture(t); this.tags.clear(); this.looks.clear(); this.bones.clear(); this.todo = null;
+    const word = document.createElement('canvas'); word.width = 512; word.height = 256; const g = word.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#f00'; g.textAlign = 'center'; g.textBaseline = 'middle'; [home.name.toUpperCase(), 'KAUKALO'].forEach((t, i) => { g.font = '800 116px "Sofia Sans Extra Condensed","Arial Narrow",sans-serif'; g.save(); g.translate(256, 66 + i * 128); g.scale(Math.min(1.5, 480 / g.measureText(t).width), 1); g.fillText(t, 0, 0); g.restore(); });
+    Object.assign(S, { iceT: this.stage.picture(this.view.ice, { colours: true }), word: this.stage.picture(word), home: [rgb(home.color), rgb(home.trim)], sheet: this.arena.sheet });
+  }
+  tag(p) {
+  const T = p.T.def, k = T.short + p.a.num + p.a.name; let t = this.tags.get(k); if (t) return t; const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), F = '"Sofia Sans Extra Condensed","Arial Narrow",sans-serif'; g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const put = (s, x, y, px, edge, wide, ink) => { g.font = `800 ${px}px ${F}`; const w = g.measureText(s).width; g.save(); g.translate(x, y); g.scale(Math.min(1.25, wide / w), 1); if (edge) { g.strokeStyle = '#0f0'; g.lineWidth = edge; g.strokeText(s, 0, 0); } g.fillStyle = ink || '#f00'; g.fillText(s, 0, 0); g.restore(); };
+  if (!p.T.def.kit.zebra) { put(String(p.a.name || '').split(' ').pop().toUpperCase(), 128, 40, 38, 0, 170, '#00f'); put(String(p.a.num), 128, 150, 158, 15, 170); g.fillStyle = '#0f0'; g.fillRect(292, 74, 184, 108); g.fillStyle = '#000'; g.fillRect(300, 82, 168, 92); put(T.short, 384, 131, 92, 0, 150); } this.tags.set(k, t = this.stage.picture(c)); return t;
+  }
+  look(p) { const k = p.T.def.short + p.a.num; let l = this.looks.get(k); if (l) return l; const K = p.T.def.kit, G = this.view.gear(p); l = { uZebra: K.zebra ? 1 : 0 }; for (const [n, c] of Object.entries({ uBody: K.body, uDark: K.dark, uTrim: K.trim, uSecond: K.white ? K.dark : '#ffffff', uYoke: this.view.yoke(K), uPants: K.pants, uHelmet: K.helmet, uGlove: K.glove, uSock: K.sock || K.body, uNum: K.num, uName: dark(this.view.yoke(K)) ? '#ffffff' : K.num === '#ffffff' && !K.white ? K.dark : dark(K.num) ? K.num : K.dark, uEdge: K.num === '#ffffff' ? K.dark : K.white || K.num === K.trim ? K.body : K.trim, uShaft: G.shaft, uBrand: G.brand, uTape: G.tape, uSkinC: SKINS[p.a.num % SKINS.length], uPadA: K.white ? K.trim : K.body, uPadB: K.white ? K.dark : K.trim })) l[n] = rgb(c); if (K.zebra) l.uTape = [0, 0, 0]; l = Object.entries(l).map(([n, v]) => [n, v, typeof v === 'number']); this.looks.set(k, l); return l;
+  }
+  // men: who to draw. o: { cs how much larger than life they are, puck the same for the puck, high, props, panes, rings }
+  paint(M, all, dt, acc, cam, o) {
+    const S = Object.assign(this.S, cam), { view, cv, bones } = this, cs = o.cs, men = [], pk = M.puck, E = S.eye, foot = cv.height / 2 / Math.tan(S.fov / 2); const LOOK = E.map((q, i) => S.at[i] - q), FAR = Math.hypot(...LOOK), wide = Math.tan(S.fov / 2) * Math.max(1, cv.width / cv.height) * 1.3 + Math.abs(S.shift || 0);
+    // how many pixels tall each of them is, 0 if he is not in the picture; the finest models go to the tallest
+    const tall = new Map(all.map(p => { const d = [p.x - E[0], p.y - E[1], 3 - E[2]], l = Math.hypot(...d), a = (d[0] * LOOK[0] + d[1] * LOOK[1] + d[2] * LOOK[2]) / FAR; return [p, a < 0 || Math.sqrt(Math.max(0, l * l - a * a)) > a * wide + 7 ? 0 : foot * cs * 5.5 / l]; })), first = [...all].sort((a, b) => tall.get(b) - tall.get(a)), rank = new Map(first.map((p, i) => [p, i]));
+    S.fine = !!o.near && !!o.high; for (const p of all) {
+      let b = bones.get(p), J, turned = false; if (!b) bones.set(p, b = new Float32Array(BONES * 16)); const G = p.pos === 'G';
+      if (G) { J = keeper(p, M, view.guard(p, M), cs * 0.9, UP); turned = !p.a.left; } else { const q = pose(view, p, M, dt); if (dt > 0) view.skates(p, dt); J = joints(q, cs, solve, !!p.T.def.kit.zebra); p.hand3 = q.hs; }
+      skin(J, p.x + p.vx * acc, p.y + p.vy * acc, G ? cs * 0.9 : cs, b); const px = tall.get(p), n = rank.get(p), L = G ? this.masks : this.meshes; let i = 0; while (i < FINE.length - 1 && px < FINE[i][1]) i++; if (!o.high) i = Math.min(i + 1, FINE.length - 1); if (i === 0 && n > 0) i = 1; if (i === 1 && n > 3) i = 2; const fine = i < 2 && S.fine;
+      men.push({ at: [p.x, p.y], fade: o.fade ? o.fade(p) : 1, bare: !!p.T.def.kit.zebra, mesh: L[i], lite: L[px > 520 ? 2 : FINE.length], bones: b, look: this.look(p), tag: this.tag(p), hand: G ? p.a.left ? 0.4 : -0.4 : p.hand3, fine, turned }); }
+    if (!pk.hidden) { let b = bones.get('puck'); if (!b) bones.set('puck', b = new Float32Array(BONES * 16)); const s = o.puck, a = pk.spin * 0.6, w = pk.wob * 0.5 * Math.sin(pk.spin * 2 + performance.now() * 0.02), c = pk.c ? 0 : acc; b.fill(0); b.set([s * Math.cos(a), s * Math.sin(a), 0, 0, -s * Math.sin(a), s * Math.cos(a), 0, 0, s * w, 0, s, 0, pk.x + pk.vx * c, pk.y + pk.vy * c, pk.z * UP + 0.01, 1]); men.push({ mesh: this.arena.puck, lite: this.arena.puck, bones: b, look: [], tag: men[0].tag, hand: 0 }); }
+    if (!this.todo) this.todo = M.teams.flatMap(T => [...T.def.lines.flat(), ...T.def.pairs.flat()].map(a => ({ T, a }))); if (this.todo.length) this.tag(this.todo.pop()); // the shirts of the men on the bench, one a frame, or a line change makes the picture stick
+    let n = 0; view.drift(dt, q => { if (n > 519) return; const u = q.t / q.l; SNOW[n * 4] = q.x; SNOW[n * 4 + 1] = q.y; SNOW[n * 4 + 2] = 4 * u * (1 - u) * (0.15 + (q.x * 7.3 + q.y * 3.1 - Math.floor(q.x * 7.3 + q.y * 3.1)) * 1.1); SNOW[n * 4 + 3] = (1 - u) * 0.6; n++; });
+    const N = [0, 1].find(i => view.bulge[i] > 0.01), net = N === undefined ? [0, 0, 0] : [view.dent[N][0], view.dent[N][1] * UP, (N ? 1 : -1) * Math.sin(view.bulge[N] * 9) * view.bulge[N] * 1.1];
+    Object.assign(S, { men, flakes: SNOW.subarray(0, n * 4), props: o.props, cast: this.arena.nets, panes: o.panes, twins: [this.arena.still, ...this.arena.nets], rings: o.rings, net }); this.stage.detail = o.high ? 1 : 0; this.stage.draw(S);
+  }
+}
+// The counter, and the governor: a phone slows down as it warms up, so when frames start to come late the picture gets a little less sharp, one step at a
+// time. It gets sharper again only after a good while, longer each time that went wrong
+const STEPS = [1, 0.86, 0.74, 0.63, 0.54];
+class Governor {
+  constructor(resize) { this.resize = resize; this.step = 0; this.wait = 20; this.locked = false; this.before = this.mean = this.was = 0; this.fresh(); }
+  get sharp() { return STEPS[this.step]; }
+  fresh(all) { if (all) { this.step = 0; this.wait = 20; this.locked = false; } this.log = []; this.first = this.low = this.lowAt = this.now = this.at = this.late = this.calm = this.since = this.frames = 0; this.hush = 1.5; }
+  count(t) { // true once a second, when there are new figures
+    const d = t - this.before; this.before = t; if (d > 400) { this.since = this.frames = 0; this.hush = 1; return false; } if (!this.since) { this.since = t; this.frames = 0; } if (this.hush > 0) { this.hush -= d / 1000; this.since = t; this.frames = 0; return false; } if (!this.first) this.first = t; this.frames++;
+    const slow = this.locked ? 45 : 20; this.late = lerp(this.late, d > slow ? 1 : 0, 0.03); this.mean = lerp(this.mean || d, d, 0.05); if (d > slow) this.calm = 0; else this.calm += d / 1000; if (this.locked && this.mean < 20) this.locked = false; // Low Power Mode is off again
+    if (this.late > 0.4 && this.step < STEPS.length - 1) { // two steps down and not a bit faster: the phone is holding it at 30 itself, as in Low Power Mode
+      if (!this.step) this.was = this.mean; if (this.step === 2 && !this.locked && this.mean > this.was * 0.92 && this.mean > 30 && this.mean < 37) { this.locked = true; this.step = 0; } else { this.step++; this.wait *= 1.6; } this.late = this.calm = this.mean = 0; this.hush = 0.7; this.resize(); }
+    else if (this.step && this.calm > this.wait) { this.step--; this.calm = 0; this.hush = 0.7; this.resize(); }
+    if (t - this.since < 1000) return false; const f = this.now = Math.round(this.frames * 1000 / (t - this.since)); this.at = Math.round((t - this.first) / 1000); this.log.push([f, Math.round(this.sharp * 100)]); if (this.log.length > 1800) this.log.shift(); if (!this.low || f < this.low) { this.low = f; this.lowAt = this.at; } this.frames = 0; this.since = t; return true;
+  }
+  get lowest() { const m = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); return `lowest ${this.low}, at ${m(this.lowAt)} of ${m(this.at)}`; }
+  // the figures as text, to paste somewhere: the whole run in steps of ten seconds, the lowest rate and sharpness of each
+  report(title, scene) {
+    const { log } = this, tens = []; for (let i = 0; i < log.length; i += 10) { const L = log.slice(i, i + 10); tens.push(Math.min(...L.map(a => a[0])) + '@' + Math.min(...L.map(a => a[1]))); } const g = scene.stage.g, x = g.getExtension('WEBGL_debug_renderer_info'), os = /(iPhone OS|CPU OS|Android|Mac OS X) [\d_.]+/.exec(navigator.userAgent), av = log.reduce((a, b) => a + b[0], 0) / (log.length || 1);
+    return [title, this.now + ' frames a second, average ' + av.toFixed(0), this.lowest + `, sharpness ${Math.round(this.sharp * 100)}%` + (this.locked ? ', held at 30 by the phone' : ''), 'Every 10 seconds, lowest frames@sharpness: ' + tens.join(' '), `Screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}, drawn ${scene.cv.width}x${scene.cv.height}`, [os && os[0].replace(/_/g, '.'), x && g.getParameter(x.UNMASKED_RENDERER_WEBGL)].filter(Boolean).join(', ')].join('\n');
+  }
+}
+// b: the button. t: a text box, for where the page may not copy: then the text is there to be marked by hand
+async function copy(b, t, text) {
+  if (!t.hidden) { t.hidden = true; b.textContent = 'Copy'; return; } t.value = text; let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { }
+  if (!ok) { t.hidden = false; t.focus(); t.setSelectionRange(0, text.length); try { ok = document.execCommand('copy'); } catch (e) { } if (ok) t.hidden = true; } b.textContent = ok ? 'Copied' : 'Close'; if (ok) setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+}
+root.Scene3D = { Scene, Governor, copy, watch };
+})(window);

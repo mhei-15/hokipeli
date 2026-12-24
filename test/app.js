@@ -22,6 +22,9 @@ srv.listen(0, async () => {
   let loads = 0; a.on('load', () => loads++); await ask(a); await a.waitForTimeout(1200); ok('and then stays put', loads === 0);
   put('js/main.js', main + '\nwindow.TESTV = 3;'); fs.renameSync(path.join(site, 'js/ai.js'), path.join(tmp, 'ai')); await ask(a); await a.waitForTimeout(1200); await a.reload(); await a.waitForTimeout(400); ok('half an update is not taken', await ver(a) === 2); fs.renameSync(path.join(tmp, 'ai'), path.join(site, 'js/ai.js'));
 
+  // the 3D look comes along: its files are kept too
+  await a.tap('#gfx [data-v="1"]'); down = true; await a.reload(); await a.waitForTimeout(500); ok('3D opens with no connection', await a.evaluate(() => document.body.classList.contains('d3') && !!__k.view.scene)); down = false; await a.tap('#gfx [data-v="0"]');
+
   await a.tap('#season'); await a.tap('.clubs button:nth-child(3)'); for (let i = 0; i < 4; i++) await a.tap('[data-do=sim]'); await a.screenshot({ path: 'test/app_season.png', fullPage: true });
   await a.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.CLIP = t; } }, configurable: true }); }); await a.tap('[data-do=move]'); await a.locator('[data-do=load]').scrollIntoViewIfNeeded(); await a.screenshot({ path: 'test/app_move.png' });
   await a.tap('[data-do=copy]'); const text = await a.evaluate(() => window.CLIP); ok(`season copied (${text.length} characters)`, text.length > 5000 && /Copied/.test(await a.textContent('#office')));
