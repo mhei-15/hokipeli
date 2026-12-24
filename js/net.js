@@ -4,27 +4,27 @@
 'use strict';
 const RELAY = '';                                       // wss://... of the relay. While it is empty nobody can play a friend
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // of a code: none that look alike
-const WHY = { 4404: 'none', 4409: 'taken', 4403: 'full', 4408: 'replaced', 4410: 'old', 1000: 'left' }; // why the relay closed the line for good
+const WHY = { 4404: 'none', 4409: 'taken', 4403: 'full', 4410: 'old', 1000: 'left' }; // why the relay closed the line for good. After anything else we come back
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, whole = v => Number.isInteger(v);
 const secret = (n, set) => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => set[v % set.length]).join('');
 
 // ---------- the line ----------
-// Comes back by itself when it breaks, for two minutes. on: seat(0|1), there(true|false) the other one, text(s), line(true|false) our own, end(why)
+// Comes back by itself when it breaks, for two minutes (of the page running: a locked phone stands still). make: a new game, until one has begun. on: seat(0|1), there(true|false) the other one, text(s), line(true|false) our own, end(why)
 class Link {
-  constructor(o) { Object.assign(this, { relay: RELAY, tries: 0, last: 0, over: false, on: {} }, o); this.key = this.key || secret(24, LETTERS); this.open(); this.beat = setInterval(() => this.watch(), 1000); }
+  constructor(o) { Object.assign(this, { relay: RELAY, tries: 0, last: 0, out: 0, looked: Date.now(), over: false, on: {} }, o); this.key = this.key || secret(24, LETTERS); this.open(); this.beat = setInterval(() => this.watch(), 1000); }
   open() {
     clearTimeout(this.again); const ws = this.ws = new (this.Socket || WebSocket)(`${this.relay}/game/${this.code}?key=${this.key}${this.make ? '&make=1' : ''}`); this.last = Date.now();
     ws.onmessage = e => { if (ws !== this.ws || this.over) return; this.last = Date.now(); const t = String(e.data);
-      if (t === 'pong') return; if (t[0] !== '!') { this.on.text(t); return; } if (t.startsWith('!seat')) { this.tries = 0; this.since = 0; this.up = true; this.on.line(true); this.on.seat(+t[6]); } else if (t === '!there') this.on.there(true); else if (t === '!gone') this.on.there(false); else if (t === '!left') this.end('left'); };
+      if (t === 'pong') return; if (t[0] !== '!') { this.on.text(t); return; } if (t.startsWith('!seat')) { this.tries = this.out = 0; this.up = true; this.on.seat(+t[6]); this.on.line(true); } else if (t === '!there') this.on.there(true); else if (t === '!gone') this.on.there(false); else if (t === '!left') this.end('left'); };
     ws.onclose = e => { if (ws === this.ws && !this.over) this.down(WHY[e.code]); }; ws.onerror = () => { };
   }
   down(why) {
-    if (why) { this.end(why); return; } if (this.up) { this.up = false; this.on.line(false); } this.since = this.since || Date.now(); if (Date.now() - this.since > 120e3) { this.end('lost'); return; }
+    if (why) { this.end(why); return; } if (this.up) { this.up = false; this.on.line(false); }
     const ws = this.ws; this.ws = null; try { ws && ws.close(); } catch (e) { } clearTimeout(this.again); this.again = setTimeout(() => this.open(), Math.min(4000, 300 * 2 ** this.tries++));
   }
   // A line can be dead without anybody saying so, above all after the phone was locked
-  watch() { if (this.over || !this.ws) return; const quiet = Date.now() - this.last; if (quiet > 7000) this.down(); else if (quiet > 2500 && this.ws.readyState === 1) try { this.ws.send('ping'); } catch (e) { } }
-  wake() { if (!this.over && Date.now() - this.last > 3000) { this.tries = 0; this.down(); } } // back from the background
+  watch() { if (this.over) return; const now = Date.now(); if (!this.up && (this.out += Math.min(2000, now - this.looked)) > 120e3) { this.end('lost'); return; } this.looked = now; if (!this.ws) return; const quiet = Date.now() - this.last; if (quiet > 7000) this.down(); else if (quiet > 2500 && this.ws.readyState === 1) try { this.ws.send('ping'); } catch (e) { } }
+  wake() { if (this.over) return; this.out = this.tries = 0; this.looked = Date.now(); if (!this.ws) this.open(); else if (Date.now() - this.last > 3000) this.down(); } // back from the background
   send(t) { if (this.up && this.ws && this.ws.readyState === 1) try { this.ws.send(t); return true; } catch (e) { } return false; }
   end(why) { if (this.over) return; this.over = true; clearInterval(this.beat); clearTimeout(this.again); const ws = this.ws; this.ws = null; try { ws && ws.close(); } catch (e) { } this.on.end(why); }
   bye() { if (this.over) return; this.send('!bye'); this.over = true; clearInterval(this.beat); clearTimeout(this.again); const ws = this.ws; setTimeout(() => { try { ws && ws.close(); } catch (e) { } }, 300); }
@@ -76,7 +76,7 @@ class Pace {
 // ---------- taps ----------
 // What goes over the line is what a tap meant, not where it was: by the time it counts, the men have moved on.
 // ['p', i] to the i-th man of T.all, 6 the goalie; ['o', x, y] into space; ['s', aim, high, held]; ['t'] a one-timer after the pass that waits; ['l'] finger up; ['g', on] goalie out
-const good = t => Array.isArray(t) && ({ p: () => whole(t[1]) && t[1] >= 0 && t[1] < 7, o: () => Number.isFinite(t[1]) && Number.isFinite(t[2]), s: () => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), t: () => true, l: () => true, g: () => t[1] === 0 || t[1] === 1 }[t[0]] || (() => false))();
+const FORM = { p: t => whole(t[1]) && t[1] >= 0 && t[1] < 7, o: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), s: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), t: () => true, l: () => true, g: t => t[1] === 0 || t[1] === 1 }, good = t => Array.isArray(t) && typeof t[0] === 'string' && Object.hasOwn(FORM, t[0]) && FORM[t[0]](t);
 // does it, through run(f, args): the same on both phones
 function count(M, u, t, run) {
   const T = M.teams[u]; switch (t[0]) {
@@ -99,52 +99,56 @@ function mean(M, u, taps, f, a) {
 }
 function again(M, u, taps, x, y, same) { const C = soon(M, u, taps), i = same ? man(M.teams[u], same) : -1, r = C.again(x, y, i < 0 ? null : i === 6 ? C.teams[u].g : C.teams[u].all[i], u); return back(M, C, u, r); }
 
-// Do both phones have the same game? Two versions of it would play two different matches
-function version() {
-  const { Match } = root.Hockey, all = o => Object.getOwnPropertyNames(o).filter(k => typeof Object.getOwnPropertyDescriptor(o, k).value === 'function').sort().map(k => o[k].toString()).join(); let h = 7;
-  const s = Match.toString() + all(Match.prototype) + all(root.HockeyAI) + JSON.stringify(root.HockeySpots) + JSON.stringify(root.Hockey.G) + JSON.stringify(root.Hockey.DUEL) + all(root.Hockey) + all(root.Hockey.maths) + count + '1'; // the last one: this file's way of talking
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995) ^ h >>> 13; return h >>> 0;
+// Do both phones have the same game? Two versions of it would play two different matches. text(name): gives, or promises, what is in js/name.js. The files themselves,
+// because constants inside them count as much as functions; and what is running, in case a newer file has been stored since the page was opened
+async function version(text) {
+  const { Match } = root.Hockey, run = [Match, ...Object.getOwnPropertyNames(root.HockeyAI).sort().map(k => root.HockeyAI[k])].map(String); let h = 7;
+  const s = (await Promise.all(['engine', 'spots', 'ai', 'solo', 'net'].map(text))).concat(run).join('\n'); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995) ^ h >>> 13; return h >>> 0;
 }
 
 // ---------- the two of them ----------
 // on: code(c) to tell the friend, met(), go({ seed, period, clubs, user }) a match begins, wait(why) the other one is not here or has paused, or null; end(why) for good
-// make a game: new Pair({ club, period, on }). Join one: new Pair({ club, code, on })
+// Make a game: new Pair({ ver, club, period, on }), ver from version(). Join one: new Pair({ ver, club, code, on }). clubs: how many there are to choose from.
+// The page calls frame() every frame, also while paused, and wake() when it comes back from the background. It needs a way out of its own while it waits
 class Pair {
-  constructor(o) { Object.assign(this, { game: 0, ver: version(), away: true, paused: false, held: false, more: 0, theirMore: 0, pace: null, on: {} }, o); this.make = !this.code; this.dial(); }
+  constructor(o) { Object.assign(this, { game: 0, ver: 0, clubs: 99, away: true, heard: 0, paused: false, held: false, more: 0, theirMore: 0, pace: null, on: {} }, o); this.make = !this.code; if (!this.make) { this.code = String(this.code).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z2-9]{6}$/.test(this.code)) { setTimeout(() => this.done('none')); return; } } this.dial(); }
   dial() {
     if (this.make) { this.code = secret(6, LETTERS); this.on.code && this.on.code(this.code); }
-    const line = { seat: s => { this.seat = s; this.away = true; }, there: on => { this.away = !on; if (on) this.greet(); this.tell(); }, line: on => { this.cut = !on; this.tell(); }, text: t => this.text(t), end: why => { if (why === 'taken' && this.make && !this.game) { this.dial(); return; } this.done(why); } };
+    const line = { seat: s => { this.seat = s; this.away = true; this.tell(); }, there: on => { this.away = !on; if (on) this.greet(); this.tell(); }, line: on => { this.cut = !on; this.tell(); }, text: t => this.text(t), end: why => { if (why === 'taken' && this.make && !this.game) { this.dial(); return; } this.done(why === 'none' && this.game ? 'left' : why); } };
     this.link = this.wire ? this.wire(this, line) : new Link({ relay: this.relay || RELAY, code: this.code, make: this.make, on: line });
   }
   say(o) { this.link.send(JSON.stringify(o)); }
   // said again whenever the line comes back, so nothing that matters gets lost with it
   greet() { this.say({ k: 'hi', v: this.ver, club: this.club, game: this.game }); if (this.set && !this.seat) this.say(this.set); this.say({ k: 'pause', on: this.held }); if (this.more) this.say({ k: 'more', game: this.more }); }
   text(t) {
-    let m; try { m = JSON.parse(t); } catch (e) { return; } if (Array.isArray(m)) { if (this.pace && m[0] === this.game && !this.pace.hear(m.slice(1), this.now())) this.done('broken'); return; } if (!m || typeof m !== 'object') return;
-    if (m.k === 'hi') { if (m.v !== this.ver) { this.done('version'); return; } if (!whole(m.club)) return; this.theirs = m.club; if (!this.game) this.on.met && this.on.met(); if (!this.seat && !this.game) this.next(); }
-    else if (m.k === 'go' && this.seat && whole(m.game) && m.game > this.game && whole(m.seed) && m.seed > 0 && m.period > 0 && m.period < 1000 && Array.isArray(m.clubs) && m.clubs.length === 2 && m.clubs.every(whole)) this.begin(m);
+    let m; this.heard = this.now(); try { m = JSON.parse(t); } catch (e) { return; } if (Array.isArray(m)) { if (this.pace && m[0] === this.game && !this.pace.hear(m.slice(1), this.now())) this.done('broken'); return; } if (!m || typeof m !== 'object') return;
+    if (m.k === 'hi') { if (m.v !== this.ver) { this.done('version'); return; } if (!this.known(m.club)) return; this.theirs = m.club; if (!this.game) this.on.met && this.on.met(); if (!this.seat && !this.game) this.next(); }
+    else if (m.k === 'go' && this.seat && whole(m.game) && m.game > this.game && whole(m.seed) && m.seed > 0 && m.period > 0 && m.period < 1000 && Array.isArray(m.clubs) && m.clubs.length === 2 && m.clubs.every(c => this.known(c))) this.begin(m);
     else if (m.k === 'pause') { this.paused = !!m.on; this.tell(); } else if (m.k === 'more' && m.game === this.game) { this.theirMore = m.game; this.rematch(); }
   }
+  known(c) { return whole(c) && c >= 0 && c < this.clubs; }
   // the one who made the game draws lots: the dice, and who has which end
   next() { const [a, b, c] = crypto.getRandomValues(new Uint32Array(3)), flip = b & 1; this.set = { k: 'go', game: this.game + 1, seed: (a % 2147483646) + 1, period: this.period, clubs: flip ? [this.theirs, this.club] : [this.club, this.theirs], flip }; this.say(this.set); this.begin(this.set); }
-  begin(m) { this.game = m.game; this.more = 0; this.user = this.seat ^ (m.flip ? 1 : 0); this.pace = new Pace({ u: this.user }); this.paused = this.held = false; this.on.go({ seed: m.seed, period: m.period, clubs: m.clubs, user: this.user }); }
+  begin(m) { this.game = m.game; this.more = 0; this.user = this.seat ^ (m.flip ? 1 : 0); this.pace = new Pace({ u: this.user }); this.paused = this.held = false; this.heard = this.now(); if (this.link) this.link.make = false; /* from now on a game that is gone is over, not one to make again */ this.on.go({ seed: m.seed, period: m.period, clubs: m.clubs, user: this.user }); this.tell(); }
   playAgain() { this.more = this.game; this.say({ k: 'more', game: this.game }); this.rematch(); }
   rematch() { if (!this.seat && this.more === this.game && this.theirMore === this.game) this.next(); }
   hold(on) { this.held = on; this.say({ k: 'pause', on }); } // we have paused, or play on
-  tell() { const why = this.over ? null : this.cut ? 'line' : this.game && this.away ? 'away' : this.paused ? 'pause' : null; if (why !== this.why) { this.why = why; this.on.wait && this.on.wait(why); } }
+  // Why the match stands still, for the screen. A locked phone may say nothing for a while and yet keep its line
+  tell() { const why = this.over ? null : this.cut ? 'line' : this.game && this.away ? 'away' : this.paused ? 'pause' : this.game && this.now() - this.heard > 2500 ? 'away' : null; if (why !== this.why) { this.why = why; this.on.wait && this.on.wait(why); } }
   now() { return root.performance.now(); }
 
   // ---------- in a match. M as it really is, not turned ----------
   ready() { return !this.over && this.pace.ready(this.now()); }
   due(M, run) { for (const [u, t] of this.pace.due()) count(M, u, t, run); }
   took(M) { this.pace.took(() => M.sum()); if (this.pace.apart) this.done('apart'); }
-  frame() { if (this.over || !this.pace) return; if (this.pace.apart) { this.done('apart'); return; } if (this.away || this.cut) return; const m = this.pace.say(this.now()); if (m) this.link.send(JSON.stringify([this.game, ...m])); }
+  wake() { if (!this.over && this.link.wake) this.link.wake(); }
+  frame() { if (this.over || !this.pace) return; this.tell(); if (this.pace.apart) { this.done('apart'); return; } if (this.away || this.cut) return; const m = this.pace.say(this.now()); if (m) this.link.send(JSON.stringify([this.game, ...m])); }
   tap(M, f, a) { const { t, r } = mean(M, this.user, this.pace.waiting(), f, a); if (t) { this.pace.tap(t); this.frame(); } return r; }
   again(M, x, y, same) { return again(M, this.user, this.pace.waiting(), x, y, same); }
   rate() { return this.pace ? this.pace.rate(this.now()) : 1; }
 
   done(why) { if (this.over) return; this.over = true; if (this.link) this.link.bye(); this.on.end && this.on.end(why); }
-  leave() { if (this.over) return; this.over = true; this.link.bye(); }
+  leave() { if (this.over) return; this.over = true; if (this.link) this.link.bye(); }
 }
 root.HockeyNet = { RELAY, Link, Pace, Pair, count, mean, version };
 })(typeof window !== 'undefined' ? window : globalThis);

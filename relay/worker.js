@@ -5,7 +5,7 @@
 const CODE = /^\/game\/([A-Z2-9]{6})$/, KEY = /^[\w-]{16,64}$/;
 const TALK = 20000, RATE = 100;            // the longest message, and the most in a second from one phone. Both phones together normally send about 40
 const LOOK = 10 * 60e3, OLD = 6 * 3600e3;  // how often a game is looked at, and when it ends whatever happens
-const NO = { none: 4404, taken: 4409, full: 4403, replaced: 4408, old: 4410, fast: 4429 }; // why a line was closed, for the phone (js/net.js)
+const NO = { none: 4404, taken: 4409, full: 4403, replaced: 4408, old: 4410, fast: 4429, long: 4413 }; // why a line was closed, for the phone (js/net.js)
 
 export default {
   async fetch(req, env) {
@@ -16,7 +16,7 @@ export default {
   }
 };
 
-// One game. It may be put to sleep between two messages, so whatever has to last is in its storage or on the sockets (their tag is the seat)
+// One game. It may be put to sleep between two messages, so whatever has to last is in its storage or on the sockets (tag and attachment: the seat)
 export class Game {
   constructor(ctx) { this.ctx = ctx; this.seen = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
 
@@ -30,28 +30,29 @@ export class Game {
       if (!seats.length && !make) return no('none'); if (seats.length && make) return no('taken'); if (seats.length > 1) return no('full');
       seat = seats.push(key) - 1; await S.put('seats', seats); if (!seat) { await S.put('born', Date.now()); await S.setAlarm(Date.now() + LOOK); }
     }
-    for (const w of this.at(seat)) this.close(w, NO.replaced, 'replaced'); // the same phone again, before the old line was found dead
-    this.ctx.acceptWebSocket(theirs, [String(seat)]); theirs.send('!seat ' + seat); const other = this.at(1 - seat); if (other.length) { theirs.send('!there'); this.tell(1 - seat, '!there'); }
+    await S.delete('empty'); for (const w of this.at(seat)) this.close(w, NO.replaced, 'replaced'); // the same phone again, before the old line was found dead
+    this.ctx.acceptWebSocket(theirs, [String(seat)]); theirs.serializeAttachment(seat); theirs.send('!seat ' + seat); const other = this.at(1 - seat); if (other.length) { theirs.send('!there'); this.tell(1 - seat, '!there'); }
     return answer();
   }
 
   at(seat) { return this.ctx.getWebSockets(String(seat)).filter(w => w.readyState === 1); }
-  seat(ws) { return +this.ctx.getTags(ws)[0]; }
+  seat(ws) { return ws.deserializeAttachment(); }
   close(ws, code, why) { try { ws.close(code, why); } catch (e) { } }
   tell(seat, text) { for (const w of this.at(seat)) try { w.send(text); } catch (e) { } }
 
   async webSocketMessage(ws, text) {
-    if (typeof text !== 'string' || text.length > TALK) { this.close(ws, 1009, 'too long'); return; }
+    if (typeof text !== 'string' || text.length > TALK) { this.close(ws, NO.long, 'too long'); return; }
     const now = Date.now(), r = this.seen.get(ws) || { t: now, n: 0 }; if (now - r.t > 1000) { r.t = now; r.n = 0; } this.seen.set(ws, r); if (++r.n > RATE) { this.close(ws, NO.fast, 'too fast'); return; }
     const seat = this.seat(ws); if (text === '!bye') { this.tell(1 - seat, '!left'); await this.end(1000, 'over'); return; }
     if (text[0] !== '!') this.tell(1 - seat, text); // only the relay may say those
   }
-  async webSocketClose(ws, code) { this.seen.delete(ws); this.close(ws, code === 1005 || code === 1006 ? 1000 : code, ''); this.lost(ws); }
+  async webSocketClose(ws) { this.seen.delete(ws); this.lost(ws); this.close(ws, 1000, ''); }
   async webSocketError(ws) { this.seen.delete(ws); this.lost(ws); }
   lost(ws) { const seat = this.seat(ws); if (!this.at(seat).some(w => w !== ws)) this.tell(1 - seat, '!gone'); }
 
   async alarm() {
-    const S = this.ctx.storage, all = this.ctx.getWebSockets().filter(w => w.readyState === 1); if (!all.length) { await S.deleteAll(); return; }
+    // empty twice running: forgotten. Once can be two locked phones
+    const S = this.ctx.storage, empty = !this.ctx.getWebSockets().some(w => w.readyState === 1); if (empty && await S.get('empty')) { await S.deleteAll(); return; } await S.put('empty', empty);
     if (Date.now() - (await S.get('born') || 0) > OLD) { await this.end(NO.old, 'old'); return; } await S.setAlarm(Date.now() + LOOK);
   }
   async end(code, why) { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); for (const w of this.ctx.getWebSockets()) this.close(w, code, why); }
