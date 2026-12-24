@@ -61,39 +61,73 @@ const FOULS = ['Tripping', 'Hooking', 'Slashing', 'Holding', 'Interference'];
 
 // Bodies are drawn BODY times life size; clip coordinates are in those body units.
 const BODY = 1.62;
-// Shooting motions, for a left shot, in the "aim frame": x points at the target, y to the shooter's left. t = 0 is contact.
-// t, chest turn from the target, blade x y lift, upper body x y, top hand x y, front foot x y, back foot x y lift, back knee x y, on the knee 0..1, front foot lift
+// Shooting motions, for a left shot, in the "aim frame": x points at the target, y to the shooter's left. t = 0 is contact. Feet, on a man of six feet.
+// A key: t, turn [chest, hips] from the target, blade [x, y, lift], hips [x, y, height], top hand [x, y, height over the hips], front foot [x, y, lift], back foot [x, y, lift],
+// back knee [x, y, on the ice 0..1], trunk [lean the way he faces, lean at the target], shaft [how far down it the lower hand is, how much it bows]. A blade's height is 3.5 times its lift squared
+const AT = { turn: 1, blade: 3, hips: 6, hand: 9, front: 12, back: 15, knee: 18, trunk: 21, shaft: 23 }, clip = (pre, post, keys) => ({ pre, post, keys: keys.map(k => k.flat()) });
 const CLIPS = {
   // the wrist shot, keyed from slow motion of a real one: the puck is dragged out behind the hip, he stands on the stick-side leg and tucks the
-  // other skate up behind him (the last number, its lift), the top hand pulls high and away, and the stick ends up wrapped round his far side
-  snap: { pre: 0.18, post: 0.72, keys: [
-    [-0.18, 0.45, 1.6, 1.75, 0, 0, 0.04, 0.8, -0.25, 0.4, -0.5, -0.25, 0.42, 0, 0, 0.45, 0, 0],
-    [-0.08, 1.0, -0.3, 2.7, 0, -0.1, 0.22, 0.62, -0.42, 0.5, -0.56, -0.2, 0.34, 0, 0, 0.4, 0, 0],
-    [0, 0.62, 1.75, 2.25, 0, 0.22, 0.24, 0.52, -0.55, 0.1, -0.58, -0.02, 0.26, 0, 0.1, 0.35, 0, 0.35],
-    [0.05, 0.16, 2.95, 1.2, 0.18, 0.44, 0.12, 0.7, -0.98, -0.5, -0.52, 0.04, 0.2, 0, 0.2, 0.3, 0, 0.95],
-    [0.13, -0.36, 2.8, -0.3, 0.78, 0.54, 0.02, 0.98, -0.9, -0.78, -0.42, 0.06, 0.18, 0, 0.2, 0.3, 0, 1.2],
-    [0.32, -0.42, 2.45, -1.0, 0.98, 0.5, 0, 0.95, -0.76, -0.66, -0.44, 0.04, 0.2, 0, 0.2, 0.3, 0, 1.05],
-    [0.5, -0.2, 2.5, -0.35, 0.46, 0.28, 0, 0.92, -0.52, 0.05, -0.5, -0.05, 0.3, 0, 0.1, 0.35, 0, 0.4],
-    [0.72, 0, 2.6, 0.7, 0, 0, 0, 0.9, -0.3, 0.3, -0.4, -0.3, 0.45, 0, 0, 0.45, 0, 0]] },
-  one: { pre: 0.44, post: 1.0, keys: [
-    [-0.44, 0.85, 1.5, 1.95, 0.1, 0, 0, 0.8, 0.3, 0.4, -0.35, -0.4, 0.5, 0, -0.1, 0.5, 0],
-    [-0.24, 1.3, -1.7, 2.0, 0.85, -0.1, 0.16, 0.3, 1.1, 0.95, -0.1, -1.1, 0.1, 0, -0.6, 0.3, 0.4],
-    [-0.1, 1.32, -2.15, 1.9, 1, -0.08, 0.2, 0.22, 1.18, 1.38, 0.12, -2.0, -0.5, 0, -0.98, -0.02, 1],
-    [0, 0.85, 0.5, 2.7, 0, 0.2, 0.16, 0.72, 0.8, 1.5, 0.12, -2.1, -0.58, 0, -1.02, -0.06, 1],
-    [0.055, 0.38, 2.65, 1.85, 0.1, 0.4, 0.06, 1.1, 0, 1.55, 0.1, -2.12, -0.6, 0, -1.0, -0.08, 1],
-    [0.14, -0.12, 3.05, -0.75, 0.85, 0.5, -0.04, 1.25, -0.85, 1.58, 0.06, -2.12, -0.58, 0, -0.96, -0.08, 1],
-    [0.55, -0.14, 2.9, -0.95, 0.75, 0.46, -0.04, 1.2, -0.85, 1.52, 0.04, -2.05, -0.5, 0, -0.92, -0.05, 1],
-    [0.78, 0, 2.6, 0.2, 0.2, 0.2, 0, 0.98, -0.5, 0.8, -0.2, -0.9, 0.2, 0, -0.2, 0.4, 0.35],
-    [1.0, 0, 2.6, 0.7, 0, 0, 0, 0.9, -0.3, 0.3, -0.4, -0.3, 0.45, 0, 0, 0.45, 0]] },
-  slap: { pre: 0.38, post: 0.7, keys: [
-    [-0.38, 0.6, 1.8, 1.6, 0, 0, 0, 0.85, 0, 0.35, -0.42, -0.3, 0.5, 0, 0, 0.5, 0],
-    [-0.17, 1.32, -2.0, 1.95, 1, -0.36, 0.2, 0.22, 1.18, 0.72, -0.28, -0.72, 0.4, 0, -0.35, 0.5, 0],
-    [-0.09, 1.28, -1.9, 2.1, 1, -0.3, 0.2, 0.26, 1.15, 0.95, -0.22, -0.78, 0.4, 0, -0.35, 0.5, 0],
-    [0, 0.72, 0.55, 2.7, 0, 0.12, 0.12, 0.74, 0.72, 1.05, -0.2, -0.86, 0.45, 0, -0.3, 0.5, 0],
-    [0.06, 0.25, 2.8, 1.6, 0.15, 0.36, 0, 1.0, -0.15, 1.08, -0.2, -1.1, 0.55, 0.1, -0.3, 0.5, 0],
-    [0.16, -0.2, 2.9, -0.95, 0.95, 0.5, -0.1, 1.1, -0.9, 1.08, -0.2, -1.5, 0.6, 0.35, -0.35, 0.5, 0],
-    [0.34, -0.2, 2.75, -1.05, 0.8, 0.44, -0.1, 1.08, -0.88, 1.0, -0.22, -1.3, 0.55, 0.25, -0.3, 0.5, 0],
-    [0.7, 0, 2.6, 0.7, 0, 0, 0, 0.9, -0.3, 0.3, -0.4, -0.3, 0.45, 0, 0, 0.45, 0]] }
+  // other skate up behind him, the top hand pulls high and away, and the stick ends up wrapped round his far side
+  snap: clip(0.18, 0.72, [
+    [-0.18, [0.45, 0.3], [1.6, 1.75, 0], [-0.2, 0.04, 2.72], [0.8, -0.25, 0.28], [0.4, -0.5, 0], [-0.25, 0.42, 0], [0, 0.45, 0], [0.5, 0], [1.6, 0]],
+    [-0.08, [1.0, 0.45], [-0.3, 2.7, 0], [-0.3, 0.22, 2.66], [0.62, -0.42, 0.3], [0.5, -0.56, 0], [-0.2, 0.34, 0], [0, 0.4, 0], [0.5, 0], [1.7, 0.15]],
+    [0, [0.62, 0.35], [1.75, 2.25, 0], [0.02, 0.24, 2.66], [0.52, -0.55, 0.4], [0.1, -0.58, 0.35], [-0.02, 0.26, 0], [0.1, 0.35, 0], [0.5, 0], [1.7, 0.62]],
+    [0.05, [0.16, 0.2], [2.95, 1.2, 0.18], [0.24, 0.12, 2.72], [0.7, -0.98, 0.5], [-0.5, -0.52, 0.95], [0.04, 0.2, 0], [0.2, 0.3, 0], [0.48, 0], [1.6, 0.2]],
+    [0.13, [-0.36, 0], [2.8, -0.3, 0.78], [0.34, 0.02, 2.76], [0.98, -0.9, 0.84], [-0.78, -0.42, 1.2], [0.06, 0.18, 0], [0.2, 0.3, 0], [0.45, 0], [1.6, 0]],
+    [0.32, [-0.42, -0.05], [2.45, -1.0, 0.98], [0.3, 0, 2.76], [0.95, -0.76, 0.98], [-0.66, -0.44, 1.05], [0.04, 0.2, 0], [0.2, 0.3, 0], [0.45, 0], [1.6, 0]],
+    [0.5, [-0.2, 0], [2.5, -0.35, 0.46], [0.08, 0, 2.74], [0.92, -0.52, 0.6], [0.05, -0.5, 0.4], [-0.05, 0.3, 0], [0.1, 0.35, 0], [0.48, 0], [1.5, 0]],
+    [0.72, [0, 0], [2.6, 0.7, 0], [-0.2, 0, 2.72], [0.9, -0.3, 0.28], [0.3, -0.4, 0], [-0.3, 0.45, 0], [0, 0.45, 0], [0.5, 0], [1.4, 0]]]),
+  // the wrist shot on the move from his strong side, from slow motion: the puck far out on the forehand, a long push off the stick-side leg until it trails straight
+  // behind him on its toe, his chest well over the other skate, and the stick out at the target
+  drive: clip(0.18, 0.72, [
+    [-0.18, [0.35, 0.3], [1.5, 2.4, 0], [-0.2, 0.1, 2.62], [0.85, 0.1, 0.25], [0.25, -0.35, 0], [-0.1, 0.5, 0], [0, 0.45, 0], [0.58, 0], [1.9, 0]],
+    [-0.08, [0.8, 0.45], [0, 2.85, 0], [-0.15, 0.15, 2.56], [0.6, 0.1, 0.3], [0.65, -0.35, 0], [-0.75, 0.5, 0], [0, 0.4, 0], [0.62, 0.08], [2.0, 0.2]],
+    [0, [0.48, 0.3], [1.75, 2.3, 0], [0.05, 0.05, 2.52], [0.95, -0.1, 0.7], [0.95, -0.35, 0], [-1.4, 0.45, 0], [0, 0.4, 0], [0.6, 0.2], [1.9, 0.6]],
+    [0.05, [0.2, 0.2], [3.4, 1.5, 0.3], [0.25, 0, 2.5], [1.25, -0.1, 0.75], [1.05, -0.35, 0], [-1.85, 0.42, 0.02], [0, 0.4, 0], [0.58, 0.26], [2.0, 0.15]],
+    [0.12, [0, 0.1], [5.0, 0.6, 0.88], [0.4, -0.05, 2.52], [1.45, -0.1, 0.72], [1.1, -0.35, 0], [-2.2, 0.4, 0.1], [0, 0.4, 0], [0.56, 0.3], [2.1, 0]],
+    [0.28, [-0.15, 0.05], [5.1, 0.1, 1.1], [0.45, -0.05, 2.55], [1.45, -0.1, 0.78], [1.05, -0.35, 0], [-2.2, 0.38, 0.2], [0, 0.4, 0], [0.55, 0.28], [2.1, 0]],
+    [0.46, [-0.1, 0], [4.4, 0.3, 0.8], [0.2, 0, 2.62], [1.2, -0.2, 0.6], [0.7, -0.38, 0], [-1.3, 0.42, 0.15], [0, 0.45, 0], [0.52, 0.12], [1.8, 0]],
+    [0.72, [0, 0], [2.6, 0.7, 0], [-0.2, 0, 2.72], [0.9, -0.3, 0.28], [0.3, -0.4, 0], [-0.3, 0.45, 0], [0, 0.45, 0], [0.5, 0], [1.4, 0]]]),
+  // the snapshot, from slow motion as well: puck back behind the skates, then he drops into a lunge on the other leg, the back knee close to the ice,
+  // drives the top hand forward and cuts the stick short in front of his chest, blade up
+  quick: clip(0.18, 0.72, [
+    [-0.18, [0.4, 0.3], [0.9, 2.05, 0], [-0.15, 0, 2.62], [0.75, -0.2, 0.25], [0.5, -0.45, 0], [-0.6, 0.15, 0], [-0.4, 0.05, 0], [0.45, 0], [1.8, 0]],
+    [-0.09, [0.9, 0.5], [-0.85, 2.45, 0], [-0.1, -0.05, 2.36], [0.55, -0.05, 0.35], [1.05, -0.45, 0], [-1.45, 0.1, 0], [-0.45, 0.05, 0.15], [0.45, 0.05], [2.0, 0.2]],
+    [0, [0.45, 0.35], [1.75, 2.25, 0], [0.05, -0.1, 2.1], [1.15, -0.25, 1.0], [1.5, -0.45, 0], [-2.0, 0.1, 0], [-0.5, 0.05, 0.6], [0.32, 0.1], [1.7, 0.8]],
+    [0.04, [0.1, 0.2], [3.3, 1.3, 0.4], [0.1, -0.1, 2.0], [1.3, -0.3, 0.95], [1.55, -0.45, 0], [-2.05, 0.1, 0], [-0.5, 0.05, 0.8], [0.28, 0.08], [1.4, 0.3]],
+    [0.09, [-0.15, 0.1], [4.5, 0.3, 0.98], [0.12, -0.1, 1.96], [1.3, -0.3, 0.8], [1.6, -0.45, 0], [-2.05, 0.1, 0], [-0.5, 0.05, 0.85], [0.26, 0.05], [1.15, 0]],
+    [0.22, [-0.2, 0.05], [4.6, -0.1, 1.1], [0.12, -0.1, 1.96], [1.25, -0.3, 0.78], [1.6, -0.45, 0], [-2.0, 0.1, 0], [-0.5, 0.05, 0.85], [0.25, 0.03], [1.1, 0]],
+    [0.42, [-0.1, 0], [4.3, 0.1, 0.92], [0.05, -0.05, 2.2], [1.15, -0.3, 0.6], [1.2, -0.45, 0], [-1.5, 0.15, 0], [-0.4, 0.1, 0.4], [0.35, 0], [1.2, 0]],
+    [0.72, [0, 0], [2.6, 0.7, 0], [-0.2, 0, 2.72], [0.9, -0.3, 0.28], [0.3, -0.4, 0], [-0.3, 0.45, 0], [0, 0.45, 0], [0.5, 0], [1.4, 0]]]),
+  // the one-timer, from film too: stick up behind him and the top hand down at his hip, a long step at the target, and the puck is hit back between
+  // his skates while the back knee goes down. The top hand ends beside his ear, the lower arm straight at the target
+  one: clip(0.44, 1.0, [
+    [-0.44, [1.1, 0.8], [-1.2, 1.7, 0.6], [0, 0, 2.8], [0.1, 0.7, 0.1], [0.5, -0.3, 0], [-0.6, -0.2, 0], [0.2, -0.1, 0], [0.35, 0], [2.0, 0]],
+    [-0.28, [1.5, 1.05], [-3.2, 0.6, 1.35], [0, 0, 2.7], [-0.5, 0.6, 0.05], [0.9, -0.3, 0], [-0.8, -0.2, 0], [0.2, -0.1, 0], [0.4, 0], [2.4, 0]],
+    [-0.15, [1.55, 1.0], [-3.4, 1.3, 1.12], [0.2, 0, 2.45], [-0.2, 0.7, 0.1], [1.75, -0.25, 0], [-0.95, -0.2, 0], [0.3, -0.1, 0], [0.5, 0], [2.4, 0]],
+    [-0.07, [1.3, 0.85], [-2.7, 2.2, 0.5], [0.45, 0, 2.25], [0.75, 0.85, 0.5], [2.35, -0.25, 0], [-1.1, -0.2, 0], [0.4, -0.1, 0.15], [0.5, 0], [2.2, 0]],
+    [0, [0.8, 0.55], [0.55, 2.65, 0], [0.6, 0, 2.1], [1.55, 1.05, 1.45], [2.65, -0.2, 0], [-1.1, -0.2, 0], [0.35, -0.05, 0.5], [0.36, 0], [2.1, 0.9]],
+    [0.04, [0.45, 0.4], [2.6, 2.0, 0.08], [0.62, 0, 1.96], [1.5, 0.8, 1.5], [2.75, -0.2, 0], [-1.1, -0.2, 0], [0.4, -0.05, 0.8], [0.3, -0.04], [2.1, 0.6]],
+    [0.08, [0.15, 0.25], [3.9, 1.1, 0.38], [0.62, 0, 1.86], [1.35, 0.5, 1.45], [2.75, -0.2, 0], [-1.1, -0.2, 0], [0.4, -0.05, 1], [0.22, -0.08], [2.2, 0.1]],
+    [0.16, [-0.2, 0.1], [5.0, 0.4, 0.95], [0.6, 0, 1.8], [1.1, 0.1, 1.4], [2.75, -0.2, 0], [-1.1, -0.2, 0], [0.4, -0.05, 1], [0.16, -0.12], [2.3, 0]],
+    [0.34, [-0.3, 0.05], [4.9, 0, 1.16], [0.6, 0, 1.8], [1.0, -0.1, 1.4], [2.65, -0.2, 0], [-1.1, -0.2, 0], [0.4, -0.05, 1], [0.16, -0.12], [2.3, 0]],
+    [0.6, [-0.2, 0.05], [4.6, 0.2, 0.95], [0.55, 0, 1.85], [1.05, -0.1, 1.1], [2.4, -0.25, 0], [-1.0, -0.15, 0], [0.5, 0, 0.9], [0.22, -0.05], [2.1, 0]],
+    [0.82, [0, 0], [3.2, 0.5, 0.2], [0.2, 0, 2.3], [0.9, -0.2, 0.5], [1.1, -0.35, 0], [-0.65, 0.1, 0], [0.1, 0.2, 0.3], [0.4, 0], [1.7, 0]],
+    [1.0, [0, 0], [2.6, 0.7, 0], [-0.2, 0, 2.72], [0.9, -0.3, 0.28], [0.3, -0.4, 0], [-0.3, 0.45, 0], [0, 0.45, 0], [0.5, 0], [1.4, 0]]]),
+  // the slap shot, from film: the lower arm straight back at the height of his shoulder, the blade over his head and the top hand down at the hip. Then the top hand comes up to
+  // his chin and everything goes over the front skate, the back leg straight behind him and off the ice, and the stick ends up pointing at the target, not round his back
+  slap: clip(0.38, 0.7, [
+    [-0.38, [0.6, 0.5], [1.5, 1.9, 0], [-0.15, 0, 2.75], [0.8, 0.1, 0.25], [0.45, -0.35, 0], [-0.5, 0.1, 0], [-0.1, 0.1, 0], [0.45, 0], [1.8, 0]],
+    [-0.2, [1.5, 1.0], [-3.3, 0.5, 1.34], [-0.35, 0, 2.72], [-0.8, 0.55, 0.05], [0.8, -0.25, 0], [-1.0, -0.1, 0], [0, 0, 0], [0.36, 0.05], [2.4, 0]],
+    [-0.11, [1.5, 0.95], [-3.5, 1.7, 0.95], [-0.25, 0, 2.56], [-0.1, 0.7, 0.15], [1.45, -0.2, 0], [-1.25, -0.1, 0], [0, 0, 0], [0.42, 0.18], [2.3, 0]],
+    [-0.05, [1.2, 0.75], [-1.8, 2.6, 0.12], [-0.15, 0.05, 2.5], [1.0, 0.8, 0.9], [1.8, -0.2, 0], [-1.7, -0.1, 0], [0, 0, 0], [0.46, 0.38], [2.1, 0.15]],
+    [0, [0.85, 0.5], [0.55, 2.7, 0], [-0.05, 0.05, 2.55], [1.7, 0.95, 1.3], [1.9, -0.2, 0], [-2.15, -0.1, 0], [0, 0, 0], [0.46, 0.55], [2.1, 0.85]],
+    [0.04, [0.45, 0.4], [2.7, 1.9, 0.1], [0.1, 0, 2.58], [1.75, 0.8, 1.2], [1.9, -0.2, 0], [-2.35, -0.1, 0.1], [0, 0, 0], [0.46, 0.58], [2.1, 0.5]],
+    [0.08, [0.2, 0.3], [4.2, 1.0, 0.45], [0.25, 0, 2.6], [1.75, 0.5, 1.0], [1.85, -0.2, 0], [-2.35, -0.1, 0.42], [0, 0, 0], [0.46, 0.55], [2.2, 0.1]],
+    [0.16, [-0.05, 0.15], [5.6, 0.3, 1.0], [0.45, 0, 2.62], [1.75, 0.2, 0.9], [1.7, -0.2, 0], [-2.1, -0.05, 0.7], [0, 0, 0], [0.44, 0.46], [2.2, 0]],
+    [0.3, [-0.15, 0.05], [5.5, 0, 1.2], [0.5, 0, 2.66], [1.6, 0, 0.9], [1.4, -0.2, 0], [-1.6, 0, 0.6], [0, 0, 0], [0.42, 0.32], [2.2, 0]],
+    [0.46, [-0.1, 0], [4.8, 0.2, 0.9], [0.3, 0, 2.62], [1.3, -0.1, 0.7], [0.9, -0.3, 0], [-0.9, 0.15, 0.25], [0, 0, 0], [0.44, 0.14], [1.9, 0]],
+    [0.7, [0, 0], [2.6, 0.7, 0], [-0.2, 0, 2.72], [0.9, -0.3, 0.28], [0.3, -0.4, 0], [-0.3, 0.45, 0], [0, 0.45, 0], [0.5, 0], [1.4, 0]]])
 };
 // Smooth curve through the keys (cubic Hermite)
 function clipAt(c, t) {
@@ -339,7 +373,7 @@ class Match {
   move(p, dt) {
     const pk = this.puck, mine = pk.c === p, dir = p.T.dir;
     p.stun = Math.max(0, p.stun - dt); p.cool -= dt; p.hitCool -= dt; p.noTouch -= dt; p.stopCool -= dt; p.react = Math.max(0, p.react - dt); p.kneel = Math.max(0, p.kneel - dt); p.dekeCool -= dt;
-    if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.T.held && !this.solo && p.clip && p.clip.k === 'snap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
+    if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : 0.34)) p.clip = null;
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
     let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.hunt ? 1.07 : 1);
@@ -379,7 +413,7 @@ class Match {
 
     // shoulders: eyes on the puck, but the chest mostly follows the skates; skate backwards only when defending
     let wf; const C = p.clip && CLIPS[p.clip.k];
-    if (C && ct > -C.pre) wf = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[1];
+    if (C && ct > -C.pre) wf = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn];
     else if (mine) wf = ns > 4 ? va : atan2(89 * dir - p.y, -p.x);
     else {
       const la = p.look ? atan2(p.look[1] - p.y, p.look[0] - p.x) : va, rel = angDiff(la, va), can = !p.T.has && !direct && p.urg < 0.99;
@@ -389,7 +423,7 @@ class Match {
     if (p.brake > 0.25 && !C) wf += angDiff(p.hip, wf) * 0.4 * p.brake; // shoulders open up in a stop
     const kw = C && ct > -C.pre && ct < 0.25 ? 900 : 130; p.fv += (kw * angDiff(wf, p.face) - 2 * Math.sqrt(kw) * p.fv) * dt; p.fv = clamp(p.fv, kw > 200 ? -17 : -7, kw > 200 ? 17 : 7); p.face += p.fv * dt;
     // hips: along the travel, across it in a hockey stop, around in one pivot when going from forward to backward
-    let wh = p.face; if (C && ct > -C.pre && ct < C.post * 0.7) wh = p.clip.a + (p.a.left ? 1 : -1) * (p.clip.k === 'snap' ? 0.3 : 0.75); else if (p.brake > 0.25 && ns > 3) wh = va + (angDiff(p.hip, va) > 0 ? 1 : -1) * 1.45; else if (ns > 3) wh = p.bk ? va + Math.PI : va;
+    let wh = p.face; if (C && ct > -C.pre && ct < C.post * 0.7) wh = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn + 1]; else if (p.brake > 0.25 && ns > 3) wh = va + (angDiff(p.hip, va) > 0 ? 1 : -1) * 1.45; else if (ns > 3) wh = p.bk ? va + Math.PI : va;
     p.hv += (110 * angDiff(wh, p.hip) - 21 * p.hv) * dt; p.hv = clamp(p.hv, -8, 8); p.hip += p.hv * dt;
     const tw = angDiff(p.face, p.hip); if (Math.abs(tw) > 1.45) p.hip += (Math.abs(tw) - 1.45) * sgn(tw) * Math.min(1, dt * 14);
 
@@ -556,7 +590,7 @@ class Match {
     const pk = this.puck, c = pk.c, cs = cos(c.face), sn = sin(c.face), hs = c.a.left ? 1 : -1;
     let bx, by, stiff = 24; const sp = hyp(c.vx, c.vy);
     if (c.wind > 0 && c.clip) { // the puck follows the blade through the shot; for a slap shot it is teed up
-      const q = clipAt(CLIPS[c.clip.k], c.clip.k === 'slap' ? 0 : this.t - c.clip.t0), ca = cos(c.clip.a), sa = sin(c.clip.a), X = q[2] * BODY + 0.35, Y = q[3] * BODY * hs; bx = c.x + ca * X - sa * Y; by = c.y + sa * X + ca * Y; stiff = 42;
+      const q = clipAt(CLIPS[c.clip.k], c.clip.k === 'slap' ? 0 : this.t - c.clip.t0), ca = cos(c.clip.a), sa = sin(c.clip.a), X = q[AT.blade] * BODY + 0.35, Y = q[AT.blade + 1] * BODY * hs; bx = c.x + ca * X - sa * Y; by = c.y + sa * X + ca * Y; stiff = 42;
     } else if (c.pos === 'G') { // in the glove, under him, or on the blade of the big stick
       const on = c.how === 'stick'; c.dribble += dt * 5; const [f, l] = on ? [3.1, hs * 0.25 + sin(c.dribble) * 0.3] : c.at; bx = c.x + cs * f - sn * l; by = c.y + sn * f + cs * l; stiff = on ? 14 : 30;
     } else {
@@ -650,14 +684,16 @@ class Match {
 
   // ---------- shooting ----------
   // aim: -1 or +1 is the side of the net with that sign of x on the rink, 0 picks the open side. Seen by team 0 that is left and right; turn.js swaps them for team 1. high: 1 top of the net, -1 along the ice, 0 he picks. 0 and -1 is between the legs
-  shoot(c, aim, quick, high) {
-    const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !quick) { this.sense(aim, high); return; }
+  shoot(c, aim, once, high) {
+    const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !once) { this.sense(aim, high); return; }
     c.shotAim = aim; c.shotHigh = high; c.deke = 0; const a = atan2(gy - c.y, -c.x);
-    if (quick) { c.clip = { k: 'one', t0: this.t, a: c.clip && c.clip.k === 'one' ? c.clip.a : a }; c.kneel = 0.62; this.release(c, true, true); return; }
+    if (once) { c.clip = { k: 'one', t0: this.t, a: c.clip && c.clip.k === 'one' ? c.clip.a : a }; c.kneel = 0.62; this.release(c, true, true); return; }
     // the person always starts a wrist shot, so a tap is quick from anywhere; if the finger is still down when it would go, move() makes it a slap shot
-    this.windUp(c, !c.T.person && this.bomb(c) ? 'slap' : 'snap', a);
+    // Further out, or straight after he got the puck, it is a snapshot, and on the move down his strong side a wrist shot off the long push. All three leave just as soon and from the same place
+    const bomb = this.bomb(c), quick = hyp(c.x, gy - c.y) > 36 || this.t - c.gotT < 0.35, strong = c.x * c.T.dir * (c.a.left ? -1 : 1) > 4 && hyp(c.vx, c.vy) > 8;
+    this.windUp(c, bomb ? c.T.person ? 'snap' : 'slap' : quick ? 'quick' : strong ? 'drive' : 'snap', a);
   }
-  windUp(c, k, a) { c.wind = CLIPS[k].pre; c.clip = { k, t0: this.t + c.wind, a }; this.emit('wind', { snap: k === 'snap', p: c }); }
+  windUp(c, k, a) { c.wind = CLIPS[k].pre; c.clip = { k, t0: this.t + c.wind, a }; this.emit('wind', { snap: k !== 'slap', p: c }); }
   // far enough out, and with the time, for a slap shot?
   bomb(c) { const y = c.y * c.T.dir; return y > 20 && hyp(c.x, 89 - y) > 36 && !this.teams[1 - c.team].sk.some(o => hyp(o.x - c.x, o.y - c.y) <= 6.5); }
 
@@ -1022,5 +1058,5 @@ function segBox(x0, y0, x1, y1, bx, by0, by1) {
   return true;
 }
 
-root.Hockey = { maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, bounce, caged, Match, RINK, G, BODY, CLIPS, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
+root.Hockey = { maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, bounce, caged, Match, RINK, G, BODY, CLIPS, AT, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
 })(typeof window !== 'undefined' ? window : globalThis);
