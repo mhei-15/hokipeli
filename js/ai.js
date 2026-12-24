@@ -94,7 +94,7 @@ const AI = {
     else if (Math.abs(A.ct - B.ct) > 0.3) ctl = A.ct < B.ct ? 0 : 1; else ctl = M.ctl === undefined ? 0 : M.ctl;
     if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = Math.max(p.react, 0.1 + M.rand() * 0.22); p.slot = null; } }
     // the computer presses when it is behind late in the game, and sits on a lead. A person decides for himself
-    if (M.auto) for (const T of M.teams) if (!T.person) { const dn = M.teams[1 - T.id].score - T.score, left = M.clock / M.periodLen, base = T.def.tac === undefined ? 1 : T.def.tac; T.post = M.period === 3 && dn > 0 && (left < 0.6 || dn > 1) || dn > 2 ? 2 : M.period === 3 && dn < 0 && (left < 0.35 || dn < -1) ? 0 : base; }
+    if (M.auto) for (const T of M.teams) if (!T.person) { const dn = M.teams[1 - T.id].score - T.score, left = M.clock / M.periodLen, base = T.def.tac === undefined ? 1 : T.def.tac; T.post = M.period === 3 && dn > 0 && left < (dn > 1 ? 0.55 : 0.35) ? 2 : M.period === 3 && dn < 0 && (left < 0.35 || dn < -1) ? 0 : base; }
     // the computer pulls its goalie when it has the puck late and is a goal or two down
     for (const T of M.teams) if (!T.person && !T.out && M.period === 3 && M.clock < M.periodLen * 0.17 && T.id === ctl && pk.y * T.dir > 0) { const dn = M.teams[1 - T.id].score - T.score; if (dn > 0 && dn < 3) M.pull(T, true); }
     for (const T of M.teams) { T.has = T.id === ctl; if (T.variantT <= 0) { T.variant = Math.floor(M.rand() * 3); T.variantT = 3.5 + M.rand() * 3; } }
