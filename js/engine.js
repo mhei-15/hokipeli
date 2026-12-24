@@ -105,7 +105,7 @@ function clipAt(c, t) {
 
 // Two people against each other, the same for both: halfway between what one person has against the computer on Normal (0.68, 0.7, -0.6)
 // and no help at all (1, 1, 0). Goals for each in test/two.js, ordinary players and very good ones: 1.3 and 6; on Normal's numbers 1.9 and 7, with no help 0.7 and 4
-const BITS = new Float64Array(1), WORD = new Uint32Array(BITS.buffer); // for sum()
+const BITS = new Float64Array(1), WORD = new Uint32Array(BITS.buffer), STATES = ['faceoff', 'play', 'dead', 'break', 'over']; // for sum()
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
 class Match {
@@ -114,7 +114,7 @@ class Match {
     // Whose phone this is: the team its person plays, or -1. Only for the picture, the sound and as the team a tap belongs to if none is named. Play itself must
     // never depend on it, or two phones playing each other would work out two different games: ask T.person instead
     this.user = opts.user === undefined ? 0 : opts.user; const people = opts.people || (this.user < 0 ? [] : [this.user]), two = people.length > 1; // people: the teams played by somebody
-    this.periodLen = opts.period || G.period;
+    if (two && !opts.seed) throw new Error('Two people need the same seed, and not 0, or each phone throws dice of its own'); this.periodLen = opts.period || G.period;
     // the computer side: slower reads and softer sticks on easy, sharper on hard
     const L = [[0.5, 0.52, 2.4, 1.1], [0.2, 0.68, 1.5, 0.6], [0.06, 0.86, 1.1, 0.37]][!people.length || opts.level === undefined ? 2 : opts.level], soft = people.length ? L[3] : 0; this.lag = L[0]; this.fuzz = L[2];
     this.t = 0; this.clock = this.periodLen; this.period = 1;
@@ -220,11 +220,12 @@ class Match {
     c.teams.forEach((T, i) => { const x = ctx[i]; T.ctx = x && Object.assign({}, x, { M: c, T, O: c.teams[1 - i], me: p => p.l[i] }); }); return c;
   }
   gauss() { return (this.rand() + this.rand() + this.rand() + this.rand() - 2) * 1.22; }
-  // The state of play in one number: two phones that have it alike at the same step are playing the same game. The last bit of any place or speed changes it
+  // The state of play in one number, for two phones to compare at the same step. The last bit of any place or speed changes it, and so does a waiting tap that only one
+  // of them knows of. Not everything is in it (small timers, how tired the men on the bench are): such a difference shows a little later, when it moves somebody or the dice
   sum() {
-    let h = this.rs; const put = v => { BITS[0] = v || 0; h = Math.imul(h ^ WORD[0], 0x5BD1E995); h = Math.imul(h ^ h >>> 15 ^ WORD[1], 0x1B873593); h ^= h >>> 13; }, pk = this.puck;
-    for (const v of [this.t, this.clock, this.period, pk.x, pk.y, pk.z, pk.vx, pk.vy, pk.vz, pk.c ? this.players.indexOf(pk.c) : -1]) put(v);
-    for (const T of this.teams) { put(T.score); put(T.line); put(T.lineT); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip || 0, p.stun || 0, p.tx, p.ty]) put(v); return h >>> 0;
+    let h = this.rs; const put = v => { BITS[0] = v === undefined ? -1e9 : +v; h = Math.imul(h ^ WORD[0], 0x5BD1E995); h = Math.imul(h ^ h >>> 15 ^ WORD[1], 0x1B873593); h ^= h >>> 13; }, pk = this.puck;
+    for (const v of [this.t, this.clock, this.period, pk.x, pk.y, pk.z, pk.vx, pk.vy, pk.vz, pk.wob, pk.inNet, STATES.indexOf(this.state), this.stateT, pk.c ? this.players.indexOf(pk.c) : -1]) put(v);
+    for (const T of this.teams) { const q = T.queue; for (const v of [T.score, T.line, T.lineT, T.out, T.held, T.box.length, T.box.length ? T.box[0].t : 0, q ? 1 + ['pass', 'space', 'shoot'].indexOf(q.k) : 0, q ? q.until : 0, q && q.to ? this.players.indexOf(q.to) : -1, q && q.aim, q && q.high, q && q.then]) put(v); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip, p.stun, p.tx, p.ty, p.wind, p.cool, p.noTouch, p.shT, p.stride]) put(v); return h >>> 0;
   }
   emit(k, o) { this.ev.push(Object.assign({ k, x: this.puck.x, y: this.puck.y }, o)); }
 
@@ -647,7 +648,7 @@ class Match {
   }
 
   // ---------- shooting ----------
-  // aim: -1 left side of the net on screen, +1 right side, 0 picks the open side. high: 1 top of the net, -1 along the ice, 0 he picks. 0 and -1 is between the legs
+  // aim: -1 or +1 is the side of the net with that sign of x on the rink, 0 picks the open side. Seen by team 0 that is left and right; turn.js swaps them for team 1. high: 1 top of the net, -1 along the ice, 0 he picks. 0 and -1 is between the legs
   shoot(c, aim, quick, high) {
     const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !quick) { this.sense(aim, high); return; }
     c.shotAim = aim; c.shotHigh = high; c.deke = 0; const a = atan2(gy - c.y, -c.x);

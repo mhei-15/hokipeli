@@ -26,7 +26,7 @@ function person(u, r, how) {
   };
 }
 const ARGS = { tapPass: 2, tapShoot: 3, lift: 0 }, act = (M, u, f, a) => { a = a.slice(); a.length = ARGS[f]; return M[f](...a, u); }; // the team comes last
-const print = M => [M.t, M.rs, M.state, M.puck.x, M.puck.y, M.puck.z, ...M.teams.flatMap(T => [T.score, T.held, T.queue ? T.queue.k : '-', ...T.sk.flatMap(p => [p.x, p.y, p.vx, p.face])])].join();
+const print = M => [M.sum(), ...M.teams.flatMap(T => [T.g.x, T.g.y, T.g.vx, T.g.how, T.g.down]), M.t, M.rs, M.state, M.puck.x, M.puck.y, M.puck.z, ...M.teams.flatMap(T => [T.score, T.held, T.queue ? T.queue.k : '-', ...T.sk.flatMap(p => [p.x, p.y, p.vx, p.face])])].join();
 const CHECK = E.CHECK !== '0'; let bad = 0; const ok = (what, yes) => { if (!yes) bad++; console.log(yes ? 'ok ' : 'BAD', what); };
 
 if (CHECK) { // the same taps on two phones, and on a copy taken in the middle
@@ -46,6 +46,12 @@ if (CHECK) { // whose tap is it
   M = scene(1); [A, B] = M.teams; const want = M.tapShoot(0, 0, false, 1); ok('team 1 shoots at once when it has the puck', want && B.sk[1].wind > 0);
   M = scene(1); [A, B] = M.teams; M.tapPass(B.sk[2].x, B.sk[2].y, 1); M.puck.pass.t0 = M.t; ok('a second tap on the receiver is found for team 1 only', M.again(B.sk[2].x, B.sk[2].y, null, 1) && !M.again(B.sk[2].x, B.sk[2].y, null, 0));
   M = scene(0); M.pullUser(true, 1); ok('each pulls his own goalie', M.teams[1].out === 1 && M.teams[0].out === 0); const W = new H.Match({ teams: HockeyTeams, seed: 1, user: 0, level: 1 }); W.state = 'play'; ok('no taps for a team the computer plays', W.tapShoot(0, 0, false, 1) === null && !W.teams[1].queue);
+  { // what only shows with a finger held down, or with the goalie walking the puck home, on the phone of either
+    const run = (user, set) => { const M = scene(1), [A, B] = M.teams; M.user = user; set(M, A, B); const L = []; for (let i = 0; i < 90; i++) { M.step(1 / 120); for (const e of M.ev) if (e.k === 'shot') L.push(e.slap ? 'slap' : 'wrist'); M.ev.length = 0; L.push(print(M)); } return L; };
+    const point = (M, A, B) => { const p = B.sk[1]; p.x = 0; p.y = -45; M.puck.x = 1; M.puck.y = -47; A.sk.forEach((o, i) => { o.x = -38; o.y = -80 + i * 6; }); M.tapShoot(0, 0, true, 1); }, a = run(0, point), b = run(1, point); ok('team 1 holds the shot from the point: a slap shot on both phones', a.includes('slap') && a.join() === b.join());
+    const home = (M, A, B) => { const g = B.g; g.x = 18; g.y = 93; M.puck.x = 19; M.puck.y = 92; M.puck.c = null; for (const q of A.sk) { q.x = -30; q.y = -60; } M.take(g, 'stick', [2, 0]); B.sk[2].x = -20; B.sk[2].y = 91; /* his own net is between them */ M.tapPass(B.sk[2].x, B.sk[2].y, 1); }, c = run(0, home), d = run(1, home); let q = false; { const M = scene(1); home(M, ...M.teams); q = !!M.teams[1].queue; } ok('his goalie hurries home for a waiting pass, on both phones', q && c.join() === d.join()); }
+  let no = false; try { new H.Match({ teams: HockeyTeams, people: [0, 1] }); } catch (e) { no = true; } ok('two people without a seed are refused', no);
+  { const M = match(5, 0), was = M.sum(), diff = []; M.state = 'play'; const base = M.sum(); for (const [k, f] of Object.entries({ tap: () => M.tapShoot(0, 0, false, 1), finger: () => { M.teams[0].held = true; }, goalie: () => { M.teams[1].out = 1; }, man: () => { M.teams[0].box.push({ t: 5 }); }, tired: () => { M.teams[0].sk[0].shT += 1e-12; } })) { const b = M.sum(); f(); if (M.sum() === b) diff.push(k); } ok('the sum notices a tap, a finger, a pulled goalie, a penalty', was !== base && !diff.length); }
   ok('no breakaway camera with two people', !match(5, 0, { solos: true }).solos);
 }
 const S = [0, 1].map(() => ({ g: 0, sq: 0, at: 0, sog: 0, win: 0, pass: 0, okp: 0, take: 0, oz: 0 })); let tie = 0, diff = 0, dd = 0, t0 = Date.now();

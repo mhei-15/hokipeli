@@ -1,6 +1,6 @@
 // Does every phone work out the same game from the same taps? node test/same.js <first seed> <games>
 // Plays seeded games three times side by side and compares M.sum() all the way: in Node (Chrome's engine), in Bun (Safari's engine, left out if not installed), and in a
-// Node whose own Math.sin and the like are a hair off, as another browser's may be. Also looks for such functions in the source
+// Node whose own Math.sin and the like are a hair off, as another browser's may be, and which is the other person's phone. Also looks for such functions in the source
 const fs = require('fs'), path = require('path'), cp = require('child_process'), js = f => path.join(__dirname, '../js', f + '.js'), FILES = ['engine', 'spots', 'ai', 'teams', 'solo', 'shootout'];
 const A = +(process.argv[2] || 1), N = +(process.argv[3] || 6), LOOSE = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'pow', 'hypot', 'cbrt', 'sinh', 'cosh', 'tanh'];
 
@@ -8,7 +8,7 @@ if (process.env.PART) {
   if (process.env.PART === 'off') for (const f of LOOSE) { const was = Math[f]; Math[f] = (...a) => was(...a) * (1 + 1e-15); }
   for (const f of FILES) require(js(f)); const out = [];
   for (let g = A; g < A + N; g++) { // two people, one with breakaways, or nobody
-    const k = g % 3, M0 = new Hockey.Match(Object.assign({ teams: HockeyTeams, seed: g, period: 80, level: g % 2 + 1 }, [{ people: [0, 1] }, { user: 0, solos: true }, { user: -1 }][k])); let M = M0, q = g * 7 + 1, n = 0; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
+    const k = g % 3, M0 = new Hockey.Match(Object.assign({ teams: HockeyTeams, seed: g, period: 80, level: g % 2 + 1 }, [{ people: [0, 1], user: process.env.PART === 'off' ? 1 : 0 }, { user: 0, solos: true }, { user: -1 }][k])); let M = M0, q = g * 7 + 1, n = 0; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
     while (M.state !== 'over' && M.period < 5) {
       for (const T of M.teams) if (T.person) { if (M.solo && r() < 0.03) { const u = r() * 6 - 3, z = r() * 4; M.solo.me ? r() < 0.4 ? M.fire(u, z) : M.cut(u * 8) : M.stop(u, z); }
         if (r() < 0.013) { const p = T.sk[Math.floor(r() * T.sk.length)]; r() < 0.3 ? M.tapShoot(Math.floor(r() * 3) - 1, Math.floor(r() * 3) - 1, r() < 0.4, T.id) : M.tapPass(p.x, p.y, T.id); } if (r() < 0.02) M.lift(T.id); }
@@ -20,7 +20,7 @@ if (process.env.PART) {
 }
 
 let bad = 0; const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(yes ? 'ok ' : 'BAD', what, more); };
-for (const f of FILES) { const code = fs.readFileSync(js(f), 'utf8').split('\n').map((l, i) => [i + 1, l.replace(/\/\/.*$/, '')]).filter(([, l]) => new RegExp('Math\\.(' + LOOSE.join('|') + ')\\b|\\*\\*').test(l)); ok(f + '.js uses only our own maths', !code.length, code.map(l => 'line ' + l[0]).join()); }
+for (const f of FILES) { const code = fs.readFileSync(js(f), 'utf8').split('\n').map((l, i) => [i + 1, l.replace(/\/\/.*$/, '')]).filter(([, l]) => new RegExp('Math\\.(' + LOOSE.join('|') + ')\\b|\\*\\*').test(l) || /Math\.random|Date\b|performance\b/.test(l.replace('opts.seed || (Math.random()', ''))); ok(f + '.js uses only our own maths', !code.length, code.map(l => 'line ' + l[0]).join()); }
 { // and that maths is right
   for (const f of ['engine']) require(js(f)); const m = Hockey.maths, far = {}; let q = 5; const r = () => (q = q * 16807 % 2147483647) / 2147483647, t = (k, a, b) => { far[k] = Math.max(far[k] || 0, Math.abs(a - b) / Math.max(1e-300, k === 'sin' || k === 'cos' ? 1 : Math.abs(b))); };
   for (let i = 0; i < 2e5; i++) { const a = (r() - 0.5) * (i % 3 ? 20 : 2000), b = (r() - 0.5) * (i % 2 ? 200 : 1), e = (r() - 0.8) * 20, l = r() * (i % 2 ? 2 : 500); t('sin', m.sin(a), Math.sin(a)); t('cos', m.cos(a), Math.cos(a)); t('atan2', m.atan2(a, b), Math.atan2(a, b)); t('exp', m.exp(e), Math.exp(e)); t('pow', m.pow(l, 0.6), Math.pow(l, 0.6)); t('hyp', m.hyp(a, b), Math.hypot(a, b)); }

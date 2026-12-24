@@ -22,7 +22,7 @@ class Shootout extends Match {
     Object.assign(pk, { x: 0, y: -1.5 * d, vx: 0, vy: 0, z: 0, vz: 0, wob: 0, c: null, pass: null, shot: null, last: null, from: null, hidden: false, inNet: false, dump: false });
     p.a = L[this.marks[team].length % L.length]; q.a = this.order[1 - team][0]; T.sk = [p]; O.sk = [q]; this.place(p, 0, -6 * d); this.place(q, -40, -14 * d); // the other one only stands at the bench: the engine always wants an opponent
     for (const S of this.teams) { const g = S.g; Object.assign(g, { x: 0, y: -84.5 * S.dir, vx: 0, vy: 0, down: 0, face: S.dir * Math.PI / 2, hip: S.dir * Math.PI / 2, seen: [], sv: null, how: '', slide: 0, stun: 0, post: 0, away: false, clip: null, stride: 0, reb: 0 }); S.wasIn = true; S.offs = false; S.out = 0; S.has = S === T; }
-    this.roll(); this.delayed = null; this.touches = []; this.endAfter = false; this.why = ''; this.offender = -1; this.queue = null; Object.assign(this, { state: 'play', phase: 'ready', phT: 0, side: team, res: null });
+    this.roll(); this.delayed = null; this.touches = []; this.endAfter = false; this.why = ''; this.offender = -1; this.hush(); Object.assign(this, { state: 'play', phase: 'ready', phT: 0, side: team, res: null });
     pk.c = p; pk.last = p; p.gotT = this.t; p.dribble = 0; p.side = 0.8; p.rush = 0; const s = this.alone(p); s.wait = true; if (s.me) s.lane = (this.rand() < 0.5 ? -1 : 1) * (3 + this.rand() * 17); // he swings out to one side by himself, sometimes far, unless told otherwise
     this.emit('setup', {});
   }
