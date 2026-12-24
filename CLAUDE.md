@@ -39,6 +39,15 @@ Several Claude threads may be open on this project at once.
 - Only one thread at a time changes gameplay (`engine.js`, `ai.js`). Two changes can merge cleanly and still upset the scoring balance together.
 - Other work (graphics, sound, season screens) can go on alongside it. Two threads at once is a sensible limit, as most features also touch `main.js`.
 
+## Review after bigger features
+
+After a medium to big feature update, start an independent subagent to review the code, before merging into `main`.
+
+- Medium to big means new behaviour in the game, a change to gameplay, the save format or offline storage, or work across several files. Small fixes, tuning a number and text changes do not need it.
+- Independent means a fresh agent, not a fork of the thread that wrote the code. Give it the diff and what the feature should do, but not your own opinion of the code. It reports problems and changes nothing itself.
+- Check each finding, fix the real ones, rerun the tests they touch, and have the result reviewed again. Stop as soon as a round finds nothing worth fixing, and after three rounds at most.
+- Say at the end how many rounds it took, what was fixed, and what was left open and why.
+
 ## Things to know
 
 - Units are feet and seconds. The engine steps at a fixed 1/120 s.
