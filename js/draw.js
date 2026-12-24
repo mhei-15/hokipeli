@@ -8,9 +8,9 @@ const STAY = 0.95; // how long the window stays after the draw is decided
 class Draw {
   constructor(el, store) { this.el = el; this.g = el.getContext('2d'); this.store = store; this.told = +store.get('drawn', 0); this.on = false; this.was = null; }
   // is there anything to show?
-  live(M) { const D = M.draw; return !!D && M.user >= 0 && (M.state === 'faceoff' || M.state === 'play' && D.won >= 0 && M.t - D.over < STAY); }
+  live(M) { const D = M.faceoff; return !!D && M.user >= 0 && (M.state === 'faceoff' || M.state === 'play' && D.won >= 0 && M.t - D.over < STAY); }
   frame(M, dt) {
-    const D = M.draw; if (D && D !== this.was) { this.was = D; this.time = 0; } const on = this.live(M);
+    const D = M.faceoff; if (D && D !== this.was) { this.was = D; this.time = 0; } const on = this.live(M);
     if (on !== this.on) { this.on = on; this.el.classList.toggle('on', on); if (on) this.el.classList.toggle('low', M.fo[1] * M.teams[M.user].dir > 30); /* in their end the men are where the window would be */ if (!on && D && D.q[M.user] && this.told < 4) this.store.set('drawn', ++this.told); } if (!on) return;
     this.time = (this.time || 0) + dt; const d = Math.min(root.devicePixelRatio || 1, 2), W = this.el.clientWidth, H = this.el.clientHeight; if (!W) return; if (this.el.width !== Math.round(W * d)) { this.el.width = Math.round(W * d); this.el.height = Math.round(H * d); }
     this.g.setTransform(d, 0, 0, d, 0, 0); this.paint(M, D, W, H);

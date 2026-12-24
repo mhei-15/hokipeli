@@ -231,7 +231,7 @@ for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (!
 $('rink').addEventListener('pointerdown', e => {
   if (mode === 'replay') { e.preventDefault(); if (rep.on > 0.4) replayEnd(); return; }
   if (mode === 'duel') { e.preventDefault(); sound.start(); if (M.phase === 'after') { if (M.phT > 0.8) after(); } else soloTap(e); return; }
-  if (mode !== 'play' || M.user < 0) return; e.preventDefault(); sound.start(); if (M.state === 'faceoff') { if (M.draw) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; } swipe = null;
+  if (mode !== 'play' || M.user < 0) return; e.preventDefault(); sound.start(); if (M.state === 'faceoff') { if (M.faceoff) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; } swipe = null;
   if (brk && M.solo === brk.s && soloTap(e)) return; let P = null; if (brk) { const q = cam.point(e.clientX * view.d, e.clientY * view.d, 1); P = [q.ix, q.iy]; } // on its way back up a tap means what it means from above
   const [x, y] = P || view.toWorld(e.clientX, e.clientY), T = M.teams[M.user], ly = y * T.dir, up = M.puck.y * T.dir;
   const onMate = T.sk.some(p => p !== M.puck.c && Math.hypot(p.x - x, p.y - y) < 4);
