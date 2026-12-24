@@ -43,7 +43,8 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 #bug{pointer-events:none;position:fixed;top:8px;left:calc(50% - 22px);transform:translateX(-50%);display:flex;align-items:stretch;height:38px;font:800 25px/38px var(--big);color:var(--ink);background:var(--ice);border-radius:5px;overflow:hidden;box-shadow:0 3px 12px #0007;white-space:nowrap;font-variant-numeric:tabular-nums}
 #bug span{padding:0 8px}#bug .t0{background:var(--maroon);color:#fff}#bug .t1{background:#fff;color:#16324a;border-left:5px solid var(--away)}
 #bug .s{background:var(--ink);color:#fff;min-width:32px;text-align:center}#bug .c{min-width:62px;text-align:center}#bug .p{font-size:19px;padding-right:0;color:#59656f}
-#strip{position:fixed;top:48px;left:50%;transform:translateX(-50%);font:800 19px/1 var(--big);background:var(--maroon);color:#fff;padding:5px 11px 7px;border-radius:5px;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums;transition:opacity .15s}#strip.c1{background:var(--away)}#strip.c2{background:#12161bd9}#strip.off{opacity:0}
+#sog{position:fixed;top:46px;left:calc(50% - 22px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;height:23px;padding:0 10px 1px;border-radius:4px;background:#12161bd9;color:#fff;font:800 18px/1 var(--big);pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}#sog[hidden]{display:none}#sog span{font-size:15px;color:#c3ccd3}#sog b{min-width:15px;text-align:center}
+#strip{position:fixed;top:74px;left:50%;transform:translateX(-50%);font:800 19px/1 var(--big);background:var(--maroon);color:#fff;padding:5px 11px 7px;border-radius:5px;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums;transition:opacity .15s}#strip.c1{background:var(--away)}#strip.c2{background:#12161bd9}#strip.off{opacity:0}
 #pull{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 46px);min-height:46px;padding:0 15px 2px;border-radius:6px;background:#fff;color:var(--maroon);font:800 23px/1 var(--big);box-shadow:0 3px 12px #0006;touch-action:none}#pull.off{display:none}
 #pause{position:fixed;top:5px;right:max(6px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:#12161bcc;display:grid;place-items:center}
 #shoot{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:98px;height:98px;border-radius:50%;background:var(--maroon);color:#fff;font:800 27px/.92 var(--big);border:4px solid #fff;box-shadow:0 5px 0 var(--deep),0 9px 20px #0006;transition:opacity .15s,transform .06s;touch-action:none}
@@ -70,6 +71,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 </style>
 <canvas id="rink" aria-label="Hockey rink seen from above"></canvas>
 <div id="bug" aria-live="off"><span class="t0" id="n0">SAI</span><span class="s" id="s0">0</span><span class="t1" id="n1">INA</span><span class="s" id="s1">0</span><span class="p" id="per">1st</span><span class="c" id="clk">2:00</span></div>
+<div id="sog" hidden><b id="g0">0</b><span>Shots</span><b id="g1">0</b></div>
 <div id="strip" class="off"></div>
 <div id="so" hidden></div>
 <div id="tip" hidden></div>
@@ -143,7 +145,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <dl>
 <dt>Slap shot</dt><dd>Far out with nobody close, hold instead of tapping.</dd>
 <dt>One-timer</dt><dd>Tap the receiver again while the pass is on its way. Tap someone else for a one-touch pass.</dd>
-<dt>Clear, Dump</dt><dd>Outside their zone, the Shoot button sends the puck up the ice. Press it early while defending to clear at first touch.</dd>
+<dt>Clear, Dump</dt><dd>Outside their zone, the Shoot button sends the puck up the ice. Press it early while defending to clear at first touch. With nobody close, hold it for a slap shot up the ice.</dd>
 <dt>Your goalie</dt><dd>When he has the puck, pass it or tap Cover to stop play.</dd>
 </dl>
 <button class="big" id="back">Done</button>

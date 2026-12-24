@@ -176,7 +176,7 @@ class Match {
   mk(T, pos) {
     return { T, team: T.id, pos, x: 0, y: 0, vx: 0, vy: 0, face: T.dir > 0 ? Math.PI / 2 : -Math.PI / 2, tx: 0, ty: 0, urg: 0.6, look: null,
       stun: 0, cool: 0, hitCool: 0, noTouch: 0, stride: this.rand() * 6, brake: 0, stopCool: 0, side: 1, swing: 0, wind: 0, gotT: 0, thinkT: 0,
-      role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, rush: 0, deke: 0, dekeCool: 0, seed: this.rand() * 10 };
+      role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, rush: 0, fling: null, deke: 0, dekeCool: 0, seed: this.rand() * 10 };
   }
 
   // ---------- who is on the ice ----------
@@ -230,7 +230,7 @@ class Match {
   }
 
   place(p, x, y) {
-    Object.assign(p, { x, y, tx: x, ty: y, vx: 0, vy: 0, stun: 0, cool: 0, hitCool: 0, noTouch: 0, wind: 0, slot: null, down: 0, brake: 0, wx: 0, wy: 0, ax: 0, ay: 0, fv: 0, hv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, pushing: 0, deke: 0, plan: null, role: '' });
+    Object.assign(p, { x, y, tx: x, ty: y, vx: 0, vy: 0, stun: 0, cool: 0, hitCool: 0, noTouch: 0, wind: 0, slot: null, down: 0, brake: 0, wx: 0, wy: 0, ax: 0, ay: 0, fv: 0, hv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, pushing: 0, deke: 0, plan: null, fling: null, role: '' });
     p.face = p.hip = atan2(this.puck.y - y, this.puck.x - x);
   }
 
@@ -373,7 +373,7 @@ class Match {
   move(p, dt) {
     const pk = this.puck, mine = pk.c === p, dir = p.T.dir;
     p.stun = Math.max(0, p.stun - dt); p.cool -= dt; p.hitCool -= dt; p.noTouch -= dt; p.stopCool -= dt; p.react = Math.max(0, p.react - dt); p.kneel = Math.max(0, p.kneel - dt); p.dekeCool -= dt;
-    if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
+    if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.fling) this.flung(p); else if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : 0.34)) p.clip = null;
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
     let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.hunt ? 1.07 : 1);
@@ -471,6 +471,19 @@ class Match {
   // is a defender of T winning the race back to the dots?
   homeFirst(T) { const e = S => Math.min(...S.sk.map(p => Math.max(0, p.y * T.dir + 69) / Math.max(14, -p.vy * T.dir))); return e(T) <= e(this.teams[1 - T.id]); }
 
+  // Where a goalie can meet a loose puck: the first place on its way that he reaches before it has gone past, near enough to his net, and well before any opponent. Null if there is none
+  fetch(g) {
+    const T = g.T, d = T.dir, AI = root.HockeyAI, P = AI.path(this.puck), out = g.away, spare = out ? 0.7 : 1.1;
+    const skate = (x, y) => { let l = hyp(x - g.x, y - g.y); if (segBox(g.x, -g.y * d, x, -y * d, 4.4, 87.2, 94)) l = 1e9; for (const cx of l > 1e8 ? [-6, 6] : []) for (const cy of [-86.4, -95.2]) { const q = hyp(cx - g.x, cy * d - g.y) + hyp(x - cx, y - cy * d) + (segBox(cx, -cy, x, -y * d, 4.4, 87.2, 94) ? 9 : 0) + (segBox(g.x, -g.y * d, cx, -cy, 4.4, 87.2, 94) ? 9 : 0); if (q < l) l = q; } return (out ? 0.1 : 0.3) + Math.max(0, l - 2.5) / 18; };
+    let foe = 9, own = 9; for (const o of this.teams[1 - T.id].sk) foe = Math.min(foe, AI.reach(o, P)[0]); for (const o of T.sk) own = Math.min(own, AI.reach(o, P)[0]);
+    for (let i = 0; i < P.length; i++) {
+      const [x, y, v] = P[i], t = i * 0.1, ly = y * d; if (v > 48 || ly > -62 || Math.abs(x) > (ly < -89 ? 15 : 20)) continue; // the corners are not his
+      const s = skate(x, y); if (s > t + (v < 4 ? 9 : 0)) continue; const at = Math.max(s, t);
+      return foe > at + spare && (out || own > at + 0.35) ? [x, y] : null;
+    }
+    return null;
+  }
+
   moveGoalie(g, dt) {
     const pk = this.puck, T = g.T, d = T.dir; g.stun = Math.max(0, g.stun - dt); if (g.clip && this.t - g.clip.t0 > 0.4) g.clip = null;
     if (pk.c === g) { this.mind(g, dt); return; }
@@ -481,15 +494,16 @@ class Match {
     g.down = Math.max(0, g.down - dt);
     // a loose puck on its way into the net, off the boards or a skate: he stays home and gets in front of it
     let home = null; if (!pk.c && !pk.shot && !pk.inNet && pk.y * d < 0 && pk.vy * d < -4) { const P = root.HockeyAI.path(pk); for (let i = 1; i < P.length; i++) { const y0 = P[i - 1][1] * d, y1 = P[i][1] * d; if (y0 > -88 && y1 <= -88) { const x = lerp(P[i - 1][0], P[i][0], (y0 + 88) / (y0 - y1)); if (Math.abs(x) < 5) home = clamp(x, -2.8, 2.8) * d; break; } } }
-    // a loose puck deep with nobody on it: come out, stop it and move it up
+    // a loose puck deep with nobody on it: come out, stop it and move it up. Only for one he gets to in good time, and as soon as he sees that he will not, he turns back
     if (home === null && !pk.c && !pk.shot && !pk.inNet && pk.y * d < -58 && !(this.ic && this.ic.team !== T.id && this.homeFirst(T)) && this.t > Math.max(g.playT || 0, (g.reb || 0) + 0.7) && !(pk.pass && pk.pass.to)) {
-      const D = hyp(pk.x - g.x, pk.y - g.y), v = hyp(pk.vx, pk.vy), opp = Math.min(...this.teams[1 - T.id].sk.map(o => hyp(o.x - pk.x, o.y - pk.y))), own = Math.min(...T.sk.map(o => hyp(o.x - pk.x, o.y - pk.y)));
-      if (D < 34 && v < 62 && opp > D + 26 && own > 14) {
-        const e = clamp(D / 26, 0, 0.8), wx = pk.x + pk.vx * e, wy = pk.y + pk.vy * e, sv = [g.pos, g.tx, g.ty]; g.tx = wx; g.ty = wy; const [rx, ry] = this.route(g), dx = rx - g.x, dy = ry - g.y, l = hyp(dx, dy) || 1, ac = 60 * dt; g.vx += clamp(dx / l * 20 - g.vx, -ac, ac); g.vy += clamp(dy / l * 20 - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += 7 * dt; g.face += clamp(angDiff(atan2(dy, dx), g.face), -9 * dt, 9 * dt); g.away = true;
+      if (this.t >= (g.roamT || 0) || !g.away) { g.roamT = this.t + 0.1; g.roam = this.fetch(g); }
+      if (g.roam) {
+        g.tx = g.roam[0]; g.ty = g.roam[1]; const [rx, ry] = this.route(g), dx = rx - g.x, dy = ry - g.y, l = hyp(dx, dy) || 1, ac = 60 * dt, sp = Math.min(20, l * 7); g.vx += clamp(dx / l * sp - g.vx, -ac, ac); g.vy += clamp(dy / l * sp - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += 7 * dt; g.face += clamp(angDiff(l > 2 ? atan2(dy, dx) : atan2(pk.y - g.y, pk.x - g.x), g.face), -9 * dt, 9 * dt); g.away = true;
         const b = board(g.x, g.y); if (b.d < 1.6) { g.x += b.nx * (1.6 - b.d); g.y += b.ny * (1.6 - b.d); } this.netPush(g);
-        if (D < 4 && v < 50 && !caged(g.x, g.y, pk.x, pk.y)) this.take(g, 'stick'); return;
+        if (hyp(pk.x - g.x, pk.y - g.y) < 4 && hyp(pk.vx, pk.vy) < 50 && !caged(g.x, g.y, pk.x, pk.y)) this.take(g, 'stick'); return;
       }
     }
+    if (g.away) g.playT = Math.max(g.playT || 0, this.t + 1.2); // he has given it up: home, and no second thoughts
     g.away = false;
     // tracks the puck with a small reaction delay
     (g.seen = g.seen || []).push([pk.x, pk.y]); const lag = Math.round((0.15 - 0.05 * (g.a.def - 1)) / dt); while (g.seen.length > lag) g.seen.shift();
@@ -686,7 +700,7 @@ class Match {
   // aim: -1 or +1 is the side of the net with that sign of x on the rink, 0 picks the open side. Seen by team 0 that is left and right; turn.js swaps them for team 1. high: 1 top of the net, -1 along the ice, 0 he picks. 0 and -1 is between the legs
   shoot(c, aim, once, high) {
     const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !once) { this.sense(aim, high); return; }
-    c.shotAim = aim; c.shotHigh = high; c.deke = 0; const a = atan2(gy - c.y, -c.x);
+    c.shotAim = aim; c.shotHigh = high; c.deke = 0; c.fling = null; const a = atan2(gy - c.y, -c.x);
     if (once) { c.clip = { k: 'one', t0: this.t, a: c.clip && c.clip.k === 'one' ? c.clip.a : a }; c.kneel = 0.62; this.release(c, true, true); return; }
     // the person always starts a wrist shot, so a tap is quick from anywhere; if the finger is still down when it would go, move() makes it a slap shot
     // Further out, or straight after he got the puck, it is a snapshot, and on the move down his strong side a wrist shot off the long push. All three leave just as soon and from about the same place.
@@ -696,7 +710,7 @@ class Match {
   }
   windUp(c, k, a) { c.wind = CLIPS[k].pre; c.clip = { k, t0: this.t + c.wind, a }; this.emit('wind', { snap: k !== 'slap', p: c }); }
   // far enough out, and with the time, for a slap shot?
-  bomb(c) { const y = c.y * c.T.dir; return y > 20 && hyp(c.x, 89 - y) > 36 && !this.teams[1 - c.team].sk.some(o => hyp(o.x - c.x, o.y - c.y) <= 6.5); }
+  bomb(c) { const y = c.y * c.T.dir; return y > 20 && hyp(c.x, 89 - y) > 36 && !this.crowded(c); }
 
   // A one-timer starts before the puck gets there: the shooter opens up, cocks the stick and drops to a knee.
   arm() {
@@ -818,7 +832,7 @@ class Match {
 
   pass(c, m, pt, sp) {
     const pk = this.puck, T = c.T, opp = this.teams[1 - c.team];
-    if (c.wind > 0) c.wind = 0; c.deke = 0; if (c.pos === 'G') { this.letGo(c); c.how = ''; c.reb = this.t + 0.6; c.playT = this.t + 3; }
+    if (c.wind > 0) c.wind = 0; c.deke = 0; c.fling = null; if (c.pos === 'G') { this.letGo(c); c.how = ''; c.reb = this.t + 0.6; c.playT = this.t + 3; }
     const d0 = hyp((pt ? pt[0] : m.x) - pk.x, (pt ? pt[1] : m.y) - pk.y);
     let v = clamp(44 + d0 * 0.62, G.passMin, G.passMax); if (pt) v = clamp(26 + d0 * 0.55, 30, 84); if (sp) v = sp;
     const [tx, ty] = pt || this.lead(c, m, v);
@@ -844,7 +858,7 @@ class Match {
     if (from && from.by.team === p.team && from.by !== p && !from.fo) T.st.passOk++;
     if (from && from.by.team !== p.team) { T.st.take++; this.emit('steal', { p }); }
     if (this.touches && this.touches.length && this.touches[this.touches.length - 1].team !== p.team) this.touches = [];
-    pk.c = p; pk.pass = pk.shot = null; pk.dump = false; pk.z = pk.vz = pk.wob = 0; pk.last = p; pk.from = [pk.x, pk.y, p.team]; p.gotT = this.t; p.thinkT = this.t + 0.12 + this.rand() * 0.3 + (T.person ? 0 : this.lag); p.viaPass = !!from; p.carryA = null; p.plan = null; p.oneHit = !!p.one; p.one = null; if (!p.oneHit) p.clip = null; p.wind = 0; p.rush = 0; p.deke = 0;
+    pk.c = p; pk.pass = pk.shot = null; pk.dump = false; pk.z = pk.vz = pk.wob = 0; pk.last = p; pk.from = [pk.x, pk.y, p.team]; p.gotT = this.t; p.thinkT = this.t + 0.12 + this.rand() * 0.3 + (T.person ? 0 : this.lag); p.viaPass = !!from; p.carryA = null; p.plan = null; p.oneHit = !!p.one; p.one = null; if (!p.oneHit) p.clip = null; p.wind = 0; p.rush = 0; p.deke = 0; p.fling = null;
     const hs = -(pk.x - p.x) * sin(p.face) + (pk.y - p.y) * cos(p.face); p.side = clamp(hs, -2, 2); p.dribble = 0;
     this.touch(p);
     for (const o of O.sk) o.cool = Math.max(o.cool, 0.28);
@@ -1002,7 +1016,7 @@ class Match {
   tapThen(u = this.user) { const T = this.teams[u], q = T && T.queue; if (q && q.k === 'pass') { q.then = true; q.until = Math.max(q.until, this.t + 1.5); } return q; }
 
   // held: the finger stays down until lift()
-  lift(u = this.user) { const T = this.teams[u]; if (T) T.held = false; }
+  lift(u = this.user) { const T = this.teams[u]; if (!T) return; T.held = false; const c = this.puck.c; if (c && c.team === T.id && c.fling && c.wind > 0 && c.clip && c.clip.k !== 'slap' && this.state === 'play') this.dumpIn(c); }
   tapShoot(aim, high, held, u = this.user) {
     const T = this.whose(u); if (!T) return null; T.held = !!held;
     const c = this.puck.c, cmd = { k: 'shoot', aim, high };
@@ -1018,28 +1032,44 @@ class Match {
       if (q.k === 'shoot') { if (this.crease(c)) this.freeze(c, 'cover'); else this.dumpIn(c); return; }
       const [x, y] = q.k === 'pass' ? [q.to.x, q.to.y] : q.pt; if (this.netWay(c, x, y)) { const px = this.puck.x; this.pass(c, null, [sgn(Math.abs(px) > 2 ? px : x || 1) * 10, -94 * c.T.dir]); return; } // never through his own net: round the post
     }
-    if (q.k === 'pass') { if (q.to !== c) this.pass(c, q.to); } else if (q.k === 'space') this.pass(c, null, q.pt); else if (c.y * c.T.dir < (this.teams[1 - c.team].out ? -8 : 24.5) && !(this.solo && this.solo.p === c)) this.dumpIn(c); else this.shoot(c, q.aim, quick, q.high);
+    if (q.k === 'pass') { if (q.to !== c) this.pass(c, q.to); } else if (q.k === 'space') this.pass(c, null, q.pt); else if (c.y * c.T.dir < (this.teams[1 - c.team].out ? -8 : 24.5) && !(this.solo && this.solo.p === c)) this.toss(c); else this.shoot(c, q.aim, quick, q.high);
   }
 
   // Outside the zone the shoot button sends it deep: into the corner where the forwards win the race. From the own half
   // that would be icing, so there it goes off the side boards into the neutral zone, if he has time to do it properly.
   // He looks at a handful of ways to send it: hard round the boards, across into the far corner, or off the end wall, plays each
   // one out in his head with the real board physics, and takes the one his forwards reach first. From the own half: off the side boards, short of icing.
-  dumpIn(c, far) {
+  dumpIn(c, far) { this.send(c, this.way(c, false, far)); }
+  send(c, W, slap) { const d = c.T.dir, clip = c.clip; this.pass(c, null, [W.at[0] * d, W.at[1] * d], W.v); if (this.puck.pass) { this.puck.pass.sauce = true; this.puck.pass.dump = !W.clear; } if (slap) c.clip = clip; this.emit('dump', { p: c, slap: !!slap }); }
+  // which way, and how hard: { at, v, clear }. slap: off a slap shot, which goes further up the ice and harder round the boards, too hard for the goalie to stop behind his net, but from the own half still not as far as icing
+  way(c, slap, far) {
     const pk = this.puck, T = c.T, O = this.teams[1 - T.id], d = T.dir, y = c.y * d, x = c.x * d, short = this.up(T) < 0, AI = root.HockeyAI, clear = pk.y * d < 0.3 && !short; let best = null, bv = -1e9;
-    const C = clear ? [[42, y + 26], [-42, y + 26], [42, y + 44], [-42, y + 44], [x * 0.6, 40]] : [[41.5, 58], [-41.5, 58], [40.5, 74], [-40.5, 74], [35, 92], [-35, 92], [22, 99], [-22, 99]];
-    for (const [ax, ay] of C) for (const v of clear ? [34, 42, 52] : short ? [84] : [62, 73, 84]) {
+    const C = clear ? slap ? [[42, y + 34], [-42, y + 34], [42, y + 56], [-42, y + 56], [42, y + 80], [-42, y + 80], [x * 0.6, 50]] : [[42, y + 26], [-42, y + 26], [42, y + 44], [-42, y + 44], [x * 0.6, 40]] : [[41.5, 58], [-41.5, 58], [40.5, 74], [-40.5, 74], [35, 92], [-35, 92], [22, 99], [-22, 99]];
+    for (const [ax, ay] of C) for (const v of slap ? clear ? [60, 70, 80, 90] : short ? [102] : [88, 95, 102] : clear ? [34, 42, 52] : short ? [84] : [62, 73, 84]) {
       if (caged(pk.x, pk.y, ax * d, ay * d)) continue; // not through his own net
       const D = hyp(ax - x, ay - y) || 1, P = AI.path({ x: pk.x, y: pk.y, vx: (ax * d - pk.x) / D * v, vy: (ay * d - pk.y) / D * v, dump: true }); let ok = true, deep = false; const L = hyp(P[1][0] - pk.x, P[1][1] - pk.y); if (!L) continue;
-      for (const [px, py] of P) { const l = py * d; if (l > 32) deep = true; if (Math.abs(px) < 7 && l > 82 && l < 93) ok = false; if (!clear && deep && l < 27) ok = false; if (clear && l > 84) ok = false; } if (!ok) continue;
+      for (const [px, py] of P) { const l = py * d; if (l > 32) deep = true; if (Math.abs(px) < 7 && l > 82 && l < 93) ok = false; if (!clear && deep && l < 27) ok = false; if (clear && l > (slap ? 74 : 84)) ok = false; } if (!ok) continue;
       let us = 9, them = 9, at = 0; let slow = 0; for (let i = 1; i < P.length && i < 24; i++) if (P[i][2] < 16) slow++; // a puck that dies in the corner is easy for them
       for (const q of T.sk) { const r = AI.reach(q, P); const t = r[0] + (q === c ? 0.35 : 0); if (t < us) { us = t; at = r[2] * d; } } for (const q of O.sk) them = Math.min(them, AI.reach(q, P)[0]);
-      const w = them - us + (clear ? clamp(at, -60, 30) * 0.01 : clamp(at - 40, -20, 50) * 0.012) - slow * 0.07 + this.rand() * 0.25; if (w > bv) { bv = w; best = [ax, ay, v]; }
+      const w = them - us + (clear ? slap ? clamp(at, -60, 60) * 0.015 : clamp(at, -60, 30) * 0.01 : clamp(at - 40, -20, 50) * 0.012) - slow * 0.07 + this.rand() * 0.25; if (w > bv) { bv = w; best = [ax, ay, v]; }
     }
-    best = best || (clear ? [sgn(x || 1) * 42, Math.min(30, y + 44), 40] : [sgn(x || 1) * 40.5, 74, 70]);
+    best = best || (clear ? [sgn(x || 1) * 42, Math.min(30, y + 44), slap ? 58 : 40] : [sgn(x || 1) * 40.5, 74, slap ? 88 : 70]);
     // a clear with a man on top of him is hurried: it can come off the stick far too hard and go all the way down
-    if (clear) { let near = 99; for (const q of O.sk) near = Math.min(near, hyp(q.x - c.x, q.y - c.y)); if (far || this.rand() < 0.5 * clamp(1.25 - near / 10, 0, 1) * (2.05 - c.a.pass)) best = [sgn(x || 1) * (16 + this.rand() * 25), 62, 80 + this.rand() * 12]; }
-    this.pass(c, null, [best[0] * d, best[1] * d], best[2]); if (pk.pass) { pk.pass.sauce = true; pk.pass.dump = !clear; } this.emit('dump', { p: c });
+    if (clear && !slap) { let near = 99; for (const q of O.sk) near = Math.min(near, hyp(q.x - c.x, q.y - c.y)); if (far || this.rand() < 0.5 * clamp(1.25 - near / 10, 0, 1) * (2.05 - c.a.pass)) best = [sgn(x || 1) * (16 + this.rand() * 25), 62, 80 + this.rand() * 12]; }
+    return { at: [best[0], best[1]], v: best[2], clear };
+  }
+  // A person's clear or dump. A tap goes at once. If the finger is still down he starts a wind-up, and lifting it soon sends the puck like a tap does (lift). Held on, it
+  // becomes a slap shot up the ice, as long as nobody is close
+  toss(c) {
+    const T = c.T; if (!T.person || !T.held || c.wind > 0 || this.crowded(c)) { this.dumpIn(c); return; }
+    c.deke = 0; c.fling = { at: null }; this.windUp(c, 'snap', atan2(60 * T.dir - c.y, -c.x * 0.4));
+  }
+  crowded(c) { return this.teams[1 - c.team].sk.some(o => hyp(o.x - c.x, o.y - c.y) <= 6.5); }
+  flung(c) { // the wind-up is over
+    if (c.clip && c.clip.k === 'slap') { const W = c.fling; c.fling = null; this.send(c, W, true); return; }
+    if (!c.T.held || this.crowded(c)) { this.dumpIn(c); return; }
+    if (c.y * c.T.dir > 24.5) { c.fling = null; this.shoot(c, 0, false, 0); return; } // over their line in the meantime: then it is a shot
+    const W = this.way(c, true), d = c.T.dir; c.fling = W; this.windUp(c, 'slap', atan2(W.at[1] * d - c.y, W.at[0] * d - c.x));
   }
 
   runQueue() { for (const T of this.teams) if (T.queue) this.runTap(T); }

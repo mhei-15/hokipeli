@@ -115,6 +115,8 @@ After a medium to big feature update, start an independent subagent to review th
 - The shootout's scoring on Normal and its yellow ring are settled: keep those numbers when changing `solo.js`. Approaches are wide, shootout goals get replays, and breakaways in real games use the same camera, gliding in and out.
 - Breakaways use the Shot Cam both ways, about one a game for the person and two against. Their goalie is a little sharper there than in the shootout (`level(n, true)`), or goals would go up by one a game. It can be switched off in the pause screen.
 - A game level after one overtime goes to a shootout, except in the playoffs, which play on.
+- Holding Clear or Dump with nobody within 6.5 ft is a slap shot up the ice (`toss()`, `flung()`, `way(c, true)`): 60-90 ft/s from the own half, aimed to stop short of icing, about 100 from the middle, too hard for the goalie to stop behind his net. A tap still goes as soon as the finger lifts. The tapped one is easier to win back, the held one gets further away.
+- Shots on goal are always on screen, under the score. The strip below it says "Delayed icing"; that the offending team cannot change is not mentioned.
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
 - The person's controls stay at pass and shoot. The shoot button has a word for each zone: "Shoot" in theirs, "Dump" in the middle, "Clear" in the own one, and "Cover" when the person's goalie has the puck in his crease. It stays there while defending: a press then waits 1.5 s for whoever wins the puck. It is only gone when play is stopped and when the person is in goal on a breakaway.
@@ -140,6 +142,7 @@ After a medium to big feature update, start an independent subagent to review th
 - The person decides for their own goalie, never the AI: tap to pass, tap him or "Cover" to stop play. Outside the crease he cannot cover: he walks the puck home and can lose it. The ring around him runs out with his time.
 - The computer goalie's passes are short and go to a near teammate. Dumped pucks keep sliding round the boards.
 - Hard shots lose most of their speed on the boards. A goalie never leaves his net while a loose puck is heading for it.
+- A goalie goes for a loose puck only if he can meet it (`fetch()`: on its path, with a second in hand on any opponent, not in the corners), and turns back as soon as he no longer can. He used to chase pucks round the boards half way to the corner and give up on every other one.
 - Line changes in play: one or two at a time, never both defencemen, only when the puck is no danger. Whoever is not nearly at the bench turns back when the other team gets the puck. Whole lines change only at whistles.
 - The defencemen stay in while their team has the puck in the other end, or had it a moment ago: no line changes for them then, and their spots are inside the line (the measured ones are outside it just after an entry). They change behind a puck that has been dumped in, from outside the line, and come back if their team wins it. Before this rule they often backed out of an attack; four in five times it was a line change.
 - Icing is hybrid. Clears are safe with time, but hurried ones can go all the way. The offending five stay on the ice.
@@ -169,6 +172,8 @@ Run from the project folder. The slow ones take a first seed, so run them in par
 Node only:
 - `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, and the smarter carrier, Normal was about 2.4 goals for and 1.2 against (272 games), Hard about 1.6 and 1.7 (68 games). Use 100 games or more: 25 can be off by half a goal
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
+- `test/roam.js <seconds> <first seed>`: goalies out of their nets. On 25 Dec 2026 about 9 trips a game, 9 in 10 get the puck (13 and one in two before)
+- `test/fling.js <seconds> <first seed>`: clears and dumps tapped and held in the same situations: speed, how far, icings, who has it next
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
 - `test/shape.js <games>`: is the man in the slot checked, do forwards come back in lanes, does a team a man down stay home, does a free carrier go to the net
