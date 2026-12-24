@@ -12,9 +12,28 @@ const G = {
   hold: 3.5 // how long a goalie may stand with the puck before he covers it
 };
 
+// ---------- maths ----------
+// Browsers may round Math.sin and the like as they please, and Safari and Chrome do differ in the last digit. That is enough for two phones with the same
+// taps to be playing different games within seconds. + - * / and Math.sqrt are the same everywhere, so everything the match needs is worked out from those.
+// Use these in engine.js, ai.js, solo.js and shootout.js, never Math.sin, cos, atan2, exp, log, pow, hypot or ** (test/same.js looks for them)
+const HALF = 1.57079632673412561417, REST = 6.07710050650619224932e-11, LN2 = 0.693147180369123816490, LNR = 1.90821492927058770002e-10; // a quarter turn and ln 2, each in two parts
+const wave = (r, odd) => { const z = r * r; return odd
+  ? 1 - z * (0.5 - z * (4.16666666666666019037e-2 + z * (-1.38888888888741095749e-3 + z * (2.48015872894767294178e-5 + z * (-2.75573143513906633035e-7 + z * (2.08757232129817482790e-9 - z * 1.13596475577881948265e-11))))))
+  : r + r * z * (-1.66666666666666324348e-1 + z * (8.33333333332248946124e-3 + z * (-1.98412698298579493134e-4 + z * (2.75573137070700676789e-6 + z * (-2.50507602534068634195e-8 + z * 1.58969099521155010221e-10))))); };
+const turn = (a, q) => { const n = Math.floor(a / (Math.PI / 2) + 0.5), k = n + q & 3, v = wave(a - n * HALF - n * REST, k & 1); return k > 1 ? -v : v; };
+const sin = a => turn(a, 0), cos = a => turn(a, 1);
+const arc = q => { // atan for q >= 0
+  let b = 0; if (q > 2.4375) { b = 1.57079632679489655800; q = -1 / q; } else if (q > 1.1875) { b = 9.82793723247329054082e-1; q = (q - 1.5) / (1 + 1.5 * q); } else if (q > 0.6875) { b = 7.85398163397448278999e-1; q = (q - 1) / (q + 1); } else if (q > 0.4375) { b = 4.63647609000806093515e-1; q = (2 * q - 1) / (2 + q); }
+  const z = q * q; return b + (q - q * z * (3.33333333333329318027e-1 + z * (-1.99999999998764832476e-1 + z * (1.42857142725034663711e-1 + z * (-1.11111104054623557880e-1 + z * (9.09088713343650656196e-2 + z * (-7.69187620504482999495e-2 + z * (6.66107313738753120669e-2 + z * (-5.83357013379057348645e-2 + z * (4.97687799461593236017e-2 + z * (-3.65315727442169155270e-2 + z * 1.62858201153657823623e-2)))))))))));
+};
+const atan2 = (y, x) => { if (y === 0) return x < 0 ? Math.PI : 0; const a = x === 0 ? Math.PI / 2 : arc(Math.abs(y / x)), b = x < 0 ? Math.PI - a : a; return y < 0 ? -b : b; };
+const exp = v => { if (v < -700) return 0; const n = Math.floor(v / LN2 + 0.5), r = v - n * LN2 - n * LNR; let s = 1; for (let i = 13; i > 0; i--) s = 1 + s * r / i; for (let i = n; i > 0; i--) s *= 2; for (let i = n; i < 0; i++) s *= 0.5; return s; };
+const log = v => { let n = 0; while (v > 1.4142135623730951) { v /= 2; n++; } while (v < 0.7071067811865476) { v *= 2; n--; } const s = (v - 1) / (v + 1), z = s * s; let t = 0; for (let i = 23; i > 0; i -= 2) t = t * z + 1 / i; return n * LN2 + (2 * s * t + n * LNR); }; // for v > 0
+const pow = (v, e) => v > 0 ? exp(e * log(v)) : 0; // for v >= 0
+const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
+
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
-const hyp = Math.hypot;
 const sgn = v => v < 0 ? -1 : 1;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
@@ -86,6 +105,7 @@ function clipAt(c, t) {
 
 // Two people against each other, the same for both: halfway between what one person has against the computer on Normal (0.68, 0.7, -0.6)
 // and no help at all (1, 1, 0). Goals for each in test/two.js, ordinary players and very good ones: 1.3 and 6; on Normal's numbers 1.9 and 7, with no help 0.7 and 4
+const BITS = new Float64Array(1), WORD = new Uint32Array(BITS.buffer); // for sum()
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
 class Match {
@@ -108,7 +128,7 @@ class Match {
       st: { shots: 0, att: 0, hits: 0, fo: 0, pass: 0, passOk: 0, poss: 0, oz: 0, blocks: 0, take: 0, pp: 0, ppG: 0, pim: 0 }
     }));
     // Goals come about as fast per second whatever the period length, so a minor lasts nearly the same too: about 25 s, or power plays score far too often
-    this.minor = clamp(20 + this.periodLen * 0.04, 22, 30); this.foulRate = Math.pow(120 / this.periodLen, 0.6) * (opts.fouls === undefined ? 1 : opts.fouls); this.delayed = null;
+    this.minor = clamp(20 + this.periodLen * 0.04, 22, 30); this.foulRate = pow(120 / this.periodLen, 0.6) * (opts.fouls === undefined ? 1 : opts.fouls); this.delayed = null;
     for (const T of this.teams) { T.all = ALL.map(pos => this.mk(T, pos)); T.g = this.mk(T, 'G'); T.box = []; T.out = 0; T.sk = T.all.slice(0, 5); }
     for (const T of this.teams) { this.refit(T); this.dress(T); }
     this.puck = { x: 0, y: 0, vx: 0, vy: 0, z: 0, c: null, vz: 0, wob: 0, pass: null, shot: null, last: null, lastT: 0, from: null, spin: 0 }; // wob: how badly it wobbles, 0 flat on the ice to 1 rolling on its edge
@@ -177,7 +197,7 @@ class Match {
 
   place(p, x, y) {
     Object.assign(p, { x, y, tx: x, ty: y, vx: 0, vy: 0, stun: 0, cool: 0, hitCool: 0, noTouch: 0, wind: 0, slot: null, down: 0, brake: 0, wx: 0, wy: 0, ax: 0, ay: 0, fv: 0, hv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, pushing: 0, deke: 0, plan: null, role: '' });
-    p.face = p.hip = Math.atan2(this.puck.y - y, this.puck.x - x);
+    p.face = p.hip = atan2(this.puck.y - y, this.puck.x - x);
   }
 
   // ---------- penalties ----------
@@ -200,6 +220,12 @@ class Match {
     c.teams.forEach((T, i) => { const x = ctx[i]; T.ctx = x && Object.assign({}, x, { M: c, T, O: c.teams[1 - i], me: p => p.l[i] }); }); return c;
   }
   gauss() { return (this.rand() + this.rand() + this.rand() + this.rand() - 2) * 1.22; }
+  // The state of play in one number: two phones that have it alike at the same step are playing the same game. The last bit of any place or speed changes it
+  sum() {
+    let h = this.rs; const put = v => { BITS[0] = v || 0; h = Math.imul(h ^ WORD[0], 0x5BD1E995); h = Math.imul(h ^ h >>> 15 ^ WORD[1], 0x1B873593); h ^= h >>> 13; }, pk = this.puck;
+    for (const v of [this.t, this.clock, this.period, pk.x, pk.y, pk.z, pk.vx, pk.vy, pk.vz, pk.c ? this.players.indexOf(pk.c) : -1]) put(v);
+    for (const T of this.teams) { put(T.score); put(T.line); put(T.lineT); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip || 0, p.stun || 0, p.tx, p.ty]) put(v); return h >>> 0;
+  }
   emit(k, o) { this.ev.push(Object.assign({ k, x: this.puck.x, y: this.puck.y }, o)); }
 
   // ---------- stoppages ----------
@@ -228,8 +254,8 @@ class Match {
       else if (z === 1) P = [[L, y - 3], [x, y - 2.9], [Rr, y - 3], s < 0 ? [-25, 33] : [-5, 34], s < 0 ? [5, 34] : [25, 33]];
       else P = [[L, y - 3], [x, y - 2.9], [Rr, y - 3], s < 0 ? [x - 1, y - 16] : [-3, -80], s < 0 ? [3, -80] : [x + 1, y - 16]];
       P.push([x - s * 9, y - 17]);
-      for (const p of T.sk) { const b = P[ALL.indexOf(p.pos)]; this.place(p, clamp(b[0], -39.5, 39.5) * T.dir, b[1] * T.dir); p.face = p.hip = Math.atan2(fy - p.y, fx - p.x); }
-      const g = T.g; g.x = 0; g.y = -85.5 * T.dir; g.vx = g.vy = 0; g.tx = g.x; g.ty = g.y; g.down = 0; g.face = Math.atan2(fy - g.y, fx - g.x); g.seen = []; g.sv = null; g.how = ''; g.slide = 0;
+      for (const p of T.sk) { const b = P[ALL.indexOf(p.pos)]; this.place(p, clamp(b[0], -39.5, 39.5) * T.dir, b[1] * T.dir); p.face = p.hip = atan2(fy - p.y, fx - p.x); }
+      const g = T.g; g.x = 0; g.y = -85.5 * T.dir; g.vx = g.vy = 0; g.tx = g.x; g.ty = g.y; g.down = 0; g.face = atan2(fy - g.y, fx - g.x); g.seen = []; g.sv = null; g.how = ''; g.slide = 0;
     }
     this.offender = -1;
     this.emit('setup', {});
@@ -297,10 +323,10 @@ class Match {
     for (const p of this.players) {
       if (W && p.team === W.id && p.pos !== 'G') {
         const x = p === star ? sgn(p.x || 1) * 31 : star.x, y = p === star ? 68 * W.dir : star.y, dx = x - p.x, dy = y - p.y, d = hyp(dx, dy) || 1, top = p === star ? Math.min(13, d) : d < 5 ? 0 : Math.min(22, 6 + d * 0.8), ac = 22 * dt, ux = clamp(dx / d * top - p.vx, -ac, ac), uy = clamp(dy / d * top - p.vy, -ac, ac), s = hyp(p.vx, p.vy); p.vx += ux; p.vy += uy; p.x += p.vx * dt; p.y += p.vy * dt; p.wind = 0; p.one = null; p.bk = false; p.brake = Math.max(0, p.brake - dt * 4); p.kneel = Math.max(0, p.kneel - dt); if (p.clip && this.t - p.clip.t0 > 1) p.clip = null;
-        p.pushing += ((top > 5 && s > 2 ? 0.7 : 0) - p.pushing) * Math.min(1, dt * 6); p.stride += dt * 8 * Math.min(1, p.pushing * 2); const k = Math.min(1, dt * 8), wf = s > 3 ? Math.atan2(p.vy, p.vx) : p === star ? p.face : Math.atan2(dy, dx); p.ax += (ux / dt - p.ax) * k; p.ay += (uy / dt - p.ay) * k; if (!p.clip || this.t - p.clip.t0 > 0.35) { p.hip += clamp(angDiff(wf, p.hip), -6 * dt, 6 * dt); p.face += clamp(angDiff(wf, p.face), -6 * dt, 6 * dt); }
+        p.pushing += ((top > 5 && s > 2 ? 0.7 : 0) - p.pushing) * Math.min(1, dt * 6); p.stride += dt * 8 * Math.min(1, p.pushing * 2); const k = Math.min(1, dt * 8), wf = s > 3 ? atan2(p.vy, p.vx) : p === star ? p.face : atan2(dy, dx); p.ax += (ux / dt - p.ax) * k; p.ay += (uy / dt - p.ay) * k; if (!p.clip || this.t - p.clip.t0 > 0.35) { p.hip += clamp(angDiff(wf, p.hip), -6 * dt, 6 * dt); p.face += clamp(angDiff(wf, p.face), -6 * dt, 6 * dt); }
         const b = board(p.x, p.y); if (b.d < 1.6) { p.x += b.nx * (1.6 - b.d); p.y += b.ny * (1.6 - b.d); } this.netPush(p); continue;
       }
-      const f = Math.exp(-1.1 * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.brake = Math.max(0, p.brake - dt * 4); p.wind = 0; p.one = null; p.pushing *= Math.exp(-dt * 5); p.ax *= Math.exp(-dt * 6); p.ay *= Math.exp(-dt * 6); p.wx = p.vx; p.wy = p.vy; p.kneel = Math.max(0, p.kneel - dt);
+      const f = exp(-1.1 * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.brake = Math.max(0, p.brake - dt * 4); p.wind = 0; p.one = null; p.pushing *= exp(-dt * 5); p.ax *= exp(-dt * 6); p.ay *= exp(-dt * 6); p.wx = p.vx; p.wy = p.vy; p.kneel = Math.max(0, p.kneel - dt);
       p.down = Math.max(0, p.down - dt); if (p.pos === 'G') p.stride += hyp(p.vx, p.vy) * dt * 0.1;
       const b = board(p.x, p.y); if (b.d < 1.6) { p.x += b.nx * (1.6 - b.d); p.y += b.ny * (1.6 - b.d); }
       this.netPush(p);
@@ -313,7 +339,7 @@ class Match {
     p.stun = Math.max(0, p.stun - dt); p.cool -= dt; p.hitCool -= dt; p.noTouch -= dt; p.stopCool -= dt; p.react = Math.max(0, p.react - dt); p.kneel = Math.max(0, p.kneel - dt); p.dekeCool -= dt;
     if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.T.held && !this.solo && p.clip && p.clip.k === 'snap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : 0.34)) p.clip = null;
-    const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : Math.cos(p.hip), hy = s > 1.5 ? p.vy / s : Math.sin(p.hip), va = s > 1.5 ? Math.atan2(p.vy, p.vx) : p.hip;
+    const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
     let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.hunt ? 1.07 : 1);
     if (p.bk) max *= 0.82; if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.one) max *= 0.6;
 
@@ -323,7 +349,7 @@ class Match {
     let wx, wy;
     if (p.rest) { const k = Math.max(0, s - 7 * dt * 8) / (s || 1); wx = p.vx * k + dx * 0.25; wy = p.vy * k + dy * 0.25; }
     else { let sp = max * p.urg; if (!thru && !p.thru) sp = Math.min(sp, Math.sqrt(2 * (direct ? 18 : 13) * Math.max(0, d - 0.8))); wx = d > 0.01 ? dx / d * sp : 0; wy = d > 0.01 ? dy / d * sp : 0; }
-    const kf = 1 - Math.exp(-dt / (direct ? 0.08 : 0.22)); p.wx += (wx - p.wx) * kf; p.wy += (wy - p.wy) * kf; wx = p.wx; wy = p.wy;
+    const kf = 1 - exp(-dt / (direct ? 0.08 : 0.22)); p.wx += (wx - p.wx) * kf; p.wy += (wy - p.wy) * kf; wx = p.wx; wy = p.wy;
 
     // stay onside: never glide over the attacking blue line before the puck
     const ly = p.y * dir;
@@ -339,12 +365,12 @@ class Match {
       p.brake = Math.min(1, p.brake + dt * 7);
     } else p.brake = Math.max(0, p.brake - dt * 4);
     const ox = p.vx, oy = p.vy; p.vx += al * hx - at * hy; p.vy += al * hy + at * hx; p.x += p.vx * dt; p.y += p.vy * dt;
-    const ka = 1 - Math.exp(-dt / 0.1); p.ax += ((p.vx - ox) / dt - p.ax) * ka; p.ay += ((p.vy - oy) / dt - p.ay) * ka;
+    const ka = 1 - exp(-dt / 0.1); p.ax += ((p.vx - ox) / dt - p.ax) * ka; p.ay += ((p.vy - oy) / dt - p.ay) * ka;
 
     // strides: push while there is speed to gain, then glide for a moment once up to pace
     let eff = p.rest || p.brake > 0.15 || p.kneel > 0 || p.one || p.wind > 0 || p.clip && ct < 0.4 && p.clip.k !== 'poke' || dsp < 4 || dsp < s - 2.5 ? 0 : clamp(0.4 + dsp / max * 0.6, 0, 1);
-    if (eff && p.urg < 0.97 && s > dsp - 1.5 && Math.sin(this.t * 1.9 + p.seed) > 0.05) eff = 0;
-    p.pushing += (eff - p.pushing) * (1 - Math.exp(-dt / (eff > p.pushing ? 0.12 : 0.2)));
+    if (eff && p.urg < 0.97 && s > dsp - 1.5 && sin(this.t * 1.9 + p.seed) > 0.05) eff = 0;
+    p.pushing += (eff - p.pushing) * (1 - exp(-dt / (eff > p.pushing ? 0.12 : 0.2)));
     const ns = hyp(p.vx, p.vy), old = Math.floor(p.stride / Math.PI);
     if (p.pushing > 0.05) p.stride += dt * lerp(10.5, 7.4, clamp(ns / 22, 0, 1));
     if (Math.floor(p.stride / Math.PI) !== old && ns > 4 && p.pushing > 0.3) this.emit('stride', { x: p.x, y: p.y, v: ns, p, push: p.pushing });
@@ -352,9 +378,9 @@ class Match {
     // shoulders: eyes on the puck, but the chest mostly follows the skates; skate backwards only when defending
     let wf; const C = p.clip && CLIPS[p.clip.k];
     if (C && ct > -C.pre) wf = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[1];
-    else if (mine) wf = ns > 4 ? va : Math.atan2(89 * dir - p.y, -p.x);
+    else if (mine) wf = ns > 4 ? va : atan2(89 * dir - p.y, -p.x);
     else {
-      const la = p.look ? Math.atan2(p.look[1] - p.y, p.look[0] - p.x) : va, rel = angDiff(la, va), can = !p.T.has && !direct && p.urg < 0.99;
+      const la = p.look ? atan2(p.look[1] - p.y, p.look[0] - p.x) : va, rel = angDiff(la, va), can = !p.T.has && !direct && p.urg < 0.99;
       if (!p.bk && can && Math.abs(rel) > 1.95 && ns > 3 && ns < 21) p.bk = true; else if (p.bk && (!can || Math.abs(rel) < 1.25 || ns > 25 || ns < 1.2)) p.bk = false;
       wf = ns < 4.5 ? la : p.bk ? va + Math.PI + clamp(angDiff(la, va + Math.PI), -0.7, 0.7) : va + clamp(rel, -1, 1) * (ns < 14 ? 0.75 : 0.45);
     }
@@ -413,7 +439,7 @@ class Match {
     const pk = this.puck, T = g.T, d = T.dir; g.stun = Math.max(0, g.stun - dt); if (g.clip && this.t - g.clip.t0 > 0.4) g.clip = null;
     if (pk.c === g) { this.mind(g, dt); return; }
     if (T.out === 1) { // sprint for the bench, the extra man jumps on when he gets there
-      const bx = -40.5, by = -9 * d, dx = bx - g.x, dy = by - g.y, l = hyp(dx, dy) || 1, ac = 30 * dt; g.vx += clamp(dx / l * 23 - g.vx, -ac, ac); g.vy += clamp(dy / l * 23 - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += 9 * dt; g.face += clamp(angDiff(Math.atan2(g.vy, g.vx), g.face), -9 * dt, 9 * dt);
+      const bx = -40.5, by = -9 * d, dx = bx - g.x, dy = by - g.y, l = hyp(dx, dy) || 1, ac = 30 * dt; g.vx += clamp(dx / l * 23 - g.vx, -ac, ac); g.vy += clamp(dy / l * 23 - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += 9 * dt; g.face += clamp(angDiff(atan2(g.vy, g.vx), g.face), -9 * dt, 9 * dt);
       if (l < 6) { T.out = 2; this.emit('pulled', { team: T.id }); this.join(T, -39.5, by); } return;
     }
     g.down = Math.max(0, g.down - dt);
@@ -423,7 +449,7 @@ class Match {
     if (home === null && !pk.c && !pk.shot && !pk.inNet && pk.y * d < -58 && !(this.ic && this.ic.team !== T.id && this.homeFirst(T)) && this.t > Math.max(g.playT || 0, (g.reb || 0) + 0.7) && !(pk.pass && pk.pass.to)) {
       const D = hyp(pk.x - g.x, pk.y - g.y), v = hyp(pk.vx, pk.vy), opp = Math.min(...this.teams[1 - T.id].sk.map(o => hyp(o.x - pk.x, o.y - pk.y))), own = Math.min(...T.sk.map(o => hyp(o.x - pk.x, o.y - pk.y)));
       if (D < 34 && v < 62 && opp > D + 26 && own > 14) {
-        const e = clamp(D / 26, 0, 0.8), wx = pk.x + pk.vx * e, wy = pk.y + pk.vy * e, sv = [g.pos, g.tx, g.ty]; g.tx = wx; g.ty = wy; const [rx, ry] = this.route(g), dx = rx - g.x, dy = ry - g.y, l = hyp(dx, dy) || 1, ac = 60 * dt; g.vx += clamp(dx / l * 20 - g.vx, -ac, ac); g.vy += clamp(dy / l * 20 - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += 7 * dt; g.face += clamp(angDiff(Math.atan2(dy, dx), g.face), -9 * dt, 9 * dt); g.away = true;
+        const e = clamp(D / 26, 0, 0.8), wx = pk.x + pk.vx * e, wy = pk.y + pk.vy * e, sv = [g.pos, g.tx, g.ty]; g.tx = wx; g.ty = wy; const [rx, ry] = this.route(g), dx = rx - g.x, dy = ry - g.y, l = hyp(dx, dy) || 1, ac = 60 * dt; g.vx += clamp(dx / l * 20 - g.vx, -ac, ac); g.vy += clamp(dy / l * 20 - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += 7 * dt; g.face += clamp(angDiff(atan2(dy, dx), g.face), -9 * dt, 9 * dt); g.away = true;
         const b = board(g.x, g.y); if (b.d < 1.6) { g.x += b.nx * (1.6 - b.d); g.y += b.ny * (1.6 - b.d); } this.netPush(g);
         if (D < 4 && v < 50 && !caged(g.x, g.y, pk.x, pk.y)) this.take(g, 'stick'); return;
       }
@@ -445,11 +471,11 @@ class Match {
     // small adjustments are shuffles, step and set; a pass across in close makes him push off and slide on his pads, and then he cannot turn back at once
     if (across && !(g.slide > 0) && Math.abs(tx * d - g.x) > 2.2) { g.slide = 0.42; g.slideX = sgn(tx * d - g.x); }
     if (g.slide > 0) { g.slide -= dt; if (g.slide <= 0) g.down = Math.max(g.down, 0.22); }
-    const step = sp / 9 < 2.4 && !(g.slide > 0) ? 0.62 + 0.62 * Math.max(0, Math.sin(g.stride * 2.2)) : 1; if (step !== 1) g.stride += dt * 5 * clamp(sp / 9, 0, 1);
+    const step = sp / 9 < 2.4 && !(g.slide > 0) ? 0.62 + 0.62 * Math.max(0, sin(g.stride * 2.2)) : 1; if (step !== 1) g.stride += dt * 5 * clamp(sp / 9, 0, 1);
     const m = g.slide > 0 ? 16.5 * g.a.speed : g.down > 0.15 ? 7 : far ? 21 : 13.5 * g.a.speed, k = (sp > m ? m / sp : 1) * step;
     const ac = 70 * dt; g.vx += clamp(wx * k - g.vx, -ac, ac); g.vy += clamp(wy * k - g.vy, -ac, ac);
     g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4;
-    g.face += clamp(angDiff(Math.atan2(pk.y - g.y, pk.x - g.x), g.face), -9 * dt, 9 * dt);
+    g.face += clamp(angDiff(atan2(pk.y - g.y, pk.x - g.x), g.face), -9 * dt, 9 * dt);
     if (Math.abs(angDiff(g.face, d > 0 ? Math.PI / 2 : -Math.PI / 2)) > 1.45) g.face = (d > 0 ? Math.PI / 2 : -Math.PI / 2) + 1.45 * sgn(angDiff(g.face, d > 0 ? Math.PI / 2 : -Math.PI / 2));
   }
 
@@ -480,7 +506,7 @@ class Match {
     else { // on his stick: back to the front of the net with it, in no hurry unless somebody is coming
       let near = 99; for (const o of this.teams[1 - T.id].sk) near = Math.min(near, hyp(o.x - g.x, o.y - g.y));
       const behind = g.y * d < -88; if (!behind) g.wrap = 0; else if (!g.wrap) g.wrap = sgn(g.vx || g.x || 1); // from behind the net he picks one way round and sticks to it
-      g.tx = home ? clamp(g.x, -2, 2) : behind ? g.wrap * 6 : 0; g.ty = -85.3 * d; const [rx, ry] = this.route(g), dx = rx - g.x, dy = ry - g.y, l = hyp(dx, dy) || 1, sp = home ? Math.min(7, l * 3) : T.queue ? 16 : lerp(17, 7, clamp((near - 14) / 24, 0, 1)); wx = dx / l * sp; wy = dy / l * sp; if (!home) face = Math.atan2(dy, dx);
+      g.tx = home ? clamp(g.x, -2, 2) : behind ? g.wrap * 6 : 0; g.ty = -85.3 * d; const [rx, ry] = this.route(g), dx = rx - g.x, dy = ry - g.y, l = hyp(dx, dy) || 1, sp = home ? Math.min(7, l * 3) : T.queue ? 16 : lerp(17, 7, clamp((near - 14) / 24, 0, 1)); wx = dx / l * sp; wy = dy / l * sp; if (!home) face = atan2(dy, dx);
     }
     const ac = 50 * dt; g.vx += clamp(wx - g.vx, -ac, ac); g.vy += clamp(wy - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4; g.face += clamp(angDiff(face, g.face), -6 * dt, 6 * dt);
     const b = board(g.x, g.y); if (b.d < 1.6) { g.x += b.nx * (1.6 - b.d); g.y += b.ny * (1.6 - b.d); } this.netPush(g);
@@ -525,12 +551,12 @@ class Match {
 
   // ---------- puck ----------
   carryPuck(dt) {
-    const pk = this.puck, c = pk.c, cs = Math.cos(c.face), sn = Math.sin(c.face), hs = c.a.left ? 1 : -1;
+    const pk = this.puck, c = pk.c, cs = cos(c.face), sn = sin(c.face), hs = c.a.left ? 1 : -1;
     let bx, by, stiff = 24; const sp = hyp(c.vx, c.vy);
     if (c.wind > 0 && c.clip) { // the puck follows the blade through the shot; for a slap shot it is teed up
-      const q = clipAt(CLIPS[c.clip.k], c.clip.k === 'slap' ? 0 : this.t - c.clip.t0), ca = Math.cos(c.clip.a), sa = Math.sin(c.clip.a), X = q[2] * BODY + 0.35, Y = q[3] * BODY * hs; bx = c.x + ca * X - sa * Y; by = c.y + sa * X + ca * Y; stiff = 42;
+      const q = clipAt(CLIPS[c.clip.k], c.clip.k === 'slap' ? 0 : this.t - c.clip.t0), ca = cos(c.clip.a), sa = sin(c.clip.a), X = q[2] * BODY + 0.35, Y = q[3] * BODY * hs; bx = c.x + ca * X - sa * Y; by = c.y + sa * X + ca * Y; stiff = 42;
     } else if (c.pos === 'G') { // in the glove, under him, or on the blade of the big stick
-      const on = c.how === 'stick'; c.dribble += dt * 5; const [f, l] = on ? [3.1, hs * 0.25 + Math.sin(c.dribble) * 0.3] : c.at; bx = c.x + cs * f - sn * l; by = c.y + sn * f + cs * l; stiff = on ? 14 : 30;
+      const on = c.how === 'stick'; c.dribble += dt * 5; const [f, l] = on ? [3.1, hs * 0.25 + sin(c.dribble) * 0.3] : c.at; bx = c.x + cs * f - sn * l; by = c.y + sn * f + cs * l; stiff = on ? 14 : 30;
     } else {
       let near = null, nd = 1e9; for (const o of this.teams[1 - c.team].sk) { const d = hyp(o.x - c.x, o.y - c.y); if (d < nd) { nd = d; near = o; } }
       const fx = near.x - c.x, fy = near.y - c.y, ahead = fx * cs + fy * sn, lat = -fx * sn + fy * cs, guard = nd < 9 && Math.abs(lat) > 1.2 && ahead < 6;
@@ -539,14 +565,14 @@ class Match {
       c.side = lerp(c.side, guard ? -sgn(lat) * 1.9 : hs * 0.7, Math.min(1, dt * 5));
       if (c.deke > 0) c.deke -= dt; else if (!guard && near && ahead > 3 && ahead < 10 && Math.abs(lat) < 4 && c.dekeCool <= 0 && this.rand() < dt * 5 * (c.a.hand * 3 - 2.2)) { c.deke = 0.62; c.dekeDir = lat > 0 ? -1 : 1; c.dekeCool = 2.4; near.cool = Math.max(near.cool, 0.38); }
       const beat = Math.floor(c.dribble / Math.PI - 0.5); c.dribble += dt * lerp(12.5, 6, c.rush); if (Math.floor(c.dribble / Math.PI - 0.5) !== beat) this.emit('tap', { v: guard ? 0.4 : lerp(1, 0.3, c.rush), p: c });
-      const q = Math.sin(c.dribble), amp = guard ? 0.55 : lerp(1.45, 0.55, c.rush); let l = c.side + (q * 1.1 - Math.sin(c.dribble * 3) * 0.1) * amp, f = lerp(4.1, 5.1, c.rush) + Math.cos(c.dribble) * 0.45 * c.rush;
-      if (c.deke > 0) { const u = 1 - c.deke / 0.62; l = c.dekeDir * (u < 0.35 ? -2.1 * Math.sin(u / 0.35 * Math.PI / 2) : lerp(-2.1, 2.9, 0.5 - 0.5 * Math.cos(Math.min(1, (u - 0.35) / 0.35) * Math.PI))); f = 4 - Math.sin(u * Math.PI) * 0.9; stiff = 30; }
+      const q = sin(c.dribble), amp = guard ? 0.55 : lerp(1.45, 0.55, c.rush); let l = c.side + (q * 1.1 - sin(c.dribble * 3) * 0.1) * amp, f = lerp(4.1, 5.1, c.rush) + cos(c.dribble) * 0.45 * c.rush;
+      if (c.deke > 0) { const u = 1 - c.deke / 0.62; l = c.dekeDir * (u < 0.35 ? -2.1 * sin(u / 0.35 * Math.PI / 2) : lerp(-2.1, 2.9, 0.5 - 0.5 * cos(Math.min(1, (u - 0.35) / 0.35) * Math.PI))); f = 4 - sin(u * Math.PI) * 0.9; stiff = 30; }
       f -= Math.abs(l) * 0.22; bx = c.x + cs * f - sn * l; by = c.y + sn * f + cs * l;
     }
     const b = board(bx, by); if (b.d < 0.4) { bx += b.nx * (0.4 - b.d); by += b.ny * (0.4 - b.d); }
     for (const e of [-1, 1]) if (Math.abs(bx) < 3.35 && by * e > 88.6 && by * e < 93.1) { if (c.y * e < 89) by = 88.6 * e; else if (c.y * e > 92.7) by = 93.1 * e; else bx = sgn(c.x) * 3.35; }
     const D = c.T.dir; if (c.T.wasIn && c.y * D > 24) by = D * Math.max(by * D, 25.6); else if (!c.T.wasIn && by * D > 24.2 && this.inside(c)) by = D * 24.2; // keep it in, or keep it out
-    const k = 1 - Math.exp(-dt * stiff);
+    const k = 1 - exp(-dt * stiff);
     pk.vx = (bx - pk.x) * k / dt; pk.vy = (by - pk.y) * k / dt;
     pk.x += (bx - pk.x) * k; pk.y += (by - pk.y) * k; pk.z = c.pos === 'G' && c.sv && c.sv.held && c.sv.k === 'glove' ? clamp(c.sv.z || 1, 1, 3.4) : 0; // a caught puck shows in the trapper
     const ne = sgn(pk.y), nx = 3.3 - Math.abs(pk.x), nf = pk.y * ne - 88.65, nb = 93.05 - pk.y * ne; if (nx > 0 && nf > 0 && nb > 0) { if (nx < nf && nx < nb) pk.x = sgn(pk.x) * 3.3; else pk.y = ne * (nf < nb ? 88.65 : 93.05); } // round the cage with it, not through a corner
@@ -559,7 +585,7 @@ class Match {
       const v = hyp(pk.vx, pk.vy); if (v < 0.2) { pk.vx = pk.vy = 0; if (pk.z <= 0 && pk.vz <= 0) return; }
       const f = Math.max(0, v - (G.friction + v * G.drag) * h) / (v || 1); pk.vx *= f; pk.vy *= f; pk.spin += v * h * 0.2; pk.wob = Math.max(0, pk.wob - h * 0.9);
       const ox = pk.x, oy = pk.y, oz = pk.z; pk.x += pk.vx * h; pk.y += pk.vy * h;
-      if (pk.pass && pk.pass.sauce) { const q = (this.t - pk.pass.t0) / Math.max(0.1, pk.pass.dur); if (q < 1) pk.z = Math.sin(Math.PI * q) * 1.6; else if (oz > 0) { pk.z = pk.vz = 0; pk.wob = Math.max(pk.wob, 0.35); } }
+      if (pk.pass && pk.pass.sauce) { const q = (this.t - pk.pass.t0) / Math.max(0.1, pk.pass.dur); if (q < 1) pk.z = sin(Math.PI * q) * 1.6; else if (oz > 0) { pk.z = pk.vz = 0; pk.wob = Math.max(pk.wob, 0.35); } }
       else if (pk.z > 0 || pk.vz > 0) { // it flies, falls and hops
         pk.vz -= G.fall * h; pk.z += pk.vz * h;
         if (pk.z <= 0) { pk.z = 0; if (pk.vz < -5) { pk.wob = clamp(pk.wob - pk.vz * 0.02, 0, 1); pk.vz *= -G.hop; } else pk.vz = 0; }
@@ -624,7 +650,7 @@ class Match {
   // aim: -1 left side of the net on screen, +1 right side, 0 picks the open side. high: 1 top of the net, -1 along the ice, 0 he picks. 0 and -1 is between the legs
   shoot(c, aim, quick, high) {
     const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !quick) { this.sense(aim, high); return; }
-    c.shotAim = aim; c.shotHigh = high; c.deke = 0; const a = Math.atan2(gy - c.y, -c.x);
+    c.shotAim = aim; c.shotHigh = high; c.deke = 0; const a = atan2(gy - c.y, -c.x);
     if (quick) { c.clip = { k: 'one', t0: this.t, a: c.clip && c.clip.k === 'one' ? c.clip.a : a }; c.kneel = 0.62; this.release(c, true, true); return; }
     // the person always starts a wrist shot, so a tap is quick from anywhere; if the finger is still down when it would go, move() makes it a slap shot
     this.windUp(c, !c.T.person && this.bomb(c) ? 'slap' : 'snap', a);
@@ -639,7 +665,7 @@ class Match {
     for (const T of this.teams) for (const p of T.sk) if (p.one && p !== m) { p.one = null; if (p.clip && p.clip.k === 'one' && p.clip.t0 > this.t) p.clip = null; }
     if (!m || m.stun > 0) return; const dir = m.T.dir, y = m.y * dir, want = m.T.person ? m.T.queue && m.T.queue.k === 'shoot' : P.one, dist = hyp(m.x, 89 * dir - m.y);
     if (!want || pk.y * dir < 25 || y < 29 || y > 86 || dist > 62) { if (m.one) { m.one = null; if (m.clip && m.clip.k === 'one') m.clip = null; } return; }
-    const a = m.one ? m.one.a : Math.atan2(89 * dir - m.y, -m.x), hs = m.a.left ? 1 : -1, X = 0.55 * BODY, Y = 2.65 * BODY * hs, cx = m.x + Math.cos(a) * X - Math.sin(a) * Y, cy = m.y + Math.sin(a) * X + Math.cos(a) * Y;
+    const a = m.one ? m.one.a : atan2(89 * dir - m.y, -m.x), hs = m.a.left ? 1 : -1, X = 0.55 * BODY, Y = 2.65 * BODY * hs, cx = m.x + cos(a) * X - sin(a) * Y, cy = m.y + sin(a) * X + cos(a) * Y;
     const v = hyp(pk.vx, pk.vy) || 1, along = ((cx - pk.x) * pk.vx + (cy - pk.y) * pk.vy) / v, eta = Math.max(0, along) / v;
     m.one = { a, eta, cx, cy, ox: pk.x + pk.vx / v * along - cx, oy: pk.y + pk.vy / v * along - cy, past: along < -1 };
     if (eta < 0.44) { if (!m.clip || m.clip.k !== 'one') m.clip = { k: 'one', t0: this.t + eta, a }; m.clip.t0 = lerp(m.clip.t0, this.t + eta, 0.25); }
@@ -659,10 +685,10 @@ class Match {
     const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < 0.13 + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
     if (legs) side = clamp((pk.x + (g.x - pk.x) * clamp((gy - pk.y) / ((g.y - pk.y) || 1), 0, 3)) / 2.45, -0.9, 0.9);
     const tx = side * 2.45, tz = legs ? 0 : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.014 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray;
-    const a = Math.atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
-    pk.c = null; pk.pass = null; pk.vx = Math.cos(a) * v; pk.vy = Math.sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
+    const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
+    pk.c = null; pk.pass = null; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
     pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: 0, delay: 0, counted: false };
-    this.loft(Math.max(0, tz + this.gauss() * (0.28 + d * 0.018) * (2 - c.a.shot) * (slap ? 1.2 : 1)), Math.abs(gy - pk.y) / Math.max(0.2, Math.abs(Math.sin(a)))); pk.wob = slap ? 0.5 * this.rand() : 0;
+    this.loft(Math.max(0, tz + this.gauss() * (0.28 + d * 0.018) * (2 - c.a.shot) * (slap ? 1.2 : 1)), Math.abs(gy - pk.y) / Math.max(0.2, Math.abs(sin(a)))); pk.wob = slap ? 0.5 * this.rand() : 0;
     T.st.att++; this.touch(c);
     this.emit('shot', { v, slap: !!slap, one: !!one, p: c, d });
   }
@@ -684,14 +710,14 @@ class Match {
         if (off < (kill ? 1.75 : 1.35) && this.rand() < (kill ? 0.75 : p.role === 'block' || p.role === 'front' ? 0.62 : 0.5)) {
           D.st.blocks++; this.emit('block', { v, hard: S.slap }); pk.shot = null; pk.last = p; pk.from = null;
           // it comes off him hard and anywhere but onto his stick; a slap shot also costs him a moment
-          const a = Math.atan2(pk.vy, pk.vx) + Math.PI + (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 1.3), w = v * (0.2 + this.rand() * 0.2); pk.x += Math.cos(a) * 1.2; pk.y += Math.sin(a) * 1.2; pk.vx = Math.cos(a) * w; pk.vy = Math.sin(a) * w; pk.vz = this.rand() * 7; pk.wob = 1;
+          const a = atan2(pk.vy, pk.vx) + Math.PI + (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 1.3), w = v * (0.2 + this.rand() * 0.2); pk.x += cos(a) * 1.2; pk.y += sin(a) * 1.2; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 7; pk.wob = 1;
           p.noTouch = S.slap ? 1 : 0.6; p.stun = Math.max(p.stun, S.slap ? 0.5 : 0.15); for (const o of D.sk) if (o !== p && hyp(o.x - pk.x, o.y - pk.y) < 9) o.noTouch = Math.max(o.noTouch, 0.3); return true;
         }
         if (off < 2.4) S.delay += 0.03;
       } else if (off < 3 && left < 22 && left > 2) {
         S.delay += 0.07; // screen
         if (this.rand() < 0.24) { // tip
-          const tx = (this.rand() * 2 - 1) * 3.6, a = Math.atan2(89 * T.dir - pk.y, tx - pk.x), w = v * 0.8; pk.vx = Math.cos(a) * w; pk.vy = Math.sin(a) * w; S.t0 = this.t - 0.03; S.tip = p; S.by = p; S.d = Math.max(4, left); this.loft(this.rand() * 3.4, left / Math.max(0.3, Math.abs(Math.sin(a)))); pk.wob = 0.8; this.touch(p); this.emit('tip', { v }); return true;
+          const tx = (this.rand() * 2 - 1) * 3.6, a = atan2(89 * T.dir - pk.y, tx - pk.x), w = v * 0.8; pk.vx = cos(a) * w; pk.vy = sin(a) * w; S.t0 = this.t - 0.03; S.tip = p; S.by = p; S.d = Math.max(4, left); this.loft(this.rand() * 3.4, left / Math.max(0.3, Math.abs(sin(a)))); pk.wob = 0.8; this.touch(p); this.emit('tip', { v }); return true;
         }
       } else if (off < 1.2 && this.rand() < 0.2) { pk.shot = null; pk.vx *= 0.2; pk.vy *= 0.2; pk.vz = 0; pk.wob = 0.8; this.emit('block', { v }); return true; }
     }
@@ -734,19 +760,19 @@ class Match {
     // only the trapper and the chest really hold on to a puck; what hits stick, pads or blocker mostly comes back out
     const hold = { glove: 0.8, chest: 0.5, stick: 0.12, pad: 0.05, blocker: 0 }[k] - (S.slap ? 0.18 : 0) + (S.d > 38 ? 0.06 : 0); this.hush();
     if (this.rand() < hold) {
-      const x = k === 'glove' ? 0.9 : 0.8, y = k === 'glove' ? clamp(off, -2.6, 2.6) : 0; pk.x = g.x + Math.cos(g.face) * x - Math.sin(g.face) * y; pk.y = g.y + Math.sin(g.face) * x + Math.cos(g.face) * y; pk.vx = pk.vy = 0;
+      const x = k === 'glove' ? 0.9 : 0.8, y = k === 'glove' ? clamp(off, -2.6, 2.6) : 0; pk.x = g.x + cos(g.face) * x - sin(g.face) * y; pk.y = g.y + sin(g.face) * x + cos(g.face) * y; pk.vx = pk.vy = 0;
       g.sv.held = true; this.take(g, 'glove', [x, y]); return;
     }
     // rebounds: he steers what he can to the corner on that side, but some come back out in front
     const r = this.rand(), bad = r < { glove: 0.8, chest: 0.85, stick: 0.45, pad: 0.46, blocker: 0.32 }[k], sd = Math.abs(off) > 0.3 ? side : r * 50 % 1 < 0.5 ? -1 : 1, a = out + sd * (bad ? this.rand() * 0.95 - 0.15 : 1.05 + this.rand() * 0.5);
     const w = (bad ? 13 + this.rand() * 18 : 20 + this.rand() * 24) * (S.slap ? 1.35 : 1); for (const o of D.sk) if (S.slap && hyp(o.x - g.x, o.y - g.y) < 14) o.noTouch = Math.max(o.noTouch, 0.2);
-    g.reb = this.t + 0.8; pk.x = g.x + Math.cos(a) * 2.1; pk.y = g.y + Math.sin(a) * 2.1; pk.vx = Math.cos(a) * w; pk.vy = Math.sin(a) * w; pk.wob = 0.3 + r * 0.6; pk.vz = { glove: 1, chest: 1, stick: 3, pad: 5, blocker: 9 }[k] * r; // off a pad it hops, off the blocker it can go up in the air
+    g.reb = this.t + 0.8; pk.x = g.x + cos(a) * 2.1; pk.y = g.y + sin(a) * 2.1; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.wob = 0.3 + r * 0.6; pk.vz = { glove: 1, chest: 1, stick: 3, pad: 5, blocker: 9 }[k] * r; // off a pad it hops, off the blocker it can go up in the air
   }
 
   // ---------- passing ----------
   lead(c, m, v) {
     let tx = m.x, ty = m.y, t = 0; const pk = this.puck;
-    for (let i = 0; i < 4; i++) { t = hyp(tx - pk.x, ty - pk.y) / v; const k = Math.min(t, 1) * 0.9; tx = m.x + Math.cos(m.face) * 2.2 + m.vx * k; ty = m.y + Math.sin(m.face) * 2.2 + m.vy * k; }
+    for (let i = 0; i < 4; i++) { t = hyp(tx - pk.x, ty - pk.y) / v; const k = Math.min(t, 1) * 0.9; tx = m.x + cos(m.face) * 2.2 + m.vx * k; ty = m.y + sin(m.face) * 2.2 + m.vy * k; }
     const b = board(tx, ty); if (b.d < 2) { tx += b.nx * (2 - b.d); ty += b.ny * (2 - b.d); }
     return [tx, ty, t];
   }
@@ -758,10 +784,10 @@ class Match {
     let v = clamp(44 + d0 * 0.62, G.passMin, G.passMax); if (pt) v = clamp(26 + d0 * 0.55, 30, 84); if (sp) v = sp;
     const [tx, ty] = pt || this.lead(c, m, v);
     let near = 99, hunt = 0; for (const o of opp.sk) { const q = hyp(o.x - c.x, o.y - c.y); near = Math.min(near, q); if (o.hunt) hunt = Math.max(hunt, clamp((14 - q) / 7, 0, 1)); } // hunted by a pressing team, the pass is hurried
-    const a = Math.atan2(ty - pk.y, tx - pk.x) + this.gauss() * 0.017 * (1.35 - 0.7 * (m && m.a.chem !== undefined && c.a.chem !== undefined ? Math.min(c.a.chem, m.a.chem) : 0.5)) * (2.1 - c.a.pass) * Math.max(near < 5 ? 1.8 : 1, 1 + hunt * 7), d = hyp(tx - pk.x, ty - pk.y);
+    const a = atan2(ty - pk.y, tx - pk.x) + this.gauss() * 0.017 * (1.35 - 0.7 * (m && m.a.chem !== undefined && c.a.chem !== undefined ? Math.min(c.a.chem, m.a.chem) : 0.5)) * (2.1 - c.a.pass) * Math.max(near < 5 ? 1.8 : 1, 1 + hunt * 7), d = hyp(tx - pk.x, ty - pk.y);
     // lift it over a stick in the middle of the lane
     let sauce = false; if (d > 16 && d < 75) for (const o of opp.sk) { const q = segNear(pk.x, pk.y, tx, ty, o.x, o.y); if (q[1] < 4 && q[0] > 0.2 && q[0] < 0.72) sauce = this.rand() < 0.3 + (c.a.pass - 1) * 2; }
-    pk.c = null; pk.shot = null; pk.dump = !!pt; pk.z = pk.vz = pk.wob = 0; pk.vx = Math.cos(a) * v; pk.vy = Math.sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team];
+    pk.c = null; pk.shot = null; pk.dump = !!pt; pk.z = pk.vz = pk.wob = 0; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team];
     pk.pass = { by: c, to: pt ? null : m, t0: this.t, dur: d / v, tried: new Set(), sauce, len: d };
     c.noTouch = pt ? 0.6 : 0.4; c.clip = { k: 'pass', t0: this.t, a };
     if (!pt && !T.person) { const lx = tx * T.dir, ly = ty * T.dir; pk.pass.one = ly > 32 && ly < 85 && d > 12 && root.HockeyAI.xg(lx, ly) > 0.05 && this.rand() < 0.75; }
@@ -780,7 +806,7 @@ class Match {
     if (from && from.by.team !== p.team) { T.st.take++; this.emit('steal', { p }); }
     if (this.touches && this.touches.length && this.touches[this.touches.length - 1].team !== p.team) this.touches = [];
     pk.c = p; pk.pass = pk.shot = null; pk.dump = false; pk.z = pk.vz = pk.wob = 0; pk.last = p; pk.from = [pk.x, pk.y, p.team]; p.gotT = this.t; p.thinkT = this.t + 0.12 + this.rand() * 0.3 + (T.person ? 0 : this.lag); p.viaPass = !!from; p.carryA = null; p.plan = null; p.oneHit = !!p.one; p.one = null; if (!p.oneHit) p.clip = null; p.wind = 0; p.rush = 0; p.deke = 0;
-    const hs = -(pk.x - p.x) * Math.sin(p.face) + (pk.y - p.y) * Math.cos(p.face); p.side = clamp(hs, -2, 2); p.dribble = 0;
+    const hs = -(pk.x - p.x) * sin(p.face) + (pk.y - p.y) * cos(p.face); p.side = clamp(hs, -2, 2); p.dribble = 0;
     this.touch(p);
     for (const o of O.sk) o.cool = Math.max(o.cool, 0.28);
     if (how !== 'quiet') this.emit('catch', { v: hyp(pk.vx, pk.vy), p });
@@ -799,13 +825,13 @@ class Match {
       if (d < 2 && (v < 62 || !(pk.pass && pk.pass.to)) && !caged(g.x, g.y, pk.x, pk.y)) {
         const press = this.rushed(g); // in a scramble he does not always get on top of it
         if (press ? this.rand() < 0.7 : v < 30) { this.take(g, press ? 'cover' : 'stick'); return; } if (press) g.reb = this.t + 0.4;
-        const a = Math.atan2(pk.y - g.y, pk.x - g.x); pk.x = g.x + Math.cos(a) * 2.05; pk.y = g.y + Math.sin(a) * 2.05; if (Math.abs(pk.x) < 3.25 && pk.y * ce > 88.6 && pk.y * ce < 92.9) pk.y = 88.6 * ce; /* out from under him, but never into his own net */ const vn = pk.vx * Math.cos(a) + pk.vy * Math.sin(a); if (vn < 0) { pk.vx -= 1.3 * vn * Math.cos(a); pk.vy -= 1.3 * vn * Math.sin(a); pk.vx *= 0.35; pk.vy *= 0.35; pk.last = g; pk.pass = null; if (vn < -8) this.emit('pad', { v: -vn }); }
+        const a = atan2(pk.y - g.y, pk.x - g.x); pk.x = g.x + cos(a) * 2.05; pk.y = g.y + sin(a) * 2.05; if (Math.abs(pk.x) < 3.25 && pk.y * ce > 88.6 && pk.y * ce < 92.9) pk.y = 88.6 * ce; /* out from under him, but never into his own net */ const vn = pk.vx * cos(a) + pk.vy * sin(a); if (vn < 0) { pk.vx -= 1.3 * vn * cos(a); pk.vy -= 1.3 * vn * sin(a); pk.vx *= 0.35; pk.vy *= 0.35; pk.last = g; pk.pass = null; if (vn < -8) this.emit('pad', { v: -vn }); }
       }
     }
     let best = null, bd = 1e9;
     for (const p of this.players) {
       if (p.pos === 'G' || p.noTouch > 0 || p.stun > 0.25 || caged(p.x, p.y, pk.x, pk.y)) continue;
-      const bx = p.x + Math.cos(p.face) * 3, by = p.y + Math.sin(p.face) * 3, one = P && P.to === p && p.one && !p.one.past; let d = Math.min(hyp(bx - pk.x, by - pk.y), hyp(p.x - pk.x, p.y - pk.y) + 0.5);
+      const bx = p.x + cos(p.face) * 3, by = p.y + sin(p.face) * 3, one = P && P.to === p && p.one && !p.one.past; let d = Math.min(hyp(bx - pk.x, by - pk.y), hyp(p.x - pk.x, p.y - pk.y) + 0.5);
       if (one) { if (hyp(p.one.cx - pk.x, p.one.cy - pk.y) < 1.7 + v * dt) { this.gain(p, 'quiet'); if (!p.T.person && pk.c === p) this.shoot(p, 0, true); return; } if (d > 1.6) continue; }
       if (P && P.by !== p) {
         const foe = p.team !== P.by.team, reach = foe ? (P.sauce && pk.z > 0.5 ? 1.2 : 2.9) : P.to === p ? 3.5 : 2.6;
@@ -815,7 +841,7 @@ class Match {
           const pr = clamp((0.78 - (v - 40) * 0.005) * p.a.def * p.T.bite * (age < 0.16 ? 0.45 : 1) * (d < 1.6 ? 1.15 : 0.85) * (p.react > 0 ? 0.6 : 1), 0.1, 0.88);
           if (this.rand() > pr) continue;
           if (this.rand() < 0.55 || v < 34) { this.gain(p); return; }
-          const a = Math.atan2(pk.vy, pk.vx) + this.gauss() * 1.2, w = v * (0.2 + this.rand() * 0.25); pk.vx = Math.cos(a) * w; pk.vy = Math.sin(a) * w; pk.pass = null; pk.z = 0; pk.last = p; pk.from = null; this.emit('deflect', { v }); return;
+          const a = atan2(pk.vy, pk.vx) + this.gauss() * 1.2, w = v * (0.2 + this.rand() * 0.25); pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.pass = null; pk.z = 0; pk.last = p; pk.from = null; this.emit('deflect', { v }); return;
         }
         if (P.to !== p) { if (P.to && v > 35 && this.t - P.t0 < P.dur) continue; }
         P.tried.add(p);
@@ -825,7 +851,7 @@ class Match {
       }
       if (P && P.by === p) continue;
       const rv = hyp(pk.vx - p.vx, pk.vy - p.vy);
-      if (rv > 46) { if (d < 2 && !pk.dump) { const a = Math.atan2(pk.vy, pk.vx) + this.gauss() * 1.1, w = v * (0.3 + this.rand() * 0.25); pk.vx = Math.cos(a) * w; pk.vy = Math.sin(a) * w; pk.last = p; pk.from = null; p.noTouch = 0.35; this.emit('deflect', { v }); return; } continue; } // too hot to handle: it only gets knocked down
+      if (rv > 46) { if (d < 2 && !pk.dump) { const a = atan2(pk.vy, pk.vx) + this.gauss() * 1.1, w = v * (0.3 + this.rand() * 0.25); pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.last = p; pk.from = null; p.noTouch = 0.35; this.emit('deflect', { v }); return; } continue; } // too hot to handle: it only gets knocked down
       if (d < G.pickup && d < bd) { bd = d; best = p; }
     }
     if (!best) return;
@@ -836,7 +862,7 @@ class Match {
       this.emit('battle', { v: 20 });
       const pw = 0.5 + (best.a.def + best.a.hand - foe.a.def - foe.a.hand) * 0.35;
       if (this.rand() < 0.5) { this.gain(this.rand() < pw ? best : foe); return; }
-      const a = this.rand() * 6.283, w = 7 + this.rand() * 9; pk.vx = Math.cos(a) * w; pk.vy = Math.sin(a) * w; pk.pass = null; pk.from = null; pk.last = this.rand() < 0.5 ? best : foe; return;
+      const a = this.rand() * 6.283, w = 7 + this.rand() * 9; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.pass = null; pk.from = null; pk.last = this.rand() < 0.5 ? best : foe; return;
     }
     this.gain(best, v < 10 ? 'quiet' : '');
   }
@@ -847,9 +873,9 @@ class Match {
     for (const o of this.teams[1 - c.team].sk) {
       if (o.cool > 0 || o.stun > 0) continue;
       const d = hyp(o.x - pk.x, o.y - pk.y); if (d > 4.3 || caged(o.x, o.y, pk.x, pk.y)) continue;
-      const af = Math.abs(angDiff(Math.atan2(pk.y - o.y, pk.x - o.x), o.face)); if (af > 1.5) continue;
+      const af = Math.abs(angDiff(atan2(pk.y - o.y, pk.x - o.x), o.face)); if (af > 1.5) continue;
       o.cool = 0.42 + this.rand() * 0.25; if (!o.clip) o.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
-      const ang = Math.abs(angDiff(Math.atan2(o.y - c.y, o.x - c.x), c.face)), front = ang < 1 ? 1.25 : ang < 2 ? 0.9 : 0.55;
+      const ang = Math.abs(angDiff(atan2(o.y - c.y, o.x - c.x), c.face)), front = ang < 1 ? 1.25 : ang < 2 ? 0.9 : 0.55;
       const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * o.T.bite * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1), 0.04, 0.6);
       if (this.rand() < pr) {
         c.cool = 0.5; o.T.st.take++;
@@ -994,5 +1020,5 @@ function segBox(x0, y0, x1, y1, bx, by0, by1) {
   return true;
 }
 
-root.Hockey = { DUEL, bounce, caged, Match, RINK, G, BODY, CLIPS, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
+root.Hockey = { maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, bounce, caged, Match, RINK, G, BODY, CLIPS, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
 })(typeof window !== 'undefined' ? window : globalThis);

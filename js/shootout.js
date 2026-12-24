@@ -1,7 +1,7 @@
 // The shootout: a Match of its own, one shooter against one goalie in turns. How they play is in solo.js; here are the turns, the marks and the end.
 (function (root) {
 'use strict';
-const { Match, hyp, sgn, clamp } = root.Hockey;
+const { Match, hyp, sgn, clamp, maths: { sin, cos } } = root.Hockey;
 
 // Is it decided? marks: for each team a list of 1 (goal) and 0. Best of `rounds`, then one each until somebody is ahead
 function winner(marks, rounds) {
@@ -34,7 +34,7 @@ class Shootout extends Match {
   stopped(k, off, S, v) {
     const { g, e } = this.solo, pk = this.puck, hold = { glove: 0.85, chest: 0.6 }[k] || 0; S.by.T.st.shots++; pk.shot = null; pk.last = g; if (!g.sv || !g.sv.to || this.t - g.sv.t0 > 0.85) g.sv = { k, off: clamp(off, -3.3, 3.3), z: pk.z, t0: this.t - 0.1 }; g.sv.hit = this.t; pk.y -= e; this.emit('save', { v, d: S.d, g, how: k, z: pk.z });
     if (this.rand() < hold) { g.sv.held = true; g.sv.z = pk.z; Object.assign(g, { how: 'glove', at: [0.9, k === 'glove' ? clamp(off, -2.6, 2.6) : 0], heldT: this.t }); pk.vx = pk.vy = pk.vz = 0; pk.c = g; }
-    else { const a = g.face + (sgn(off) || 1) * (0.4 + this.rand() * 0.9), w = 14 + this.rand() * 22; pk.vx = Math.cos(a) * w; pk.vy = Math.sin(a) * w; pk.vz = { pad: 6, blocker: 10 }[k] * this.rand() || 2; pk.wob = 0.7; }
+    else { const a = g.face + (sgn(off) || 1) * (0.4 + this.rand() * 0.9), w = 14 + this.rand() * 22; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = { pad: 6, blocker: 10 }[k] * this.rand() || 2; pk.wob = 0.7; }
     this.done('save');
   }
   done(res) { if (this.res) return; const p = this.solo.p; this.solo.over = this.res = res; this.marks[this.side].push(res === 'goal' ? 1 : 0); this.log.push({ team: this.side, a: p.a, res }); this.win = winner(this.marks, this.rounds); this.phase = 'after'; this.phT = 0; if (this.state === 'play') { this.state = 'dead'; this.why = res; this.stateT = 99; } this.emit('done', { res, team: this.side }); }

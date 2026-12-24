@@ -48,6 +48,8 @@ Several Claude threads may be open on this project at once.
 - `M.user` is only whose phone it is: for the picture, the sound and as the default for taps. Never let `engine.js`, `ai.js` or `solo.js` decide anything by it: two phones with different `user` and the same taps must work out the same game (`test/two.js`).
 - How well a team takes pucks, aims and saves is in `T.bite`, `T.stray` and `T.reach`, set once in the constructor: from the level against the computer, from `DUEL`, the same for both, with two people. Breakaways (`solos`) are off with two people.
 - All randomness in the engine goes through `M.rand()`, which keeps its state in the match. Never use `Math.random()` in `engine.js` or `ai.js`: goal replays re-run a copy of the match and must come out identical (`test/copy.js`).
+- Browsers differ in the last digit of `Math.sin`, `cos`, `atan2`, `exp`, `log`, `pow`, `hypot` and `**`: with those, Safari and Chrome were playing different games within ten seconds of the same taps. The engine has its own (`Hockey.maths` in `engine.js`), made of + - * / and `Math.sqrt` only. Use them in `engine.js`, `ai.js`, `solo.js` and `shootout.js`; drawing and sound may use `Math`. `test/same.js` checks.
+- `M.sum()` is the state of play in one number, for two phones to compare now and then.
 - Keep functions out of the match state, or `copy()` breaks (it uses `structuredClone`).
 - `HockeyAI.path()` looks ahead with the engine's own puck physics: `bounce()` for the boards, `G.friction` and `G.drag` for the ice. Keep it that way.
 - The puck carrier `puck.c` can be a goalie. He is not in `T.sk`, he does not skate with `move()` but with `mind()`, and `g.how` says what he is doing: `glove`, `stick` or `cover` (whistle on its way). `take()` gives him the puck, `freeze()` makes him cover it.
@@ -134,7 +136,7 @@ Several Claude threads may be open on this project at once.
 
 ## Tests
 
-Run from the project folder. The slow ones take a first seed, so run them in parts side by side. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line` and `copy`.
+Run from the project folder. The slow ones take a first seed, so run them in parts side by side. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line`, `copy` and `same`.
 
 Node only:
 - `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, and the smarter carrier, Normal was about 2.4 goals for and 1.2 against (272 games), Hard about 1.6 and 1.7 (68 games). Use 100 games or more: 25 can be off by half a goal
@@ -150,6 +152,7 @@ Node only:
 - `test/shootout.js <attempts> [level]`: the shootout's rules, and how often bots score from different places and with different reactions. On 23 Dec 2026 on Normal: a well-aimed shot from 14-20 ft about 50-60%, from 32 ft about 15%, from the wing 50% back the way he came and 35% on across. A goalie who does nothing lets in about 60%, one who reacts in 0.6 s about 40%
 - `SOLO=1 test/balance.js 15 1 42 <first seed>`: with breakaways, a few of them side by side. On 23 Dec 2026 about 2.6 goals for and 1.4 against (60 games)
 - `test/two.js <games> <first seed> <pace 0> <pace 1>`: two people against each other, played by bots: both phones work out the same game, nobody's taps touch the other's, goals and wins for each. A pace of `s1` is somebody with an eye for the game, `n1` one who never passes. On 24 Dec 2026: 1.3 goals each for ordinary players, just under 6 for very good ones; good passing beats bad passing every time, quick beats slow, and never passing loses to a good passer. Team 0 may have a very small edge (805 goals to 726 in 500 games, two standard errors), so draw at random who gets which team `CHECK=0` in front leaves out the checks, `BITE`, `STRAY`, `REACH` try other numbers for `DUEL`
+- `test/same.js <first seed> <games>`: the same taps give the same game in Chrome's engine (Node), in Safari's (Bun, left out if not installed) and in one whose own maths is a hair off. Run it after every change to the engine or the AI
 - `test/copy.js <first> <games>`: replays identical to the live game
 - `test/carry.js <games> <first seed> <level>`: what the person's carriers do by themselves. On 23 Dec 2026, per game: turned back with open ice ahead about 2 times (5 before `plan()`), lost the puck about 6 times (10 before)
 - `test/pp.js`, `tac.js`, `change.js`, `savemix.js`, `point.js`, `range.js`, `breakaway.js`, `sense.js`, `jerk.js`, `human.js`, `chem.js`, `queue.js`: power plays, tactics, line changes, saves, point shots, scoring by distance, breakaways, senseless choices, smoothness, a slow player, chemistry, queued taps
