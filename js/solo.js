@@ -29,7 +29,7 @@ const solo = {
   level(n, sharp) { this.lv = {}; for (const k in LV) this.lv[k] = LV[k][n === undefined ? 1 : n]; this.lv.slim = sharp ? 1 : SET.slim; if (sharp) { this.lv.read *= 0.88; this.lv.miss *= 0.75; } },
   // p is alone with the other team's goalie
   alone(p) {
-    const O = this.teams[1 - p.team], g = O.g, e = p.T.dir, me = p.team === this.user, D = 89 - p.y * e, r = () => this.rand();
+    const O = this.teams[1 - p.team], g = O.g, e = p.T.dir, me = p.T.person, D = 89 - p.y * e, r = () => this.rand();
     const s = this.solo = { p, g, e, me, over: '', wait: false, aim: null, cue: null, lane: null, low: 0, sway: r() * 6.28, dropped: false, readT: 0, dropAt: 0, plan: null, t0: this.t, held: 0 }; g.sv = null; g.slide = 0; g.post = 0; g.away = false;
     if (me) s.dropAt = r() < this.lv.drop ? 13 + r() * 7 : 0;
     else { const u = r(), wide = Math.abs(p.x) > 10, side = wide ? sgn(p.x) : r() < 0.5 ? -1 : 1, k = wide || u < 0.35 ? 'wide' : u < 0.72 ? 'deke' : 'straight'; s.plan = { k, s: side, at: Math.min(k === 'deke' ? 13 + r() * 4 : k === 'wide' ? 14 + r() * 9 : 20 + r() * 9, Math.max(12, D - 24)), far: 13 + r() * 9, fake: r() < this.lv.fake, lane: (r() - 0.5) * 8 }; }
@@ -41,7 +41,7 @@ const solo = {
     const pk = this.puck, c = pk.c; let s = this.solo;
     if (!s) {
       if (!c || c.pos === 'G' || c.wind > 0 || c.stun > 0 || !c.alone || c.T.offs || this.teams[1 - c.team].out || this.teams[1 - c.team].g.away) { this.freeT = 0; return; }
-      const D = 89 - c.y * c.T.dir; if (D < (c.team === this.user ? 38 : 44) || D > 74 || Math.abs(c.x) > 30 || this.t - c.gotT < 0.12 || this.teams[1 - c.team].sk.some(o => hyp(o.x - c.x, o.y - c.y) < 7)) { this.freeT = 0; return; }
+      const D = 89 - c.y * c.T.dir; if (D < (c.T.person ? 38 : 44) || D > 74 || Math.abs(c.x) > 30 || this.t - c.gotT < 0.12 || this.teams[1 - c.team].sk.some(o => hyp(o.x - c.x, o.y - c.y) < 7)) { this.freeT = 0; return; }
       if ((this.freeT = (this.freeT || 0) + dt) < 0.2) return; s = this.alone(c); this.emit('solo', { on: true, me: s.me });
     }
     const { p, g, e } = s, shot = pk.shot && pk.shot.solo; if (c === p) {
@@ -79,7 +79,7 @@ const solo = {
   },
   // follows the puck from side to side and backs in as it comes, a step behind (Match.moveGoalie() without the loose pucks and passes)
   track(g, dt) {
-    const s = this.solo, pk = this.puck, e = s.e, mine = g.team === this.user; g.down = Math.max(0, g.down - dt); (g.seen = g.seen || []).push([pk.x, pk.y]); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
+    const s = this.solo, pk = this.puck, e = s.e, mine = g.T.person; g.down = Math.max(0, g.down - dt); (g.seen = g.seen || []).push([pk.x, pk.y]); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
     const [sx, sy] = g.seen[0], dx = sx, dy = Math.max(1, 89 - sy * e), l = hyp(dx, dy), side = clamp((Math.abs(dx) / l - 0.15) * 2, 0, 1), dep = clamp(1.4 + l * 0.085, 1.8, 5) * lerp(1, SET.flat, side), busy = g.sv && this.t - g.sv.t0 < 0.6, tx = busy ? g.x : clamp(dx / l * dep + sgn(dx) * side * SET.post, -2.9, 2.9) + (mine ? 0 : clamp(s.p.vx * this.lv.cheat, -SET.cap, SET.cap) * clamp((60 - l) / 25, 0, 1)), ty = (89 - Math.max(1, dy / l * dep)) * e, wx = (tx - g.x) * 9, wy = (ty - g.y) * 9, sp = hyp(wx, wy), m = g.down > 0.15 ? 4 : mine ? 12 : this.lv.quick * g.a.speed, k = sp > m ? m / sp : 1, ac = 70 * dt;
     g.vx += clamp(wx * k - g.vx, -ac, ac); g.vy += clamp(wy * k - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4;
     const f = -e * Math.PI / 2, to = f + clamp(angDiff(Math.atan2(pk.y - g.y, pk.x - g.x), f), -1.15, 1.15); if (!(pk.shot && pk.shot.solo)) g.face += clamp(angDiff(to, g.face), -9 * dt, 9 * dt); s.low += ((g.down > 0.05 ? 1 : 0) - s.low) * (1 - Math.exp(-dt * 20));

@@ -77,7 +77,7 @@ const AI = {
     M.aiT = (M.aiT || 0) - dt;
     if (M.aiT <= 0) { M.aiT += TICK; this.read(M); for (const T of M.teams) this.team(M, T); }
     const c = M.puck.c;
-    if (c && c.team !== M.user && M.t >= c.thinkT && c.wind <= 0 && !(M.solo && M.solo.p === c)) { c.thinkT = M.t + 0.12 + M.rand() * 0.06; this.decide(M, c); }
+    if (c && !c.T.person && M.t >= c.thinkT && c.wind <= 0 && !(M.solo && M.solo.p === c)) { c.thinkT = M.t + 0.12 + M.rand() * 0.06; this.decide(M, c); }
   },
 
   // Who is in control, and who is first to a loose puck
@@ -93,7 +93,7 @@ const AI = {
     else if (Math.abs(A.ct - B.ct) > 0.3) ctl = A.ct < B.ct ? 0 : 1; else ctl = M.ctl === undefined ? 0 : M.ctl;
     if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = Math.max(p.react, 0.1 + M.rand() * 0.22); p.slot = null; } }
     // the computer pulls its goalie when it has the puck late and is a goal or two down
-    for (const T of M.teams) if (T.id !== M.user && !T.out && M.period === 3 && M.clock < M.periodLen * 0.17 && T.id === ctl && pk.y * T.dir > 0) { const dn = M.teams[1 - T.id].score - T.score; if (dn > 0 && dn < 3) M.pull(T, true); }
+    for (const T of M.teams) if (!T.person && !T.out && M.period === 3 && M.clock < M.periodLen * 0.17 && T.id === ctl && pk.y * T.dir > 0) { const dn = M.teams[1 - T.id].score - T.score; if (dn > 0 && dn < 3) M.pull(T, true); }
     for (const T of M.teams) { T.has = T.id === ctl; if (T.variantT <= 0) { T.variant = Math.floor(M.rand() * 3); T.variantT = 3.5 + M.rand() * 3; } }
   },
 
@@ -306,7 +306,7 @@ const AI = {
       else if (me.y < -72) urg = Math.min(urg, 0.62); else if (me.y < -25) urg = Math.min(urg, 0.9);
     }
     const stiff = c.plan && c.plan.g ? 0.35 : 1; // on a decided route he is willing to turn hard
-    const wary = HURT * (T.id === M.user ? 1 : M.bite * M.bite); // the computer's carriers see a hit coming less well on the easier levels
+    const wary = HURT * (T.person ? 1 : T.bite * T.bite); // the computer's carriers see a hit coming less well on the easier levels
     let best = -1e9, ba = null; const foes = O.filter(o => { const l = X.me(o); return o.stun <= 0 && hyp(l.x - me.x, l.y - me.y) < 26; });
     for (let i = 0; i < 18; i++) {
       const a = i * Math.PI / 9, look = 0.75, v = 24 * urg, nx = me.x + me.vx * 0.3 + Math.cos(a) * v * (look - 0.25), ny = me.y + me.vy * 0.3 + Math.sin(a) * v * (look - 0.25);
@@ -490,7 +490,7 @@ const AI = {
 
   decide(M, c) {
     if (c.pos === 'G') { this.keeper(M, c); return; }
-    const T = c.T, X = T.ctx, me = X.me(c), d = X.d, pk = M.puck, O = X.O.sk, held = M.t - c.gotT, noise = () => M.gauss() * 0.009 * (T.id === M.user ? 1 : M.fuzz);
+    const T = c.T, X = T.ctx, me = X.me(c), d = X.d, pk = M.puck, O = X.O.sk, held = M.t - c.gotT, noise = () => M.gauss() * 0.009 * (T.person ? 1 : M.fuzz);
     let near = 99, ahead = 0; for (const o of O) { const l = X.me(o), q = hyp(l.x - me.x, l.y - me.y); near = Math.min(near, q); if (l.y > me.y - 2 && q < 24) ahead++; }
     const press = clamp(1 - (near - 3) / 11, 0, 1);
     // carry on
