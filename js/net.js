@@ -90,7 +90,7 @@ function count(M, u, t, run) {
     case 'o': return run('tapPass', [t[1], t[2], u]);
     case 's': return run('tapShoot', [t[1], t[2], !!t[3], u]);
     case 't': return T.queue && T.queue.k === 'pass' ? run('tapThen', [u]) : run('tapShoot', [0, 0, false, u]);
-    case 'f': { const c = M.puck.c; if (!M.solo && c && c.team === u && c.pos !== 'G') return run('tapShoot', [side(t[1], 1.5), side(t[2] - 1.8, 0.7), false, u]); return run('fire', [t[1], t[2], u]); } // caught in the meantime, but the puck is still his: then an ordinary shot at that side
+    case 'f': { const c = M.puck.c; if (!M.solo && c && c.team === u && c.pos !== 'G') return run('tapShoot', [side(t[1], 1.5), side(t[2] - 1.8, 0.7), false, u]); return run('fire', [t[1], t[2], u]); } // caught in the meantime, but the puck is still his: then an ordinary shot at that side, or a dump-in from outside the zone, as with the Shoot button
     case 'c': return M.solo ? run('cut', [M.solo.p.x + t[1], u]) : null;
     case 'l': return run('lift', [u]);
     case 'g': return run('pullUser', [!!t[1], u]);
