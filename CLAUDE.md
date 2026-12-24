@@ -26,6 +26,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/league.js` | Clubs, schedule, playoffs, market, ageing, awards, careers, records, save format (`pack` / `unpack`, `v: 3`; `upgrade()` brings `v: 2` along) |
 | `js/office.js` | Season and manager screens, saving |
 | `js/main.js` | Game loop, input, score strip, goal replays, power play practice |
+| `js/3d/` | The 3D look: see below |
 | `js/app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | The game as an app on the home screen, kept on the phone for playing offline. `sw.js` reads the list of files out of `index.html` |
 | `js/teams.js` | Two invented teams, used only by the tests |
 
@@ -103,7 +104,7 @@ Several Claude threads may be open on this project at once.
 - After a goal the scorer peels off with his arms up and the others skate to him. A high goal knocks the water bottle off the net.
 - The wrist shot is keyed from slow-motion video: puck dragged behind the hip, weight on the stick-side leg, other skate tucked up behind, stick wrapped round the far side.
 - Players have real proportions, measured from video: the head about a seventh of the height and low between wide shoulders, bulky pants, a deep knee bend. No oversized heads, no stiff motions.
-- The look aims towards modern console hockey games, in steps: first better bodies and motion in the present drawing (done), then a single skater in real 3D (WebGL) to try on the phone, and only then decide on the rest.
+- The look aims towards modern console hockey games, in steps: first better bodies and motion in the present drawing (done), then real 3D (WebGL) as a setting beside the classic look. Classic is the default, and what phones without 3D get.
 - A slap shot cannot be picked up by a blocker: it bounces off as a loose puck.
 - Goalies give up rebounds: only the glove and the chest really hold on to a puck, about one save in six in all.
 - No whistle straight on a save. With an opponent on top of him the goalie covers it and the whistle comes 0.6-0.95 s later. Otherwise he has `G.hold` (3.5 s) to play it, then he covers it. Opponents hang back at first instead of running at him.
@@ -174,24 +175,28 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
-## The 3D trial (branch `claude/experiment-3d-skater` only)
+## The 3D look (`js/3d/`)
 
-`skater3d.html` is a page of its own, to judge the look and the speed on the person's phone. The game's files are untouched, and it borrows the engine, `HockeyBody.pose()` / `solve()`, the ice of `View.paintIce()` and the net of `View.cage()`. WebGL 2 without a library: npm was out of reach when it was made.
+The setting "Graphics" on the menu and in the pause screen: classic, or the same game in 3D. `looks()` in `js/main.js` changes over at any moment, by handing `view`, `side` and `cam` from one set to the other; neither set holds anything of the match. So rules, taps, sounds and screens exist once, and whatever draws has to be reached through those three. New motions and poses show in both looks by themselves, anything only drawn has to be made twice. 3D is made when first chosen: until then nothing touches the graphics chip. `data-gfx` on `<html>` is the default, 0 classic or 1 3D. A phone without WebGL 2 stays classic. WebGL 2 without a library.
 
-- `lab/model.js`: the skater, sculpted from distance functions and meshed as the page loads (75,000 triangles close up, 8,000 from afar). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
-- `lab/gl.js`: shaders and drawing: shadows, the rink mirrored in the ice at a third of the size, lamps as a formula (`env()`)
-- `lab/arena.js`: boards, glass, stands, nets, puck. `lab/scene.js`, used by both pages: `Scene` (who wears what, which model for whom), `Governor` (frame counter, sharpness, the text of the Copy button). `lab/skater.js`: the trial page, the lone skater's routine (`moves()`), its cameras
-- `play3d.html` is the game itself in 3D. It is made out of `index.html` by `python3 lab/page.py`: never edit it by hand, and run that after merging `main`. `lab/view3d.js` puts itself in the place of `HockeyView`, `HockeySide` and `HockeyShotCam` before `js/main.js` starts, so rules, taps, sounds and screens are the game's own. The picture is on `#ice3d`, underneath; `#rink` lies over it, see-through, and takes the taps
+`skater3d.html` with `lab/skater.js` is a page of its own for looking at one skater or goalie and for measuring; the game does not use it.
+
+- `js/3d/model.js`: the skater, sculpted from distance functions and meshed as the page loads (75,000 triangles close up, 8,000 from afar). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
+- `js/3d/gl.js`: shaders and drawing: shadows, the rink mirrored in the ice at a third of the size, lamps as a formula (`env()`)
+- `js/3d/arena.js`: boards, glass, stands, nets, puck. `js/3d/scene.js`: `Scene` (who wears what, which model for whom), `Governor` (frame counter, sharpness, the text of the Copy button). `lab/skater.js`: the trial page, the lone skater's routine (`moves()`), its cameras
+- `js/3d/view3d.js`: `Hockey3D.View`, `.Side` and `.ShotCam`, children or stand-ins of the classic ones. The picture is on `#ice3d`, underneath; `#rink` lies over it, see-through, and takes the taps. What is only for 3D hangs on the class `d3` of the body
 - The camera stands behind the person's team: 40 degrees down and 67 ft of ice across, both on sliders behind the camera button. Narrower, or moving in on the net, puts too many teammates off the screen (a fifth at 56 ft). `toWorld()` there gives the game what a finger points at: the nearest man by his body on the screen, or the net as it stands, upper half high
 - Breakaways and the shootout: `ShotCam` in `view3d.js` is a child of the one in `js/shotcam.js`, which still decides where the camera stands, how it gets there and what a finger means. It only starts from this view (`high()`) and draws with `Scene`. Its lens is shifted (`S.shift`), as its picture is not centred on the horizon. Men between camera and shooter are drawn as a screen of dots (`fade`), so that nothing has to be sorted
 - The goalie of `keeper()` has to stay as large as `cover()` in `solo.js` takes him to be: `test/solo3d.js goalie` compares the two
 - `#rink` on top is hidden whenever nothing is painted on it. Asking the view for `g` shows it again, so ask only to paint
-- Not in 3D yet: the season is not on the menu. No skate marks and no water bottle
+- No skate marks, no water bottle and no roles and targets in 3D. Officials carry no stick: it is the last part of each model, so it is left out by stopping early (`bare`)
+- Phones take the graphics away from a page in the background: `watch()` makes the picture anew, and the game is paused meanwhile
 - The goalie: `build(h, true)` shares trunk, arms and head, and has pads, blocker, glove, mask and stick, each sculpted in a frame of its own. `keeper()` turns `View.guard()` into his bones. The page's Goalie button (`shots()`) fires at every part of the net
 - Speed: before 24 Dec 2026 an iPhone ran both teams from the TV camera at 60 at first and soon at 20. The processor's share is small (under 2 ms here) and does not grow, so it was heat from the graphics: 1.4 million triangles a frame. Since then there are five sizes of each model, picked by how tall he is on the screen (`FINE`), the roughest for shadows and the mirror; a shader for each job (`kind()`), with fewer looks at the shadow from afar; and a governor, which lowers the sharpness when frames come late. An iPhone then held 60 for three minutes at full sharpness. After that the ice was over half of what a frame costs, being most of the screen: its shadows are now one small picture made once a frame (`uCover`), read twice, instead of ten looks at the shadow map, which is only there close up. That took a quarter to a third off a frame, measured in software. Measure before optimising: fewer triangles alone no longer gained anything. Never draw more triangles than there are pixels to show them
 - Heights of net and puck are stretched by `TALL`, as in the game's TV camera
 - Not there yet: different faces, cloth that swings
 - `test/play3d.js [taps|flow]`: taps and aiming by the numbers over many games and angles; shots, passes, the camera button, pause, a goal and its 3D replay, a tied game. `test/solo3d.js [shootout|breakaway|goalie]`: one against one
+- `test/gfx.js`: the setting: classic by default, changing over on the menu, in play, on a breakaway and in the shootout, a season game in 3D, a phone without 3D
 - `test/lab3d.js`: starts, buttons, fingers, two minutes of the routine, and the governor against made-up phones. The container draws in software, so its frame rate says nothing about a phone
 
 ## Ideas not done yet

@@ -1,11 +1,22 @@
 // Ties it together: loop, taps, scoreboard and menus.
 {
 const $ = id => document.getElementById(id), { Match, RINK } = window.Hockey, STEP = 1 / 120;
-const view = new HockeyView($('rink')), side = new HockeySide(view), sound = new HockeySound();
+const sound = new HockeySound(); let view, side, cam; // what it is drawn with: classic or 3D, see looks()
 const store = { get(k, d) { try { const v = localStorage.getItem('kaukalo.' + k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo.' + k, v); } catch (e) { } } };
 let M, mode = 'menu', acc = 0, last = 0, fade = 0, callT = 0, goalT = 0, wavT = 0, shown = {};
-const opts = { lvl: +store.get('lvl', 1), len: +store.get('len', 120), snd: +store.get('snd', 1), tac: +store.get('tac', 0), rep: +store.get('rep', 1), brk: +store.get('brk', 1), hand: +store.get('hand', 0) };
-sound.on = !!opts.snd; sound.prepare(); view.tactics = !!opts.tac;
+const opts = { lvl: +store.get('lvl', 1), len: +store.get('len', 120), snd: +store.get('snd', 1), tac: +store.get('tac', 0), rep: +store.get('rep', 1), brk: +store.get('brk', 1), hand: +store.get('hand', 0), gfx: +store.get('gfx', document.documentElement.dataset.gfx || 0) };
+sound.on = !!opts.snd; sound.prepare();
+
+// The two ways to draw the game. Each is made when it is first wanted and then kept, and the game can go from one to the other at any moment: neither holds
+// anything of the match but how the players move just now
+const made = []; $('rink').getContext('2d'); // asked for here first, or it would not be see-through, and the 3D picture lies underneath
+function looks(v) {
+  const was = view; if (v && !made[1]) { const D = window.Hockey3D, w = new D.View($('rink')); if (w.scene) made[1] = { view: w, side: new D.Side(w), cam: new D.ShotCam(w) }; else { v = opts.gfx = 0; for (const e of document.querySelectorAll('.no3d')) e.hidden = false; for (const b of document.querySelectorAll('#gfx [data-v="1"],#gfx2 [data-v="1"]')) b.disabled = true; } }
+  if (v && !made[1].view.scene) { made[1].view.set(); if (!made[1].view.scene) v = opts.gfx = 0; } // the phone took the graphics away in the meantime
+  if (!v && !made[0]) { const w = new HockeyView($('rink')); made[0] = { view: w, side: new HockeySide(w), cam: new HockeyShotCam(w) }; } ({ view, side, cam } = made[v ? 1 : 0]); document.body.classList.toggle('d3', !!v); $('rink').style.opacity = 1; view.blank = false; view.tactics = !!opts.tac;
+  if (!was || was === view) return; view.padT = was.padT; view.padB = was.padB; view.zoom = 1; view.crew = null; view.rigs.clear(); view.feet.clear(); view.parts.length = view.fx.length = view.trail.length = 0; view.lamp = [0, 0]; if (ghost) ghost.a = 0; view.resize(); if (!M) return;
+  view.dress(was.crest, M.teams.map(T => T.def)); if (view.zamboni) view.zamboni(); view.camera(duel && duel.base || M, 0, true); cam.trail.length = 0; cam.mark = null; if (duel) cam.follow(M.solo, 0, true); else if (brk) cam.follow(brk.s, 0, true, brk.u);
+}
 
 // what is being played: the club game of the season, a quick game, or two computers
 let game = null;
@@ -30,7 +41,7 @@ function drillEnd() { // time is up: let the attack finish first
 }
 // ---------- one against one: breakaways and the shootout ----------
 // How it is played is in solo.js, the picture is shotcam.js. brk: the camera's trip down to a breakaway and back. s: who is alone with whom, u: how far down it is
-const cam = new HockeyShotCam(view), DOWN = 0.62, BACK = 0.55, TIPS = [['Tap the net where you want to shoot', 'Tap the ice beside him to cut, further out to go wide'], ['Watch the yellow ring', 'Tap the net where you think it is going']], told = [0, 0];
+const DOWN = 0.62, BACK = 0.55, TIPS = [['Tap the net where you want to shoot', 'Tap the ice beside him to cut, further out to go wide'], ['Watch the yellow ring', 'Tap the net where you think it is going']], told = [0, 0];
 let brk = null, ghost = null;
 // the last picture, laid over the next few, so that one way of drawing melts into the other
 function melt() { const e = view.el, c = ghost && ghost.c || document.createElement('canvas'); c.width = e.width; c.height = e.height; c.getContext('2d').drawImage(e, 0, 0); ghost = { c, a: 1 }; }
@@ -211,8 +222,8 @@ for (const k of ['pointerup', 'pointercancel', 'pointerleave']) $('shoot').addEv
 addEventListener('keydown', e => { if (mode === 'replay' && (e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); replayEnd(); return; } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) shoot(0, 0, false, 'key'); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' || mode === 'duel' ? pause() : mode === 'paused' && resume(); });
 
 // ---------- menus ----------
-const seg = (id, key, fn) => { const el = $(id), show = () => { for (const b of el.children) b.setAttribute('aria-pressed', +b.dataset.v === opts[key]); }; el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; opts[key] = +b.dataset.v; store.set(key, opts[key]); show(); fn && fn(opts[key]); }); show(); };
-seg('len', 'len'); seg('lvl', 'lvl');
+const faces = [], seg = (id, key, fn) => { const el = $(id), show = () => { for (const b of el.children) b.setAttribute('aria-pressed', +b.dataset.v === opts[key]); }; faces.push(show); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; opts[key] = +b.dataset.v; store.set(key, opts[key]); fn && fn(opts[key]); for (const f of faces) f(); }); show(); };
+seg('len', 'len'); seg('lvl', 'lvl'); for (const i of ['gfx', 'gfx2']) seg(i, 'gfx', looks);
 for (const b of document.querySelectorAll('.help')) b.onclick = () => screen('howto'); // from the menu and from the pause screen
 $('back').onclick = () => screen(mode === 'paused' ? 'paused' : 'menu');
 seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0) return; if (v && !M.lv) M.level(opts.lvl, true); if (!v && M.solo) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); up(); }); const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
@@ -229,8 +240,8 @@ function menu() { game = drill = duel = null; mode = 'menu'; sound.quiet(); own(
 $('play').onclick = () => { game = null; play(0); }; $('duel').onclick = () => shootout(); for (const men of [1, 2]) $('pp' + (5 - men)).onclick = () => { game = null; play(0, men); }; $('watch').onclick = () => { game = null; play(-1); }; $('again').onclick = () => game ? openOffice() : duel ? shootout() : play(M.user); $('season').onclick = () => { sound.start(); openOffice(); }; $('tomenu').onclick = menu; $('quit').onclick = () => game ? openOffice() : menu(); $('pause').onclick = pause; $('resume').onclick = resume;
 document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'play' || mode === 'duel')) pause(); if (sound.ctx) document.hidden ? sound.ctx.suspend() : sound.ctx.resume(); });
 
-view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
-if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 20px "Sofia Sans Extra Condensed"')]).then(() => { view.sprites = {}; view.paintIce(); }).catch(() => { });
+looks(opts.gfx); for (const f of faces) f(); view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
+if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 20px "Sofia Sans Extra Condensed"')]).then(() => { for (const m of made) if (m) { m.view.sprites = {}; m.view.paintIce(); } }).catch(() => { });
 menu(); requestAnimationFrame(frame);
-window.__k = { get M() { return M; }, view, side, get mode() { return mode; }, play, sound, office, openOffice, get rep() { return rep; }, get tape() { return tape; }, opts, cam, shootout, get brk() { return brk; }, get duel() { return duel; } };
+window.__k = { get M() { return M; }, get view() { return view; }, get side() { return side; }, get cam() { return cam; }, looks, get mode() { return mode; }, play, sound, office, openOffice, get rep() { return rep; }, get tape() { return tape; }, opts, shootout, get brk() { return brk; }, get duel() { return duel; } };
 }

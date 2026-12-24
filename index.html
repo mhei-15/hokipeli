@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-gfx="0">
 <head>
 <meta charset="utf-8">
 <title>Kaukalo hockey</title>
@@ -22,6 +22,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+#ice3d{position:fixed;inset:0;width:100%;height:100%;display:none}.d3 #ice3d{display:block}
+.d3 .sheet{opacity:.999} /* fully opaque, Chromium leaves out the 3D picture behind it */
+.d3 .opt.flat{display:none}@media(max-height:680px){.opt.tall{display:none}} /* on a short phone it is in the pause screen only */
+.no3d{display:block;font-size:13px;font-weight:400}
+#look-b{position:fixed;top:54px;right:max(6px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:#12161bcc;display:grid;place-items:center}
+#look{position:fixed;top:104px;right:max(6px,env(safe-area-inset-right));width:min(280px,calc(100% - 12px));background:#12161bf2;border-radius:6px;padding:12px 14px}
+#look label{display:grid;grid-template-columns:1fr auto;font-weight:700}#look input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--sky);touch-action:none}#look p{margin:0 0 10px;font-size:14px}#look div{display:flex;gap:8px}#look button{flex:1;min-height:44px;border-radius:5px;background:#ffffff24;font-weight:700}
+#text{position:fixed;top:350px;left:12px;right:12px;height:210px;width:calc(100% - 24px);font:16px/1.4 "Sofia Sans",system-ui,sans-serif;background:#0b0e12;color:inherit;border:1px solid #556;border-radius:6px;padding:10px;user-select:text;-webkit-user-select:text}
+body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wait,#pause[hidden]~#look-b,#pause[hidden]~#look,#pause[hidden]~#text,.duel #look-b,.duel #look{display:none!important}
+#wait{position:fixed;left:0;right:0;top:18%;text-align:center;font-size:18px;pointer-events:none}#wait p{margin:0 0 10px}#wait i{display:block;width:180px;height:8px;margin:0 auto;border-radius:4px;background:#ffffff30;overflow:hidden}#wait b{display:block;height:100%;width:0;background:var(--sky)}
 </style>
 </head>
 <body>
@@ -49,6 +61,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 @media(max-height:480px){#so{left:max(12px,env(safe-area-inset-left));transform:none}#tip{left:auto;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));align-items:flex-end}}
 .duel #call{top:auto;bottom:25%}.duel #goal{top:auto;bottom:0;padding-bottom:max(18px,env(safe-area-inset-bottom))}.duel #call.away b{background:var(--away);color:#fff}
 </style>
+<canvas id="ice3d" aria-hidden="true"></canvas>
 <canvas id="rink" aria-label="Hockey rink seen from above"></canvas>
 <div id="bug" aria-live="off"><span class="t0" id="n0">SAI</span><span class="s" id="s0">0</span><span class="t1" id="n1">INA</span><span class="s" id="s1">0</span><span class="p" id="per">1st</span><span class="c" id="clk">2:00</span></div>
 <div id="strip" class="off"></div>
@@ -56,6 +69,9 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 <div id="tip" hidden></div>
 <div id="rep" hidden><b>Replay</b><span>Tap to skip</span></div>
 <button id="pause" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 1h4v16H3zM11 1h4v16h-4z" fill="#fff"/></svg></button>
+<button id="look-b" aria-label="Camera angle" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M2 7h4l2-3h6l2 3h4v11H2z"/><circle cx="11" cy="12" r="3.4"/></svg></button>
+<div id="look" hidden><label><span>Camera angle</span><output id="angle-v"></output><input id="angle" type="range" min="32" max="80" step="1"></label><label><span>Ice in view</span><output id="wide-v"></output><input id="wide" type="range" min="50" max="90" step="1"></label><p id="rate"></p><div><button id="look-0">Reset</button><button id="copy">Copy</button></div></div>
+<textarea id="text" readonly hidden aria-label="The figures, to copy by hand"></textarea>
 <div id="who" class="off"></div>
 <div id="call"><b></b></div>
 <div id="goal"><b>Goal</b><div id="spot"><svg viewBox="0 0 72 50" aria-hidden="true"><clipPath id="mouth"><path d="M6 46V6h60v40z"/></clipPath><path d="M6 46V6h60v40z" fill="#0003"/><path d="M-12 6L8 46M8 6L-12 46M-4 6L16 46M16 6L-4 46M4 6L24 46M24 6L4 46M12 6L32 46M32 6L12 46M20 6L40 46M40 6L20 46M28 6L48 46M48 6L28 46M36 6L56 46M56 6L36 46M44 6L64 46M64 6L44 46M52 6L72 46M72 6L52 46M60 6L80 46M80 6L60 46" clip-path="url(#mouth)" fill="none" stroke="#fff" stroke-opacity=".45"/><path d="M6 47V6h60v41" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle id="dot" r="4.6" fill="#0c0e11" stroke="#fff" stroke-width="1.6"/></svg><span></span></div><table id="pts"></table></div>
@@ -74,11 +90,13 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .row{display:flex;gap:10px;margin-top:10px}.row button{flex:1;min-height:48px;border-radius:6px;background:var(--deep);font-weight:700}
 #stats{width:100%;border-collapse:collapse;margin:0 0 14px;font-variant-numeric:tabular-nums}#stats td{padding:6px 0;border-top:1px solid #ffffff2e;text-align:center}#stats td:first-child,#stats td:last-child{font:800 26px/1 var(--big);width:26%}#stats td:first-child{text-align:left}#stats td:last-child{text-align:right}
 </style>
+<div id="wait" hidden><p>Building the players</p><i><b id="part"></b></i></div>
 <section class="sheet" id="menu"><div>
 <h1>Kaukalo</h1>
 <p><b>Tap a teammate</b> to pass, <b>the net</b> to shoot.</p>
 <div class="opt"><span>Opponent</span><div class="seg" id="lvl"><button data-v="0">Easy</button><button data-v="1">Normal</button><button data-v="2">Hard</button></div></div>
 <div class="opt"><span>Periods</span><div class="seg" id="len"><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="240">4 min</button></div></div>
+<div class="opt tall"><span>Graphics<small class="no3d" hidden>3D doesn’t work on this phone</small></span><div class="seg" id="gfx"><button data-v="0">Classic</button><button data-v="1">3D</button></div></div>
 <button class="big" id="season">Season</button>
 <div class="row"><button id="play">Quick game</button><button id="duel">Shootout</button></div>
 <div class="row"><button id="pp4">5 on 4 power play</button><button id="pp3">5 on 3 power play</button></div>
@@ -90,7 +108,8 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 <div class="opt"><span>Shoot button</span><div class="seg" id="hand"><button data-v="1">Left</button><button data-v="0">Right</button></div></div>
 <div class="opt"><span>Goal replays</span><div class="seg" id="rep-seg"><button data-v="1">Side</button><button data-v="2">Above</button><button data-v="0">Off</button></div></div>
 <div class="opt"><span>Breakaway camera</span><div class="seg" id="brk"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
-<div class="opt"><span>Show roles and skating targets</span><div class="seg" id="tac"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+<div class="opt"><span>Graphics<small class="no3d" hidden>3D doesn’t work on this phone</small></span><div class="seg" id="gfx2"><button data-v="0">Classic</button><button data-v="1">3D</button></div></div>
+<div class="opt flat"><span>Show roles and skating targets</span><div class="seg" id="tac"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
 <button class="big" id="resume">Back to the game</button>
 <div class="row"><button class="help">How to play</button><button id="quit">Quit to menu</button></div>
 </div></section>
@@ -154,6 +173,11 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 <script src="js/liiga.js"></script>
 <script src="js/league.js"></script>
 <script src="js/office.js"></script>
+<script src="js/3d/model.js"></script>
+<script src="js/3d/gl.js"></script>
+<script src="js/3d/arena.js"></script>
+<script src="js/3d/scene.js"></script>
+<script src="js/3d/view3d.js"></script>
 <script src="js/main.js"></script>
 <script src="js/app.js"></script>
 </body>

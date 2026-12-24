@@ -1,10 +1,10 @@
-// The game in 3D (play3d.html) on an upright phone: does a finger get what it points at, do shots, replays, pause and the camera button work, and does a tied
+// The game in 3D (Graphics set to 3D) on an upright phone: does a finger get what it points at, do shots, replays, pause and the camera button work, and does a tied
 // game get through its shootout. Pictures in test/play3d-*.png. A part: node test/play3d.js taps|flow
 const { chromium } = require('playwright'), path = require('path'), part = process.argv[2] || 'all';
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 402, height: 758 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })).newPage(), bad = []; let n = 0;
   const ok = (s, v) => { n++; console.log((v ? 'ok   ' : 'FAIL ') + s); if (!v) bad.push(s); }, pic = s => p.screenshot({ path: `${__dirname}/play3d-${s}.png` }); p.on('pageerror', e => bad.push(e.stack.slice(0, 300))); p.on('console', m => { if (/GL_INVALID|WebGL: INVALID/.test(m.text())) bad.push(m.text().slice(0, 200)); });
-  await p.goto('file://' + path.resolve(__dirname, '../play3d.html')); await p.waitForFunction(() => window.__k && __k.view.scene && __k.view.scene.ready, null, { timeout: 60000, polling: 200 });
+  await p.addInitScript(() => { if (!localStorage.getItem('kaukalo.gfx')) localStorage.setItem('kaukalo.gfx', '1'); }); await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => window.__k && __k.view.scene && __k.view.scene.ready, null, { timeout: 60000, polling: 200 });
   if (part !== 'flow') {
     // ---- by the numbers, with the picture switched off
     await p.evaluate(() => { window.requestAnimationFrame = () => 0; }); await p.tap('#play'); await p.waitForTimeout(500); const r = await p.evaluate(() => {

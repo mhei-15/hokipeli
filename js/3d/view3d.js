@@ -1,6 +1,6 @@
-// The game in 3D: takes the place of HockeyView, HockeySide and HockeyShotCam before js/main.js starts, so that the game itself, its taps, sounds and screens are the same.
-// The picture is on a canvas of its own underneath (#ice3d). The game's canvas (#rink) is see-through on top of it: it takes the taps, and shows what lies over
-// the picture. What the cameras do is in this file, how things are drawn in scene.js and gl.js.
+// The game in 3D: the same three things js/main.js draws with in the classic look, a view, a TV camera and a camera for one against one. js/main.js makes them
+// when somebody chooses 3D, not before; until then nothing here touches the graphics chip. The picture is on a canvas of its own underneath (#ice3d). The game's
+// canvas (#rink) is see-through on top of it: it takes the taps, and shows what lies over the picture. How things are drawn is in scene.js and gl.js.
 (function (root) {
 'use strict';
 const { Scene, Governor, copy, watch } = root.Scene3D, { rgb } = root.Stage3D, Flat = root.HockeyView, UP = root.HockeySolo.TALL, SIZE = 1.75, $ = id => document.getElementById(id), FOV = 0.8, TAN = Math.tan(FOV / 2);
@@ -14,14 +14,14 @@ class View extends Flat {
   set g(c) { this.ctx = c; }
   wipe() { const g = this.ctx; if (this.used) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, this.el.width, this.el.height); this.used = false; this.quiet = 0; } else if (!this.blank && ++this.quiet > 3) { this.blank = true; this.el.style.opacity = 0; } }
   constructor(el) {
-    el.getContext('2d'); super(el); // asked for first, or it would not be see-through
+    super(el); // asked for first, or it would not be see-through
     this.look = { angle: store.get('angle', LOOK.angle), wide: store.get('wide', LOOK.wide) }; this.cv3 = $('ice3d'); this.f = { x: 0, y: 0 }; this.gov = new Governor(() => this.sharpen()); this.idle = 0; this.stale = true;
     const beat = t => { this.beat = t; requestAnimationFrame(beat); }; this.beat = 0; requestAnimationFrame(beat); // when the screen shows the frames, however long the game takes over each
-    this.set(); watch(this.cv3, () => { // nobody can play without a picture. If the phone does not give the graphics back, say what helps
-      this.scene = null; $('part').style.width = '0'; $('wait').hidden = false; if (!$('pause').hidden) $('pause').click(); let left = 6; clearInterval(this.hope); this.hope = setInterval(() => { if (!$('pause').hidden) $('pause').click(); /* a replay has no pause button: then as soon as it is over */ if (!document.hidden && --left <= 0) { clearInterval(this.hope); $('wait').firstChild.textContent = 'The picture was lost. Please reload the page'; } }, 1000); }, () => this.set());
+    this.set(); const on = () => document.body.classList.contains('d3'); watch(this.cv3, () => { // nobody can play without a picture. If the phone does not give the graphics back, say what helps
+      this.scene = null; $('part').style.width = '0'; $('wait').hidden = false; if (!on()) return; if (!$('pause').hidden) $('pause').click(); let left = 6; clearInterval(this.hope); this.hope = setInterval(() => { if (on() && !$('pause').hidden) $('pause').click(); /* a replay has no pause button: then as soon as it is over */ if (!document.hidden && --left <= 0) { clearInterval(this.hope); $('wait').firstChild.textContent = 'The 3D picture was lost. Choose Classic, or reload the page'; } }, 1000); }, () => this.set());
     for (const [o, k] of [[document, 'visibilitychange'], [root, 'pageshow']]) o.addEventListener(k, () => { this.idle = 0; }); // a paused picture may be gone after a while in the background
   }
-  set() { clearInterval(this.hope); $('wait').firstChild.textContent = 'Building the players'; try { this.scene = new Scene(this.cv3, this); this.make = this.scene.make(); this.stale = true; this.idle = 0; } catch (e) { this.scene = null; $('wait').hidden = false; $('wait').firstChild.textContent = 'This phone could not start the 3D drawing: ' + e.message; } }
+  set() { clearInterval(this.hope); $('wait').hidden = false; $('wait').firstChild.textContent = 'Building the players'; try { this.scene = new Scene(this.cv3, this); this.make = this.scene.make(); this.stale = true; this.idle = 0; } catch (e) { this.scene = null; $('wait').hidden = false; $('wait').firstChild.textContent = 'This phone could not start the 3D drawing: ' + e.message; } }
   resize() { const r = this.el.getBoundingClientRect(), d = Math.min(root.devicePixelRatio || 1, 2); this.w = r.width; this.h = r.height; this.d = d; this.el.width = Math.round(r.width * d); this.el.height = Math.round(r.height * d); this.k = Math.min(this.w / 75, this.h / 100); if (!this.ice) { this.q = 13; this.paintIce(); } this.sharpen(); }
   sharpen() { const d = this.d * this.gov.sharp; this.cv3.width = Math.round(this.w * d); this.cv3.height = Math.round(this.h * d); this.idle = 0; }
   // new ice or new teams: the pictures go to the graphics chip before the next frame. Skate marks would have to go there every frame, so there are none
@@ -58,7 +58,8 @@ class View extends Flat {
     const c = this.aim(), A = this.scene && this.scene.arena; this.show(M, dt, fr, c, { rings: ui ? this.marksOf(M) : null, props: A && [A.still, A.far, A.near, ...A.nets], panes: A && [A.glass] }); this.over(M, dt);
   }
   show(M, dt, fr, cam, o) {
-    this.M = M; this.wipe(); if (!this.scene) return; if (!this.scene.ready) { const s = this.make.next(); $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (s.done) $('wait').hidden = true; return; }
+    this.M = M; this.wipe(); if (!this.scene) return; if (!$('office').hidden) { this.gov.before = 0; return; } // the season's screens cover everything
+    if (!this.scene.ready) { const s = this.make.next(); $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (s.done) $('wait').hidden = true; return; }
     if (this.stale) { this.stale = false; this.scene.dress(this.crest); this.idle = 0; } { const kind = o.near ? 1 : cam.at[2] ? 2 : 3; if (kind !== this.kind) { this.kind = kind; this.idle = 0; } } if (dt === 0 && this.idle++ > 1) return; if (dt > 0) this.idle = 0; // a still picture need not be drawn again: the phone can cool down while the game is paused
     this.time = (this.time || 0) + dt; this.shake = Math.max(0, this.shake - dt * 5); for (let i = 0; i < 2; i++) { this.bulge[i] = Math.max(0, this.bulge[i] - dt * 1.6); this.lamp[i] = Math.max(0, this.lamp[i] - dt); } if (this.padB > 100) this.gov.before = 0; else if (dt > 0 && this.gov.count(this.beat)) figures(this); // the menu leaves out frames itself
     this.scene.paint(M, o.not ? this.men(M, dt).filter(p => p !== o.not) : this.men(M, dt), dt, fr, cam, Object.assign({ cs: SIZE, puck: 3.4, high: true }, o));
@@ -120,5 +121,5 @@ function wire(v) {
   $('look-b').addEventListener('click', () => { const o = $('look').hidden; $('look').hidden = !o; $('look-b').setAttribute('aria-expanded', o); if (o) figures(v); }); $('look-0').addEventListener('click', () => { for (const k in LOOK) { v.look[k] = LOOK[k]; store.set(k, LOOK[k]); } if (v.M) v.camera(v.M, 0, true); v.idle = 0; show(); });
   $('copy').addEventListener('click', () => { if (v.scene) copy($('copy'), $('text'), v.gov.report(`Kaukalo in 3D: angle ${v.look.angle}, ${v.look.wide} ft across`, v.scene)); });
 }
-root.HockeyView = class extends View { constructor(el) { super(el); wire(this); } }; root.HockeySide = Side; root.HockeyShotCam = ShotCam; root.HockeyView3D = View;
+root.Hockey3D = { View: class extends View { constructor(el) { super(el); wire(this); } }, Side, ShotCam };
 })(window);
