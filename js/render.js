@@ -155,7 +155,7 @@ class View {
   }
 
   event(e, M) {
-    if (e.k === 'boards' && e.v > 40) this.shake = Math.min(1, e.v / 130); if (e.k === 'hit') { this.shake = 0.7; this.burst(e.x, e.y, 0, 0, 10, 9); }
+    if (e.k === 'boards' && e.v > 40) this.shake = Math.min(1, e.v / 130); if (e.k === 'hit') { this.shake = e.big ? 1.3 : 0.6; this.burst(e.x, e.y, 0, 0, e.big ? 20 : 9, e.big ? 13 : 9); if (e.big) this.burst(e.x + Math.cos(e.a) * 3, e.y + Math.sin(e.a) * 3, Math.cos(e.a) * 9, Math.sin(e.a) * 9, 12, 7); }
     if ((e.k === 'shot' || e.k === 'dump') && e.slap) { this.burst(e.x, e.y, 0, 0, 12, 13); this.shake = Math.max(this.shake, 0.4); } if (e.k === 'block') { this.burst(e.x, e.y, 0, 0, e.hard ? 9 : 5, 9); if (e.hard) this.shake = 0.5; } if (e.k === 'shot' && e.one) this.burst(e.x, e.y, 0, 0, 9, 9); if (e.k === 'goal') { const i = e.team ? 0 : 1; this.lamp[i] = 3.4; this.dent[i] = [e.x, e.g.z]; this.bulge[i] = 1; this.shake = 0.5; if (e.g.z > 2.5) this.bottle[i] = { x: 0, y: 1.1, z: 4.2, vx: (Math.random() - 0.5) * 9, vy: 7 + Math.random() * 6, vz: 13 + Math.random() * 6, a: 0, va: 9 + Math.random() * 9 }; }
     if (e.k === 'twine') { const i = e.y > 0 ? 1 : 0; this.dent[i] = [e.x, e.z]; this.bulge[i] = Math.max(this.bulge[i], clamp(e.v / 70, 0.3, 1)); }
     if (e.k === 'post') { this.burst(e.x, e.y, 0, 0, 7, 11); this.shake = 0.45; this.ring = { x: e.x, y: e.y, z: e.bar ? 4 : 1.5, t: 0 }; }

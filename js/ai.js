@@ -130,7 +130,7 @@ const AI = {
   bodies(X) {
     const { M, T, O } = X, pk = M.puck, c = pk.c, P = pk.pass; let B = T.body; if (M.state !== 'play' || M.solo) { T.body = null; return; }
     const late = q => P && P.by === q ? M.t - P.t0 : pk.shot && pk.shot.by === q ? M.t - pk.shot.t0 : 9, fair = q => q.team !== T.id && q.pos !== 'G' && !q.fell && (q === c || late(q) < 0.5);
-    if (B) { const l = hyp(B.to.x - B.p.x, B.to.y - B.p.y); if (!fair(B.to) || B.p.stun > 0 || B.p.hitCool > 0 || !T.sk.includes(B.p) || M.t - B.t > 1.5 || l > 24 || (B.near !== undefined && l > B.near + 5)) { B.p.hitCool = Math.max(B.p.hitCool, 0.5); B = T.body = null; } else B.near = Math.min(l, B.near === undefined ? l : B.near); }
+    if (B) { const l = hyp(B.to.x - B.p.x, B.to.y - B.p.y); if (!fair(B.to) || B.p.stun > 0 || B.p.hitCool > 0 || B.p === c || !T.sk.includes(B.p) || M.t - B.t > 1.5 || l > 24 || (B.near !== undefined && l > B.near + 5)) { B.p.hitCool = Math.max(B.p.hitCool, 0.5); B = T.body = null; } else B.near = Math.min(l, B.near === undefined ? l : B.near); }
     if (!B && !(X.up < 0)) {
       const to = c && fair(c) ? c : P && fair(P.by) ? P.by : pk.shot && fair(pk.shot.by) ? pk.shot.by : null; let best = null, bv = 0;
       if (to) {
@@ -142,7 +142,7 @@ const AI = {
           const push = wall ? -(b.nx * T.dir * dx + b.ny * T.dir * dy) / q : 0, open = clamp((shut - 17) / 14, 0, 1); // towards the boards, or head on
           const w = (0.015 + Math.max(wall * clamp(push + 0.5, 0, 1), net, open * 0.22)) * (to === c ? 1.1 : 0.32) * (0.55 + 0.45 * p.a.def) * (isF(p) ? 0.9 : 1.15) * (p.hunt ? 1.5 : 1); if (w > bv) { bv = w; best = p; }
         }
-        if (best && M.rand() < bv * BODY * (T.person === O.person ? 1 : T.person ? 1.7 : 0.55)) B = T.body = { p: best, to, t: M.t };
+        if (best && M.rand() < bv * BODY * (T.person === O.person ? 1 : T.person ? 1.7 : 0.4)) B = T.body = { p: best, to, t: M.t };
       }
     }
     if (!B) return; const { p, to } = B, dx = to.x - p.x, dy = to.y - p.y, q = hyp(dx, dy), t = clamp(q / Math.max(14, hyp(p.vx, p.vy) + 6), 0, 0.7); // straight at where he will be

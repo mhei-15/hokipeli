@@ -32,6 +32,52 @@ function crossover(u, outer, t) {
   const v = (u - 0.45) / 0.55, e = smooth(v), h = Math.sin(v * Math.PI); return outer ? [lerp(-0.55, 0.5, e), t * lerp(-0.95, 0.55, e), 0.34 * h, 0.3 * h] : [lerp(-0.75, 0.1, e), t * lerp(-0.8, 0.5, e), 0.18 * h, 0.4 * h];
 }
 
+// ---------- knocked down ----------
+// How a man lies after a hit, by p.fell.k: thrown on his back, flat on his front, on hands and knees, or against the boards and down them. Keys over the time he is down, 0 to 1:
+// t; how far his trunk is tipped (0 upright, a quarter turn flat, minus is backwards); height of the hips and how far ahead of the middle they are; then for the stick hand's side and the other one
+// where the foot is (ahead, out, up, toe down) and the hand (ahead of the hips, out, up from the ice). Ahead is the way he faces, which is where p.fell.h turns him
+const FALL = {
+  back: [
+    [0, 0.3, 2.5, -0.1, 0.4, 0.45, 0, 0, -0.2, 0.45, 0, 0, 0.9, 0.7, 2.9, 0.7, 0.9, 2.9],
+    [0.13, -0.65, 1.7, -0.5, 1.5, 0.5, 1.3, -0.7, 1.2, 0.7, 0.9, -0.5, 0.4, 1.5, 3.4, 0.2, 1.6, 3.2],
+    [0.23, -1.38, 0.55, -0.7, 1.35, 0.55, 2.0, -1.0, 1.5, 0.75, 1.5, -0.9, -1.0, 1.9, 1.2, -0.9, 1.9, 1.1],
+    [0.36, -1.46, 0.5, -0.7, 1.9, 0.6, 0.35, -1.0, 1.5, 0.9, 0.1, -0.8, -1.3, 1.75, 0.35, -1.0, 1.8, 0.35],
+    [0.62, -1.4, 0.5, -0.7, 1.75, 0.6, 0.12, -1.0, 1.3, 0.8, 0.05, -0.7, -1.0, 1.7, 0.35, -0.7, 1.7, 0.35],
+    [0.8, -0.1, 0.62, -0.6, 1.4, 0.55, 0, -0.4, 0.6, 0.7, 0, 0, 0.1, 1.2, 0.4, 0.5, 1.0, 1.4],
+    [0.92, 0.75, 1.5, -0.25, 0.75, 0.45, 0, 0, -0.75, 0.45, 0.3, 0.9, 1.3, 0.6, 1.6, 1.0, 0.7, 1.9], [1, 0.8, 2.1, -0.2, 0.45, 0.45, 0, 0, -0.3, 0.5, 0, 0.2, 1.1, 0.5, 2.6, 1.0, 0.6, 2.5]],
+  front: [
+    [0, 0.75, 2.4, 0, -0.1, 0.45, 0, 0, -0.5, 0.45, 0, 0.2, 1.1, 0.6, 2.4, 1.1, 0.7, 2.4],
+    [0.12, 1.15, 1.6, 0.1, -1.3, 0.5, 0.7, 0.9, -1.6, 0.5, 0.35, 0.8, 1.9, 0.7, 1.2, 1.9, 0.8, 1.1],
+    [0.22, 1.5, 0.62, 0.2, -1.9, 0.5, 1.3, 1.2, -2.0, 0.6, 0.8, 1.1, 2.4, 0.9, 0.3, 2.3, 1.0, 0.3],
+    [0.36, 1.5, 0.52, 0.2, -2.25, 0.55, 0.12, 1.1, -2.2, 0.7, 0.1, 1.0, 2.5, 1.0, 0.2, 2.3, 1.1, 0.2],
+    [0.62, 1.46, 0.55, 0.2, -2.2, 0.55, 0.12, 1.1, -2.1, 0.7, 0.1, 1.0, 2.1, 1.1, 0.2, 1.7, 1.2, 0.2],
+    [0.8, 0.95, 1.5, -0.3, -1.6, 0.4, 0.15, 1.1, -1.6, 0.45, 0.15, 1.1, 1.6, 0.6, 0.25, 1.5, 0.7, 0.25],
+    [0.92, 0.7, 1.65, -0.2, 0.75, 0.45, 0, 0, -0.9, 0.45, 0.3, 0.9, 1.3, 0.6, 1.6, 1.0, 0.7, 1.9], [1, 0.8, 2.1, -0.2, 0.45, 0.45, 0, 0, -0.3, 0.5, 0, 0.2, 1.1, 0.5, 2.6, 1.0, 0.6, 2.5]],
+  knees: [
+    [0, 0.8, 2.4, 0, -0.1, 0.45, 0, 0, -0.5, 0.45, 0, 0.2, 1.1, 0.6, 2.4, 1.1, 0.7, 2.4],
+    [0.17, 1.2, 1.55, 0, -1.2, 0.5, 0.35, 1.0, -1.4, 0.5, 0.3, 1.0, 1.7, 0.7, 0.8, 1.7, 0.8, 0.7],
+    [0.28, 1.22, 1.35, -0.1, -1.6, 0.5, 0.15, 1.2, -1.65, 0.55, 0.15, 1.2, 1.75, 0.8, 0.2, 1.6, 0.9, 0.2],
+    [0.62, 1.12, 1.42, -0.2, -1.65, 0.45, 0.15, 1.2, -1.65, 0.5, 0.15, 1.2, 1.6, 0.7, 0.2, 1.5, 0.8, 0.2],
+    [0.86, 0.7, 1.6, -0.2, 0.75, 0.45, 0, 0, -0.95, 0.45, 0.3, 1.0, 1.3, 0.6, 1.5, 1.0, 0.7, 1.9], [1, 0.8, 2.1, -0.2, 0.45, 0.45, 0, 0, -0.3, 0.5, 0, 0.2, 1.1, 0.5, 2.6, 1.0, 0.6, 2.5]],
+  wall: [
+    [0, 0.2, 2.6, -0.2, 0.4, 0.5, 0, 0, 0, 0.5, 0, 0, 0.5, 1.0, 3.2, 0.4, 1.1, 3.2],
+    [0.1, -0.25, 2.55, -0.5, 0.7, 0.55, 0.5, -0.4, 0.4, 0.6, 0.1, -0.2, 0.3, 1.5, 4.0, 0.1, 1.6, 4.1],
+    [0.26, -0.3, 0.95, -0.6, 1.5, 0.6, 0.15, -0.6, 1.3, 0.7, 0.05, -0.5, 0.5, 1.4, 1.2, 0.4, 1.5, 1.1],
+    [0.38, -0.1, 0.55, -0.65, 1.65, 0.6, 0.02, -0.7, 1.45, 0.75, 0.02, -0.6, 0.6, 1.2, 0.35, 0.4, 1.3, 0.3],
+    [0.68, 0.12, 0.55, -0.65, 1.6, 0.6, 0.02, -0.7, 1.3, 0.7, 0.02, -0.5, 0.7, 1.1, 0.35, 0.5, 1.2, 0.3],
+    [0.86, 0.7, 1.45, -0.3, 0.75, 0.45, 0, 0, -0.75, 0.45, 0.3, 0.9, 1.3, 0.6, 1.5, 1.0, 0.7, 1.7], [1, 0.8, 2.1, -0.2, 0.45, 0.45, 0, 0, -0.3, 0.5, 0, 0.2, 1.1, 0.5, 2.6, 1.0, 0.6, 2.5]]
+};
+// Lays the pose just worked out down on the ice. e: how much of him is lying, so that he comes out of whatever he was doing and gets back into it
+function lie(q, p, M) {
+  const X = p.fell, t = clamp((M.t - X.t0) / X.dur, 0, 1), L = FALL[X.k]; let i = 1; while (i < L.length - 1 && t > L[i][0]) i++; const A = L[i - 1], B = L[i], w = smooth((t - A[0]) / (B[0] - A[0])), K = A.map((a, j) => lerp(a, B[j], w)), e = Math.min(smooth((M.t - X.t0) / 0.09), smooth((1 - t) / 0.1)); if (e <= 0) return;
+  const h = p.hip, hs = q.hs, at = (x, y, z) => { const v = rot(h, x, y * hs); return [v[0], v[1], z]; }, [, tip, hz, hx] = K, u = at(Math.sin(tip), 0, Math.cos(tip)), hip = at(hx, 0, hz), n = tip * 0.92; // n: his head goes with the trunk, but he keeps it off the ice
+  q.lie = e; q.hip = mix(q.hip, hip, e); q.ux = q.hip[0] * S; q.uy = q.hip[1] * S; q.u = unit(mix(q.u, u, e)); q.F = q.T = q.py = h; let s = [-Math.sin(h), Math.cos(h), 0]; q.s = s = unit(add(s, q.u, -dot(s, q.u))); q.f = cross(s, q.u); q.neck = add(q.hip, q.u, SPINE); q.kn = 0; q.fx = [0, 0]; q.head = lerp(q.head, q.head + angDiff(h, q.head), e); q.nod = lerp(q.nod, clamp(n, -1.25, 1.15), e); q.poles = null;
+  for (const j of [0, 1]) { const f = q.ft[j], o = (j ? -1 : 1) === hs ? 4 : 8, v = at(K[o], K[o + 1] * (o === 4 ? 1 : -1), K[o + 2]); f[5] = lerp(f[5], v[0], e); f[6] = lerp(f[6], v[1], e); f[3] = lerp(f[3], v[2], e); f[4] = lerp(f[4], K[o + 3], e); f[2] = h + angDiff(f[2], h) * (1 - e); f[0] = f[5] * S; f[1] = f[6] * S; }
+  // the top hand keeps hold of the stick, which lies out to that side; the other one is off it
+  const hand = at(hx + K[15], -K[16], K[17]), free = at(hx + K[12], K[13], K[14]); q.hand = mix(q.hand, hand, e); q.free = mix(q.free, free, e); q.one = Math.max(q.one, e); q.yay = Math.max(q.yay, e);
+  const out = at(0.75 + 0.2 * Math.sin(p.seed), -0.65, 0), l = hyp(out[0], out[1]), up = clamp(hand[2] - 0.35, 0, 3.4), r = Math.sqrt(4.2 * 4.2 - up * up), bl = [hand[0] + out[0] / l * r, hand[1] + out[1] / l * r]; q.bx = lerp(q.bx, bl[0] * S, e); q.by = lerp(q.by, bl[1] * S, e); q.z = q.z * (1 - e);
+}
+
 function pose(v, p, M, dt) {
   const hs = p.a.left ? 1 : -1, pk = M.puck, mine = pk.c === p, sp = hyp(p.vx, p.vy), ref = p.pos === 'O'; let q = v.rigs.get(p); if (q && !(dt > 0)) return q;
   const fresh = !q; if (fresh) v.rigs.set(p, q = { sp: {}, ft: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], hs, one: 0, solo: 0, soloT: 0, z: 0, yay: 0, kn: 0, kx: [0, 0], fx: [0, 0], bx: 0, by: 0 });
@@ -43,13 +89,15 @@ function pose(v, p, M, dt) {
   if (c && c.k === 'pass' && q.pt !== c.t0) { q.pt = c.t0; const b = rot(-c.a, pk.x - p.x, pk.y - p.y); q.act = { t0: c.t0, a: c.a, fs: b[1] * hs > -0.8 ? hs : -hs }; }
   let act = q.act, at = act ? M.t - act.t0 : 9; if (act && (at > 0.75 || at < -0.05 || K)) act = q.act = null; const wp = act ? Math.min(smooth(at / 0.1), smooth((0.75 - at) / 0.35)) : 0, turnP = smooth(at / 0.26);
   const yayTo = !K && M.state === 'dead' && M.why === 'goal' && M.scored === p.T.id && M.goals.length && !ref ? (M.goals[M.goals.length - 1].who === p.a ? 1 : 0.8) : 0; q.yay = E('yay', yayTo, 7); const yay = clamp(q.yay, 0, 1);
+  const ck = c && c.k === 'check' ? smooth(ct / 0.08) * smooth((0.62 - ct) / 0.4) : 0; // his shoulder goes through the other man, legs driving, stick down and in
+  const sg = c && c.k === 'stagger' ? smooth(ct / 0.09) * smooth((0.62 - ct) / 0.4) : 0; // knocked off balance: the body goes one way, the arms fly out
   const fo = M.state === 'faceoff' && p.pos === 'C' && M.fo, P = pk.pass, due = P && P.to === p, dx = pk.x - p.x, dy = pk.y - p.y, dp = hyp(dx, dy);
 
   // Legs, trunk, arms and stick are all worked out in the frame of the hips, which turn with him: a turn carries everything along
   const F = q.F = turn(q, 'F', p.hip, 16, D, 6.5), inF = (a, x, y) => rot(a - F, x, y), out = v => rot(F, v[0], v[1]), aim = (x, y) => inF(A, x, y * hs);
   const amp = clamp(E('amp', p.pushing, 9), 0, 1), br = clamp(E('br', p.brake, 14), 0, 1), bk = clamp(E('bk', p.bk ? 1 : 0, 9), 0, 1), k = clamp(E('k', clamp(sp / 17, 0, 1), 6), 0, 1), cyc = (p.stride / TAU) % 1;
   // he leans the way he is being pushed, as anyone must who is not to fall over
-  const lx = E('lx', clamp(p.ax / 34, -0.5, 0.5), 7), ly = E('ly', clamp(p.ay / 34, -0.5, 0.5), 7), le = rot(-F, lx, ly), alat = E('alat', -p.ax * Math.sin(F) + p.ay * Math.cos(F), 7), t = sgn(alat), cx = clamp((Math.abs(alat) - 11) / 9, 0, 1) * clamp(amp * 1.6, 0, 1) * (1 - bk) * clamp((sp - 6) / 5, 0, 1);
+  const lx = E('lx', clamp(p.ax / 34, -0.5, 0.5) + (ck * 0.6 + sg * 0.85) * Math.cos(A), ck || sg ? 16 : 7), ly = E('ly', clamp(p.ay / 34, -0.5, 0.5) + (ck * 0.6 + sg * 0.85) * Math.sin(A), ck || sg ? 16 : 7), le = rot(-F, lx, ly), alat = E('alat', -p.ax * Math.sin(F) + p.ay * Math.cos(F), 7), t = sgn(alat), cx = clamp((Math.abs(alat) - 11) / 9, 0, 1) * clamp(amp * 1.6, 0, 1) * (1 - bk) * clamp((sp - 6) / 5, 0, 1);
   const ready = clamp(E('ready', Math.max(mine ? 0.75 : 0, p.bk ? 0.8 : 0, clamp(sp / 22, 0, 0.7), due ? 0.7 : 0, p.T.has ? 0.35 : 0.55), 6), 0, 1), wide = ref ? 0.3 : lerp(0.36, 0.58, ready), stg = Math.floor(p.seed) % 2 ? 1 : -1;
 
   // ---- feet
@@ -97,6 +145,8 @@ function pose(v, p, M, dt) {
   }
   // Nobody holds a stick behind his back. Straight ahead is 0 and his forehand counts up: he reaches just past his hip on that side, less far across his body
   const natural = ([x, y], far) => { x -= H[0]; y -= H[1]; let a = Math.atan2(y, x) * hs - tw * hs * 0.6, r = hyp(x, y); if (a > 1.7 || a < -1.15) { const b = a < 0 ? a + TAU : a; a = b < 3.4 ? 1.7 : -1.15; r = 2.4; } r = clamp(r, 1.75, far); a = a * hs + tw * 0.6; return [H[0] + Math.cos(a) * r, H[1] + Math.sin(a) * r]; };
+  if (ck > 0) { tb = mixed(tb, Q(2.1, hs * 1.5), ck); rate = 18; top = 18; z = 0.35 * ck; }
+  if (sg > 0 && !mine) { tb = mixed(tb, Q(1.9, hs * 2.1), sg); rate = 16; top = 18; z = 0.75 * sg; }
   if (yay > 0.05) { tb = mixed(tb, Q(0.7 + 0.2 * Math.sin(M.t * 6 + p.seed), hs * -1.4), yay); z = lerp(z, 1.42, yay); }
   let bl; if (mine && !wind) { // on the puck: whatever is missing when he gets it is made up within a tenth of a second. It sits behind it, and hops over when the direction changes
     const l = puck[1], dl = (l - (q.lat === undefined ? l : q.lat)) * S / Math.max(D, 0.008); q.lat = l; q.dl = E('dl', clamp(dl, -30, 30), 16); const g = [puck[0] - 0.1, puck[1] - clamp(q.dl * 0.05, -1, 1) * 0.3], h = q.sp.bl ? q.sp.bl[0] : g, miss = hyp(h[0] - g[0], h[1] - g[1]), e = Math.max(Math.exp(-D * 20), 1 - 24 * D / (miss || 1)); bl = [g[0] + (h[0] - g[0]) * e, g[1] + (h[1] - g[1]) * e]; q.sp.bl = [bl, [0, 0]]; if (Math.abs(q.dl) < 5 && p.rush < 0.4) z = 0.1;
@@ -110,6 +160,7 @@ function pose(v, p, M, dt) {
   let th = ref ? [0.42, -hs * 0.5, 0.3] : [0.92 - Math.abs(off) * 0.08, -hs * 0.4 + clamp(off, -2.4, 2.4) * 0.14, 0.2];
   if (act) { const a = clamp(angDiff(act.a, T), -0.9, 0.9), v = rot(a, lerp(0.45, 0.86, turnP), -act.fs * lerp(0.5, 0.34, turnP)); th = blend(th, [v[0], v[1], lerp(0.26, 0.3, turnP)], wp); }
   if (K) { const v = inT(aim(at3('hand', 0), at3('hand', 1))); th = blend(th, [Math.max(0.3, v[0]), v[1], at3('hand', 2)], w); } if (yay > 0.05) th = blend(th, [0.22, -hs * 0.72, 3.4], yay);
+  if (ck > 0) th = blend(th, [0.62, -hs * 0.42, 0.62], ck); if (sg > 0 && !mine) th = blend(th, [0.75, -hs * 0.75, 0.95], sg);
   const arm = -Math.cos(cyc * TAU) * hs * amp, fr = ref ? [0.4, hs * 0.52, 0.28] : yay > 0.05 ? [0.22, hs * 0.8, 3.35] : [0.5 + 0.42 * arm, hs * 0.66, 0.12 + 0.3 * Math.max(0, arm)], place = h => { const v = rot(T, h[0], h[1]); return [hip[0] + u[0] * 0.8 + v[0], hip[1] + u[1] * 0.8 + v[1], hz + h[2]]; };
   q.hand = place(G('th', th, K ? 30 : act ? 18 : 14, K ? 17 : 9)); q.free = place(G('fr', fr, 12, 8)); q.grip = E('grip', K ? at3('shaft', 0) : act ? 1.5 : 1.3, 12);
   // An elbow can only swing round the line from shoulder to hand, and only so fast: it starts from where it was and turns towards where it hangs best,
@@ -117,6 +168,7 @@ function pose(v, p, M, dt) {
   { q.poles = null; const J = solve(q, 1.5, ref), swing = (a, h, to, k) => {
     const d = unit([h[0] - a[0], h[1] - a[1], h[2] - a[2]]), flat = v => add(v, d, -dot(v, d)), n = unit(flat(to)), o = q.sp[k]; let r = n; if (o) { const w = rot(T, o[0], o[1]), m = flat([w[0], w[1], o[2]]); if (len(m) > 0.05) { const b = unit(m), g = Math.atan2(dot(cross(b, n), d), dot(b, n)), x = clamp(g * (1 - Math.exp(-14 * D)), -10 * D, 10 * D), c = cross(d, b); r = [0, 1, 2].map(i => b[i] * Math.cos(x) + c[i] * Math.sin(x)); } }
     const l = rot(-T, r[0], r[1]); q.sp[k] = [l[0], l[1], r[2]]; return r; }; q.poles = [swing(J.sho(-hs), J.hand, J.hang(-hs, J.hand), 'ea'), swing(J.sho(hs), J.low, J.hang(hs, J.low), 'eb')]; if (J.t < q.grip && !ref) { q.sp.grip[0] = q.grip = J.t; q.sp.grip[1] = 0; } }
+  q.lie = 0; if (p.fell) lie(q, p, M);
   return q;
 }
 const mixed = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], blend = mix, u0 = (u, F) => rot(-F, u[0], u[1]);
@@ -131,7 +183,7 @@ function solve(q, cs, loose) {
   const l = away(hand, bl), a = sho(hs), on = t => mix(hand, bl, t / l); let t = Math.min(q.grip, l * 0.6); if (away(a, on(t)) > R) { let lo = 0.32, hi = t; if (away(a, on(lo)) < R) { for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (away(a, on(m)) > R) hi = m; else lo = m; } } t = lo; } const low = reach(a, mix(on(t), q.free, q.one));
   const hang = (sd, h) => { const a = sho(sd), d = unit([h[0] - a[0], h[1] - a[1], h[2] - a[2]]), c = Math.cos(T), n = Math.sin(T), on = d[0] * c + d[1] * n; return add([c * d[2], n * d[2], -on - 0.25], s, sd * 0.35); }, elbow = (sd, h) => bend(sho(sd), h, UPPER, FORE, q.poles ? q.poles[sd === hs ? 1 : 0] : hang(sd, h)), wide = rot(q.py, 0, 1), legs = [0, 1].map(i => {
     const sd = i ? -1 : 1, F = q.ft[i], n = Math.cos(F[2]), o = Math.sin(F[2]), an = [F[5] - n * 0.14 - n * Math.sin(F[4]) * 0.32, F[6] - o * 0.14 - o * Math.sin(F[4]) * 0.32, F[3] + ANKLE + 0.12 + Math.sin(F[4]) * 0.3], h = [hip[0] + wide[0] * 0.31 * sd, hip[1] + wide[1] * 0.31 * sd, hip[2] - 0.02], w = rot(q.py + clamp(angDiff(F[2], q.py), -0.8, 0.8) * 0.45, 1, sd * 0.16);
-    let kn = bend(h, an, THIGH, SHIN, [w[0], w[1], 0.12]); if (q.kn > 0 && sd === hs) kn = mix(kn, [q.kx[0] / S, q.kx[1] / S, 0.26], q.kn); return { sd, h, kn, an, F }; });
+    let kn = bend(h, an, THIGH, SHIN, q.lie ? mix([w[0], w[1], 0.12], [q.f[0] + Math.cos(q.py) * 0.35, q.f[1] + Math.sin(q.py) * 0.35, q.f[2]], q.lie) : [w[0], w[1], 0.12]); if (q.lie) kn = [kn[0], kn[1], Math.max(kn[2], 0.3 * q.lie)]; if (q.kn > 0 && sd === hs) kn = mix(kn, [q.kx[0] / S, q.kx[1] / S, 0.26], q.kn); return { sd, h, kn, an, F }; });
   return { bl, hand, low, t, sho, hang, top: elbow(-hs, hand), under: elbow(hs, low), legs, on: away(low, on(t)) < 0.05 };
 }
 
@@ -182,7 +234,7 @@ class Painter {
 
   // ---- head: a helmet longer than it is wide, set low between the shoulders, with the face let into the front
   head(q) {
-    const g = this.g, K = this.K, { R, D, E } = this.c, G = this.big > 1, rx = G ? 0.47 : 0.425, ry = G ? 0.375 : 0.33, rz = G ? 0.42 : 0.365, yaw = q.head, c = add(add(q.neck, q.u, 0.2), [Math.cos(yaw) * 0.13, Math.sin(yaw) * 0.13, 0.2]), cn = Math.cos(q.nod), sn = Math.sin(q.nod), out = ([x, y, z]) => { const X = x * cn + z * sn, Z = z * cn - x * sn, v = rot(yaw, X, y); return [v[0], v[1], Z]; }, inn = v => { const a = rot(-yaw, v[0], v[1]); return [a[0] * cn - v[2] * sn, a[1], v[2] * cn + a[0] * sn]; };
+    const g = this.g, K = this.K, { R, D, E } = this.c, G = this.big > 1, rx = G ? 0.47 : 0.425, ry = G ? 0.375 : 0.33, rz = G ? 0.42 : 0.365, yaw = q.head, c = add(add(q.neck, q.u, 0.2 + 0.2 * (q.lie || 0)), [Math.cos(yaw) * 0.13, Math.sin(yaw) * 0.13, 0.2].map(x => x * (1 - (q.lie || 0) * 0.7))), cn = Math.cos(q.nod), sn = Math.sin(q.nod), out = ([x, y, z]) => { const X = x * cn + z * sn, Z = z * cn - x * sn, v = rot(yaw, X, y); return [v[0], v[1], Z]; }, inn = v => { const a = rot(-yaw, v[0], v[1]); return [a[0] * cn - v[2] * sn, a[1], v[2] * cn + a[0] * sn]; };
     const eye = inn(E), rim = m => { const a = [rx * m[0], ry * m[1], rz * m[2]], l = len(a); return [rx * a[0] / l, ry * a[1] / l, rz * a[2] / l]; }, P = v => this.c.P(...add(c, out(v)));
     const pt = (az, el, k = 1) => { let n = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)], v = [n[0] * rx, n[1] * ry, n[2] * rz]; const w = [n[0] / rx, n[1] / ry, n[2] / rz], d = dot(w, eye); if (d < 0) { const m = unit(add(unit(w), eye, -dot(unit(w), eye))); v = rim(m); } return P(v.map(x => x * k)); };
     // how much a point faces us; a patch is left out when it is all round the back, and so are its points right at the back

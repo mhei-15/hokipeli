@@ -376,7 +376,7 @@ class Match {
     p.stun = Math.max(0, p.stun - dt); p.cool -= dt; p.hitCool -= dt; p.noTouch -= dt; p.stopCool -= dt; p.react = Math.max(0, p.react - dt); p.kneel = Math.max(0, p.kneel - dt); p.dekeCool -= dt;
     if (p.fell) { this.down(p, dt); return; }
     if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.fling) this.flung(p); else if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
-    const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : 0.34)) p.clip = null;
+    const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' ? 0.62 : 0.34)) p.clip = null;
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
     let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.T.body && p.T.body.p === p ? 1.1 : p.hunt ? 1.07 : 1);
     if (p.bk) max *= 0.82; if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.one) max *= 0.6;
@@ -442,7 +442,7 @@ class Match {
   down(p, dt) {
     const F = p.fell, s = hyp(p.vx, p.vy), f = Math.max(0, s - 11 * dt) / (s || 1); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.wx = p.vx; p.wy = p.vy; p.ax = p.ay = 0; p.pushing = p.brake = p.fv = p.hv = 0; p.bk = p.rest = false;
     const k = Math.min(1, dt * 9); p.hip += angDiff(F.h, p.hip) * k; p.face += angDiff(F.h, p.face) * k;
-    const b = board(p.x, p.y), m = F.k === 'wall' ? 1.9 : 2.2; if (b.d < m) { const vn = p.vx * b.nx + p.vy * b.ny; p.x += b.nx * (m - b.d); p.y += b.ny * (m - b.d); if (vn < 0) { p.vx -= vn * b.nx * 1.15; p.vy -= vn * b.ny * 1.15; } }
+    const b = board(p.x, p.y), m = F.k === 'wall' ? 1.9 : 1.6 + 2.3 * Math.max(0, -(b.nx * cos(F.h) + b.ny * sin(F.h)) * (F.k === 'back' ? -1 : 1)); if (b.d < m) { const vn = p.vx * b.nx + p.vy * b.ny, q = b.d < 1.5 ? m - b.d : Math.min(m - b.d, 9 * dt); /* his head and arms stay inside the boards */ p.x += b.nx * q; p.y += b.ny * q; if (vn < 0) { p.vx -= vn * b.nx * 1.15; p.vy -= vn * b.ny * 1.15; } }
     this.netPush(p); if (this.t - F.t0 > F.dur) { p.fell = null; p.stun = 0; }
   }
 
@@ -592,11 +592,11 @@ class Match {
   contact(a, b, rv, nx, ny) {
     const c = this.puck.c, meant = (h, v) => !!h.T.body && h.T.body.p === h && h.T.body.to === v, h = meant(a, b) ? a : meant(b, a) ? b : c === a ? b : c === b ? a : null; if (!h) return;
     const v = h === a ? b : a, dir = h === a ? 1 : -1, dx = nx * dir, dy = ny * dir, go = meant(h, v), T = h.T; // dx, dy: from hitter to victim
-    if (v.fell || h.fell || h.hitCool > 0 || h.stun > 0 || rv < (go ? 7 : h.hunt ? 8.5 : 10.5)) return;
+    if (v.fell || h.fell || h === c || h.hitCool > 0 || h.stun > 0 || rv < (go ? 7 : h.hunt ? 9.5 : 12)) return;
     if (h.vx * dx + h.vy * dy < (go ? 4.5 : 6.5)) return; // the hitter has to be the one driving in
     h.hitCool = 2.2; T.st.hits++; T.body = null; const had = c === v, bd = board(v.x, v.y), into = -(bd.nx * dx + bd.ny * dy), slam = bd.d < 7 && into > 0.3, a0 = atan2(dy, dx), rel = Math.abs(angDiff(v.face, a0)); // rel: 0 hit from behind, a half turn from in front
     const power = rv + (h.a.def - v.a.def) * 9 + (slam ? 3 : 0) + (go ? 2 : 0) + this.gauss() * 3, behind = rel < 0.7, big = power > 15 && this.rand() < clamp((power - 13.5) / 17, 0.08, 0.7);
-    const push = big ? 0.85 : 0.5; v.vx += dx * rv * push; v.vy += dy * rv * push; v.ax += dx * 50; v.ay += dy * 50; h.vx -= dx * rv * 0.25; h.vy -= dy * rv * 0.25; h.noTouch = Math.max(h.noTouch, 0.18); h.clip = { k: 'check', t0: this.t, a: a0 };
+    const push = big ? 0.85 : 0.6; if (!big) { v.clip = { k: 'stagger', t0: this.t, a: a0 }; v.wind = 0; v.one = v.fling = null; } v.vx += dx * rv * push; v.vy += dy * rv * push; v.ax += dx * 50; v.ay += dy * 50; h.vx -= dx * rv * 0.25; h.vy -= dy * rv * 0.25; h.noTouch = Math.max(h.noTouch, 0.18); if (!(h.wind > 0)) h.clip = { k: 'check', t0: this.t, a: a0 };
     this.emit('hit', { x: v.x, y: v.y, v: rv, boards: slam, big, by: h, p: v, a: a0 });
     if (this.rand() < (slam && behind ? 0.05 : had ? 0.012 : 0.02) * this.foulRate) { this.foul(h, slam && behind ? 'Boarding' : !had ? 'Interference' : this.rand() < 0.5 ? 'Roughing' : 'Charging'); if (this.state !== 'play') { if (big) this.fall(v, a0, rel, slam, bd); return; } }
     if (big) this.fall(v, a0, rel, slam, bd);
@@ -1008,7 +1008,7 @@ class Match {
     let best = null, bd = 13;
     for (const p of T.sk) {
       if (p === c) continue; if (!c && pk.pass && pk.pass.to === p) continue;
-      const q = segNear(p.x - p.vx * 0.32, p.y - p.vy * 0.32, p.x + p.vx * 0.12, p.y + p.vy * 0.12, x, y); if (q[1] < bd) { bd = q[1]; best = p; }
+      const q = segNear(p.x - p.vx * 0.32, p.y - p.vy * 0.32, p.x + p.vx * 0.12, p.y + p.vy * 0.12, x, y); if (p.fell) q[1] += 5; /* somebody on his feet, if there is one near */ if (q[1] < bd) { bd = q[1]; best = p; }
     }
     if (c && c.pos === 'G' && hyp(x - c.x, y - c.y) < Math.min(5, bd)) { if (!this.crease(c)) return null; this.freeze(c, 'cover'); return { k: 'cover', to: c }; }
     if (c && !best && hyp(x - c.x, y - c.y) < 6) return null;

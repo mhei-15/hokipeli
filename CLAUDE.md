@@ -103,6 +103,8 @@ After a medium to big feature update, start an independent subagent to review th
 - `viewport-fit=cover` is set by `app.js`, only from the home screen: in the Claude app a page that has it is drawn under the top bar. Anything at an edge of the screen needs `env(safe-area-inset-*)`.
 - Penalties last about 25 s whatever the period length (`minor` in `engine.js`). Teams score so often here that longer ones push power plays far above the real 20%; penalty killing tactics alone barely move it.
 - `G.carry` is the top speed with the puck, as a share of without it.
+- Hits: `HockeyAI.bodies()` picks at most one man of a team who goes for the body (`T.body`: who, whom, since when), of the man with the puck or the one who has just let it go. `contact()` in `engine.js` decides how hard it is: a bump, a stagger (clip `stagger`), or off his feet (`fall()`). Other collisions with the carrier count as hits only when they are hard.
+- `p.fell` is there while a man is down: `t0`, `dur`, `a` the way he was sent, `h` the way he faces, `k` how he lies (`back`, `front`, `knees`, `wall`). `down()` moves him instead of `move()`, `lie()` in `body.js` lays the pose down (keys in `FALL`), for both looks. `q.lie` says how much of him is lying. He is stunned for as long, so nothing else has to know.
 - `T.hunt` / `p.hunt` mark a team and its forwards while they press. They skate harder, check better and hurry nearby passes, and their line tires faster.
 - Changing the save format means raising `v` and handling old saves.
 - A player's `g`, `a`, `gp` (and a goalie's `w`, `ga`, `so`) count the whole season. `rs` is a copy of them taken when the regular season ends, so `halves()` can tell it from the playoffs. `book()` writes the season into `p.log` and the records (`S.rec`) as soon as there is a champion; the counters go back to nothing with the next schedule.
@@ -120,6 +122,7 @@ After a medium to big feature update, start an independent subagent to review th
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
 - The person's controls stay at pass and shoot. The shoot button has a word for each zone: "Shoot" in theirs, "Dump" in the middle, "Clear" in the own one, and "Cover" when the person's goalie has the puck in his crease. It stays there while defending: a press then waits 1.5 s for whoever wins the puck. It is only gone when play is stopped and when the person is in goal on a breakaway.
+- Hits are a bit over the top, after a clip of big NHL hits: about 20 a game, both teams together, 6 or 7 of them knocking a man down for one to two seconds, along the boards and in the corners first, sometimes in open ice when somebody comes at a man at speed, never by the last man back. They are automatic: no button. Both teams hit about as often, so the computer is less keen than the person's men, who hold on to the puck longer. No injuries, and no more penalties than before. A knockdown is announced in the strip, never over the play.
 - A tap on Shoot or the net is always a quick wrist shot for the person, from the point too. Holding on makes it a slap shot, but only where one makes sense: more than 36 ft out with nobody within 6.5 ft (`bomb()`). Every shot starts as a wrist shot, so a tap never waits; if the finger is still down (`M.held`) when it would go, 0.18 s later, `move()` turns it into a slap shot. The computer still picks for itself.
 - The goalie reaches further on a shot that is long on its way, so a wrister from the point scores about as often as a slap shot (7%), not more. The slap shot gives a few more rebounds.
 - Tapping the net aims: left, middle or right, its roof for a high shot, the crease in front for a low one, low in the middle for between the legs. The Shoot button leaves it to the shooter.
@@ -173,6 +176,7 @@ Node only:
 - `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, and the smarter carrier, Normal was about 2.4 goals for and 1.2 against (272 games), Hard about 1.6 and 1.7 (68 games). Use 100 games or more: 25 can be off by half a goal
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/roam.js <seconds> <first seed>`: goalies out of their nets. On 25 Dec 2026 about 9 trips a game, 9 in 10 get the puck (13 and one in two before)
+- `test/hits.js <seconds> <first seed> [level]`: hits and knockdowns, where, who has the puck afterwards, penalties. Without a level between two computers
 - `test/fling.js <seconds> <first seed>`: clears and dumps tapped and held in the same situations: speed, how far, icings, who has it next
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
@@ -210,6 +214,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
 - `again.js`: the second tap on a receiver, and the Shoot button on the left
 - `limbs.js`: joints through real play: how often and in what situation one goes where none can, or too fast. `film.js <what> <seed>`: strips of real play following one man (pass, receive, shot, turn, stop, back). Look at these and not only at `moves.js`: flailing limbs in real play did not show in posed scenes
+- `falls.js [yaw] [pitch] [kinds]`: each way of falling moment by moment in 3D. `hits3d.js [how many] [seed] [all]`: strips of real hits as the person sees them
 - `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, quick, drive, slap, held, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `looks.js [close]`: the 3D skater standing, ready, carrying and at speed, and the goalie, from several sides, to lay beside photographs

@@ -185,7 +185,9 @@ class Sound {
       case 'catch': this.play(v < 24 ? 'tap' : 'catch', Math.min(1.25, 0.35 + v / 75), e.x, 0.94 + v / 1100, 0.7); break;
       case 'shot': this.play(e.slap ? 'slap' : 'wrist', e.slap ? 1.3 : 0.95, e.x, e.slap ? 0.94 : 1, e.slap ? 0.75 : 0.5); if (e.slap && !this.real) this.play('thud', 0.5, e.x, 0.8, 0.4); this.mood = Math.min(1, this.mood + 0.3); break;
       case 'boards': if (e.body) this.play('body', Math.min(0.5, v / 90) * q, e.x, 1.1, 0.6); else this.play('boards', Math.min(1, 0.1 + v / 75), e.x, 1.08 - v / 900, 0.7); break;
-      case 'hit': if (e.boards) this.play('body', Math.min(1, 0.45 + v / 45), e.x, 1, 0.8); this.play('thud', Math.min(1, 0.4 + v / 50), e.x, 1, 0.4); this.mood = Math.min(1, this.mood + 0.25); break;
+      case 'hit': // the bigger the hit, the deeper the thump, and the crowd likes it
+        if (e.boards) { this.play('body', Math.min(1.2, 0.5 + v / 40), e.x, e.big ? 0.88 : 1, 0.9); if (e.big) this.play('boards', 0.8, e.x, 0.8, 0.9, 0.03); } this.play('thud', Math.min(1.1, 0.4 + v / 45), e.x, e.big ? 0.82 : 1, 0.5); if (e.big) { this.play('body', 0.5, e.x, 1.15, 0.5, 0.26); this.play('clash', 0.4, e.x, 0.9, 0.4, 0.3); }
+        this.mood = Math.min(1, this.mood + (e.big ? 0.75 : 0.25)); break;
       case 'save': this.play('pad', e.how === 'glove' ? 1 : 0.95, e.x, { glove: 1.75, blocker: 1.5, stick: 1.35, chest: 0.72 }[e.how] || 1, 0.5); this.mood = Math.min(1, this.mood + 0.35); break;
       case 'pad': case 'block': this.play('pad', Math.min(0.8, 0.25 + v / 160), e.x, 1.1, 0.4); break;
       case 'post': this.play('post', 0.95, e.x, 1, 0.8); this.mood = 1; break;
