@@ -12,7 +12,7 @@ class Friend {
   constructor(o) {
     Object.assign(this, o, { pair: null, todo: [], ver: 0, turn: 0, late: '' }); $('friend-b').hidden = !relay(); if (!relay()) return;
     this.look().catch(() => { }); // at once, before app.js can fetch a newer game while this one runs
-    $('friend-b').onclick = () => this.open(); $('fback').onclick = () => { this.forget(); this.home(); }; $('fmake').onclick = () => { this.sound(); this.dial({}); }; $('fjoin').onclick = () => this.join(); // sound can only be started by a tap
+    $('friend-b').onclick = () => this.open(); $('fback').onclick = () => { if (!this.other) this.forget(); this.home(); }; $('fmake').onclick = () => { this.sound(); this.dial({}); }; $('fjoin').onclick = () => this.join(); // sound can only be started by a tap
     $('fcode').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('fcode').blur(); this.join(); } }; $('fclub').onchange = () => this.store.set('fclub', $('fclub').value);
     $('fshare').onclick = () => { const url = location.href.split('#')[0] + '#' + this.pair.code, t = 'Play hockey against me. The code is ' + this.pair.code; if (navigator.share) navigator.share({ text: t, url }).catch(() => { }); else if (navigator.clipboard) navigator.clipboard.writeText(t + ' ' + url).then(() => { $('fshare').textContent = 'Copied'; }).catch(() => { }); };
     $('hleave').onclick = () => { if (this.sure) this.home(); else { this.sure = true; $('hleave').textContent = 'Tap again to leave'; } };
@@ -37,7 +37,7 @@ class Friend {
 
   // how: {} a new game, { code } to join one, { make, code, key } back to one of our own
   async dial(how) {
-    if (this.pair) return; const turn = ++this.turn; $('fnum').textContent = ''; $('fshare').hidden = $('fhint').hidden = true; $('fshare').textContent = 'Send it'; this.show(true, 'Connecting');
+    if (this.pair) return; this.other = false; const turn = ++this.turn; $('fnum').textContent = ''; $('fshare').hidden = $('fhint').hidden = true; $('fshare').textContent = 'Send it'; this.show(true, 'Connecting');
     try { await this.look(); } catch (e) { if (turn === this.turn) this.show(false, 'No connection. Try again in a moment.'); return; } if (turn !== this.turn) return; // gone back, or tried something else in the meantime
     const later = f => this.todo.push(() => { if (turn === this.turn) f(); }), club = +$('fclub').value, period = how.period || this.period(); // never in the middle of a step
     this.pair = new Net.Pair(Object.assign({ relay: relay(), ver: this.ver, club, clubs: this.clubs.length, period }, how, { on: {
@@ -45,7 +45,7 @@ class Friend {
       seat: s => later(() => { const P = this.pair; if (P.game) return; if (s) { this.show(true, 'Waiting for your friend\u2019s phone'); return; } $('fnum').textContent = P.code; $('fshare').hidden = $('fhint').hidden = false; this.show(true, 'Waiting for your friend'); this.store.set('host', JSON.stringify({ code: P.code, key: P.key, club, period, t: Date.now() })); }),
       wait: w => later(() => { if (w === 'line' && !this.pair.game) this.show(true, 'No connection. Trying again'); }),
       go: g => later(() => { this.forget(); const c = this.clubs, teams = [L.def(c[g.clubs[0]]), L.def(c[g.clubs[1]], true)]; if (g.clubs[0] === g.clubs[1]) Object.assign(teams[1], { name: teams[1].name + ' 2', short: teams[1].short.slice(0, 2) + '2', color: '#41505e', dark: '#232c35' }); /* the same club twice: told apart by name and colour */ this.more = false; this.late = ''; this.play(g.user, { teams, home: teams[0], seed: g.seed, period: g.period }); }),
-      end: why => later(() => { const say = END[why] || END.lost, M = this.match(); this.pair = null; this.wait(null); if (why !== 'elsewhere') this.forget(); if (this.over()) this.gone(say); else if (M && M.state === 'over') this.late = say; /* the result is just about to come up */ else { this.home(); this.open(say); } }) } }));
+      end: why => later(() => { const say = END[why] || END.lost, M = this.match(); this.pair = null; this.wait(null); this.other = why === 'elsewhere'; /* the other tab needs the code */ if (!this.other) this.forget(); if (this.over()) this.gone(say); else if (M && M.state === 'over') this.late = say; /* the result is just about to come up */ else { this.home(); this.open(say); } }) } }));
   }
   // every frame, whatever the screen shows
   frame() { const P = this.pair; if (P) P.frame(); while (this.todo.length) this.todo.shift()(); const p = this.pair; if (p) this.wait(!p.game || this.over() || !$('paused').hidden ? null : p.why || (p.pace.stall && p.now() - p.pace.stall > 700 ? 'busy' : null)); }

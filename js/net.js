@@ -19,7 +19,8 @@ class Link {
     ws.onclose = e => { if (ws === this.ws && !this.over) this.down(WHY[e.code]); }; ws.onerror = () => { };
   }
   down(why) {
-    if (why === 'elsewhere' && !this.make) why = ''; // in a match that is only an older try of our own that got there late. While a new game waits it is the same page open twice, and the two would throw each other out for ever
+    // Once can be an older try of our own that got there late. Again soon, while a new game waits, is the same page open twice, and the two would throw each other out for ever
+    if (why === 'elsewhere' && (!this.make || !(Date.now() - this.bumped < 10e3))) { this.bumped = Date.now(); why = ''; }
     if (why) { this.end(why); return; } if (this.up) { this.up = false; this.on.line(false); }
     const ws = this.ws; this.ws = null; try { ws && ws.close(); } catch (e) { } clearTimeout(this.again); this.again = setTimeout(() => this.open(), Math.min(4000, 300 * 2 ** this.tries++));
   }
