@@ -93,6 +93,8 @@ const AI = {
     if (pk.c) ctl = pk.c.team; else if (pk.pass && pk.pass.to) ctl = pk.pass.by.team;
     else if (Math.abs(A.ct - B.ct) > 0.3) ctl = A.ct < B.ct ? 0 : 1; else ctl = M.ctl === undefined ? 0 : M.ctl;
     if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = Math.max(p.react, 0.1 + M.rand() * 0.22); p.slot = null; } }
+    // the computer presses when it is behind late in the game, and sits on a lead. A person decides for himself
+    if (M.auto) for (const T of M.teams) if (!T.person) { const dn = M.teams[1 - T.id].score - T.score, left = M.clock / M.periodLen, base = T.def.tac === undefined ? 1 : T.def.tac; T.post = M.period === 3 && dn > 0 && (left < 0.6 || dn > 1) || dn > 2 ? 2 : M.period === 3 && dn < 0 && (left < 0.35 || dn < -1) ? 0 : base; }
     // the computer pulls its goalie when it has the puck late and is a goal or two down
     for (const T of M.teams) if (!T.person && !T.out && M.period === 3 && M.clock < M.periodLen * 0.17 && T.id === ctl && pk.y * T.dir > 0) { const dn = M.teams[1 - T.id].score - T.score; if (dn > 0 && dn < 3) M.pull(T, true); }
     for (const T of M.teams) { T.has = T.id === ctl; if (T.variantT <= 0) { T.variant = Math.floor(M.rand() * 3); T.variantT = 3.5 + M.rand() * 3; } }
@@ -104,6 +106,7 @@ const AI = {
     // local copies
     for (const p of M.players) { p.l = p.l || [{}, {}]; const l = p.l[T.id]; l.x = p.x * d; l.y = p.y * d; l.vx = p.vx * d; l.vy = p.vy * d; }
     T.ctx = { M, T, d, px, py, s: T.side, me: p => p.l[T.id], O: M.teams[1 - T.id], up: M.up(T), pp: T.sk.length > M.teams[1 - T.id].sk.length };
+    T.ctx.push = T.ctx.up > 0 ? 2 : T.ctx.up < 0 ? 1 : T.post; // how hard they go after the puck. A man up they always do: a team that is short of men must not be let come
     let lead = pk.c && pk.c.team === T.id ? pk.c : pk.pass && pk.pass.to && pk.pass.by.team === T.id ? pk.pass.to : T.chaser;
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
     T.leadP = lead; T.hunt = false;
@@ -140,7 +143,7 @@ const AI = {
           const s = hyp(p.vx, p.vy), on = (l.vx * dx + l.vy * dy) / q, shut = on - (v.vx * dx + v.vy * dy) / q; if (shut < 5 || on < 3.5 && s > 5) continue; // he has to be on his way to him already
           let back = 0; for (const m of T.sk) if (m !== p && !m.fell && X.me(m).y < v.y - 1) back++; if (back < (wall > 0.5 || v.y > 25 ? 1 : 2) || l.y > v.y + 3 && !wall && v.y < 20) continue;
           const push = wall ? -(b.nx * T.dir * dx + b.ny * T.dir * dy) / q : 0, open = clamp((shut - 17) / 14, 0, 1); // towards the boards, or head on
-          const w = (0.015 + Math.max(wall * clamp(push + 0.5, 0, 1), net, open * 0.22)) * (to === c ? 1.1 : 0.32) * (0.55 + 0.45 * p.a.def) * (isF(p) ? 0.9 : 1.15) * (p.hunt ? 1.5 : 1); if (w > bv) { bv = w; best = p; }
+          const w = (0.015 + Math.max(wall * clamp(push + 0.5, 0, 1), net, open * 0.22)) * (to === c ? 1.1 : 0.32) * (0.55 + 0.45 * p.a.def) * (isF(p) ? 0.9 : 1.15) * [0.55, 1, 1.6][X.push]; if (w > bv) { bv = w; best = p; }
         }
         if (best && M.rand() < bv * BODY * (T.person === O.person ? 1 : T.person ? 1.7 : 0.4)) B = T.body = { p: best, to, t: M.t };
       }
@@ -187,6 +190,9 @@ const AI = {
     }
     const Z = G ? null : spots('with', py < 25.3 ? 'mid' : T.entryT < 2.3 ? 'go' : 'set', lf, px, py, s);
     if (Z && Z[0].length === F.length && Z[1].length === D.length) { [fs, ds] = Z; if (py >= 25.3) loose = Math.min(loose, 5); else fs = fs.map(([x, y, r]) => [x, Math.max(y + 9, Math.min(py + 6, y + 18)), r]); } // a little further ahead than real forwards: passing up ice is all the player can do
+    // with a lead to protect one forward stays high and the defencemen stay back; pressing, the far defenceman comes in from the line
+    if (X.push === 0 && T.post === 0 && !G) { if (py < 25.3) ds = ds.map(([x, y, r]) => [x, y - 9, r]); else if (fs.length > 1) { const i = fs.reduce((m, z, i) => z[1] < fs[m][1] ? i : m, 0); fs = fs.slice(); fs[i] = [-s * 7, 42, 'high F']; } }
+    else if (T.post === 2 && X.up === 0 && py > 58 && ds.length > 1) { ds = ds.slice(); const i = Math.abs(ds[0][0] - px) > Math.abs(ds[1][0] - px) ? 0 : 1; ds[i] = [-s * 12, 48, 'D activates']; }
     if (py > 25.3) ds = ds.map(([x, y, r]) => [x, Math.max(y, py > 40 ? 30 : 27.5), r]); // once it is in, the defencemen hold the line from the inside: outside it nobody can pass to them
     // The cycle: while the puck is on the wall, one forward works low behind the carrier on the same side and one goes to the net
     T.cyc = null; let cy = null; if (py > 38 && lf && Math.abs(px) > 17 && T.entryT > 1 && F.length >= 1) { cy = [s * (py > 72 ? 24 : 35), clamp(py + 18, 68, 93), 'cycle low']; const b = F.length > 1 ? fs.reduce((m, z, i) => hyp(z[0] - cy[0], z[1] - cy[1]) < hyp(fs[m][0] - cy[0], fs[m][1] - cy[1]) ? i : m, 0) : 0; fs = fs.slice(); fs[b] = cy; if (fs.length > 1) fs[1 - b] = [-s * 2, 79, 'net front']; }
@@ -356,7 +362,7 @@ const AI = {
   defend(X, first) {
     const { M, T, px, py, s, O } = X, pk = M.puck, c = pk.c, carried = c && c.team !== T.id;
     const F = T.sk.filter(isF), D = T.sk.filter(p => !isF(p));
-    if (!carried && !(pk.pass && pk.pass.to) && (X.up < 0 && py > 5 ? first.rt[0] < O.ct - 0.15 : T.ct < O.ct + (T.def.tac === 2 && py > 30 ? 0.9 : 0.55))) { this.chase(X, first); first.busy = true; } else first.busy = false;
+    if (!carried && !(pk.pass && pk.pass.to) && (X.up < 0 && py > 5 ? first.rt[0] < O.ct - 0.15 : T.ct < O.ct + (X.push === 2 ? py > -25 ? 0.9 : 0.7 : X.push ? 0.55 : py > -25 ? 0.3 : 0.5))) { this.chase(X, first); first.busy = true; } else first.busy = false;
     const free = T.sk.filter(p => !(p === first && first.busy)), fF = free.filter(isF), fD = free.filter(p => !isF(p));
     if (X.up < 0 && py < -25) { this.box(X, free, first.busy ? first : null); return; }
     if (py < -25) this.dzone(X, free, first.busy ? first : null);
@@ -388,7 +394,7 @@ const AI = {
   // is, so nobody gets dragged away from the house by a man who cannot hurt from where he is.
   mark(X, p, o, z) {
     const { px, py } = X, l = X.me(o), gx = -l.x, gy = -89 - l.y, gl = hyp(gx, gy) || 1, hx = px - l.x, hy = py - l.y, hl = hyp(hx, hy) || 1, off = Math.min(3.2, gl * 0.3);
-    const k = clamp(1.12 - (gl - 16) / 42, 0.3, 0.88) * (!isF(p) && gl > 34 ? 0.6 : 1), x = lerp(z[0], l.x + l.vx * 0.3 + gx / gl * off + hx / hl * 1.8, k), y = lerp(z[1], l.y + l.vy * 0.3 + gy / gl * off + hy / hl * 1.8, k);
+    const k = clamp(1.12 - (gl - 16) / (X.push === 0 ? 30 : X.push === 2 ? 54 : 42), X.push === 0 ? 0.12 : 0.3, 0.88) * (!isF(p) && gl > 34 ? 0.6 : 1), x = lerp(z[0], l.x + l.vx * 0.3 + gx / gl * off + hx / hl * 1.8, k), y = lerp(z[1], l.y + l.vy * 0.3 + gy / gl * off + hy / hl * 1.8, k);
     const me = X.me(p), far = hyp(me.x - x, me.y - y); p.man = o; this.go(X, p, x, y, far > 11 ? 1 : far > 5 ? 0.92 : 0.78, z[2]); p.mark = k > 0.6;
   },
 
@@ -415,7 +421,7 @@ const AI = {
     const to = M.puck.pass && M.puck.pass.to, [cx, cy] = to ? [me(to).x, me(to).y] : [px, py], dn = hyp(cx, cy + 89), hot = cy > -86 && (dn < 44 && Math.abs(cx) < 24 || O.entryT < 2.6), inner = l => hyp(l.x, l.y + 89) < dn - 1; let pr = null;
     if (!busy) {
       let b = 1e9; for (const p of free) { const i = cand.indexOf(p.pos), l = me(p), d = hyp(l.x - cx, l.y - cy); let q = hot ? d + (inner(l) ? 0 : 5 + Math.min(d, 14) * 0.6) + (i < 0 ? 2 : 0) : d + (i < 0 ? 13 : i * 2.5) + (l.y > cy + 3 ? 5 : 0); if (T.press === p) q -= 4; if (q < b) { b = q; pr = p; } }
-      T.press = pr; if (hot && inner(me(pr))) this.meet(X, pr); else this.pressure(X, pr, !(high && Math.abs(px) < 30) || hyp(me(pr).x - cx, me(pr).y - cy) < 9, high ? 'block' : 'pressure');
+      T.press = pr; if (hot && inner(me(pr))) this.meet(X, pr); else { const near = hyp(me(pr).x - cx, me(pr).y - cy); if (X.push === 0 && high && near > 6) { const gx = -cx, gy = -89 - cy, g = hyp(gx, gy) || 1; this.go(X, pr, cx + gx / g * 11, cy + gy / g * 11, 0.95, 'block'); } /* in the lane, not out at the point */ else this.pressure(X, pr, X.push === 2 || !(high && Math.abs(px) < 30) || near < 9, high && X.push < 2 ? 'block' : 'pressure'); if (X.push === 2) { pr.hunt = true; if (T.post === 2) T.hunt = true; } }
     }
     const rest = free.filter(p => p !== pr), gone = pr || busy, Z = Object.assign({}, spots);
     if (gone) { // someone fills in for the man who left his spot, the least important one stays empty
@@ -447,20 +453,24 @@ const AI = {
   // Between the blue lines: D hold the gap and give up the outside, forwards track back through the middle.
   neutral(X, F, D, busy) {
     const { M, T, px, py, s, O } = X, me = X.me, taken = new Set(), c = M.puck.c, cv = c ? me(c).vy : 0;
-    const gap = clamp(13 + Math.max(0, py) * 0.75 + (cv < -20 ? 3 : 0), 9, 36), y1 = clamp(py - gap, -72, 22);
+    const hard = X.push === 2, soft = X.push === 0, gap = clamp(13 + Math.max(0, py) * 0.75 + (cv < -20 ? 3 : 0), 9, 36) * (hard ? 0.7 : soft ? 1.3 : 1), y1 = clamp(py - gap, -72, 22);
     const sd = [...D].sort((a, b) => Math.abs(me(a).x - px) - Math.abs(me(b).x - px));
     sd.forEach((p, i) => {
       const l = me(p), late = l.y > py - 4; let x = i === 0 ? px * 0.72 : -s * 9, y = i === 0 ? y1 : y1 - 4; if (Math.abs(px) < 9) x = i === 0 ? px + side(p) * 4 : side(p) * 11;
       if (late) { x = lerp(x, 0, 0.4); y = Math.min(y, py - 18); }
-      if (i === 0 && !late && Math.abs(px) > 20 && py < -12 && hyp(l.x - px, l.y - py) < 14) { this.pressure(X, p, true, 'step up'); return; }
+      if (i === 0 && !late && (hard ? hyp(l.x - px, l.y - py) < 23 : Math.abs(px) > 20 && py < -12 && hyp(l.x - px, l.y - py) < 14)) { this.pressure(X, p, true, 'step up'); return; }
       if (i === 0) this.go(X, p, x, y, late ? 1 : 0.92, 'gap'); else this.cover(X, p, [x, y, 'gap'], 0.45, taken);
     });
     const Z = spots('without', 'mid', true, px, py, s);
     if (Z && Z[1].length === D.length) { const ad = assign(sd, Z[1], (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]); }); sd.forEach((p, i) => { if (p.role === 'step up') return; const z = Z[1][ad[i]], l = me(p), late = l.y > py - 6; if (late) this.go(X, p, lerp(z[0], 0, 0.3), Math.min(z[1], py - 18), 1, 'gap'); else this.go(X, p, z[0], Math.min(z[1], py - gap * 0.8), 0.95, 'gap'); }); }
     const ff = [...F]; let f1 = null;
-    if (!busy) { ff.sort((a, b) => { const q = p => { const l = me(p); return hyp(l.x - px, l.y - (py - 5)) - (T.press === p ? 5 : 0); }; return q(a) - q(b); }); f1 = ff.shift(); T.press = f1; if (X.up < 0 && py > 30) this.go(X, f1, px * 0.5, Math.min(py - 16, 46), 0.9, 'contain'); else this.pressure(X, f1, true, 'backcheck'); }
+    if (!busy) { ff.sort((a, b) => { const q = p => { const l = me(p); return hyp(l.x - px, l.y - (py - 5)) - (T.press === p ? 5 : 0); }; return q(a) - q(b); }); f1 = ff.shift(); T.press = f1; if (X.up < 0 && py > 30) this.go(X, f1, px * 0.5, Math.min(py - 16, 46), 0.9, 'contain'); else if (soft && py > -8) this.go(X, f1, px * 0.7, py - 11, 1, 'contain'); /* steers him, and does not get beaten */ else this.pressure(X, f1, true, 'backcheck'); }
+    if (hard) { // two men on him, and quick about it
+      if (f1) f1.hunt = true; if (busy) busy.hunt = true; if (T.post === 2) T.hunt = true;
+      if (c && ff.length > 1 && X.up >= 0) { const f2 = ff[0], l = me(f2); if (hyp(l.x - px, l.y - py) < 26) { ff.shift(); f2.hunt = true; const q = me(c); this.go(X, f2, q.x + q.vx * 0.7, q.y + q.vy * 0.7 - 5, 1, 'F2 press'); f2.thru = hyp(l.x - px, l.y - py) < 9; } }
+    }
     // The others come back in lanes of their own, goal side of the puck: one through the middle, one on the far side. Nobody joins the queue behind the carrier.
-    const wide = Math.abs(px) > 9, zs = wide ? [[s * 2, py - 19, 'mid lane'], [-s * 20, py - 13, 'weak lane'], [s * 24, py - 24, 'strong lane']] : [[-17, py - 14, 'left lane'], [17, py - 14, 'right lane'], [0, py - 24, 'mid lane']];
+    const wide = Math.abs(px) > 9, zs = wide ? [[s * 2, py - 19, 'mid lane'], [-s * 20, py - 13, 'weak lane'], [s * 24, py - 24, 'strong lane']] : [[-17, py - 14, 'left lane'], [17, py - 14, 'right lane'], [0, py - 24, 'mid lane']]; for (const z of zs) z[1] += soft ? -9 : hard && X.up === 0 ? 9 : 0;
     const P = pad(zs, Math.max(2, ff.length), s, py), a = assign(ff, ff.length < 3 ? P.slice(0, 2) : P, (p, z) => { const l = me(p); return Math.abs(l.x - z[0]) * 1.6 + Math.abs(l.y - z[1]) * 0.4 + (side(p) && Math.abs(z[0]) > 9 && sgn(z[0]) !== side(p) ? 8 : 0) - (p.slot === z[2] ? 6 : 0); });
     ff.forEach((p, i) => { const z = P[a[i]], l = me(p); if (l.y > py - 4) this.go(X, p, z[0], z[1] - 6, 1, z[2]); else this.cover(X, p, z, 0.5, taken); if (l.y > py) p.urg = 1; });
   },
@@ -478,13 +488,13 @@ const AI = {
   // Deep in their end: 1-2-2. F1 hunts, F2 takes the strong wall, F3 stays high in the middle, D hold the line. Trailing late: 2-1-2.
   forecheck(X, F, D, busy) {
     const hold = !X.M.puck.c && !(X.M.puck.pass && X.M.puck.pass.to) && X.M.puck.last && X.M.puck.last.team === X.T.id && !X.M.puck.dump && X.T.wasIn; // loose, but theirs a moment ago: no backing out before the others really have it
-    const { M, T, px, py, s, O } = X, me = X.me, taken = new Set(), down = O.score - T.score, late = down > 0 && (M.period >= 3 || down > 1), tac = T.def.tac === undefined ? 1 : T.def.tac, push = late, trap = tac === 0 && !late; // chasing the game overrides the coach's plan
+    const { M, T, px, py, s, O } = X, me = X.me, taken = new Set(), down = O.score - T.score, late = down > 0 && (M.period >= 3 || down > 1), tac = X.push, push = late && tac === 1, trap = tac === 0;
     const ff = [...F], g = M.puck.c, wait = g && g.pos === 'G' && M.crease(g) && M.t - g.heldT < (tac === 2 ? 1.2 : 2.6); // running at a goalie in his crease only makes him cover it, so they hang back at first
     if (!busy) { ff.sort((a, b) => { const q = p => hyp(me(p).x - px, me(p).y - py) - (T.press === p ? 6 : 0); return q(a) - q(b); }); const f1 = ff.shift(); T.press = f1;
       if (wait) { const l = me(f1), q = me(g), dx = l.x - q.x, dy = Math.min(l.y - q.y, -6), w = hyp(dx, dy); this.go(X, f1, q.x + dx / w * 20, q.y + dy / w * 20, 0.75, 'stand off'); }
       else this.pressure(X, f1, true, 'F1 forecheck'); }
-    if (tac === 2 && !late) { T.hunt = true; for (const p of F) p.hunt = true; if (busy) busy.hunt = true; }
-    if (tac === 2 && !late && ff.length > 1 && py > 34) { // pressing, 2-1-2: the second man sits on the best way out, the third stays above it all and takes the next one
+    if (tac === 2) { T.hunt = T.post === 2; for (const p of F) p.hunt = true; if (busy) busy.hunt = true; }
+    if (tac === 2 && ff.length > 1 && py > 34) { // pressing, 2-1-2: the second man sits on the best way out, the third stays above it all and takes the next one
       const c = X.M.puck.c, L = o => { const l = me(o), q = hyp(l.x - px, l.y - py); return q < 7 ? -1 : lane(M, O, X.M.puck.x, X.M.puck.y, o.x, o.y, 65) * 0.4 - q * 0.011 + (py - l.y) * 0.004 + (T.outlet === o ? 0.12 : 0); };
       const outs = O.sk.filter(q => q !== c).sort((a, b) => L(b) - L(a)), o = outs[0]; T.outlet = o;
       if (o) { const q = me(o), qx = q.x + q.vx * 0.3, qy = q.y + q.vy * 0.3; ff.sort((a, b) => hyp(me(a).x - qx, me(a).y - qy) - hyp(me(b).x - qx, me(b).y - qy)); const f2 = ff.shift(), l = hyp(px - qx, py - qy) || 1, k = Math.min(5, l * 0.3); taken.add(o); this.go(X, f2, qx + (px - qx) / l * k, qy + (py - qy) / l * k - 1.5, 1, 'F2 press'); }
@@ -496,7 +506,7 @@ const AI = {
     ff.forEach((p, i) => this.cover(X, p, pad(zs, 4, s, py)[a[i]], 0.35, taken)); const dz = Z && D.length === 2 ? assign(D, Z[1], (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]); }) : null;
     const pinch = !trap && Math.abs(px) > 27 && py > (tac === 2 ? 26 : 30) && py < (tac === 2 ? 68 : 58);
     // pressing: when the carrier gets moving, the nearer defenceman meets him before the line, as long as a forward is back to cover
-    const cc = M.puck.c, step = tac === 2 && !late && !busy && cc && py > 29 && py < 66 && me(cc).vy < -7 && F.some(f => me(f).y < py - 6) ? D.slice().sort((a, b) => hyp(me(a).x - px, me(a).y - py) - hyp(me(b).x - px, me(b).y - py))[0] : null;
+    const cc = M.puck.c, step = tac === 2 && !busy && cc && py > 29 && py < 66 && me(cc).vy < -7 && (T.post === 2 || F.some(f => me(f).y < py - 6)) ? D.slice().sort((a, b) => hyp(me(a).x - px, me(a).y - py) - hyp(me(b).x - px, me(b).y - py))[0] : null;
     D.forEach((p, i) => {
       const strongSide = side(p) === s, l = me(p);
       if (p === step && l.y < py && hyp(l.x - px, l.y - py) < 30) { this.pressure(X, p, true, 'pinch'); return; }

@@ -135,7 +135,7 @@ function pose(v, p, M, dt) {
   // ---- the blade: in feet of his own from the point under him, in the frame of the hips
   const cr = Math.cos(tw * 0.6), sr = Math.sin(tw * 0.6), Q = (x, y) => [H[0] + 0.5 + x * cr - y * sr, H[1] + x * sr + y * cr], toF = (x, y) => { const v = rot(-F, x, y); return [v[0] / S, v[1] / S]; }, puck = toF(dx, dy), sw = Math.sin(cyc * TAU), idle = 0.15 * Math.sin(M.t * 1.1 + p.seed); let tb, rate = 9, top = 11, z = 0.0;
   tb = race ? Q(2.2, hs * 0.55 - 0.35 * sw) : bk > 0.5 ? Q(2.6, -hs * 0.2 + idle) : Q(2.35, hs * 0.8 + idle - 0.12 * amp * sw);
-  if (fo) { const l = hyp(fo[0] - p.x, fo[1] - p.y) || 1, m = (l - 0.7) / l; tb = toF((fo[0] - p.x) * m, (fo[1] - p.y) * m); }
+  if (fo) { const go = M.draw && M.draw.down ? 0.45 * Math.sin((M.t - M.draw.down) * 34 + p.seed) : 0, l = hyp(fo[0] - p.x, fo[1] - p.y) || 1, m = (l - (go ? 0.2 : 0.7)) / l; tb = toF((fo[0] - p.x) * m + go, (fo[1] - p.y) * m); if (go) rate = 20; }
   else if (due && dp < 26 && !p.one) { const v = hyp(pk.vx, pk.vy) || 1, al = clamp(-(dx * pk.vx + dy * pk.vy) / v, 0, dp); tb = toF(dx + pk.vx / v * al, dy + pk.vy / v * al); rate = 12; top = 15; } // presented for the pass, where it will come by him
   else if (!P && !pk.c && dp < 8 && p.role === 'puck race') { tb = puck; rate = 13; top = 15; }
   else if (c && c.k === 'poke' && ct < 0.3) { tb = mixed(tb, toF(c.x - p.x, c.y - p.y), Math.sin(clamp(ct / 0.3, 0, 1) * Math.PI)); rate = 22; top = 22; }

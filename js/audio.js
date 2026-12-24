@@ -193,6 +193,7 @@ class Sound {
       case 'post': this.play('post', 0.95, e.x, 1, 0.8); this.mood = 1; break;
       case 'net': this.play('net', 0.3, e.x, 1, 0.2); this.play('thud', 0.25, e.x, 1.6, 0.2); break;
       case 'poke': case 'deflect': case 'steal': case 'tip': case 'battle': this.play(e.k !== 'battle' && this.real ? 'knock' : 'clash', Math.min(0.6, 0.22 + v / 160), e.x, 1, 0.3); break;
+      case 'down': this.play('tap', 0.5, e.x, 0.8, 0.4); break;
       case 'faceoff': this.play('clash', 0.6, e.x, 0.9, 0.3); this.play('clash', 0.5, e.x, 1.1, 0.3, 0.05); break;
       case 'whistle': this.play('whistle', 0.4, e.x, 1, 0.6); break;
       case 'goal': this.play('net', 0.6, e.x, 1, 0.3); this.play('horn', M.user < 0 || e.team === M.user ? 0.6 : 0.2, 0, 1, 0.7, 0.35); this.mood = 1; this.cheer = M.user < 0 || e.team === M.user ? 4 : 1; break;

@@ -45,14 +45,16 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 #bug .s{background:var(--ink);color:#fff;min-width:32px;text-align:center}#bug .c{min-width:62px;text-align:center}#bug .p{font-size:19px;padding-right:0;color:#59656f}
 #sog{position:fixed;top:46px;left:calc(50% - 22px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;height:23px;padding:0 10px 1px;border-radius:4px;background:#12161bd9;color:#fff;font:800 18px/1 var(--big);pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}#sog[hidden]{display:none}#sog span{font-size:15px;color:#c3ccd3}#sog b{min-width:15px;text-align:center}
 #strip{position:fixed;top:74px;left:50%;transform:translateX(-50%);font:800 19px/1 var(--big);background:var(--maroon);color:#fff;padding:5px 11px 7px;border-radius:5px;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums;transition:opacity .15s}#strip.c1{background:var(--away)}#strip.c2{background:#12161bd9}#strip.off{opacity:0}
-#pull{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 46px);min-height:46px;padding:0 15px 2px;border-radius:6px;background:#fff;color:var(--maroon);font:800 23px/1 var(--big);box-shadow:0 3px 12px #0006;touch-action:none}#pull.off{display:none}
+#stance{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));min-width:112px;height:44px;padding:0 12px 2px;border-radius:6px;background:#12161bd9;color:#fff;font:800 21px/1 var(--big);display:flex;align-items:center;justify-content:space-between;gap:9px;touch-action:none}#stance[hidden]{display:none}#stance i{display:flex;align-items:flex-end;gap:3px}#stance b{width:6px;height:9px;border-radius:1px;background:#ffffff40}#stance b:nth-child(2){height:14px}#stance b:nth-child(3){height:19px}#stance[data-v="0"] b:first-child{background:#a9dcee}#stance[data-v="1"] b:nth-child(-n+2){background:#fff}#stance[data-v="2"] b{background:#ff8f5a}#stance.hit{background:#2b323b}
+#pull{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 98px);min-height:46px;padding:0 15px 2px;border-radius:6px;background:#fff;color:var(--maroon);font:800 23px/1 var(--big);box-shadow:0 3px 12px #0006;touch-action:none}#pull.off{display:none}
 #pause{position:fixed;top:5px;right:max(6px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:#12161bcc;display:grid;place-items:center}
 #shoot{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:98px;height:98px;border-radius:50%;background:var(--maroon);color:#fff;font:800 27px/.92 var(--big);border:4px solid #fff;box-shadow:0 5px 0 var(--deep),0 9px 20px #0006;transition:opacity .15s,transform .06s;touch-action:none}
-#shoot.off{opacity:0;pointer-events:none}#shoot.hit,#shoot.lit{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}#shoot.lit{background:var(--sky);color:var(--deep)}
+#draw{position:fixed;top:76px;left:50%;transform:translate(-50%,-14px);width:min(318px,84vw);height:176px;border-radius:9px;border:3px solid #12161b;box-shadow:0 6px 22px #0008;opacity:0;pointer-events:none;transition:opacity .13s,transform .13s}#draw.low{top:47%}#draw.on{opacity:1;transform:translate(-50%,0)}@media(max-height:480px){#draw{top:52px;height:132px;width:236px}}
+#shoot.off{opacity:0;pointer-events:none}.duel #stance{display:none}#shoot.hit,#shoot.lit{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}#shoot.lit{background:var(--sky);color:var(--deep)}
 #shoot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:6px solid var(--sky);opacity:0;pointer-events:none}#shoot.pop::after{animation:pop .32s ease-out}#shoot.pop2::after{animation:pop2 .32s ease-out}@keyframes pop{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.38)}}@keyframes pop2{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.38)}}
-#who{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));font:800 25px/1.05 var(--big);color:#fff;background:#12161bd9;border-radius:5px;padding:5px 11px 6px;pointer-events:none;transition:opacity .2s}
+#who{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 50px);font:800 25px/1.05 var(--big);color:#fff;background:#12161bd9;border-radius:5px;padding:5px 11px 6px;pointer-events:none;transition:opacity .2s}
 #who.off{opacity:0}
-.lefty #shoot{right:auto;left:max(14px,env(safe-area-inset-left))}.lefty #who,.lefty #pull{left:auto;right:max(12px,env(safe-area-inset-right))}
+.lefty #shoot{right:auto;left:max(14px,env(safe-area-inset-left))}.lefty #who,.lefty #pull,.lefty #stance{left:auto;right:max(12px,env(safe-area-inset-right))}
 #call{position:fixed;left:0;right:0;top:36%;text-align:center;font:800 44px/1 var(--big);color:var(--ink);pointer-events:none;opacity:0;transition:opacity .15s}
 #call.on{opacity:1}#call b:empty{display:none}#call b{display:inline-block;max-width:92vw;background:var(--ice);padding:7px 18px 9px;border-radius:5px;box-shadow:0 5px 18px #0006;font-weight:800}
 #goal{position:fixed;left:0;right:0;top:34%;background:var(--maroon);color:#fff;padding:14px 18px 16px;text-align:center;pointer-events:none;transform:translateX(-101%);transition:transform .28s cubic-bezier(.2,.9,.3,1)}
@@ -73,6 +75,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <div id="bug" aria-live="off"><span class="t0" id="n0">SAI</span><span class="s" id="s0">0</span><span class="t1" id="n1">INA</span><span class="s" id="s1">0</span><span class="p" id="per">1st</span><span class="c" id="clk">2:00</span></div>
 <div id="sog" hidden><b id="g0">0</b><span>Shots</span><b id="g1">0</b></div>
 <div id="strip" class="off"></div>
+<canvas id="draw" aria-hidden="true"></canvas>
 <div id="so" hidden></div>
 <div id="tip" hidden></div>
 <div id="rep" hidden><b>Replay</b><span>Tap to skip</span></div>
@@ -84,6 +87,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <div id="call"><b></b></div>
 <div id="goal"><b>Goal</b><div id="spot"><svg viewBox="0 0 72 50" aria-hidden="true"><clipPath id="mouth"><path d="M6 46V6h60v40z"/></clipPath><path d="M6 46V6h60v40z" fill="#0003"/><path d="M-12 6L8 46M8 6L-12 46M-4 6L16 46M16 6L-4 46M4 6L24 46M24 6L4 46M12 6L32 46M32 6L12 46M20 6L40 46M40 6L20 46M28 6L48 46M48 6L28 46M36 6L56 46M56 6L36 46M44 6L64 46M64 6L44 46M52 6L72 46M72 6L52 46M60 6L80 46M80 6L60 46" clip-path="url(#mouth)" fill="none" stroke="#fff" stroke-opacity=".45"/><path d="M6 47V6h60v41" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle id="dot" r="4.6" fill="#0c0e11" stroke="#fff" stroke-width="1.6"/></svg><span></span></div><table id="pts"></table></div>
 <div id="hold" role="status" hidden><span id="hwhy"></span><button id="hleave" hidden>Leave the game</button></div>
+<button id="stance" hidden aria-label="How your team plays"><span id="mood">Balanced</span><i aria-hidden="true"><b></b><b></b><b></b></i></button>
 <button id="pull" class="off">Pull goalie</button>
 <button id="shoot" class="off">Shoot</button>
 <style>
@@ -138,6 +142,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <h2>How to play</h2>
 <dl>
 <dt>Pass</dt><dd>Tap a teammate. Your players skate by themselves.</dd>
+<dt>Faceoff</dt><dd>When the puck drops in the window, flick towards the teammate you want it to go to. Quicker is better, too early costs you.</dd>
 <dt>Shoot</dt><dd>Tap the net, or the Shoot button to let your player pick the spot.</dd>
 <dt>Aim</dt><dd>Where you tap on the net is where the shot goes. Behind the goal line is high, in front of it is low:</dd>
 </dl>
@@ -146,6 +151,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <dt>Slap shot</dt><dd>Far out with nobody close, hold instead of tapping.</dd>
 <dt>One-timer</dt><dd>Tap the receiver again while the pass is on its way. Tap someone else for a one-touch pass.</dd>
 <dt>Clear, Dump</dt><dd>Outside their zone, the Shoot button sends the puck up the ice. Press it early while defending to clear at first touch. With nobody close, hold it for a slap shot up the ice.</dd>
+<dt>Posture</dt><dd>The button at the bottom changes how your team plays without the puck. Protect keeps men back and gives up less. Press hunts the puck all over the ice, but tires the lines and leaves room behind.</dd>
 <dt>Your goalie</dt><dd>When he has the puck, pass it or tap Cover to stop play.</dd>
 </dl>
 <button class="big" id="back">Done</button>
@@ -192,6 +198,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <script src="js/solo.js"></script>
 <script src="js/shootout.js"></script>
 <script src="js/shotcam.js"></script>
+<script src="js/draw.js"></script>
 <script src="js/turn.js"></script>
 <script src="js/liiga.js"></script>
 <script src="js/league.js"></script>
