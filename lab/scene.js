@@ -5,7 +5,7 @@
 const { BODY } = root.Hockey, { Stage, rgb } = root.Stage3D, { build, skin, joints, keeper, BONES } = root.Skater3D, UP = root.HockeySolo.TALL, { pose, solve } = root.HockeyBody, lerp = (a, b, t) => a + (b - a) * t;
 const dark = c => { const [r, g, b] = rgb(c); return r * 0.3 + g * 0.6 + b * 0.1 < 0.35; }, SKINS = ['#e2b093', '#d9a385', '#c98f6e', '#e8bca2', '#8a5a3e'];
 // models from fine to rough: [size of a triangle in feet, for whoever stands at least this many pixels tall]
-const FINE = [[0.05, 640], [0.08, 300], [0.11, 160], [0.16, 0]], ROUGH = 0.24;
+const FINE = [[0.05, 640], [0.08, 300], [0.11, 210], [0.16, 0]], ROUGH = 0.24;
 const SNOW = new Float32Array(520 * 4);
 class Scene {
   constructor(cv, view) { this.cv = cv; this.view = view; this.stage = new Stage(cv); this.arena = root.Arena3D(this.stage); this.meshes = []; this.masks = []; this.tags = new Map(); this.looks = new Map(); this.bones = new Map(); this.S = {}; this.ready = false; }
@@ -15,7 +15,7 @@ class Scene {
   dress(home) {
     const g0 = this.stage.g, S = this.S; for (const t of [...this.tags.values(), S.iceT, S.word]) if (t) g0.deleteTexture(t); this.tags.clear(); this.looks.clear(); this.bones.clear();
     const word = document.createElement('canvas'); word.width = 512; word.height = 256; const g = word.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#f00'; g.textAlign = 'center'; g.textBaseline = 'middle'; [home.name.toUpperCase(), 'KAUKALO'].forEach((t, i) => { g.font = '800 116px "Sofia Sans Extra Condensed","Arial Narrow",sans-serif'; g.save(); g.translate(256, 66 + i * 128); g.scale(Math.min(1.5, 480 / g.measureText(t).width), 1); g.fillText(t, 0, 0); g.restore(); });
-    Object.assign(S, { iceT: this.stage.picture(this.view.ice), word: this.stage.picture(word), home: [rgb(home.color), rgb(home.trim)], sheet: this.arena.sheet });
+    Object.assign(S, { iceT: this.stage.picture(this.view.ice, { colours: true }), word: this.stage.picture(word), home: [rgb(home.color), rgb(home.trim)], sheet: this.arena.sheet });
   }
   tag(p) {
   const T = p.T.def, k = T.short + p.a.num + p.a.name; let t = this.tags.get(k); if (t) return t; const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), F = '"Sofia Sans Extra Condensed","Arial Narrow",sans-serif'; g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const put = (s, x, y, px, edge, wide, ink) => { g.font = `800 ${px}px ${F}`; const w = g.measureText(s).width; g.save(); g.translate(x, y); g.scale(Math.min(1.25, wide / w), 1); if (edge) { g.strokeStyle = '#0f0'; g.lineWidth = edge; g.strokeText(s, 0, 0); } g.fillStyle = ink || '#f00'; g.fillText(s, 0, 0); g.restore(); };
@@ -27,13 +27,13 @@ class Scene {
   paint(M, all, dt, acc, cam, o) {
     const S = Object.assign(this.S, cam), { view, cv, bones } = this, cs = o.cs, men = [], pk = M.puck, E = S.eye, foot = cv.height / 2 / Math.tan(S.fov / 2); S.fine = false; let best = 1, good = 3; for (const p of all) {
       let b = bones.get(p), J, turned = false; if (!b) bones.set(p, b = new Float32Array(BONES * 16)); const G = p.pos === 'G';
-      if (G) { J = keeper(p, M, view.guard(p, M), cs * 0.94, UP); turned = !p.a.left; } else { const q = pose(view, p, M, dt); if (dt > 0) view.skates(p, dt); J = joints(q, cs, solve, !!p.T.def.kit.zebra); p.hand3 = q.hs; }
-      skin(J, p.x + p.vx * acc, p.y + p.vy * acc, G ? cs * 0.94 : cs, b); const px = foot * cs * 5.5 / Math.hypot(E[0] - p.x, E[1] - p.y, E[2] - 3), L = G ? this.masks : this.meshes; let i = 0; while (i < FINE.length - 1 && px < FINE[i][1]) i++; if (!o.high) i = Math.min(i + 1, FINE.length - 1); if (i === 0 && best-- < 1) i = 1; if (i === 1 && good-- < 1) i = 2; const fine = i < 2 && !!o.high; if (fine) S.fine = true;
-      men.push({ mesh: L[i], lite: L[px > 520 ? 2 : FINE.length], bones: b, look: this.look(p), tag: this.tag(p), hand: G ? p.a.left ? 0.4 : -0.4 : p.hand3, fine, turned }); }
+      if (G) { J = keeper(p, M, view.guard(p, M), cs * 0.9, UP); turned = !p.a.left; } else { const q = pose(view, p, M, dt); if (dt > 0) view.skates(p, dt); J = joints(q, cs, solve, !!p.T.def.kit.zebra); p.hand3 = q.hs; }
+      skin(J, p.x + p.vx * acc, p.y + p.vy * acc, G ? cs * 0.9 : cs, b); const px = foot * cs * 5.5 / Math.hypot(E[0] - p.x, E[1] - p.y, E[2] - 3), L = G ? this.masks : this.meshes; let i = 0; while (i < FINE.length - 1 && px < FINE[i][1]) i++; if (!o.high) i = Math.min(i + 1, FINE.length - 1); if (i === 0 && best-- < 1) i = 1; if (i === 1 && good-- < 1) i = 2; const fine = i < 2 && !!o.high; if (fine) S.fine = true;
+      men.push({ at: [p.x, p.y], fade: o.fade ? o.fade(p) : 1, mesh: L[i], lite: L[px > 520 ? 2 : FINE.length], bones: b, look: this.look(p), tag: this.tag(p), hand: G ? p.a.left ? 0.4 : -0.4 : p.hand3, fine, turned }); }
     if (!pk.hidden) { let b = bones.get('puck'); if (!b) bones.set('puck', b = new Float32Array(BONES * 16)); const s = o.puck, a = pk.spin * 0.6, w = pk.wob * 0.5 * Math.sin(pk.spin * 2 + performance.now() * 0.02), c = pk.c ? 0 : acc; b.fill(0); b.set([s * Math.cos(a), s * Math.sin(a), 0, 0, -s * Math.sin(a), s * Math.cos(a), 0, 0, s * w, 0, s, 0, pk.x + pk.vx * c, pk.y + pk.vy * c, pk.z * UP + 0.01, 1]); men.push({ mesh: this.arena.puck, lite: this.arena.puck, bones: b, look: [], tag: men[0].tag, hand: 0 }); }
     let n = 0; view.drift(dt, q => { if (n > 519) return; const u = q.t / q.l; SNOW[n * 4] = q.x; SNOW[n * 4 + 1] = q.y; SNOW[n * 4 + 2] = 4 * u * (1 - u) * (0.15 + (q.x * 7.3 + q.y * 3.1 - Math.floor(q.x * 7.3 + q.y * 3.1)) * 1.1); SNOW[n * 4 + 3] = (1 - u) * 0.6; n++; });
     const N = [0, 1].find(i => view.bulge[i] > 0.01), net = N === undefined ? [0, 0, 0] : [view.dent[N][0], view.dent[N][1] * UP, (N ? 1 : -1) * Math.sin(view.bulge[N] * 9) * view.bulge[N] * 1.1];
-    Object.assign(S, { men, flakes: SNOW.subarray(0, n * 4), props: o.props, cast: [this.arena.nets], panes: o.panes, rings: o.rings, net }); this.stage.detail = o.high ? 1 : 0; this.stage.draw(S);
+    Object.assign(S, { men, flakes: SNOW.subarray(0, n * 4), props: o.props, cast: this.arena.nets, panes: o.panes, twins: [this.arena.still, ...this.arena.nets], rings: o.rings, net }); this.stage.detail = o.high ? 1 : 0; this.stage.draw(S);
   }
 }
 // The counter, and the governor: a phone slows down as it warms up, so when frames start to come late the picture gets a little less sharp, one step at a

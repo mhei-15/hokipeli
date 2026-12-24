@@ -51,7 +51,7 @@ function frame(t) {
 function report() { const name = (id, v) => $(id).querySelector(`[data-v="${v}"]`).textContent; return gov.report('Kaukalo 3D test: ' + [name('who', opts.who), name('cam', opts.cam), name('det', opts.det)].join(', '), scene); }
 $('copy').addEventListener('click', () => { if (scene) copy($('copy'), $('text'), report()); });
 function draw(dt) {
-  camera(dt); const tv = opts.cam === 'tv', A = scene.arena; scene.paint(M, guardT ? [me, guardT] : me ? [me] : view.men(M, dt), dt, acc, S, { cs: opts.cam === 'game' ? 1.75 : 1.38, puck: opts.cam === 'game' ? 3.6 : 1.9, high: opts.det, props: tv ? [A.still, A.far, A.nets] : [A.still, A.far, A.near, A.nets], panes: tv ? null : [A.glass] });
+  camera(dt); const tv = opts.cam === 'tv', A = scene.arena; scene.paint(M, guardT ? [me, guardT] : me ? [me] : view.men(M, dt), dt, acc, S, { cs: opts.cam === 'game' ? 1.75 : 1.38, puck: opts.cam === 'game' ? 3.6 : 1.9, high: opts.det, props: tv ? [A.still, A.far, ...A.nets] : [A.still, A.far, A.near, ...A.nets], panes: tv ? null : [A.glass] });
 }
 const gov = new Governor(size); function count(t) { if (gov.count(t)) { $('fps').firstChild.textContent = gov.now; $('fps').lastChild.textContent = gov.lowest + `\nsharpness ${Math.round(gov.sharp * 100)}%`; } }
 function size() { const d = Math.min(devicePixelRatio || 1, opts.det ? 2 : 1.25) * gov.sharp; cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); }
