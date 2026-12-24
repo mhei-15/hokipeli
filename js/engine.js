@@ -1048,7 +1048,9 @@ class Match {
     for (const [ax, ay] of C) for (const v of slap ? clear ? [60, 70, 80, 90] : short ? [102] : [88, 95, 102] : clear ? [34, 42, 52] : short ? [84] : [62, 73, 84]) {
       if (caged(pk.x, pk.y, ax * d, ay * d)) continue; // not through his own net
       const D = hyp(ax - x, ay - y) || 1, P = AI.path({ x: pk.x, y: pk.y, vx: (ax * d - pk.x) / D * v, vy: (ay * d - pk.y) / D * v, dump: true }); let ok = true, deep = false; const L = hyp(P[1][0] - pk.x, P[1][1] - pk.y); if (!L) continue;
-      for (const [px, py] of P) { const l = py * d; if (l > 32) deep = true; if (Math.abs(px) < 7 && l > 82 && l < 93) ok = false; if (!clear && deep && l < 27) ok = false; if (clear && l > (slap ? 74 : 84)) ok = false; } if (!ok) continue;
+      for (const [px, py] of P) { const l = py * d; if (l > 32) deep = true; if (Math.abs(px) < 7 && l > 82 && l < 93) ok = false; if (!clear && deep && l < 27) ok = false; if (clear && l > (slap ? 74 : 84)) ok = false; }
+      if (clear && slap) { const n = P.length - 1, [x1, y1, v1] = P[n], up = (y1 - P[n - 1][1]) * d / (hyp(x1 - P[n - 1][0], y1 - P[n - 1][1]) || 1); if (y1 * d + Math.max(0, up) * v1 * v1 / 2 / (G.friction + v1 * G.drag * 0.6) > 74) ok = false; } // still sliding where the look ahead ends
+      if (!ok) continue;
       let us = 9, them = 9, at = 0; let slow = 0; for (let i = 1; i < P.length && i < 24; i++) if (P[i][2] < 16) slow++; // a puck that dies in the corner is easy for them
       for (const q of T.sk) { const r = AI.reach(q, P); const t = r[0] + (q === c ? 0.35 : 0); if (t < us) { us = t; at = r[2] * d; } } for (const q of O.sk) them = Math.min(them, AI.reach(q, P)[0]);
       const w = them - us + (clear ? slap ? clamp(at, -60, 60) * 0.015 : clamp(at, -60, 30) * 0.01 : clamp(at - 40, -20, 50) * 0.012) - slow * 0.07 + this.rand() * 0.25; if (w > bv) { bv = w; best = [ax, ay, v]; }
