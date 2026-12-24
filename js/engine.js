@@ -614,7 +614,7 @@ class Match {
   contact(a, b, rv, nx, ny) {
     const c = this.puck.c, meant = (h, v) => !!h.T.body && h.T.body.p === h && h.T.body.to === v, h = meant(a, b) ? a : meant(b, a) ? b : c === a ? b : c === b ? a : null; if (!h) return;
     const v = h === a ? b : a, dir = h === a ? 1 : -1, dx = nx * dir, dy = ny * dir, go = meant(h, v), T = h.T; // dx, dy: from hitter to victim
-    if (v.fell || h.fell || h === c || h.hitCool > 0 || h.stun > 0 || rv < (go ? 7 : h.hunt ? 9.5 : 12)) return;
+    if (v.fell || h.fell || h === c || h.hitCool > 0 || h.stun > 0 || rv < (go ? 7 : board(v.x, v.y).d < 9 ? 9.5 : h.hunt ? 12.5 : 15)) return; // in open ice two men who meet mostly only bump
     if (h.vx * dx + h.vy * dy < (go ? 4.5 : 6.5)) return; // the hitter has to be the one driving in
     h.hitCool = 2.2; T.st.hits++; T.body = null; const had = c === v, bd = board(v.x, v.y), into = -(bd.nx * dx + bd.ny * dy), slam = bd.d < 7 && into > 0.3, a0 = atan2(dy, dx), rel = Math.abs(angDiff(v.face, a0)); // rel: 0 hit from behind, a half turn from in front
     const power = rv + (h.a.def - v.a.def) * 9 + (slam ? 3 : 0) + (go ? 2 : 0) + this.gauss() * 3, behind = rel < 0.7, big = power > 15 && this.rand() < clamp((power - 13.5) / 17, 0.08, 0.7);

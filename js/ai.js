@@ -143,9 +143,9 @@ const AI = {
           const s = hyp(p.vx, p.vy), on = (l.vx * dx + l.vy * dy) / q, shut = on - (v.vx * dx + v.vy * dy) / q; if (shut < 5 || on < 3.5 && s > 5) continue; // he has to be on his way to him already
           let back = 0; for (const m of T.sk) if (m !== p && !m.fell && X.me(m).y < v.y - 1) back++; if (back < (wall > 0.5 || v.y > 25 ? 1 : 2) || l.y > v.y + 3 && !wall && v.y < 20) continue;
           const push = wall ? -(b.nx * T.dir * dx + b.ny * T.dir * dy) / q : 0, open = clamp((shut - 17) / 14, 0, 1); // towards the boards, or head on
-          const w = (0.015 + Math.max(wall * clamp(push + 0.5, 0, 1), net, open * 0.22)) * (to === c ? 1.1 : 0.32) * (0.55 + 0.45 * p.a.def) * (isF(p) ? 0.9 : 1.15) * [0.55, 1, 1.6][X.push]; if (w > bv) { bv = w; best = p; }
+          const w = (0.015 + Math.max(wall * clamp(push + 0.5, 0, 1), net, open * 0.12)) * (to === c ? 1.1 : 0.32) * (0.55 + 0.45 * p.a.def) * (isF(p) ? 0.9 : 1.15) * [0.55, 1, 1.6][X.push]; if (w > bv) { bv = w; best = p; }
         }
-        if (best && M.rand() < bv * BODY * (T.person === O.person ? 1 : T.person ? 1.7 : 0.4)) B = T.body = { p: best, to, t: M.t };
+        if (best && M.rand() < bv * BODY * (T.person === O.person ? 1 : T.person ? 1.8 : 0.5)) B = T.body = { p: best, to, t: M.t };
       }
     }
     if (!B) return; const { p, to } = B, dx = to.x - p.x, dy = to.y - p.y, q = hyp(dx, dy), t = clamp(q / Math.max(14, hyp(p.vx, p.vy) + 6), 0, 0.7); // straight at where he will be
