@@ -82,11 +82,11 @@ const CLIPS = {
   drive: clip(0.18, 0.72, [
     [-0.18, [0.35, 0.3], [1.5, 2.4, 0], [-0.2, 0.1, 2.62], [0.85, 0.1, 0.25], [0.25, -0.35, 0], [-0.1, 0.5, 0], [0, 0.45, 0], [0.58, 0], [1.9, 0]],
     [-0.08, [0.8, 0.45], [0, 2.85, 0], [-0.15, 0.15, 2.56], [0.6, 0.1, 0.3], [0.65, -0.35, 0], [-0.75, 0.5, 0], [0, 0.4, 0], [0.62, 0.08], [2.0, 0.2]],
-    [0, [0.48, 0.3], [1.75, 2.3, 0], [0.05, 0.05, 2.52], [0.95, -0.1, 0.7], [0.95, -0.35, 0], [-1.4, 0.45, 0], [0, 0.4, 0], [0.6, 0.2], [1.9, 0.6]],
-    [0.05, [0.2, 0.2], [3.4, 1.5, 0.3], [0.25, 0, 2.5], [1.25, -0.1, 0.75], [1.05, -0.35, 0], [-1.85, 0.42, 0.02], [0, 0.4, 0], [0.58, 0.26], [2.0, 0.15]],
-    [0.12, [0, 0.1], [5.0, 0.6, 0.88], [0.4, -0.05, 2.52], [1.45, -0.1, 0.72], [1.1, -0.35, 0], [-2.2, 0.4, 0.1], [0, 0.4, 0], [0.56, 0.3], [2.1, 0]],
-    [0.28, [-0.15, 0.05], [5.1, 0.1, 1.1], [0.45, -0.05, 2.55], [1.45, -0.1, 0.78], [1.05, -0.35, 0], [-2.2, 0.38, 0.2], [0, 0.4, 0], [0.55, 0.28], [2.1, 0]],
-    [0.46, [-0.1, 0], [4.4, 0.3, 0.8], [0.2, 0, 2.62], [1.2, -0.2, 0.6], [0.7, -0.38, 0], [-1.3, 0.42, 0.15], [0, 0.45, 0], [0.52, 0.12], [1.8, 0]],
+    [0, [0.48, 0.3], [1.75, 2.3, 0], [0.05, 0.05, 2.5], [0.95, -0.1, 0.7], [0.95, -0.35, 0], [-1.4, 0.45, 0], [0, 0.4, 0], [0.6, 0.2], [1.9, 0.6]],
+    [0.05, [0.2, 0.2], [3.4, 1.5, 0.3], [0.2, 0, 2.44], [1.25, -0.1, 0.75], [1.05, -0.35, 0], [-1.62, 0.42, 0], [0, 0.4, 0], [0.58, 0.26], [2.0, 0.15]],
+    [0.12, [0, 0.1], [5.0, 0.6, 0.88], [0.3, -0.05, 2.4], [1.45, -0.1, 0.72], [1.1, -0.35, 0], [-1.85, 0.4, 0.08], [0, 0.4, 0], [0.56, 0.3], [2.1, 0]],
+    [0.28, [-0.15, 0.05], [5.1, 0.1, 1.1], [0.35, -0.05, 2.42], [1.45, -0.1, 0.78], [1.05, -0.35, 0], [-1.88, 0.38, 0.12], [0, 0.4, 0], [0.55, 0.28], [2.1, 0]],
+    [0.46, [-0.1, 0], [4.4, 0.3, 0.8], [0.2, 0, 2.62], [1.2, -0.2, 0.6], [0.7, -0.38, 0], [-1.25, 0.42, 0.1], [0, 0.45, 0], [0.52, 0.12], [1.8, 0]],
     [0.72, [0, 0], [2.6, 0.7, 0], [-0.4, 0, 2.86], [0.9, -0.3, 0.2], [0.3, -0.4, 0], [-0.3, 0.45, 0], [0, 0.45, 0], [0.74, 0], [1.4, 0]]]),
   // the snapshot, from slow motion as well: puck back behind the skates, then he drops into a lunge on the other leg, the back knee close to the ice,
   // drives the top hand forward and cuts the stick short in front of his chest, blade up
@@ -689,7 +689,8 @@ class Match {
     c.shotAim = aim; c.shotHigh = high; c.deke = 0; const a = atan2(gy - c.y, -c.x);
     if (once) { c.clip = { k: 'one', t0: this.t, a: c.clip && c.clip.k === 'one' ? c.clip.a : a }; c.kneel = 0.62; this.release(c, true, true); return; }
     // the person always starts a wrist shot, so a tap is quick from anywhere; if the finger is still down when it would go, move() makes it a slap shot
-    // Further out, or straight after he got the puck, it is a snapshot, and on the move down his strong side a wrist shot off the long push. All three leave just as soon and from the same place
+    // Further out, or straight after he got the puck, it is a snapshot, and on the move down his strong side a wrist shot off the long push. All three leave just as soon and from about the same place.
+    // With the time for a slap shot a person gets the plain wrist shot: held, it turns into one
     const bomb = this.bomb(c), quick = hyp(c.x, gy - c.y) > 36 || this.t - c.gotT < 0.35, strong = c.x * c.T.dir * (c.a.left ? -1 : 1) > 4 && hyp(c.vx, c.vy) > 8;
     this.windUp(c, bomb ? c.T.person ? 'snap' : 'slap' : quick ? 'quick' : strong ? 'drive' : 'snap', a);
   }
