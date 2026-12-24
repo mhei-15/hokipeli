@@ -86,7 +86,7 @@ class View {
     // crease: a half circle of six feet
     for (const e of [-1, 1]) { g.globalAlpha = 0.8; g.fillStyle = '#69a9e4'; g.beginPath(); g.arc(0, e * 89, 6, e > 0 ? Math.PI : 0, e > 0 ? TAU : Math.PI); g.closePath(); g.fill(); g.globalAlpha = 1; line(RED, 0.17, () => ring(0, e * 89, 6, e > 0 ? Math.PI : 0, e > 0 ? TAU : Math.PI)); line(RED, 0.17, () => { for (const a of [-1, 1]) { g.moveTo(a * 4, e * 85); g.lineTo(a * 4, e * 84.6); g.moveTo(a * 4, e * 85); g.lineTo(a * 3.6, e * 85); } }); line(RED, 0.17, () => seg(-6.2, e * 89, 6.2, e * 89)); }
     // adverts under the ice between the blue lines, pale enough not to hide a puck
-    { const A = root.HockeyAds; g.save(); g.globalAlpha = 0.5; for (const [x, y, k] of [[-29, -9, 0], [29, -9, 5], [-29, 9, 11], [29, 9, 6]]) g.drawImage(A.picture(k, cr, 600, 112), x - 8.6, y - 1.6, 17.2, 3.2); g.restore(); }
+    { const A = root.HockeyAds; g.save(); g.globalAlpha = 0.36; for (const [x, y, k] of [[-29, -9, 0], [29, -9, 5], [-29, 9, 11], [29, 9, 6]]) g.drawImage(A.picture(k, cr, 600, 112), x - 8.6, y - 1.6, 17.2, 3.2); g.restore(); }
     // centre circle with the home club's name painted in it
     line(BLUE, 0.17, () => ring(0, 0, 15)); this.emblem(g);
     // the ice above the paint: resurfacer lanes, grain, a day's worth of blades
