@@ -5,10 +5,10 @@ import pathlib, re
 here = pathlib.Path(__file__).resolve().parent.parent
 s = (here / 'index.html').read_text()
 
-def sub(a, b, flags=0, least=1):
+def sub(a, b, flags=0, times=1):
     global s
     s, n = re.subn(a, b, s, flags=flags)
-    assert n >= least and (least > 1 or n == 1), (n, a)
+    assert n == times, (n, a)
 
 def swap(a, b):
     global s
@@ -17,7 +17,7 @@ def swap(a, b):
 
 sub(r'<title>.*?</title>', '<title>Kaukalo 3D game</title>')
 sub(r'<meta name="claude:search" content=".*?">', '<meta name="claude:search" content="A trial of the ice hockey game Kaukalo played in real 3D on a phone, seen from a camera high behind the person\'s team, in a dark arena with mirrored ice. The person only passes and shoots: tap a teammate to pass, tap the net or the Shoot button to shoot. Quick games with breakaways, a shootout, power play practice, 3D goal replays, and sliders for the angle of the camera.">')
-sub(r'<(link rel="(manifest|icon|apple-touch-icon)"|meta name="apple-mobile-web-app[^"]*")[^>]*>\n', '', least=5)
+sub(r'<(link rel="(manifest|icon|apple-touch-icon)"|meta name="apple-mobile-web-app[^"]*")[^>]*>\n', '', times=6)
 swap('<script src="js/app.js"></script>\n', '')
 swap('<script src="js/main.js"></script>', ''.join(f'<script src="lab/{f}.js"></script>\n' for f in ('model', 'gl', 'arena', 'scene', 'view3d')) + '<script src="js/main.js"></script>')
 swap('aria-label="Hockey rink seen from above"', 'aria-label="Hockey rink seen from behind your team"')
