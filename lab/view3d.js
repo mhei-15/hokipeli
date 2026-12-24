@@ -1,9 +1,9 @@
-// The game in 3D: takes the place of HockeyView and HockeySide before js/main.js starts, so that the game itself, its taps, sounds and screens are the same.
+// The game in 3D: takes the place of HockeyView, HockeySide and HockeyShotCam before js/main.js starts, so that the game itself, its taps, sounds and screens are the same.
 // The picture is on a canvas of its own underneath (#ice3d). The game's canvas (#rink) is see-through on top of it: it takes the taps, and shows what lies over
 // the picture. What the cameras do is in this file, how things are drawn in scene.js and gl.js.
 (function (root) {
 'use strict';
-const { Scene, Governor, copy } = root.Scene3D, { rgb } = root.Stage3D, Flat = root.HockeyView, UP = root.HockeySolo.TALL, SIZE = 1.75, $ = id => document.getElementById(id), FOV = 0.8, TAN = Math.tan(FOV / 2);
+const { Scene, Governor, copy, watch } = root.Scene3D, { rgb } = root.Stage3D, Flat = root.HockeyView, UP = root.HockeySolo.TALL, SIZE = 1.75, $ = id => document.getElementById(id), FOV = 0.8, TAN = Math.tan(FOV / 2);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, hyp = Math.hypot, store = { get(k, d) { try { const v = localStorage.getItem('kaukalo3d.' + k); return v === null ? d : +v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo3d.' + k, v); } catch (e) { } } };
 const LOOK = { angle: 40, wide: 67 }; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
 
@@ -16,8 +16,11 @@ class View extends Flat {
   constructor(el) {
     el.getContext('2d'); super(el); // asked for first, or it would not be see-through
     this.look = { angle: store.get('angle', LOOK.angle), wide: store.get('wide', LOOK.wide) }; this.cv3 = $('ice3d'); this.f = { x: 0, y: 0 }; this.gov = new Governor(() => this.sharpen()); this.idle = 0; this.stale = true;
-    try { this.scene = new Scene(this.cv3, this); this.make = this.scene.make(); } catch (e) { $('wait').firstChild.textContent = 'This phone could not start the 3D drawing: ' + e.message; }
+    const beat = t => { this.beat = t; requestAnimationFrame(beat); }; this.beat = 0; requestAnimationFrame(beat); // when the screen shows the frames, however long the game takes over each
+    this.set(); watch(this.cv3, () => { this.scene = null; $('part').style.width = '0'; $('wait').hidden = false; }, () => this.set());
+    for (const [o, k] of [[document, 'visibilitychange'], [root, 'pageshow']]) o.addEventListener(k, () => { this.idle = 0; }); // a paused picture may be gone after a while in the background
   }
+  set() { try { this.scene = new Scene(this.cv3, this); this.make = this.scene.make(); this.stale = true; this.idle = 0; } catch (e) { this.scene = null; $('wait').hidden = false; $('wait').firstChild.textContent = 'This phone could not start the 3D drawing: ' + e.message; } }
   resize() { const r = this.el.getBoundingClientRect(), d = Math.min(root.devicePixelRatio || 1, 2); this.w = r.width; this.h = r.height; this.d = d; this.el.width = Math.round(r.width * d); this.el.height = Math.round(r.height * d); this.k = Math.min(this.w / 75, this.h / 100); if (!this.ice) { this.q = 13; this.paintIce(); } this.sharpen(); }
   sharpen() { const d = this.d * this.gov.sharp; this.cv3.width = Math.round(this.w * d); this.cv3.height = Math.round(this.h * d); this.idle = 0; }
   // new ice or new teams: the pictures go to the graphics chip before the next frame. Skate marks would have to go there every frame, so there are none
@@ -55,8 +58,8 @@ class View extends Flat {
   }
   show(M, dt, fr, cam, o) {
     this.M = M; this.wipe(); if (!this.scene) return; if (!this.scene.ready) { const s = this.make.next(); $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (s.done) $('wait').hidden = true; return; }
-    if (this.stale) { this.stale = false; this.scene.dress(this.crest); this.idle = 0; } if (dt === 0 && this.idle++ > 1) return; if (dt > 0) this.idle = 0; // a still picture need not be drawn again: the phone can cool down while the game is paused
-    this.time = (this.time || 0) + dt; this.shake = Math.max(0, this.shake - dt * 5); for (let i = 0; i < 2; i++) { this.bulge[i] = Math.max(0, this.bulge[i] - dt * 1.6); this.lamp[i] = Math.max(0, this.lamp[i] - dt); } if (dt > 0 && this.gov.count(performance.now())) figures(this);
+    if (this.stale) { this.stale = false; this.scene.dress(this.crest); this.idle = 0; } { const kind = o.near ? 1 : cam.at[2] ? 2 : 3; if (kind !== this.kind) { this.kind = kind; this.idle = 0; } } if (dt === 0 && this.idle++ > 1) return; if (dt > 0) this.idle = 0; // a still picture need not be drawn again: the phone can cool down while the game is paused
+    this.time = (this.time || 0) + dt; this.shake = Math.max(0, this.shake - dt * 5); for (let i = 0; i < 2; i++) { this.bulge[i] = Math.max(0, this.bulge[i] - dt * 1.6); this.lamp[i] = Math.max(0, this.lamp[i] - dt); } if (this.padB > 100) this.gov.before = 0; else if (dt > 0 && this.gov.count(this.beat)) figures(this); // the menu leaves out frames itself
     this.scene.paint(M, o.not ? this.men(M, dt).filter(p => p !== o.not) : this.men(M, dt), dt, fr, cam, Object.assign({ cs: SIZE, puck: 3.4, high: true }, o));
   }
   marksOf(M) {
@@ -98,8 +101,8 @@ class ShotCam extends root.HockeyShotCam {
     const v = this.v, A = v.scene && v.scene.arena, { X, Y, Z, W, H, F } = this, pk = M.puck, j = v.shake * 0.12, eye = [X + (Math.random() - 0.5) * j, Y, Z + (Math.random() - 0.5) * j], on = 1 - clamp(this.u * 2, 0, 1), idle = M.phase ? M.teams[1 - M.side].sk[0] : null, from = Math.min(s.p.y * s.e, 89) * s.e, mid = (Math.max(Y, s.me ? from - 12 : -100) + (s.me ? 95 : from + 12)) / 2;
     // whoever comes between the camera and the man with the puck is only hinted at
     const fade = p => { if (p === s.p || p === s.g || this.u < 0.5) return 1; const d = this.P(p.x, p.y, 0)[3]; return d < (s.me ? 17 : 9) ? clamp((d - 6) / 11, 0, 0.9) : 1; };
-    v.show(M, dt, fr, { eye, at: [eye[0] - this.c * this.cp, eye[1] + this.n * this.cp, eye[2] - this.sp], up: [0, this.sp, this.cp + 0.01], fov: 2 * Math.atan(H / 2 / F), shift: 2 * this.oy / H - 1, near: lerp(12, 1.5, this.way), reach: lerp(56, 30, this.way), reachY: lerp(88, Math.max(26, Math.abs((s.me ? 95 : -100) - mid) + 6), this.way), focus: [lerp(v.f.x * 0.4, s.p.x * 0.5, this.way), lerp(v.f.y + 22, mid, this.way), 0] },
-      { cs: this.B, puck: lerp(3.4, 2, this.way), rings: on > 0 && v.M === M && !M.phase ? v.marksOf(M).map(q => Object.assign(q, { a: q.a * on })) : null, props: A && [A.still, A.far, A.near, ...A.nets], panes: A && [A.glass], fade, not: idle });
+    v.show(M, dt, fr, { eye, at: [eye[0] - this.c * this.cp, eye[1] + this.n * this.cp, eye[2] - this.sp], up: [-this.c * this.sp, this.n * this.sp, this.cp], fov: 2 * Math.atan(H / 2 / F), shift: 2 * this.oy / H - 1, near: lerp(12, 1.5, this.way), reach: lerp(56, 30, this.way), reachY: lerp(88, Math.max(26, Math.abs((s.me ? 95 : -100) - mid) + 6), this.way), focus: [lerp(v.f.x * 0.4, s.p.x * 0.5, this.way), lerp(v.f.y + 22, mid, this.way), 0] },
+      { cs: this.B, puck: lerp(3.4, 2, this.way), rings: on > 0 && v.M === M && !M.phase ? v.marksOf(M).map(q => Object.assign(q, { a: q.a * on })) : null, props: A && [A.still, A.far, A.near, ...A.nets], panes: A && [A.glass], fade, not: idle, near: true });
     if (!v.scene || !v.scene.ready) return; this.time += dt; const cue = s.cue && !s.me && !s.over, lamp = v.lamp[0] > 0 || v.lamp[1] > 0; if (pk.c || pk.hidden) this.trail.length = 0; else if (dt > 0) { this.trail.push([pk.x, pk.y, pk.z * UP + 0.1]); if (this.trail.length > 9) this.trail.shift(); }
     if (!cue && !this.mark && !lamp && this.trail.length < 2) return; const g = this.g = v.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.lineJoin = 'round'; g.lineCap = 'butt';
     for (let i = 1; i < this.trail.length; i++) { const a = this.P(...this.trail[i - 1]), b = this.P(...this.trail[i]); if (a[3] < 3 || b[3] < 3) continue; g.strokeStyle = `rgba(30,38,48,${0.3 * i / this.trail.length})`; g.lineWidth = 0.34 * b[2]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } // the way of the shot, or it is hard to follow
