@@ -3,6 +3,7 @@
 (function (root) {
 'use strict';
 const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
+const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A person takes his time with the puck, so the computer has far more chances to hit his men than the other way round: it is less keen, and both end up with about as many
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -108,6 +109,7 @@ const AI = {
     T.leadP = lead; T.hunt = false;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.look = [pk.x, pk.y]; }
     if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
+    this.bodies(T.ctx);
   },
 
   // send p to a local spot
@@ -120,6 +122,31 @@ const AI = {
     if (Math.abs(x) < 4.4 && y < -86.5 && y > -94) y = y > -90.5 ? -85.8 : -94.6;
     if (!(X.M.puck.c === p) && X.me(p).y > 24.5 && (T.offs || py < 25.3) && T.has) { x = X.me(p).x; y = 20; urg = 1; p.rest = false; } // caught inside: straight out before anyone can go back in
     const k = p.slot === role && urg < 1 ? 0.4 : 1; p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
+  },
+
+  // Playing the body. One man of a team at a time makes up his mind to run somebody over: the man with the puck, or the one who has just moved it on (he finishes his check).
+  // Mostly along the boards, in the corners and behind the nets, where the other one has nowhere to go; in open ice when somebody comes at him with his head down. Never the last man back,
+  // and never from far off: he only goes when he gets there. T.body: { p, to, t }, for the engine (contact, move)
+  bodies(X) {
+    const { M, T, O } = X, pk = M.puck, c = pk.c, P = pk.pass; let B = T.body; if (M.state !== 'play' || M.solo) { T.body = null; return; }
+    const late = q => P && P.by === q ? M.t - P.t0 : pk.shot && pk.shot.by === q ? M.t - pk.shot.t0 : 9, fair = q => q.team !== T.id && q.pos !== 'G' && !q.fell && (q === c || late(q) < 0.5);
+    if (B) { const l = hyp(B.to.x - B.p.x, B.to.y - B.p.y); if (!fair(B.to) || B.p.stun > 0 || B.p.hitCool > 0 || !T.sk.includes(B.p) || M.t - B.t > 1.5 || l > 24 || (B.near !== undefined && l > B.near + 5)) { B.p.hitCool = Math.max(B.p.hitCool, 0.5); B = T.body = null; } else B.near = Math.min(l, B.near === undefined ? l : B.near); }
+    if (!B && !(X.up < 0)) {
+      const to = c && fair(c) ? c : P && fair(P.by) ? P.by : pk.shot && fair(pk.shot.by) ? pk.shot.by : null; let best = null, bv = 0;
+      if (to) {
+        const v = X.me(to), b = board(to.x, to.y), wall = clamp((13 - b.d) / 6, 0, 1), net = Math.abs(v.y) > 87 && Math.abs(v.x) < 14 ? 0.7 : 0;
+        for (const p of T.sk) {
+          if (p.stun > 0 || p.fell || p.hitCool > 0 || p.sub || p.wind > 0) continue; const l = X.me(p), dx = v.x - l.x, dy = v.y - l.y, q = hyp(dx, dy) || 1; if (q < 4.5 || q > 17) continue;
+          const s = hyp(p.vx, p.vy), on = (l.vx * dx + l.vy * dy) / q, shut = on - (v.vx * dx + v.vy * dy) / q; if (shut < 5 || on < 3.5 && s > 5) continue; // he has to be on his way to him already
+          let back = 0; for (const m of T.sk) if (m !== p && !m.fell && X.me(m).y < v.y - 1) back++; if (back < (wall > 0.5 || v.y > 25 ? 1 : 2) || l.y > v.y + 3 && !wall && v.y < 20) continue;
+          const push = wall ? -(b.nx * T.dir * dx + b.ny * T.dir * dy) / q : 0, open = clamp((shut - 17) / 14, 0, 1); // towards the boards, or head on
+          const w = (0.015 + Math.max(wall * clamp(push + 0.5, 0, 1), net, open * 0.22)) * (to === c ? 1.1 : 0.32) * (0.55 + 0.45 * p.a.def) * (isF(p) ? 0.9 : 1.15) * (p.hunt ? 1.5 : 1); if (w > bv) { bv = w; best = p; }
+        }
+        if (best && M.rand() < bv * BODY * (T.person === O.person ? 1 : T.person ? 1.7 : 0.55)) B = T.body = { p: best, to, t: M.t };
+      }
+    }
+    if (!B) return; const { p, to } = B, dx = to.x - p.x, dy = to.y - p.y, q = hyp(dx, dy), t = clamp(q / Math.max(14, hyp(p.vx, p.vy) + 6), 0, 0.7); // straight at where he will be
+    p.tx = to.x + to.vx * t + dx / (q || 1) * 2; p.ty = to.y + to.vy * t + dy / (q || 1) * 2; p.urg = 1; p.thru = true; p.react = 0; p.role = 'body check'; p.slot = null; p.look = [to.x, to.y];
   },
 
   // ================= with the puck =================
