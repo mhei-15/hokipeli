@@ -13,13 +13,13 @@ const made = []; $('rink').getContext('2d'); // asked for here first, or it woul
 // back to classic because 3D does not go. later: it may go again, so the button stays and the choice is kept for the next start
 function plain(why, later) { opts.gfx = 0; if (!later) store.set('gfx', 0); document.body.classList.add('gfx'); for (const e of document.querySelectorAll('.no3d')) { e.textContent = why; e.hidden = false; } if (!later) for (const b of document.querySelectorAll('#gfx [data-v="1"],#gfx2 [data-v="1"]')) b.disabled = true; for (const f of faces) f(); fit(); }
 const fit = () => { if (view && !$('menu').hidden) view.padB = $('menu').offsetHeight; }; // the menu is a little taller or lower now
-const NO = '3D doesn\u2019t work on this phone';
+const NO = '3D doesn\u2019t work on this phone', LATER = '3D isn\u2019t there right now, try again later';
 function looks(v) {
   const was = view; if (v) document.body.classList.add('gfx'); if (!$('gfx').lastElementChild.disabled) for (const e of document.querySelectorAll('.no3d')) e.hidden = true;
-  if (v && !made[1]) { // tries: one more when the models are begun, none again once the picture has been there for a while or the page is left in good order. Should a phone give up on the page every time, the game must still open
-    const D = window.Hockey3D, w = new D.View($('rink')); w.fail = () => { made[1].view.scene = null; looks(0); plain(NO); }; w.begin = () => store.set('tries', +store.get('tries', 0) + 1); w.well = () => store.set('tries', 0);
+  if (v && !made[1]) { // tries: one more when it is begun, none again once the picture has been there for a while or the page is left in good order. Should a phone give up on the page every time, the game must still open
+    store.set('tries', +store.get('tries', 0) + 1); const D = window.Hockey3D, w = new D.View($('rink')); w.fail = later => { made[1].view.scene = null; looks(0); plain(later ? LATER : NO, later); }; w.well = () => store.set('tries', 0);
     if (w.scene) made[1] = { view: w, side: new D.Side(w), cam: new D.ShotCam(w) }; else { v = 0; plain(NO); }
-  } else if (v && !made[1].view.scene) { made[1].view.set(); if (!made[1].view.scene) { v = 0; plain('3D isn\u2019t there right now, try again later', true); } } // the phone took the graphics away in the meantime
+  } else if (v && !made[1].view.scene) { made[1].view.set(); if (!made[1].view.scene) { v = 0; plain(LATER, true); } } // the phone took the graphics away in the meantime
   if (!v && !made[0]) { const w = new HockeyView($('rink')); made[0] = { view: w, side: new HockeySide(w), cam: new HockeyShotCam(w) }; } ({ view, side, cam } = made[v ? 1 : 0]); document.body.classList.toggle('d3', !!v); $('rink').style.opacity = 1; view.blank = false; view.tactics = !!opts.tac;
   if (!was || was === view) return; view.padT = was.padT; view.padB = was.padB; view.zoom = 1; view.crew = null; view.rigs.clear(); view.feet.clear(); view.parts.length = view.fx.length = view.trail.length = 0; view.lamp = [0, 0]; view.bulge = [0, 0]; view.bottle = [null, null]; if (ghost) ghost.a = 0; view.resize(); if (!M) return;
   view.dress(was.crest, M.teams.map(T => T.def)); if (view.zamboni) view.zamboni(); fit(); view.camera(duel && duel.base || M, 0, true); cam.trail.length = 0; cam.mark = null; if (duel) cam.follow(M.solo, 0, true); else if (brk) cam.follow(brk.s, 0, true, brk.u);
