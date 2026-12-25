@@ -70,6 +70,4 @@ What believable means:
 
 As of 25 Dec 2026. Take a line out once it has been tried and found right.
 
-- The skating stride is not realistic: it looks neither dynamic nor powerful.
-- Shots often put players into impossible positions, with arms or legs bent unnaturally.
 - Passes leave the stick with a speed and accuracy that do not fit the player's position. Somebody who is not looking where he passes, or whose stick is in an awkward place, cannot pass hard or accurately.

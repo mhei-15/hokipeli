@@ -40,6 +40,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - At the start of a shootout "You shoot" lies over the shooter's legs and can hardly be read, above two more lines of tips.
 - At a faceoff the score and the faceoff window cover most of the 3D screen behind the net, so that it reads as clutter.
 - Since passes go forward through the middle, a few more teammates are off the screen in 3D: 4% instead of 2% at the usual camera angle (`test/play3d.js taps`, which fails by a hair). To be looked at together with the next change to how the team spreads out.
+- About once in a player-minute a knee snaps as the leg swings back, mostly in crossovers. Does it show in slow motion? The place to look is the limit on the foot in `pose()` (`z * 4`).
 
 ## Needs a decision (C)
 
@@ -58,7 +59,4 @@ Nothing yet.
 
 ## Waiting to be tried
 
-- **Shots without contortions.** The stick stays on the puck in the wind-up instead of jumping, one-timers no longer skip when the pass comes early, and no elbow points up beside the head.
-   - To try: do shots and one-timers look right, above all in goal replays?
-- **A stride with power.** Lower, further forward, a full push, hips over the gliding skate, shoulders and arms that work against the legs. Drawing only: nobody skates faster than before.
-   - To try: does it look strong and still natural, in play and in replays? Too much bobbing? In slow motion now and then a knee snaps as the leg swings back, about once in a player-minute: does it show? The place to look is the limit on the foot in `pose()` (`z * 4`).
+Nothing yet.
