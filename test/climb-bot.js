@@ -3,15 +3,22 @@
 // node test/climb-bot.js <games> <first seed> [steps as 2,2,2,2 or - for any] [opponent 0-23 or -] > file, a few side by side; then node test/climb.js fit <files>
 for (const f of ['engine', 'spots', 'ai', 'solo', 'liiga', 'league', 'climb']) require('../js/' + f + '.js');
 const C = HockeyClimb, N = +process.argv[2] || 10, SEED = +process.argv[3] || 1, FIX = /\d/.test(process.argv[4] || '') ? process.argv[4].split(',').map(Number) : null, OP = /\d/.test(process.argv[5] || '') ? +process.argv[5] : -1;
-function game(teams, seed, title) { // plays one game and says how it went
-  const M = new Hockey.Match({ teams, seed, user: 0, level: 1, solos: true, ends: title ? 0 : 1 }), T = M.teams[0]; let who = null, next = 0, cue = null, cueT = 0, shotAt = 20, so = null, end = false;
-  while (M.state !== 'over' && !end) { M.step(1 / 120); const c = M.puck.c; for (const e of M.ev) if (e.k === 'level') end = true; M.ev.length = 0; if (M.t > 3600) throw new Error('never ends');
+// check: who is on the ice with two lines only: everybody somebody, nobody twice
+function game(teams, seed, title, o, check) { // plays one game and says how it went
+  const M = new Hockey.Match({ teams, seed, user: 0, level: 1, solos: true, ends: title ? 0 : 1, ...o }), T = M.teams[0]; let who = null, next = 0, cue = null, cueT = 0, shotAt = 20, so = null, end = false;
+  while (M.state !== 'over' && !end) { M.step(1 / 120); const c = M.puck.c; for (const e of M.ev) if (e.k === 'level') end = true; M.ev.length = 0; if (check) check(M); if (M.t > 3600) throw new Error('never ends');
     if (M.solo) { const s = M.solo; if (s !== so) { so = s; shotAt = 16 + Math.random() * 7; } if (s.me) { if (89 - s.p.y < shotAt) M.fire((M.rand() < 0.5 ? -1 : 1) * 2.3 + (Math.random() - 0.5) * 0.8, Math.random() < 0.5 ? 3.1 : 0.5); } else { if (s.cue && s.cue !== cue) { cue = s.cue; cueT = M.t + 0.4 + Math.random() * 0.25; } if (s.cue && cueT && M.t > cueT) { cueT = 0; M.stop(cue.x + (Math.random() - 0.5) * 1.4, cue.z + (Math.random() - 0.5) * 1.1); } } continue; }
     if (M.state !== 'play') continue; if (!c || c.team !== 0) { who = null; continue; } if (c.wind > 0) continue; if (who !== c) { who = c; next = M.t + 0.45 + Math.random() * 0.5; } if (M.t < next) continue; next = M.t + 0.3;
     const d = Math.hypot(c.x, 89 - c.y); let best = null, bv = -9; for (const m of T.sk) if (m !== c) { const v = HockeyAI.lane(M, T, M.puck.x, M.puck.y, m.x, m.y, 65) * 1.2 + (m.y - c.y) * 0.022 + Math.random() * 0.5 - (c.y > 25 && m.y < 27 ? 1 : 0); if (v > bv) { bv = v; best = m; } }
     if (c.y > 30 && c.y < 86 && d < 42 && Math.random() < (d < 30 ? 0.65 : 0.3)) M.tapShoot(Math.random() < 0.5 ? 0 : Math.random() < 0.5 ? -1 : 1); else if (best && Math.random() < 0.6) { M.tapPass(best.x, best.y); if (best.y > 50 && best.y < 85 && Math.random() < 0.35) M.tapShoot(0); }
   }
   return M;
+}
+if (require.main === module && process.argv[2] === 'two') { // node test/climb-bot.js two <games> <first seed>: two lines through penalties by the dozen, five on three, overtime and pulled goalies
+  const n = +process.argv[3] || 6, first = +process.argv[4] || 1, S = C.create('Kellarin Kiekko', 0, 1), seen = {}; let bad = 0;
+  for (let k = 0; k < n; k++) { const M = game([C.team(S), C.other([22, 5, 14][k % 3])], first + k, k % 2, { fouls: 6, period: k % 2 ? 30 : 60 }, M => { const no = w => { if (!bad++) console.log('BAD  ' + w, k, M.t); }; seen[(M.period > 3 ? 'overtime ' : '') + M.teams.map(T => T.sk.length).join(' on ')] = 1; if (M.period === 3 && M.clock < 20 && !M.pulled && M.state === 'play' && M.teams[0].score < M.teams[1].score) { M.pulled = 1; M.pullUser(); }
+    if (M.state === 'play' || M.state === 'faceoff') for (const T of M.teams) { const A = T.sk.map(p => p.a); if (A.some(a => !a || !a.name)) no('nobody in his skates'); if (new Set(A).size < A.length) no('twice on the ice'); if (T.box.some(b => A.includes(b.a))) no('in the box and on the ice'); if (T.sk.some(p => !(Math.abs(p.x) < 60 && Math.abs(p.y) < 120))) no('off the ice'); } }); console.log(M.teams.map(T => T.score).join('-'), 'period', M.period); }
+  console.log(bad ? 'BAD, ' + bad + ' times' : 'all well', Object.keys(seen).sort().join(', ')); process.exit(bad ? 1 : 0);
 }
 if (require.main === module) for (let k = 0; k < N; k++) {
   const S = C.create('Kellarin Kiekko', k % 6, SEED * 1000 + k), lv = Math.floor(Math.random() * 6), G = FIX || [0, 1, 2, 3].map(() => Math.max(0, Math.min(5, lv + Math.floor(Math.random() * 5) - 2))); ['sticks', 'skates', 'helmets', 'pads'].forEach((q, i) => S.gear[q] = G[i]);

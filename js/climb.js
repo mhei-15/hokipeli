@@ -7,25 +7,25 @@ const L = root.HockeyLeague, V = 1, clamp = (v, a, b) => Math.max(a, Math.min(b,
 
 // ---------- everything that can be tuned ----------
 // The three leagues. win, lose: prize money. trip: what it costs to get them here, paid before the game. seat: the price of a ticket. pts: for a win, on the ladder.
-// from, step: the points the weakest of its eight starts with, and how many more each better one has. low, high: how strong they are, 1 being an average Liiga player
+// rest: what a win brings the others when they play each other, less, so that the ladder can be climbed. from, step: the points the weakest of its eight starts with, and how many more each better one has. low, high: how strong they are, 1 being an average Liiga player
 // draws, stay: how many opponents ask for a game before the league is booked up, and for how many seconds each
 const TIERS = [
-  { name: 'Beer league', word: 'Easy', win: 300, lose: 60, trip: 0, seat: 5, pts: 2, from: 2, step: 2, low: 0.77, high: 0.9, draws: 4, stay: [11, 16] },
-  { name: 'Liiga', word: 'Medium', win: 3000, lose: 0, trip: 1200, seat: 10, pts: 5, from: 23, step: 6, low: 0.92, high: 1.05, draws: 5, stay: [9, 14] },
-  { name: 'NHL', word: 'Hard', win: 30000, lose: 0, trip: 15000, seat: 20, pts: 12, from: 75, step: 10, low: 1.04, high: 1.15, draws: 6, stay: [7, 12] }
+  { name: 'Beer league', word: 'Easy', win: 400, lose: 80, trip: 0, seat: 4, pts: 2, rest: 1, from: 2, step: 2, low: 0.77, high: 0.9, draws: 4, stay: [11, 16] },
+  { name: 'Liiga', word: 'Medium', win: 6000, lose: 0, trip: 2000, seat: 7, pts: 6, rest: 2, from: 21, step: 5, low: 0.92, high: 1.05, draws: 5, stay: [9, 14] },
+  { name: 'NHL', word: 'Hard', win: 50000, lose: 0, trip: 20000, seat: 12, pts: 12, rest: 4, from: 62, step: 12, low: 1.04, high: 1.15, draws: 6, stay: [7, 12] }
 ];
 // What money buys, one step after the other. [name, price]; the first is what the team starts with
 const GEAR = {
-  sticks: { name: 'Sticks', does: 'Shots, passes and puck control', add: ['hand', 'pass', 'shot'], up: [0, 0.06, 0.12, 0.18, 0.24, 0.3], steps: [['Wooden sticks from the attic', 0], ['Wooden sticks from a shop', 500], ['Composite sticks', 2500], ['Made-to-measure composite', 12000], ['Prototype sticks', 45000], ['Alien laser sticks', 150000]] },
-  skates: { name: 'Skates', does: 'Speed', add: ['speed'], up: [0, 0.06, 0.12, 0.18, 0.24, 0.3], steps: [['Figure skates', 0], ['Second-hand hockey skates', 500], ['New amateur skates', 2500], ['Carbon pro skates', 12000], ['Prototype skates, heated blades', 45000], ['Rocket skates', 150000]] },
-  helmets: { name: 'Helmets', does: 'Defending', add: ['def'], up: [0, 0.06, 0.12, 0.18, 0.24, 0.3], steps: [['Dad’s old helmets, no visors', 0], ['Helmets with a cage', 400], ['Helmets with a visor', 2000], ['Pro helmets, fitted', 9000], ['Prototype helmets, smart foam', 35000], ['Mind-reading helmets', 120000]] },
-  pads: { name: 'Goalie gear', does: 'Saves', goalie: true, up: [0, 0.06, 0.12, 0.18, 0.24, 0.3], steps: [['Sofa cushions', 0], ['Pads from the junior team', 400], ['Proper amateur pads', 2000], ['Pro pads', 9000], ['Prototype pads', 35000], ['A force field', 120000]] },
-  rink: { name: 'Rink', does: 'Room for more people', seats: [120, 300, 800, 2000, 5000, 12000], steps: [['The pond behind the school', 0], ['The pond, with a stand', 600], ['The municipal ice hall', 3000], ['A real arena', 15000], ['An arena with a roof that opens', 60000], ['The Ice Dome, on the Moon', 200000]] }
+  sticks: { name: 'Sticks', does: 'Shots, passes and puck control', add: ['hand', 'pass', 'shot'], up: [0, 0.056, 0.112, 0.168, 0.224, 0.28], steps: [['Wooden sticks from the attic', 0], ['Wooden sticks from a shop', 500], ['Composite sticks', 2500], ['Made-to-measure composite', 10000], ['Prototype sticks', 35000], ['Alien laser sticks', 80000]] },
+  skates: { name: 'Skates', does: 'Speed', add: ['speed'], up: [0, 0.04, 0.08, 0.12, 0.16, 0.2], steps: [['Figure skates', 0], ['Second-hand hockey skates', 500], ['New amateur skates', 2500], ['Carbon pro skates', 10000], ['Prototype skates, heated blades', 40000], ['Rocket skates', 90000]] },
+  helmets: { name: 'Helmets', does: 'Defending', add: ['def'], up: [0, 0.072, 0.144, 0.216, 0.288, 0.36], steps: [['Dad’s old helmets, no visors', 0], ['Helmets with a cage', 400], ['Helmets with a visor', 2000], ['Pro helmets, fitted', 9000], ['Prototype helmets, smart foam', 28000], ['Mind-reading helmets', 70000]] },
+  pads: { name: 'Goalie gear', does: 'Saves', goalie: true, up: [0, 0.088, 0.176, 0.264, 0.352, 0.44], steps: [['Sofa cushions', 0], ['Pads from the junior team', 400], ['Proper amateur pads', 2000], ['Pro pads', 9000], ['Prototype pads', 28000], ['A force field', 70000]] },
+  rink: { name: 'Rink', does: 'Room for more people', seats: [120, 300, 800, 2000, 5000, 12000], steps: [['The pond behind the school', 0], ['The pond, with a stand', 600], ['The municipal ice hall', 3000], ['A real arena', 15000], ['An arena with a roof that opens', 50000], ['The Ice Dome, on the Moon', 120000]] }
 };
 const KINDS = Object.keys(GEAR), START = { money: 200, fans: 0.35 };
 // How the crowd takes a result, by how likely a win was (e): people come back for surprises and stay away after a loss that nobody expected
 const mood = (won, e) => won ? 0.04 + 0.2 * (1 - e) : -0.01 - 0.26 * e, FEW = 0.1, MOVE = 1.35; // FEW: they always come. MOVE: a new rink is worth seeing
-const BENCH = 0.82, K = 14; // how good the person's men are in the gear they start with; how much a difference in strength decides
+const BENCH = 0.82, K = 12; // how good the person's men are in the gear they start with; how much a difference in strength decides
 
 // ---------- the 24 others, strongest first in each league ----------
 const kit = L.kit, YELLOW = { num: '#15130c', light: '#15130c', helmet: '#15130c', deep: '#0d0c08' };
@@ -49,8 +49,10 @@ const ATTR = ['speed', 'hand', 'pass', 'shot', 'def'], WHERE = ['W', 'C', 'W', '
 // how good he is, 1 being an average Liiga player; and the same for people to read, from 1 to 99. Wider than in the season: beer league is about 20, the best of the NHL 90
 const raw = p => p.pos === 'G' ? p.def : p.pos === 'D' ? (p.speed + p.hand * 0.7 + p.pass + p.shot * 0.6 + p.def * 1.7) / 5 : (p.speed + p.hand + p.pass + p.shot + p.def * 0.6) / 4.6;
 const show = v => clamp(Math.round(60 + (v - 1) * 200), 1, 99);
-// a whole team: ten skaters, the first five on the ice more, and the goalie
-const strong = R => { const by = (pos, n) => R.filter(p => p.pos === pos || pos === 'F' && /[CW]/.test(p.pos)).reduce((s, p, i, A) => s + raw(p) / A.length, 0); return by('F') * 0.5 + by('D') * 0.28 + by('G') * 0.22; };
+// a whole team, by what wins games: in 1250 of them (test/climb-bot.js) speed was worth most, a goalie as much better as that the least. That is also why a step of
+// goalie gear is a bigger one than a step of skates: each step of anything should be worth about the same
+const WORTH = { speed: 0.44, hand: 0.083, pass: 0.083, shot: 0.084, def: 0.17 }, NET = 0.14;
+const strong = R => R.reduce((s, p) => s + (p.pos === 'G' ? p.def * NET : ATTR.reduce((q, a) => q + p[a] * WORTH[a], 0) / 10), 0);
 const shift = (R, to) => { for (let k = 0; k < 2; k++) { const d = to - strong(R); for (const p of R) if (p.pos === 'G') p.def = r3(p.def + d); else for (const a of ATTR) p[a] = r3(p[a] + d); } return R; };
 // eleven made-up men at about the same level, each with something he does better
 function squad(R, names, to, id) {
@@ -108,12 +110,12 @@ function accept(S, t) { const title = t === 'title', i = title ? CHAMPS : asks(S
 function settle(S, us, them, how, goals) {
   const { i, trip, title } = S.game, t = TIER(i), T = TIERS[t], won = us > them, e = chance(S, i), crowd = came(S), was = place(S), prize = won ? T.win : T.lose, gate = crowd * T.seat, by = id => S.ros.find(p => p.id === id);
   for (const g of goals || []) { const p = by(g.who); if (p) p.g++; for (const a of g.as) { const q = by(a); if (q) q.a++; } }
-  S.money += prize + gate; S.fans = r3(clamp(S.fans + mood(won, e), FEW, 1)); if (won) S.pts += T.pts; else S.others[i] += T.pts; others(S, i);
+  S.money += prize + gate; S.fans = r3(clamp(S.fans + mood(won, e), FEW, 1)); if (won) S.pts += T.pts; else S.others[i] += T.rest; others(S, i);
   S.log.push([i, us, them, how]); if (title && won) S.won = S.log.length; S.game = null; draw(S);
   return S.last = { i, us, them, how, title: !!title, trip, prize, gate, crowd, next: came(S), was, now: place(S), pts: won ? T.pts : 0 };
 }
 // Meanwhile one game is played in each league, by two who are not here
-function others(S, busy) { for (let t = 0; t < 3; t++) { const [a, b] = mix(() => roll(S), [0, 1, 2, 3, 4, 5, 6, 7].map(j => t * 8 + j).filter(i => i !== busy)), p = 1 / (1 + Math.exp((POWER(b) - POWER(a)) * K)); S.others[roll(S) < p ? a : b] += TIERS[t].pts; } }
+function others(S, busy) { for (let t = 0; t < 3; t++) { const [a, b] = mix(() => roll(S), [0, 1, 2, 3, 4, 5, 6, 7].map(j => t * 8 + j).filter(i => i !== busy)), p = 1 / (1 + Math.exp((POWER(b) - POWER(a)) * K)); S.others[roll(S) < p ? a : b] += TIERS[t].rest; } }
 function buy(S, k) { const n = GEAR[k] && coming(S, k); if (!n || S.money < n[1] || S.game) return false; S.money -= n[1]; if (k === 'rink') { const c = came(S); S.gear.rink++; S.fans = r3(clamp(c / seats(S) * MOVE, FEW, 1)); } else S.gear[k]++; rescue(S); return true; }
 // Two men of the same kind trade places in the line-up. The first three, and the first two defencemen, are the first line and play the power plays
 const group = p => p.pos === 'D' || p.pos === 'G' ? p.pos : 'F';

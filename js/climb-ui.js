@@ -93,13 +93,13 @@ class Climber {
     if (this.report && S.last) return this.story(S.last); let h = '';
     if (S.won) h += `<div class="card hero"><div class="meet cup">${Look.sweater(C.KITS[S.kit], S.short)}</div><h3>Champions!</h3><p>${esc(S.name)} beat the ${esc(C.teams()[C.CHAMPS].name)} in game ${S.won}. You can play on for as long as you like.</p></div>`;
     else if (C.final(S)) { const T = C.TIERS[2], ok = C.can(S, 2); h += `<div class="card hero"><p>You are on top of the ladder. The champions play you for the title.</p>${this.meet(C.CHAMPS)}<h3>${esc(C.teams()[C.CHAMPS].name)}</h3><p>Rated ${C.show(C.theirs(C.CHAMPS))}, you ${C.show(C.mine(S))}. Their trip costs ${euro(T.trip)}.</p><button class="big" data-do="title" ${ok ? '' : 'disabled'}>${ok ? 'Play for the title' : 'Not enough money'}</button></div>`; }
-    return h + `<p>${S.log.length < 3 ? 'Pick your next game. They all come to your rink, and you pay their trip. Nobody waits for long, and a league can be booked up.' : `Pick your next game. You are rated ${C.show(C.mine(S))}.`}</p>${[0, 1, 2].map(t => this.slot(t)).join('')}`;
+    return h + `<p>${S.log.length < 3 ? 'Pick your next game. They all come to your rink, and you pay their trip. Nobody waits for long.' : 'Pick your next game.'} You are rated ${C.show(C.mine(S))}.</p>${[0, 1, 2].map(t => this.slot(t)).join('')}`;
   }
   meet(i) { const S = this.S, o = C.teams()[i]; return `<div class="meet">${Look.sweater(C.KITS[S.kit], S.short)}${Look.sweater(o.kit, o.short)}</div>`; }
   slot(t) {
     const S = this.S, T = C.TIERS[t], i = C.asks(S, t), top = `<h4>${T.word}<small>${T.name}</small></h4>`, pay = `<p>Win ${euro(T.win)}, ${many(T.pts, 'point')}</p>`; if (i < 0) return `<section class="ask off" data-slot="${t}">${top}<p>Booked up. More teams call after your next game.</p></section>`;
     const o = C.teams()[i], ok = C.can(S, t), q = S.slots[t], all = q.s[q.n], left = Math.max(0, this.wait[t]), stay = this.stay[t] = left <= 0;
-    return `<section class="ask" data-slot="${t}">${top}<div class="who">${Look.sweater(o.kit, o.short)}<div><strong>${esc(o.name)}</strong><p>Rated ${C.show(C.theirs(i))}, you ${C.show(C.mine(S))}</p>${pay}<p>${T.trip ? `Their trip: ${euro(T.trip)}` : 'No trip to pay'}</p></div><button data-do="ask" data-t="${t}" ${ok ? '' : 'disabled'} aria-label="Play ${esc(o.name)}">${ok ? 'Play' : 'Too dear'}</button></div><i class="wait">${stay ? '' : `<u style="animation-duration:${all}s;animation-delay:${(left - all).toFixed(1)}s"></u>`}</i></section>`;
+    return `<section class="ask" data-slot="${t}">${top}<div class="who">${Look.sweater(o.kit, o.short)}<div><strong>${esc(o.name)}</strong><p>Rated ${C.show(C.theirs(i))}</p>${pay}<p>${T.trip ? `Their trip: ${euro(T.trip)}` : 'No trip to pay'}</p></div><button data-do="ask" data-t="${t}" ${ok ? '' : 'disabled'} aria-label="Play ${esc(o.name)}">${ok ? 'Play' : 'Too dear'}</button></div><i class="wait">${stay ? '' : `<u style="animation-duration:${all}s;animation-delay:${(left - all).toFixed(1)}s"></u>`}</i></section>`;
   }
   // what came of the last game
   story(r) {
@@ -121,7 +121,7 @@ class Climber {
   shop() {
     const S = this.S, full = Math.round(S.fans * 100); return C.KINDS.map(k => {
       const G = C.GEAR[k], n = S.gear[k], [now] = C.step(S, k), up = C.coming(S, k), ok = up && S.money >= up[1] && !S.game, does = k === 'rink' ? `${num(C.seats(S))} seats, ${full}% full` : G.does;
-      return `<section class="gear"><h4>${G.name}<span class="chem" aria-label="Step ${n} of ${G.steps.length - 1}">${G.steps.slice(1).map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span></h4><p>${now}<small>${does}</small></p>${up ? `<div><p><strong>${up[0]}</strong><small>${k === 'rink' ? `${num(G.seats[n + 1])} seats` : 'Rating up ' + Math.round((G.up[n + 1] - G.up[n]) * 200)}</small></p><button data-do="buy" data-k="${k}" ${ok ? '' : 'disabled'} aria-label="Buy ${up[0]} for ${euro(up[1])}">${euro(up[1])}</button></div>` : '<p class="note">There is nothing better.</p>'}</section>`;
+      return `<section class="gear"><h4>${G.name}<span class="chem" aria-label="Step ${n} of ${G.steps.length - 1}">${G.steps.slice(1).map((_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span></h4><p>${now}<small>${does}</small></p>${up ? `<div><p><strong>${up[0]}</strong><small>${k === 'rink' ? `${num(G.seats[n + 1])} seats` : `Your team: ${C.show(C.mine(S))} to ${C.show(C.mine({ ros: S.ros, gear: { ...S.gear, [k]: n + 1 } }))}`}</small></p><button data-do="buy" data-k="${k}" ${ok ? '' : 'disabled'} aria-label="Buy ${up[0]} for ${euro(up[1])}">${euro(up[1])}</button></div>` : '<p class="note">There is nothing better.</p>'}</section>`;
     }).join('') + `<p class="note">A ticket costs ${C.TIERS.map(T => euro(T.seat)).join(', ').replace(/, (?!.*, )/, ' or ')}, depending on who comes to play. More people come after wins that nobody expected, fewer after losing to a weaker team.</p>`;
   }
 
