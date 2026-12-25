@@ -213,7 +213,7 @@ function summary() {
   $('sum').replaceChildren(...out);
 }
 const more = () => { const e = $('tale'); e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 4); }; $('tale').onscroll = more; new ResizeObserver(more).observe($('tale')); // the last lines fade while there are more below
-const won = T => { $('shirt').innerHTML = HockeyLook.sweater(T.def.kit, T.def.short); }; // the winner's sweater, beside the result
+const won = T => { $('shirt').innerHTML = HockeyLook.sweater(T.def.kit, T.def.short); $('res').style.setProperty('--fit', (150 / Math.max(3, ...$('res').textContent.split(' ').map(w => w.length))).toFixed(1) + 'vw'); }; // the winner's sweater, beside the result, and a long name of a club in smaller letters
 function finish() {
   if (mode !== 'play') return; mode = 'end'; const [a, b] = M.teams, w = a.score > b.score ? a : b; $('res').textContent = w.def.name + ' win ' + Math.max(a.score, b.score) + '–' + Math.min(a.score, b.score) + (M.so ? ' after a shootout' : M.period > 3 ? ' in overtime' : '');
   const pc = (x, y) => y ? Math.round(x / y * 100) + '%' : '0%', tm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
