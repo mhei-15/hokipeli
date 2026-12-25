@@ -99,12 +99,14 @@ class Office {
 
   // ---------- screens ----------
   // way: a new page comes in, from the right (1) or from the left (-1); 0: the same page again
-  show(way = 0) {
-    this.el.hidden = false; if (!this.S) { this.el.innerHTML = this.choose(); return; }
+  show(way = 0) { this.el.hidden = false; if (!this.S) { this.el.innerHTML = this.choose(); return; } try { this.page(way); } catch (e) { this.el.innerHTML = this.broken(); } }
+  page(way) {
     const c = this.club, t = L.table(this.S), me = t.findIndex(x => x.i === this.S.my), r = t[me];
     this.el.innerHTML = `<header><div><h2>${esc(c.name)}</h2><p>Season ${+this.S.year}, ${r.gp ? `${ord(me + 1)} place, ${r.pts} points` : 'opening night'}</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></header>
 <nav>${TABS.map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${this.tab === k}">${n}</button>`).join('')}</nav><main${way ? ` class="new" style="--way:${way > 0 ? 12 : -12}px"` : ''}>${this.man !== null && L.find(this.S, this.man) ? this.card(L.find(this.S, this.man)) : this[this.tab](t)}</main>`;
   }
+  // a damaged save: nothing to be seen of it, but a way out and a way to begin again
+  broken() { return `<header class="plain"><div><h2>Season</h2></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></header><main><div class="card"><p>This season is damaged and cannot be opened.</p>${this.sure ? '<p>This deletes it for good.</p><div class="row"><button data-do="keep">Keep it</button><button data-do="wipe">Delete and pick a new club</button></div>' : '<button class="ghost" data-do="quit">Start over with another club</button>'}</div></main>`; }
   choose() { return `<header class="plain"><div><h2>Pick your club</h2><p>Liiga 2026–27: 16 games, then playoffs for the top eight.</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></header><main><div class="clubs">${L.CLUBS.map((c, i) => `<button data-do="start" data-i="${i}">${Look.sweater(c.kit, c.short)}${esc(c.name)}</button>`).join('')}</div><p>Line-ups are from December 2026. Ratings are this game’s own estimates from this season’s numbers.</p>${this.mover()}</main>`; }
 
   next(t) {

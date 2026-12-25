@@ -45,7 +45,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 
 ## To be checked, then fixed if real (A)
 
-- The season has faults that a review found in the first version of the career, where they are fixed. A season pasted as text is checked more since round 12, and a damaged one no longer keeps the game from opening, but it is not built anew from what belongs in one, as `open()` in `climb.js` does: one made on purpose could still run a script, and a damaged one that is already on the phone opens to an empty screen with no way to delete it. And when players are renamed, the tap on the next name is swallowed (`load()` and `rename()` in `office.js`).
+- The season has faults that a review found in the first version of the career, where they are fixed. A season pasted as text is checked more since round 12, and a damaged one no longer keeps the game from opening, but it is not built anew from what belongs in one, as `open()` in `climb.js` does: one made on purpose could still run a script. And when players are renamed, the tap on the next name is swallowed (`load()` and `rename()` in `office.js`).
 - `test/friend.js`, "a pass goes to the man who was tapped" on a mobile line, fails now and then, on `main` before round 11 too: about 95 of 100 taps find their man, and with few passes in a run that is below its limit. Too few passes, or a real fault?
 - At the start of a shootout "You shoot" lies over the shooter's legs and can hardly be read, above two more lines of tips.
 - At a faceoff the score and the faceoff window cover most of the 3D screen behind the net, so that it reads as clutter.
