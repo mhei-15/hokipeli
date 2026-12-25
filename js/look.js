@@ -21,8 +21,10 @@ function sweater(K, word) {
 const still = () => root.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, chosen = box => box && box.querySelector('[aria-pressed=true]');
 const at = box => { const b = chosen(box); return b && b.offsetWidth ? { x: b.offsetLeft, w: b.offsetWidth } : null; };
 function slide(box, from) {
-  const b = chosen(box), to = at(box); if (!from || !to || from.x === to.x || still() || !b.animate) return;
-  try { b.animate([{ transform: `translateX(${from.x - to.x}px) scaleX(${from.w / to.w})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 190, easing: 'cubic-bezier(.2,.9,.3,1)', pseudoElement: '::before' }); } catch (e) { } // a browser that cannot do it shows the puck where it belongs at once
+  const b = chosen(box), to = at(box); if (!from || !to || from.x === to.x || still() || !box.animate) return; for (const i of box.querySelectorAll('.puck')) i.remove();
+  // a puck of its own for the way; the one under the choice is there again when it arrives
+  const p = root.document.createElement('i'); p.className = 'puck'; p.style.cssText = `left:${to.x}px;width:${to.w}px;top:${b.offsetTop}px;height:${b.offsetHeight}px`; box.append(p); box.classList.add('sliding');
+  p.animate([{ transform: `translateX(${from.x - to.x}px) scaleX(${from.w / to.w})` }, { transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }); setTimeout(() => { p.remove(); if (!box.querySelector('.puck')) box.classList.remove('sliding'); }, 200);
 }
 root.HockeyLook = { flag, wear, sweater, slide, at, apart };
 })(window);

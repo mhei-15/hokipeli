@@ -29,7 +29,7 @@ class Office {
   async push() { if (!this.doc) return; this.dirty = true; if (this.busy) return; this.busy = true; while (this.dirty) { this.dirty = false; try { await this.doc.set({ json: JSON.stringify(L.pack(this.S)), at: this.S.at || 0 }); } catch (e) { break; } } this.busy = false; }
 
   get club() { return this.S && this.S.clubs[this.S.my]; }
-  start(i) { this.S = L.create(i, Date.now() % 1e9); this.tab = 'next'; this.man = null; this.save(); this.hooks.theme(L.def(this.club)); this.show(); }
+  start(i) { this.S = L.create(i, Date.now() % 1e9); this.tab = 'next'; this.man = null; this.save(); this.hooks.theme(L.def(this.club)); this.show(); this.el.scrollTop = 0; }
 
   // The person's game as the match engine wants it: always playing up the screen in the club's own colours
   match() { const g = L.next(this.S); if (!g) return null; const S = this.S, home = g[0] === S.my, op = home ? g[1] : g[0]; return { g, home, teams: [L.def(this.club), L.def(S.clubs[op], true)], crest: L.def(S.clubs[g[0]]) }; }
@@ -90,7 +90,7 @@ class Office {
     this.el.hidden = false; if (!this.S) { this.el.innerHTML = this.choose(); return; }
     const c = this.club, t = L.table(this.S), me = t.findIndex(x => x.i === this.S.my), r = t[me];
     this.el.innerHTML = `<header><div><h2>${esc(c.name)}</h2><p>Season ${+this.S.year}, ${r.gp ? `${ord(me + 1)} place, ${r.pts} points` : 'opening night'}</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></header>
-<nav>${TABS.map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${this.tab === k}">${n}</button>`).join('')}</nav><main${way ? ` class="new" style="--way:${way > 0 ? 18 : -18}px"` : ''}>${this.man !== null && L.find(this.S, this.man) ? this.card(L.find(this.S, this.man)) : this[this.tab](t)}</main>`;
+<nav>${TABS.map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${this.tab === k}">${n}</button>`).join('')}</nav><main${way ? ` class="new" style="--way:${way > 0 ? 12 : -12}px"` : ''}>${this.man !== null && L.find(this.S, this.man) ? this.card(L.find(this.S, this.man)) : this[this.tab](t)}</main>`;
   }
   choose() { return `<header class="plain"><div><h2>Pick your club</h2><p>Liiga 2026–27: 16 games, then playoffs for the top eight.</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></header><main><div class="clubs">${L.CLUBS.map((c, i) => `<button data-do="start" data-i="${i}">${Look.sweater(c.kit, c.short)}${esc(c.name)}</button>`).join('')}</div><p>Line-ups are from December 2026. Ratings are this game’s own estimates from this season’s numbers.</p>${this.mover()}</main>`; }
 
