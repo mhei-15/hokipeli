@@ -8,7 +8,7 @@ It uses what the plan includes and nothing beyond: at the start of each round it
 
 ## One round
 
-1. Read this file, `BACKLOG.md` and `CLAUDE.md`. Look at the branches: if somebody has pushed work on the engine or the AI in the last three hours, leave gameplay alone this round.
+1. Read this file, `BACKLOG.md` and `CLAUDE.md`. Look at the branches: if somebody has pushed work on the engine or the AI in the last three hours, leave gameplay alone this round. Then look for new notes from play: in the collection `notes` of the trial page, and in what has been pasted into the session. What they point out goes into the backlog, broken things to the top.
 2. Take the top item of "Next" that may be started. One item a round. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
 3. Measure or photograph how it is now, before changing anything.
 4. Build it, run the tests it touches, and look at the pictures.
