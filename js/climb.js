@@ -18,8 +18,8 @@ const TIERS = [
 const GEAR = {
   sticks: { name: 'Sticks', does: 'Shots, passes and puck control', add: ['hand', 'pass', 'shot'], up: [0, 0.056, 0.112, 0.168, 0.224, 0.28], steps: [['Wooden sticks from the attic', 0], ['Wooden sticks from a shop', 500], ['Composite sticks', 2500], ['Made-to-measure composite', 10000], ['Prototype sticks', 35000], ['Alien laser sticks', 80000]] },
   skates: { name: 'Skates', does: 'Speed', add: ['speed'], up: [0, 0.04, 0.08, 0.12, 0.16, 0.2], steps: [['Figure skates', 0], ['Second-hand hockey skates', 500], ['New amateur skates', 2500], ['Carbon pro skates', 10000], ['Prototype skates, heated blades', 40000], ['Rocket skates', 90000]] },
-  helmets: { name: 'Helmets', does: 'Defending', add: ['def'], up: [0, 0.072, 0.144, 0.216, 0.288, 0.36], steps: [['Dad’s old helmets, no visors', 0], ['Helmets with a cage', 400], ['Helmets with a visor', 2000], ['Pro helmets, fitted', 9000], ['Prototype helmets, smart foam', 28000], ['Mind-reading helmets', 70000]] },
-  pads: { name: 'Goalie gear', does: 'Saves', goalie: true, up: [0, 0.088, 0.176, 0.264, 0.352, 0.44], steps: [['Sofa cushions', 0], ['Pads from the junior team', 400], ['Proper amateur pads', 2000], ['Pro pads', 9000], ['Prototype pads', 28000], ['A force field', 70000]] },
+  helmets: { name: 'Helmets', does: 'Defending', add: ['def'], up: [0, 0.085, 0.17, 0.255, 0.34, 0.425], steps: [['Dad’s old helmets, no visors', 0], ['Helmets with a cage', 400], ['Helmets with a visor', 2000], ['Pro helmets, fitted', 9000], ['Prototype helmets, smart foam', 28000], ['Mind-reading helmets', 70000]] },
+  pads: { name: 'Goalie gear', does: 'Saves', goalie: true, up: [0, 0.13, 0.26, 0.39, 0.52, 0.65], steps: [['Sofa cushions', 0], ['Pads from the junior team', 400], ['Proper amateur pads', 2000], ['Pro pads', 9000], ['Prototype pads', 28000], ['A force field', 70000]] },
   rink: { name: 'Rink', does: 'Room for more people', seats: [120, 300, 800, 2000, 5000, 12000], steps: [['The pond behind the school', 0], ['The pond, with a stand', 600], ['The municipal ice hall', 3000], ['A real arena', 15000], ['An arena with a roof that opens', 50000], ['The Ice Dome, on the Moon', 120000]] }
 };
 const KINDS = Object.keys(GEAR), START = { money: 200, fans: 0.35 };
@@ -49,9 +49,9 @@ const ATTR = ['speed', 'hand', 'pass', 'shot', 'def'], WHERE = ['W', 'C', 'W', '
 // how good he is, 1 being an average Liiga player; and the same for people to read, from 1 to 99. Wider than in the season: beer league is about 20, the best of the NHL 90
 const raw = p => p.pos === 'G' ? p.def : p.pos === 'D' ? (p.speed + p.hand * 0.7 + p.pass + p.shot * 0.6 + p.def * 1.7) / 5 : (p.speed + p.hand + p.pass + p.shot + p.def * 0.6) / 4.6;
 const show = v => clamp(Math.round(60 + (v - 1) * 200), 1, 99);
-// a whole team, by what wins games: in 1250 of them (test/climb-bot.js) speed was worth most, a goalie as much better as that the least. That is also why a step of
-// goalie gear is a bigger one than a step of skates: each step of anything should be worth about the same
-const WORTH = { speed: 0.44, hand: 0.083, pass: 0.083, shot: 0.084, def: 0.17 }, NET = 0.14;
+// a whole team, by what wins games: in 1900 of them (test/climb-bot.js) speed was worth most, a goalie as much better as that the least. That is why a step of
+// goalie gear is a far bigger one than a step of skates, and still cheaper: what a step is worth and what it costs should go together
+const WORTH = { speed: 0.47, hand: 0.097, pass: 0.097, shot: 0.096, def: 0.15 }, NET = 0.09;
 const strong = R => R.reduce((s, p) => s + (p.pos === 'G' ? p.def * NET : ATTR.reduce((q, a) => q + p[a] * WORTH[a], 0) / 10), 0);
 const shift = (R, to) => { for (let k = 0; k < 2; k++) { const d = to - strong(R); for (const p of R) if (p.pos === 'G') p.def = r3(p.def + d); else for (const a of ATTR) p[a] = r3(p[a] + d); } return R; };
 // eleven made-up men at about the same level, each with something he does better
