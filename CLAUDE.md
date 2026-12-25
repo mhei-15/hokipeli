@@ -82,7 +82,7 @@ After a medium to big feature update, start an independent subagent to review th
 - `pose()` reads the match but never changes it. Bodies are in feet on a man of six feet; `q.bx`, `q.by` and `q.ft` are in feet on the rink, because blade and puck must meet. Everything moves on damped springs (`ease`, `turn`, `chase`) with a top speed: a target may jump, the body does not.
 - Limits in `pose()`, because real play switches between tasks far more often than a posed test: all of it is worked out in the frame of the hips (`F`), shoulders turn on them by 0.95 rad at most (1.2 in a shot), the blade stays in the reach of `natural()`, never behind his back, and the lower hand is on the stick or off it, never in between for long. `solve()` finds the joints for a camera; elbows swing round the arm at a limited speed. New motions go through these limits, not around them.
 - A skate on the ice points the way it moves over the ice (`f[2]` in `pose()`), so a new leg motion needs only a path for the foot; the toes turn out by themselves. `test/glide.js` measures how well they grip.
-- A pass has no wind-up in the engine, so `pose()` keeps its own memory of it (`q.act`) and plays sweep, weight shift and follow-through after the puck has gone.
+- A pass has no wind-up in the engine, so `pose()` keeps its own memory of it (`q.act`) and plays sweep, weight shift and follow-through after the puck has gone. The same for a pass taken (`q.gotT`).
 - Painting is the slow part, not the arithmetic: gradients and text cost most. Thin stripes are flat paint, names and numbers are painted once.
 - The top-down view has a slight perspective: `View.up(x, y, z)` leans whatever is above the ice away from the middle of the picture, as from a camera `HC` feet up, tipped by `TIP` so that backs and legs show. The ice itself is flat, so `toWorld()` and taps are unaffected.
 - The puck has height: `pk.z`, `pk.vz`, and `pk.wob` (wobble, looks only). `loft()` sends a shot up so that it reaches the goal line at `shot.z`. Above 4.12 it goes over, 3.9 to 4.12 is the crossbar, and nobody can play a loose puck above 2.4. Ice friction also acts on a flying puck, because `HockeyAI.path()` knows nothing of height.
@@ -149,6 +149,8 @@ After a medium to big feature update, start an independent subagent to review th
   - wrist shot from the strong side: puck far out on the forehand, a long push off the stick-side leg until it trails straight behind on its toe, stick out at the target
   - snapshot: from further out than 36 ft or straight after getting the puck, but not from the point with time for a slap shot: there a person's tap is the plain wrist shot, which a held finger turns into one. Puck back behind the skates, a lunge on the other leg with the back knee near the ice, the stick cut short in front of the chest
   - slap shot: in the backswing the top hand stays down at the hip, the lower arm goes straight back at the height of the shoulder and the blade over the head. At the puck the top hand is at the chin and the weight over the front skate, and the stick ends up pointing at the target, never round his back
+  - pass: the hands lead, then down over it on bent knees, the lower arm straight at the man, the top hand in to the ribs, the blade low and held out a moment. The puck leaves at once, so all of this is follow-through
+  - taking a pass: the blade reaches out to meet the puck and comes back with it, never waits beside the skates
   - one-timer: the same backswing, a long step at the target, the puck hit back between the skates while the back knee goes down
 - Players have real proportions, measured from video: the head about a seventh of the height and low between wide shoulders, bulky pants, a deep knee bend. No oversized heads, no stiff motions. They stand as in photographs: hips behind the heels, trunk bent about 45 degrees, shoulders over the toes, shins tipped forward about 25 degrees and the boot with them. Hips straight over the skates look like sitting on a chair and leaning back. Shafts are thin.
 - Goalies crouch with the chest over the knees, knees in and skates wide, the pads flaring out. They are drawn no wider than about what `cover()` in `solo.js` stops.
@@ -240,7 +242,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, quick, drive, slap, held, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `looks.js [close]`: the 3D skater standing, ready, carrying and at speed, and the goalie, from several sides, to lay beside photographs
-- `shots.js [name[:yaw[:pitch]] ...]`: `slap`, `one`, `quick`, `drive`, `snap` close up in 3D at fourteen moments, from any side, to lay beside film of real ones
+- `shots.js [name[:yaw[:pitch]] ...]`: `pass`, `back` (a backhand pass), `take` (taking one), `slap`, `one`, `quick`, `drive`, `snap` close up in 3D at fourteen moments, from any side, to lay beside film of real ones
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
 ## The 3D look (`js/3d/`)
