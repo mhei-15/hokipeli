@@ -39,13 +39,13 @@ function sides(user) {
 // men in the box, no fouls, every faceoff won, a clock that never runs out, and an even score, as teams play differently when behind.
 let drill = null;
 function advantage() { // the next one, from the coming faceoff
-  const O = M.teams[1], L = O.def.lines, D = O.def.pairs, men = [L[L.length - 1][0], D[D.length - 1][1]], s = ++drill.tries % 2 ? -1 : 1; drill.over = 0;
+  if (M.t) past.edge(M); const O = M.teams[1], L = O.def.lines, D = O.def.pairs, men = [L[L.length - 1][0], D[D.length - 1][1]], s = ++drill.tries % 2 ? -1 : 1; drill.over = 0;
   O.box = men.slice(0, drill.men).map(a => ({ a, kind: '', t: M.minor })); for (const T of M.teams) { T.score = 0; for (const p of T.all) p.shT = 0; } M.why = ''; M.offender = -1; M.next = [22 * s, 69 * M.teams[0].dir];
 }
 function drilled(e) { if (e.k === 'goal') { drill.goals[e.team]++; advantage(); } else if (e.k === 'release' && !drill.over) drill.over = M.t; }
 function drillEnd() { // time is up: let the attack finish first
   if (!drill.over || M.state !== 'play') { if (drill.over && M.state === 'dead') advantage(); return; } const pk = M.puck, up = pk.y * M.teams[0].dir;
-  if (!pk.shot && (up < 25 || pk.c && pk.c.team === 1 || M.t > drill.over + 6)) { M.whistle('over', 0, 0); advantage(); call('Power play over'); }
+  if (!pk.shot && (up < 25 || pk.c && pk.c.team === 1 || M.t > drill.over + 6)) { past.edge(M); M.whistle('over', 0, 0); advantage(); call('Power play over'); }
 }
 // ---------- one against one: breakaways and the shootout ----------
 // How it is played is in solo.js, the picture is shotcam.js. brk: the camera's trip down to a breakaway and back. s: who is alone with whom, u: how far down it is
@@ -76,7 +76,7 @@ function soloTap(e) {
 // The shootout: turns and marks are in shootout.js. M is the shootout while it lasts. After a game that is still level (base) its winner gets one more goal
 let duel = null; const SAVES = { glove: 'Glove save', blocker: 'Blocker save', pad: 'Pad save', stick: 'Stick save', chest: 'Saved' };
 function shootout(base) {
-  faceoff.clear(); gem = null; gemT = 0;
+  faceoff.clear(); past.fresh(); gem = null; gemT = 0;
   sound.start(); drill = null; up(); let teams, home; if (base) { teams = base.teams.map(T => T.def); home = view.crest; } else { game = null; [teams, home] = sides(0); }
   view.dress(home, teams); theme(teams[0]); document.documentElement.style.setProperty('--away', teams[1].color); $('n0').textContent = teams[0].short; $('n1').textContent = teams[1].short;
   duel = { how: '', base }; mode = 'duel'; M = new HockeyShootout.Shootout({ teams, level: opts.lvl }); view.zamboni(); view.crew = null; view.lamp = [0, 0]; repT = goalT = 0; acc = 0; shown = {}; $('goal').classList.remove('on'); screen(null); turn();
@@ -100,7 +100,7 @@ function duelFrame(dt) {
 }
 function said(e) { const g = e.res === 'goal' && M.goals[M.goals.length - 1]; call(g ? 'Goal' + (g.spot ? ', ' + g.spot.toLowerCase().split(',')[0] : '') : { save: duel.how, post: 'Off the iron', miss: 'Wide', poke: 'Poked away' }[e.res], 2.4); $('tip').replaceChildren(); marks(); }
 function after() {
-  if (M.another()) { for (const e of M.ev) view.event(e, M); M.ev.length = 0; turn(); return; }
+  if (M.win < 0) past.edge(M); if (M.another()) { for (const e of M.ev) view.event(e, M); M.ev.length = 0; turn(); return; }
   sound.quiet(); $('call').classList.remove('on', 'away'); const [a, b] = M.teams, w = M.teams[M.win];
   if (duel.base) { const g = duel.base; g.teams[M.win].score++; g.so = [a.score, b.score]; M = g; duel = null; shown = {}; view.rigs.clear(); view.feet.clear(); view.crew = null; view.camera(M, 0, true); mode = 'play'; hudClock(); finish(); return; }
   mode = 'end'; $('res').textContent = w.def.name + ' win ' + Math.max(a.score, b.score) + '\u2013' + Math.min(a.score, b.score) + ' in the shootout';
@@ -119,7 +119,8 @@ function worth(e) { const c = v => Math.max(0, Math.min(1, v)); return c((32 - e
 const GEM = 1.45, GEMS = 3; let gem = null, gems = [0, -99], gemT = 0; // the best save since the last whistle; how many have been shown this game, and when
 const early = (shot, key) => { const from = Math.min(shot - 230, key - 300); return tape.filter(x => x.n <= from).pop() || tape[0]; };
 function keepSave(e) { const w = worth(e); if (!opts.rep || drill || w < GEM || gems[0] >= GEMS || M.t - gems[1] < 25 || gem && gem.w > w) return; const s = shotN < n - 240 ? n - 60 : shotN, t = early(s, n); if (t) gem = { w, n: t.n, m: t.m.copy(), taps: taps.filter(x => x.n >= t.n), shot: s, key: n, e: -e.g.T.dir, who: e.g.a }; }
-const jot = t => { taps.push(t); if (gem && t.n <= gem.key + 90) gem.taps.push(t); };
+const past = new HockeyNotes.Past(); // the last seconds, for a note from the pause screen (notes.js). Unlike the tape it is there without replays too, and across faceoffs
+const jot = t => { past.tap(t.f, t.a); taps.push(t); if (gem && t.n <= gem.key + 90) gem.taps.push(t); };
 const Turn = HockeyTurn;
 // M and rep.M are turned here (turn.js) if this is the phone of team 1. Only steps, copies and taps are done with the match as it really is
 const duo = () => friend.pair && friend.pair.game && mode !== 'menu' ? friend.pair : null; // the game against a friend, if that is what is being played (friend.js, net.js)
@@ -130,7 +131,7 @@ function second(x, y, same) { const D = duo(); if (!D) return M.again(x, y, same
 // a tap of the other person's, as his phone passed it on: a has all the arguments of f, and u is his team
 window.__two = { theirs }; // for test/turn.js
 function theirs(f, a, u) { Turn.off(M); jot({ n, f, a: [...a, u] }); M[f](...a, u); Turn.on(M); }
-function roll() { n++; if (opts.rep && n % 60 === 0 && (M.state === 'play' || M.state === 'faceoff')) { try { tape.push({ n, m: M.copy() }); } catch (e) { opts.rep = 0; } if (tape.length > 16) { tape.shift(); while (taps.length && taps[0].n < tape[0].n) taps.shift(); } } }
+function roll() { n++; past.step(M); if (opts.rep && n % 60 === 0 && (M.state === 'play' || M.state === 'faceoff')) { try { tape.push({ n, m: M.copy() }); } catch (e) { opts.rep = 0; } if (tape.length > 16) { tape.shift(); while (taps.length && taps[0].n < tape[0].n) taps.shift(); } } }
 // G: a save that was put by, or nothing: then what has just happened, a goal, or in the shootout a save
 function replay(G) {
   const key = G ? G.key : duel && M.res === 'save' ? saveN : goalN, shot = G ? G.shot : shotN, t = G || early(shot, key); if (!t) return; $('rep').firstChild.textContent = G ? 'Big save, ' + G.who.name : duel && M.res === 'save' ? duel.how : 'Replay';
@@ -142,10 +143,10 @@ function replayFrame(dt) {
   Turn.off(R); while (r.acc >= STEP && r.n < r.end) { while (r.taps.length && r.taps[0].n <= r.n) { const t = r.taps.shift(); if (t.n === r.n) R[t.f](...t.a); } R.step(STEP); r.n++; r.acc -= STEP; if (R.ev.length) Turn.on(R); for (const e of R.ev) { if (e.k === 'setup') continue; view.event(e, R); if (e.k === 'goal') sound.play('net', 0.6, e.x, 1, 0.3); else sound.event(e, R, r.n > r.shot - 8 ? 0.5 : 1); } R.ev.length = 0; Turn.off(R); } Turn.on(R);
   view.zoom += ((r.n > r.shot - 90 ? 1.5 : 1.12) - view.zoom) * Math.min(1, dt * 2.6); sound.frame(R, dt); film(R, dt, dt * r.sp, r.acc, r.n > r.shot - 90); if (r.n >= r.end) replayEnd();
 }
-function replayEnd() { const said = rep.call; view.rigs = rep.rigs; view.feet = rep.feet; rep = null; view.crew = null; view.bottle = [null, null]; view.zoom = 1; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('rep').hidden = true; mode = 'play'; screen(null); if (M.state === 'dead' && !duo()) M.stateT = said ? 1.3 : Math.min(M.stateT, 0.05); if (said) call(said, Math.max(0.4, Math.min(1.8, M.stateT))); /* gone before they line up: the faceoff's window needs the room */ view.camera(M, 0, true); fade = 1; if (duel) { mode = 'duel'; after(); } }
+function replayEnd() { const said = rep.call; view.rigs = rep.rigs; view.feet = rep.feet; rep = null; view.crew = null; view.bottle = [null, null]; view.zoom = 1; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('rep').hidden = true; mode = 'play'; screen(null); if (M.state === 'dead' && !duo()) past.set(M, 'stateT', said ? 1.3 : Math.min(M.stateT, 0.05)); if (said) call(said, Math.max(0.4, Math.min(1.8, M.stateT))); /* gone before they line up: the faceoff's window needs the room */ view.camera(M, 0, true); fade = 1; if (duel) { mode = 'duel'; after(); } }
 // pair: two people, { teams, home, seed } and if wanted { period }, the same on both phones. user is the team of the one on this phone
-function begin(user, pair) { n = 0; faceoff.clear(); swipe = null; gem = null; gems = [0, -99]; gemT = 0; cut(); up(); $('tip').replaceChildren(); repT = 0; view.zoom = 1; $('rep').hidden = true;  const [teams, home] = pair ? [pair.teams, pair.home] : sides(user), [us, them] = pair && user === 1 ? [teams[1], teams[0]] : teams; view.dress(home, [us, them]); if (mode === 'play') theme(us); document.documentElement.style.setProperty('--away', them.color); $('n0').textContent = us.short; $('n1').textContent = them.short; M = new Match({ teams, user, people: pair && [0, 1], seed: pair && pair.seed, level: opts.lvl, period: mode === 'menu' ? 600 : pair && pair.period || opts.len, fouls: drill ? 0 : 1, wins: drill ? 0 : -1, draws: mode === 'play' && user >= 0 && !drill, solos: mode === 'play' && (!!pair || !!opts.brk), ends: mode === 'play' && user >= 0 && !pair && !(game && office.S.po) ? 1 : 0 }); Turn.on(M); if (drill) { M.ev.length = 0; M.clock = 1e6; advantage(); M.setupFaceoff(...M.next); } view.zamboni(); view.feet.clear(); view.rigs.clear(); view.crew = null; view.lamp = [0, 0]; acc = 0; lastTap = null; asked = null; shown = {}; $('goal').classList.remove('on'); $('call').classList.remove('on'); view.camera(M, 0, true); }
-function screen(id) { $('draw').hidden = !!id || mode === 'replay' || !!duel; for (const s of ['menu', 'paused', 'end', 'howto', 'office', 'friend']) $(s).hidden = s !== id; const g = !id; $('bug').hidden = id === 'menu' || id === 'howto' || id === 'office' || id === 'friend'; $('pause').hidden = !g; $('shoot').hidden = $('pull').hidden = $('stance').hidden = !(g && M && M.user >= 0 && !duel); $('so').hidden = !(g && duel); $('tip').hidden = !g; document.body.classList.toggle('duel', !!(duel || brk)); $('strip').hidden = $('sog').hidden = !g || !!duel; $('who').hidden = !g; view.padT = id === 'menu' || id === 'friend' ? 6 : duel ? 50 : 72; view.padB = id === 'menu' || id === 'friend' ? $(id).offsetHeight : 6; }
+function begin(user, pair) { n = 0; past.fresh(); faceoff.clear(); swipe = null; gem = null; gems = [0, -99]; gemT = 0; cut(); up(); $('tip').replaceChildren(); repT = 0; view.zoom = 1; $('rep').hidden = true;  const [teams, home] = pair ? [pair.teams, pair.home] : sides(user), [us, them] = pair && user === 1 ? [teams[1], teams[0]] : teams; view.dress(home, [us, them]); if (mode === 'play') theme(us); document.documentElement.style.setProperty('--away', them.color); $('n0').textContent = us.short; $('n1').textContent = them.short; M = new Match({ teams, user, people: pair && [0, 1], seed: pair && pair.seed, level: opts.lvl, period: mode === 'menu' ? 600 : pair && pair.period || opts.len, fouls: drill ? 0 : 1, wins: drill ? 0 : -1, draws: mode === 'play' && user >= 0 && !drill, solos: mode === 'play' && (!!pair || !!opts.brk), ends: mode === 'play' && user >= 0 && !pair && !(game && office.S.po) ? 1 : 0 }); Turn.on(M); if (drill) { M.ev.length = 0; M.clock = 1e6; advantage(); M.setupFaceoff(...M.next); } view.zamboni(); view.feet.clear(); view.rigs.clear(); view.crew = null; view.lamp = [0, 0]; acc = 0; lastTap = null; asked = null; shown = {}; $('goal').classList.remove('on'); $('call').classList.remove('on'); view.camera(M, 0, true); }
+function screen(id) { $('draw').hidden = !!id || mode === 'replay' || !!duel; for (const s of ['menu', 'paused', 'note', 'end', 'howto', 'office', 'friend']) $(s).hidden = s !== id; const g = !id; $('bug').hidden = id === 'menu' || id === 'howto' || id === 'office' || id === 'friend'; $('pause').hidden = !g; $('shoot').hidden = $('pull').hidden = $('stance').hidden = !(g && M && M.user >= 0 && !duel); $('so').hidden = !(g && duel); $('tip').hidden = !g; document.body.classList.toggle('duel', !!(duel || brk)); $('strip').hidden = $('sog').hidden = !g || !!duel; $('who').hidden = !g; view.padT = id === 'menu' || id === 'friend' ? 6 : duel ? 50 : 72; view.padB = id === 'menu' || id === 'friend' ? $(id).offsetHeight : 6; }
 
 const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
 const cls = (id, c, on) => { if (shown[id + c] !== on) { shown[id + c] = on; $(id).classList.toggle(c, on); } };
@@ -257,20 +258,35 @@ $('shoot').addEventListener('pointerdown', e => { e.preventDefault(); sound.star
 function lift(by) { if (finger === null || finger !== by) return; finger = null; tap('lift'); }
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => lift(e.pointerId)); addEventListener('keyup', e => { if (e.code === 'Space') lift('key'); }); addEventListener('blur', () => lift(finger));
 for (const k of ['pointerup', 'pointercancel', 'pointerleave']) $('shoot').addEventListener(k, () => $('shoot').classList.remove('hit'));
-addEventListener('keydown', e => { if (mode === 'replay' && (e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); replayEnd(); return; } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) shoot(0, 0, false, 'key'); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' || mode === 'duel' ? pause() : mode === 'paused' && resume(); });
+addEventListener('keydown', e => { if (e.target.matches && e.target.matches('input,textarea')) return; /* a P in a note is a letter */ if (mode === 'replay' && (e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); replayEnd(); return; } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) shoot(0, 0, false, 'key'); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' || mode === 'duel' ? pause() : mode === 'paused' && resume(); });
 
 // ---------- menus ----------
 const faces = [], seg = (id, key, fn) => { const el = $(id), show = () => { for (const b of el.children) b.setAttribute('aria-pressed', +b.dataset.v === opts[key]); }; faces.push(show); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; opts[key] = +b.dataset.v; store.set(key, opts[key]); fn && fn(opts[key]); for (const f of faces) f(); }); show(); };
 seg('len', 'len'); seg('lvl', 'lvl'); for (const i of ['gfx', 'gfx2']) seg(i, 'gfx', looks);
 for (const b of document.querySelectorAll('.help')) b.onclick = () => screen('howto'); // from the menu and from the pause screen
 $('back').onclick = () => screen(mode === 'paused' ? 'paused' : 'menu');
-seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0 || M.teams.every(T => T.person)) return; /* two people always have them */ if (v && !M.lv) M.level(opts.lvl, true); if (!v && M.solo) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); up(); }); const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
+seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0 || M.teams.every(T => T.person)) return; /* two people always have them */ past.edge(M); if (v && !M.lv) M.level(opts.lvl, true); if (!v && M.solo) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); up(); }); const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
 function play(user, men, pair) { sound.start(); duel = null; mode = 'play'; drill = men ? { men, tries: 0, goals: [0, 0], over: 0 } : null; begin(user, pair); if (men) call('5 on ' + (5 - men), 1.6); screen(null); view.camera(M, 0, true); }
 function pause() {
   if (mode === 'play' && M.state === 'over' && M.teams[0].score !== M.teams[1].score) { finish(); return; } // the game is over already: there is nothing to pause, only the result to see. A level one goes on to its shootout
   $('quit').textContent = game ? 'Leave, game won\u2019t count' : 'Quit to menu'; $('brk').parentElement.hidden = !!duo(); /* breakaways are always on against a friend */ if (duo()) { $('quit').textContent = 'Leave the game'; duo().hold(true); } mode = 'paused'; sound.quiet(); screen('paused');
 }
 function resume() { if (duo()) duo().hold(false); mode = duel ? 'duel' : 'play'; if (sound.ctx) sound.ctx.resume(); screen(null); last = performance.now(); }
+// ---------- notes from the pause screen (notes.js) ----------
+const book = new HockeyNotes.Book(), many = n => n + (n === 1 ? ' note' : ' notes'); let seen = null, sure = false; // seen: what goes with the next note, taken when the screen opens
+function note() {
+  Turn.off(M); const m = past.moment(M), u = M.user; Turn.on(M); const [a, b] = M.teams, kind = duel ? 'shootout' : drill ? '5 on ' + (5 - drill.men) + ' practice' : duo() ? 'against a friend' : game ? 'season' : u < 0 ? 'watching' : 'quick game', two = v => String(v).padStart(2, '0'), d = new Date();
+  seen = { line: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}, ${kind}, ${opts.gfx ? '3D' : 'classic'}, ${$('per').textContent} ${$('clk').textContent}, ${a.def.short} ${$('s0').textContent}-${$('s1').textContent} ${b.def.short}`, what: { v: 1, kind, user: u, home: Math.max(0, M.teams.findIndex(T => T.def.name === view.crest.name)), gfx: opts.gfx, lvl: opts.lvl, moment: m } };
+  $('nsaid').textContent = ''; noted(); screen('note');
+}
+function noted() { const k = book.list.length; $('nrow').hidden = !k; $('ncopy').textContent = 'Copy ' + many(k); sure = false; $('nwipe').textContent = 'Delete ' + many(k); $('nout').hidden = true; }
+$('note-b').onclick = note; $('nback').onclick = () => { seen = null; $('nt').blur(); screen('paused'); };
+$('nkeep').onclick = async () => {
+  const t = $('nt').value.trim(), s = seen; if (!t) { $('nsaid').textContent = 'Type a few words first.'; $('nt').focus(); return; } $('nkeep').disabled = true; let ok = false;
+  try { s.what.ver = await friend.look().catch(() => 0); ok = await book.add(s.line, t, s.what); } catch (e) { } $('nkeep').disabled = false; if (ok) $('nt').value = ''; noted(); $('nsaid').textContent = !ok ? 'There is no room for it on this phone. Copy your notes, then delete them.' : book.db ? 'Kept and sent. No need to copy it.' : 'Kept. Copy your notes when you want to pass them on.';
+};
+$('ncopy').onclick = () => { noted(); const t = book.words(), no = () => { const o = $('nout'); o.value = t; o.hidden = false; o.focus(); o.select(); $('nsaid').textContent = 'Copying was blocked. Copy the text below by hand.'; }; try { navigator.clipboard.writeText(t).then(() => { $('nsaid').textContent = 'Copied. Paste it where you want it read.'; }, no); } catch (e) { no(); } };
+$('nwipe').onclick = () => { if (!sure) { sure = true; $('nwipe').textContent = 'Really delete?'; return; } book.clear(); noted(); $('nsaid').textContent = 'Deleted.'; };
 function openOffice() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); screen('office'); office.show(); }
 const office = new HockeyOffice($('office'), { theme, exit: () => menu(), playing: () => !!game, changed: () => { theme(HockeyLeague.def(office.club)); if (!$('menu').hidden) $('season').textContent = 'Continue season ' + office.S.year; }, play: m => { game = m; play(0); } });
 function own() { theme(HockeyLeague.def(office.S ? office.club : (sides.S = sides.S || HockeyLeague.create(6, 1)).clubs[6])); }
@@ -282,5 +298,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && fr
 { const stuck = opts.gfx && +store.get('tries', 0) > 2; if (stuck) { store.set('tries', 0); store.set('gfx', 0); opts.gfx = 0; } looks(opts.gfx); if (stuck) plain('3D did not start the last few times', true); } for (const f of faces) f(); view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 20px "Sofia Sans Extra Condensed"')]).then(() => { HockeyAds.forget(); for (const m of made) if (m) { m.view.sprites = {}; m.view.paintIce(); } }).catch(() => { });
 menu(); friend.begin(); requestAnimationFrame(frame);
-window.__k = { friend,  get M() { return M; }, get view() { return view; }, get side() { return side; }, get cam() { return cam; }, looks, get mode() { return mode; }, play, sound, office, openOffice, get rep() { return rep; }, get tape() { return tape; }, opts, shootout, get brk() { return brk; }, get duel() { return duel; } };
+window.__k = { friend, past, book,  get M() { return M; }, get view() { return view; }, get side() { return side; }, get cam() { return cam; }, looks, get mode() { return mode; }, play, sound, office, openOffice, get rep() { return rep; }, get tape() { return tape; }, opts, shootout, get brk() { return brk; }, get duel() { return duel; } };
 }

@@ -100,6 +100,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 .col{display:block}.col>span{display:block;margin-bottom:6px}.col .seg button{flex:1}
 .seg{display:flex;background:var(--deep);border-radius:6px;padding:3px}.seg button{min-height:44px;min-width:54px;padding:0 13px;border-radius:4px;font-weight:700}.seg button[aria-pressed=true]{background:var(--sky);color:var(--deep)}
 .sheet dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 12px;line-height:1.35}.sheet dt{font-weight:700}.sheet dd{margin:0}#aim{display:block;width:100%;max-width:400px;margin:0 auto 12px}
+#note textarea{display:block;width:100%;font:17px/1.35 "Sofia Sans",system-ui,sans-serif;border:0;border-radius:6px;padding:10px 12px;margin:0 0 12px;background:#fff;color:#14181d;resize:none;-webkit-user-select:text;user-select:text}#note textarea::placeholder{color:#5b6670}#nout{margin-top:12px!important}#nsaid{margin:12px 0 0;font-weight:700}#nsaid:empty{display:none}#nkeep:disabled{opacity:.6}
 .row{display:flex;gap:10px;margin-top:10px}.row button{flex:1;min-height:48px;border-radius:6px;background:var(--deep);font-weight:700}
 #stats{width:100%;border-collapse:collapse;margin:0 0 14px;font-variant-numeric:tabular-nums}#stats td{padding:6px 0;border-top:1px solid #ffffff2e;text-align:center}#stats td:first-child,#stats td:last-child{font:800 26px/1 var(--big);width:26%}#stats td:first-child{text-align:left}#stats td:last-child{text-align:right}
 </style>
@@ -136,7 +137,18 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <div class="opt"><span>Graphics<small class="no3d" hidden>3D doesn’t work on this phone</small></span><div class="seg" id="gfx2"><button data-v="0">Classic</button><button data-v="1">3D</button></div></div>
 <div class="opt flat"><span>Show roles and skating targets</span><div class="seg" id="tac"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
 <button class="big" id="resume">Back to the game</button>
-<div class="row"><button class="help">How to play</button><button id="quit">Quit to menu</button></div>
+<div class="row"><button id="note-b">Write a note</button><button class="help">How to play</button></div>
+<div class="row"><button id="quit">Quit to menu</button></div>
+</div></section>
+<section class="sheet" id="note" hidden><div>
+<h2>Write a note</h2>
+<p>The last seconds of play are kept with it, so whoever reads it can watch the same moment.</p>
+<textarea id="nt" rows="3" maxlength="600" placeholder="What did you notice?" aria-label="Your note"></textarea>
+<button class="big" id="nkeep">Keep note</button>
+<p id="nsaid" role="status"></p>
+<textarea id="nout" rows="3" readonly hidden aria-label="Your notes as text, to copy by hand"></textarea>
+<div class="row" id="nrow"><button id="ncopy">Copy notes</button><button id="nwipe">Delete notes</button></div>
+<div class="row"><button id="nback">Back</button></div>
 </div></section>
 <section class="sheet" id="howto" hidden><div>
 <h2>How to play</h2>
@@ -212,6 +224,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <script src="js/3d/hall.js"></script>
 <script src="js/3d/scene.js"></script>
 <script src="js/3d/view3d.js"></script>
+<script src="js/notes.js"></script>
 <script src="js/net.js"></script>
 <script src="js/friend.js"></script>
 <script src="js/main.js"></script>
