@@ -276,13 +276,13 @@ With Playwright (pictures go to `test/`, ignored by git). Those without "3D" in 
 The game opens in 3D. `looks()` in `js/main.js` changes over between 3D and classic at any moment, by handing `view`, `side` and `cam` from one set to the other; neither set holds anything of the match. So rules, taps, sounds and screens exist once, and whatever draws has to be reached through those three. New motions and poses show in both looks by themselves, anything only drawn has to be made twice. WebGL 2 without a library.
 
 Classic is the way back when 3D fails (`plain()`), with a line about it in the pause screen (`#no3d`). A game that is running goes on:
-- no WebGL 2, or models that cannot be made: classic until the page is opened again
+- no WebGL 2, a file of 3D that did not come, models that cannot be made, or an error while drawing (`show()` catches it, and throws it again later so that tests see it): classic until the page is opened again
 - graphics taken away and not given back within about six seconds: classic, and 3D again at the next menu, never in the middle of a game (`retry()`)
 - three starts that came to nothing (`tries`, for a phone that gives up on the page): classic for a week, then one more try (`no3d` in the store is when)
 
-`data-gfx="0"` on `<html>` asks for classic from outside, and then nothing touches the graphics chip. Tests of the classic look take `chromium` from `test/classic.js`, which sets it.
+`data-gfx="0"` on `<html>` asks for classic from outside, and then nothing touches the graphics chip. Tests of the classic look take `chromium` from `test/classic.js`, which sets it, or 3D with `GFX=1` in front.
 
-The models: the rough ones first, and with them there is a picture (`scene.ready`). The finer ones take most of the time and hold the picture up while they are made, so `finer()` makes them behind the menu, at a pause, at a whistle or between turns of a shootout, never with the puck in play or at a faceoff; until `scene.whole` the next rougher one stands in (`pick()`). A test that looks at somebody close up has to wait for `whole`.
+The models: the rough ones first, and with them there is a picture (`scene.ready`). The finer ones take most of the time and hold the picture up while they are made, so `finer()` makes them behind the menu, at a pause, at a whistle or between turns of a shootout, never with the puck in play or at a faceoff, and the two finest never at a whistle, as they take the longest; until `scene.whole` the next rougher one stands in (`pick()`). A test that looks at somebody close up has to wait for `whole`.
 
 `skater3d.html` with `lab/skater.js` is a page of its own for looking at one skater or goalie and for measuring; the game does not use it.
 

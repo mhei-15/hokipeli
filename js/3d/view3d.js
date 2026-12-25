@@ -58,17 +58,19 @@ class View extends Flat {
     if (this.padB > 100 && this.scene && this.scene.ready && dt > 0) { this.owed = (this.owed || 0) + dt; if (this.odd = !this.odd) return; dt = this.owed; this.owed = 0; } // the game behind the menu makes do with 30 frames
     const c = this.aim(), A = this.scene && this.scene.arena; this.show(M, dt, fr, c, { rings: ui ? this.marksOf(M) : null, props: A && [A.still, A.far, A.near, ...A.nets], panes: A && [A.glass] }); this.over(M, dt);
   }
-  show(M, dt, fr, cam, o) {
+  // an error in here must not leave a game nobody can see: classic then, and the error is still heard of
+  show(M, dt, fr, cam, o) { try { this.shoot(M, dt, fr, cam, o); } catch (e) { this.scene = null; setTimeout(() => { throw e; }); if (this.fail) this.fail(); } }
+  shoot(M, dt, fr, cam, o) {
     this.M = M; this.wipe(); if (!this.scene) return; if (!$('office').hidden) { this.gov.before = 0; return; } // the season's screens cover everything
-    if (!this.scene.ready) { let s; try { s = this.make.next(); } catch (e) { this.scene = null; if (this.fail) this.fail(); return; } $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (this.scene.ready || s.done) $('wait').hidden = true; return; }
+    if (!this.scene.ready) { const s = this.make.next(); $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (this.scene.ready || s.done) $('wait').hidden = true; return; }
     if (!this.scene.whole) this.finer(M, dt);
     if (this.stale) { this.stale = false; this.scene.dress(this.crest); this.idle = 0; } { const kind = o.near ? 1 : cam.at[2] ? 2 : 3; if (kind !== this.kind) { this.kind = kind; this.idle = 0; } } if (dt === 0 && this.idle++ > 1) return; if (dt > 0) this.idle = 0; // a still picture need not be drawn again: the phone can cool down while the game is paused
     this.time = (this.time || 0) + dt; this.shake = Math.max(0, this.shake - dt * 5); for (let i = 0; i < 2; i++) { this.bulge[i] = Math.max(0, this.bulge[i] - dt * 1.6); this.lamp[i] = Math.max(0, this.lamp[i] - dt); } if (this.padB > 100) this.gov.before = 0; else if (dt > 0 && this.gov.count(this.beat)) figures(this); // the menu leaves out frames itself
     this.scene.paint(M, o.not ? this.men(M, dt).filter(p => p !== o.not) : this.men(M, dt), dt, fr, cam, Object.assign({ cs: SIZE, puck: 3.4, high: true }, o)); if (this.well && this.scene.whole && (this.shown = (this.shown || 0) + 1) > 90) { this.well(); this.well = null; }
   }
   // The finer models, one now and then. Each holds the picture up for a moment, so never while the puck is in play or a faceoff is on: behind the menu, at a pause or
-  // a whistle, between two turns of a shootout. Without them the game goes on with the rougher ones
-  finer(M, dt) { if (!(this.padB > 100 || dt === 0 || M.state === 'dead' || M.state === 'break' || M.phase === 'ready' || M.phase === 'after') || (this.rest = (this.rest || 0) + 1) < 8) return; this.rest = 0; try { this.make.next(); } catch (e) { this.scene.whole = true; } this.idle = 0; }
+  // a whistle, between two turns of a shootout. At a whistle not so often, and without the two finest, which take the longest. Without them the game goes on with the rougher ones
+  finer(M, dt) { const calm = this.padB > 100 || dt === 0; if (!calm && (this.scene.left < 3 || !(M.state === 'dead' || M.state === 'break' || M.phase === 'ready' || M.phase === 'after')) || (this.rest = (this.rest || 0) + 1) < (calm ? 8 : 40)) return; this.rest = 0; try { this.make.next(); } catch (e) { this.scene.whole = true; } this.idle = 0; }
   marksOf(M) {
     const L = [], u = M.user, T = M.teams[u], c = M.puck.c, live = M.state === 'play'; if (!T) return L; const C = this.col && this.col[0] === T.def.color ? this.col[1] : (this.col = [T.def.color, rgb(T.def.color).map(v => Math.pow(v, 1 / 2.2))])[1], INK = [0.07, 0.09, 0.12];
     if (live) for (const p of T.sk) { const on = p === c; L.push({ x: p.x, y: p.y, r: on ? 3.2 + Math.sin(this.time * 7) * 0.1 : 2.8, w: on ? 0.55 : 0.22, c: C, a: on ? 0.95 : T.has ? 0.6 : 0.3 }); }

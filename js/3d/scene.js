@@ -15,7 +15,7 @@ class Scene {
   constructor(cv, view) { this.cv = cv; this.view = view; this.stage = new Stage(cv); this.arena = root.Arena3D(this.stage); this.hall = new root.Hall3D(this.stage); this.meshes = []; this.masks = []; this.tags = new Map(); this.looks = new Map(); this.bones = new Map(); this.S = {}; this.ready = this.whole = false; }
   // The models take a few seconds to make, nearly all of it for the fine ones. So the rough ones come first, one a step: with those of FIRST there is a picture
   // (ready), and the finer ones can follow when nobody minds (whole). Until then pick() takes the next rougher one
-  *make() { const L = [...FINE.map(f => f[0]), ROUGH], n = L.length - FIRST; for (let j = L.length - 1; j >= 0; j--) { for (const K of [false, true]) { (K ? this.masks : this.meshes)[j] = this.stage.mesh(model(L[j], K)); yield Math.min(1, (L.length - 1 - j + (K ? 1 : 0.5)) / n); } if (j === FIRST) this.ready = true; } this.whole = true; }
+  *make() { const L = [...FINE.map(f => f[0]), ROUGH], n = L.length - FIRST; this.left = L.length * 2; for (let j = L.length - 1; j >= 0; j--) { for (const K of [false, true]) { (K ? this.masks : this.meshes)[j] = this.stage.mesh(model(L[j], K)); this.left--; yield Math.min(1, (L.length - 1 - j + (K ? 1 : 0.5)) / n); } if (j === FIRST) this.ready = true; } this.whole = true; }
   pick(L, i) { while (!L[i]) i++; return L[i]; }
   // a new pair of teams, and the ice painted for them
   dress(home) {

@@ -12,15 +12,15 @@ sound.on = !!opts.snd; sound.prepare();
 // anything of the match but how the players move just now
 const made = []; $('rink').getContext('2d'); // asked for here first, or it would not be see-through, and the 3D picture lies underneath
 // back to classic because 3D does not go, with a word about it in the pause screen. later: it may go again, and is tried at the next menu, never in the middle of a game
-let hope = false; function plain(why, later) { opts.gfx = 0; hope = !!later; $('no3d').textContent = why; $('no3d').hidden = false; }
+let hope = false; function plain(why, later) { opts.gfx = 0; hope = !!later; if (why !== STUCK) store.set('tries', 0); /* it failed in good order: that is no start that came to nothing */ $('no3d').textContent = why; $('no3d').hidden = false; }
 function retry() { if (hope) { hope = false; opts.gfx = 1; looks(1); } }
 const fit = () => { if (view && !$('menu').hidden) view.padB = $('menu').offsetHeight; }; // the menu is a little taller or lower now
 const NO = 'Simpler graphics: 3D doesn\u2019t work on this phone.', LATER = 'Simpler graphics: 3D was lost. It is tried again at the menu.', STUCK = 'Simpler graphics: 3D did not start the last few times. It is tried again in a few days.', WEEK = 7 * 864e5;
 function looks(v) {
   const was = view; if (v) $('no3d').hidden = true;
   if (v && !made[1]) { // tries: one more when it is begun, none again once the picture has been there for a while or the page is left in good order. Should a phone give up on the page every time, the game must still open
-    store.set('tries', +store.get('tries', 0) + 1); const D = window.Hockey3D, w = new D.View($('rink')); w.fail = later => { made[1].view.scene = null; looks(0); plain(later ? LATER : NO, later); }; w.well = () => store.set('tries', 0);
-    if (w.scene) made[1] = { view: w, side: new D.Side(w), cam: new D.ShotCam(w) }; else { v = 0; plain(NO); }
+    store.set('tries', +store.get('tries', 0) + 1); try { const D = window.Hockey3D, w = new D.View($('rink')); w.fail = later => { made[1].view.scene = null; looks(0); plain(later ? LATER : NO, later); }; w.well = () => store.set('tries', 0);
+    if (w.scene) made[1] = { view: w, side: new D.Side(w), cam: new D.ShotCam(w) }; } catch (e) { setTimeout(() => { throw e; }); } if (!made[1]) { v = 0; plain(NO); } // a file that did not come, for one
   } else if (v && !made[1].view.scene) { made[1].view.set(); if (!made[1].view.scene) { v = 0; plain(LATER, true); } } // the phone took the graphics away in the meantime
   if (!v && !made[0]) { const w = new HockeyView($('rink')); made[0] = { view: w, side: new HockeySide(w), cam: new HockeyShotCam(w) }; } ({ view, side, cam } = made[v ? 1 : 0]); document.body.classList.toggle('d3', !!v); $('rink').style.opacity = 1; view.blank = false; view.tactics = !!opts.tac;
   if (!was || was === view) return; view.padT = was.padT; view.padB = was.padB; view.zoom = 1; view.crew = null; view.rigs.clear(); view.feet.clear(); view.parts.length = view.fx.length = view.trail.length = 0; view.lamp = [0, 0]; view.bulge = [0, 0]; view.bottle = [null, null]; if (ghost) ghost.a = 0; view.resize(); if (!M) return;
