@@ -313,7 +313,7 @@ if (window.visualViewport) { const V = visualViewport, up = () => { const k = $(
 function openOffice() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('office'); office.show(); }
 const office = new HockeyOffice($('office'), { theme, open: () => { sound.start(); openOffice(); }, exit: () => menu(), playing: () => !!game, changed: () => { if (!$('office').hidden) theme(HockeyLeague.def(office.club)); else came(); }, play: m => { game = m; play(0); } });
 function openCareer() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('career'); if (climber.S) theme(HockeyClimb.team(climber.S)); climber.show(); }
-const climber = new HockeyClimber($('career'), { theme, open: () => { sound.start(); openCareer(); }, exit: () => menu(), playing: () => !!game, changed: () => came(), play: m => { game = m; play(0); } });
+const climber = new HockeyClimber($('career'), { theme, open: () => { sound.start(); openCareer(); }, exit: () => menu(), playing: () => !!game, changed: () => came(), noise: (k, v, rate) => { if (sound.ctx && sound.ctx.state === 'running') sound.play(k, v, 0, rate, 0.15); }, play: m => { game = m; play(0); } });
 const came = () => { if (mode === 'menu' && $('office').hidden && $('career').hidden) front.arrived(); }; // a save has come from the store
 const front = new HockeyFront({ store, office, climber, fit, club: own, team: () => theme(HockeyClimb.team(climber.S)), quick: () => { game = null; play(0); } });
 const back = () => game.career ? openCareer() : openOffice(); // from a game to where it was chosen
