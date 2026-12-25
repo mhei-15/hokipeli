@@ -274,19 +274,19 @@ function pause() {
 function resume() { if (duo()) duo().hold(false); mode = duel ? 'duel' : 'play'; if (sound.ctx) sound.ctx.resume(); screen(null); last = performance.now(); }
 // ---------- notes from the pause screen (notes.js) ----------
 const book = new HockeyNotes.Book(), many = n => n + (n === 1 ? ' note' : ' notes'), version = () => Promise.race([friend.look(), new Promise(r => setTimeout(r, 1500, 0))]).catch(() => 0);
-let seen = null, sure = false; // seen: what goes with the words that are being typed. Words left behind keep the moment they were begun at
-function note() {
-  version(); if (!seen || !$('nt').value.trim()) {
-    Turn.off(M); const m = past.moments(M), u = M.user, home = Math.max(0, M.teams.findIndex(T => T.def.name === view.crest.name)); Turn.on(M); const [a, b] = M.teams, kind = duel ? 'shootout' : drill ? '5 on ' + (5 - drill.men) + ' practice' : duo() ? 'against a friend' : game ? 'season' : u < 0 ? 'watching' : 'quick game', two = v => String(v).padStart(2, '0'), d = new Date();
-    seen = { line: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}, ${kind}, ${opts.gfx ? '3D' : 'classic'}, ${$('per').textContent} ${$('clk').textContent}, ${a.def.short} ${$('s0').textContent}-${$('s1').textContent} ${b.def.short}`, what: { v: 1, kind, user: u, home, gfx: opts.gfx, lvl: opts.lvl, moments: m } };
-  }
-  $('nsaid').textContent = ''; noted(); screen('note');
+let seen = null, sure = false, kth = 0; // seen: what goes with the words in the box. Words left behind keep the moment they were begun at; once the box has been empty, it is this one
+function here() {
+  Turn.off(M); const m = past.moments(M), u = M.user, home = Math.max(0, M.teams.findIndex(T => T.def.name === view.crest.name)); Turn.on(M); const [a, b] = M.teams, kind = duel ? 'shootout' : drill ? '5 on ' + (5 - drill.men) + ' practice' : duo() ? 'against a friend' : game ? 'season' : u < 0 ? 'watching' : 'quick game', two = v => String(v).padStart(2, '0'), d = new Date();
+  return { line: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}, ${kind}, ${opts.gfx ? '3D' : 'classic'}, ${$('per').textContent} ${$('clk').textContent}, ${a.def.short} ${$('s0').textContent}-${$('s1').textContent} ${b.def.short}`, what: { v: 1, kind, user: u, home, gfx: opts.gfx, lvl: opts.lvl, moments: m } };
 }
+const begun = () => { if (!seen || !$('nt').value.trim()) seen = here(); }; $('nt').addEventListener('input', begun);
+function note() { version(); begun(); $('nsaid').textContent = ''; noted(); screen('note'); }
 function noted() { const k = book.load().length; $('nrow').hidden = !k; $('ncopy').textContent = 'Copy ' + many(k); sure = false; $('nwipe').textContent = 'Delete ' + many(k); $('nout').hidden = true; }
 async function keepNote() {
-  const t = $('nt').value.trim(), s = seen; if (!t || !s || $('nkeep').disabled) return; $('nkeep').disabled = true; $('nsaid').textContent = 'Keeping it'; let got = '';
-  try { s.what.ver = await version(); got = await book.add(s.line, t, s.what); } catch (e) { } $('nkeep').disabled = false; if (got && $('nt').value.trim() === t) $('nt').value = '';
-  noted(); $('nsaid').textContent = { sent: 'Kept and sent. No need to copy it.', kept: book.db ? 'Kept, but it could not be sent. It will be tried again.' : 'Kept. Copy your notes when you want to pass them on.' }[got] || 'There is no room for it on this phone. Copy your notes, then delete them.';
+  const t = $('nt').value.trim(), s = seen, me = ++kth; if (!t || !s || $('nkeep').disabled) return; $('nkeep').disabled = true; $('nsaid').textContent = 'Keeping it'; let got = null, sent = false;
+  try { s.what.ver = await version(); got = await book.add(s.line, t, s.what); if (!got.kept) sent = await got.sent; } catch (e) { } const ok = got && (got.kept || sent); $('nkeep').disabled = false; if (ok && $('nt').value.trim() === t) { $('nt').value = ''; seen = null; }
+  noted(); const say = v => { if (me === kth) $('nsaid').textContent = v; }; if (!ok) { say('There is no room for it on this phone. Copy your notes, then delete them.'); return; } if (!book.db) { say('Kept. Copy your notes when you want to pass them on.'); return; }
+  say('Kept. Sending it'); say(await got.sent ? 'Kept and sent. No need to copy it.' : 'Kept, but it could not be sent. It will be tried again.');
 }
 $('note-b').onclick = note; $('nback').onclick = () => { $('nt').blur(); screen('paused'); };
 $('nkeep').onclick = () => { if (!$('nt').value.trim()) { $('nsaid').textContent = 'Type a few words first.'; $('nt').focus(); } else keepNote(); };
@@ -305,5 +305,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && fr
 { const stuck = opts.gfx && +store.get('tries', 0) > 2; if (stuck) { store.set('tries', 0); store.set('gfx', 0); opts.gfx = 0; } looks(opts.gfx); if (stuck) plain('3D did not start the last few times', true); } for (const f of faces) f(); view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 20px "Sofia Sans Extra Condensed"')]).then(() => { HockeyAds.forget(); for (const m of made) if (m) { m.view.sprites = {}; m.view.paintIce(); } }).catch(() => { });
 menu(); friend.begin(); requestAnimationFrame(frame);
-window.__k = { friend, past, book,  get M() { return M; }, get view() { return view; }, get side() { return side; }, get cam() { return cam; }, looks, get mode() { return mode; }, play, sound, office, openOffice, get rep() { return rep; }, get tape() { return tape; }, opts, shootout, get brk() { return brk; }, get duel() { return duel; } };
+window.__k = { friend, past, book, screen,  get M() { return M; }, get view() { return view; }, get side() { return side; }, get cam() { return cam; }, looks, get mode() { return mode; }, play, sound, office, openOffice, get rep() { return rep; }, get tape() { return tape; }, opts, shootout, get brk() { return brk; }, get duel() { return duel; } };
 }

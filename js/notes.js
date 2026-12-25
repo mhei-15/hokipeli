@@ -67,11 +67,11 @@ class Book {
     if (!this.db) return false; let t; try { await Promise.race([this.db.doc('notes/' + n.id).set({ line: n.line, text: n.text, data: n.data }), new Promise((_, no) => { t = setTimeout(no, 10e3); })]); } catch (e) { return false; } finally { clearTimeout(t); }
     n.sent = true; const m = this.load().find(x => x.id === n.id); if (m) { m.sent = true; this.store(); } return true;
   }
-  // 'kept' on this phone, 'sent' to the database as well, or '' if there is no room. The oldest ones that have been sent make way for new ones
+  // kept: on this phone, or there is no room; the oldest ones that have been sent make way for new ones. sent: promises whether it got to the database
   async add(line, text, what) {
     const n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), line, text, data: await pack(what) }, size = () => this.list.reduce((s, n) => s + n.data.length, 0); this.load(); this.list.push(n);
     while (size() > ROOM) { const i = this.list.findIndex(x => x.sent); if (i < 0) break; this.list.splice(i, 1); } const ok = size() <= ROOM && this.store(); if (!ok) this.load();
-    if (await this.send(n)) { for (const x of this.load().slice()) if (!x.sent && !await this.send(x)) break; return 'sent'; } return ok ? 'kept' : '';
+    const sent = this.send(n); sent.then(async yes => { if (yes) for (const x of this.load().slice()) if (!x.sent && !await this.send(x)) break; }).catch(() => { }); return { kept: ok, sent };
   }
   clear() { const known = new Set(this.list.map(n => n.id)); this.list = this.load().filter(n => !known.has(n.id)); this.store(); }
   words() { return 'Kaukalo notes\n\n' + this.list.map((n, i) => `${i + 1}. ${n.line}\n${n.text}\n${n.data}`).join('\n\n') + '\n'; }
