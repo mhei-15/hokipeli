@@ -46,7 +46,7 @@ Several Claude threads may be open on this project at once.
 - `main` is the real game. GitHub Pages serves it at https://mhei-15.github.io/hokipeli/, straight from the root of the branch, so a push to `main` is a release. The repository is public for that: nothing private goes into it, not into commit messages either. Write decisions down as plain design rules, not as who said what.
 - The "Kaukalo hockey" artifact is a second copy, for trying things out: publish it only from `main`, after merging. Publishing from a branch that lacks the latest `main` removes other threads' work from the page, with no warning.
 - Merge each feature into `main` as soon as it is done. First bring the latest `main` into the branch, keep both sides' changes, and rerun the tests on the result.
-- One session may be working through `BACKLOG.md` by itself, by the rules in `WORKING-ALONE.md`. What it has built and nobody has tried yet is on the branch `next`. Other threads leave that branch alone, and need not follow those rules.
+- One session may be working through `BACKLOG.md` by itself, by the rules in `WORKING-ALONE.md`. It releases what it finishes; only what waits for a decision is on the branch `next`. Other threads leave that branch alone, and need not follow those rules.
 - Only one thread at a time changes gameplay (`engine.js`, `ai.js`). Two changes can merge cleanly and still upset the scoring balance together.
 - Other work (graphics, sound, season screens) can go on alongside it. Two threads at once is a sensible limit, as most features also touch `main.js`.
 

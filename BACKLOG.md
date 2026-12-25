@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 6.
+Round 7: "3D for everybody" (issue #5, first step), on `claude/round-7`, since 25 Dec 2026 15:45 UTC. Gameplay rests this round: the engine and the AI were changed on `main` at 13:56 UTC.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
@@ -23,26 +23,31 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - The way back stays: no WebGL 2, an error while 3D is made, or three starts that came to nothing (`tries`) give classic, by itself and without a question. A game that is running is not lost.
    - Classic can still be asked for from outside (`data-gfx`), for the tests.
    - Done when: `test/gfx.js` goes by the new rule, a season saved in classic opens in 3D with nothing lost, a phone without 3D plays a whole game in classic, and the first picture does not come noticeably later than now. How fast and how warm a phone runs has to be tried by hand: say so in the report.
-4. **Shots like the best shooters' (B, issue #3).** The models are Patrik Laine, Auston Matthews and Connor Bedard: their wrist shots from the off side and the strong side, their shots in other situations, and above all Laine's one-timers.
+4. **Menus with a style of their own (B, issue #6).** The owner finds some of the brown backgrounds horrible and the layout boring, and wants all of it reworked: colours, buttons, animations, transitions, feel, in a personal style with a hockey theme and hockey colours.
+   - All screens, so that they read as one: menu, pause, "How to play", season and manager, result, "Play a friend", the strip and buttons in play. Large: first the colours, type and buttons everywhere, then one screen after another.
+   - What is on the front page, and where, is a question of its own under "Needs a decision": pictures of two or three layouts belong to the first step.
+   - Best after "3D for everybody", which takes a setting out of the same screens.
+   - Done when: no brown is left behind the screens, every screen uses the same few colours and buttons, transitions never hold up a tap, everything fits a small phone and one on its side (`test/awards.js`, `hud.js`, `season.js`), and text stands out from what is behind it by at least 4.5 to 1.
+5. **Shots like the best shooters' (B, issue #3).** The models are Patrik Laine, Auston Matthews and Connor Bedard: their wrist shots from the off side and the strong side, their shots in other situations, and above all Laine's one-timers.
    - Waits for clips (asked for in the report of round 6): a session can reach neither film nor pictures, only articles, which is not enough to key a shot from. Missing, each from the side and if possible slowed down: the wrist shot from the off side and from the strong side of Laine, Matthews and Bedard, the drag into the release of Matthews and Bedard, and Laine's one-timer from the left circle. Until they are there, go on to the next item. Never key a shot from memory and call it his.
    - Compare with the clips there are (`CLIPS` in `engine.js`, `test/shots.js`) and with "Shots without contortions" below, which touches the same motions: it should have been tried first.
    - Motions only. The columns the engine uses stay as they are, or it becomes a change to gameplay. Whether some players should shoot in a way of their own is a question for the report.
    - Done when: strips of each shot lie beside the reference from the same side and plainly show the same shot, and joints stay within their limits (`test/limbs.js`).
-5. **Passes as good as the passer's position (B, gameplay).** `pass()` in `engine.js` sets the speed by distance alone, and the aim by skill, chemistry and pressure. Which way the man faces and where his stick is count for nothing, so a hard, exact pass can go straight behind his back.
+6. **Passes as good as the passer's position (B, gameplay).** `pass()` in `engine.js` sets the speed by distance alone, and the aim by skill, chemistry and pressure. Which way the man faces and where his stick is count for nothing, so a hard, exact pass can go straight behind his back.
    - A pass from an awkward position is softer and less exact, for both teams alike. It still leaves at once: a tap must not feel late. The computer's carriers take it into account when they choose.
    - Done when: passes on the forehand to somebody in front are as good as now, awkward ones clearly are not, it is fair between two people (`test/two.js`), and goals for and against on Normal and Hard are within 0.2 of what they were, or the difference is in the report.
-6. **Posture by itself (B, gameplay).** Agreed: the button goes, and every team, the person's too, plays by the score and the clock. See "Posture" under "Decisions already made" in `CLAUDE.md`.
+7. **Posture by itself (B, gameplay).** Agreed: the button goes, and every team, the person's too, plays by the score and the clock. See "Posture" under "Decisions already made" in `CLAUDE.md`.
    - Now `HockeyAI.read()` does it for the computer's teams only, and in jumps; `X.push` knows only 0, 1 and 2. The change has to come gradually.
    - Goes with it: the button, its `stance` tap in play and over the line, and its part of "How to play". A club's own tactic in the season ("How you start games") stays as the lean it starts from.
    - Done when: no team that is behind sits back at the end, a level game sees small changes and no pattern, two phones still work out the same game (`test/two.js`, `test/same.js`), late goals for and against are measured, and a lead is still worth having.
    - Before: a goal or two behind in the last 30 s, with the puck at the other team, the computer has nobody within 15 ft of it 22% of the time, and 12% of the time its nearest man is over 9 ft away and not coming nearer. An ordinary person's team: 14% and 16% (`test/critic.js`, 48 games; the person's team is seldom behind, so its numbers are rough).
-7. **The 3D goalie as good as the skaters (B).** Close up his shoulders and chest are one smooth dome, his arms are tubes without folds, and he looks stiff beside the skaters. While an attack comes at him he does not move at all for half a second and more (`test/film3d.js save goalie`): a real one shifts, follows the puck with his head and settles deeper as it comes near.
+8. **The 3D goalie as good as the skaters (B).** Close up his shoulders and chest are one smooth dome, his arms are tubes without folds, and he looks stiff beside the skaters. While an attack comes at him he does not move at all for half a second and more (`test/film3d.js save goalie`): a real one shifts, follows the puck with his head and settles deeper as it comes near.
    - Done when: he stands up to photographs as the skaters do (`test/looks.js close`), at the size `cover()` takes him to be (`test/solo3d.js goalie`).
-8. **Somebody on the man in the slot (B).** The rule is that the nearest defender steps out to him. With the puck there and the defence at home, nobody is within 8 ft of him 32% of the time, and the nearest checker is typically 6.5 ft away (`test/shape.js`, 20 games). A man down it is the same: an opponent without the puck in the slot has nobody within 7 ft 34% of the time (`test/critic.js`).
+9. **Somebody on the man in the slot (B).** The rule is that the nearest defender steps out to him. With the puck there and the defence at home, nobody is within 8 ft of him 32% of the time, and the nearest checker is typically 6.5 ft away (`test/shape.js`, 20 games). A man down it is the same: an opponent without the puck in the slot has nobody within 7 ft 34% of the time (`test/critic.js`).
    - Done when: that is clearly rarer, and goals for and against on Normal and Hard are within 0.2 of what they were.
-9. **Different faces (B).** Every skater in 3D has the same one. A handful of faces, with beards and skin tones, fixed for each player.
-10. **Jerseys that move (B).** Cloth that swings a little with turns, stops and hits, if it costs no more than about a twentieth of a frame.
-11. **A replay from behind the net (B).** Now and then, for goals where that angle shows more than the side.
+10. **Different faces (B).** Every skater in 3D has the same one. A handful of faces, with beards and skin tones, fixed for each player.
+11. **Jerseys that move (B).** Cloth that swings a little with turns, stops and hits, if it costs no more than about a twentieth of a frame.
+12. **A replay from behind the net (B).** Now and then, for goals where that angle shows more than the side.
 
 ## To be checked, then fixed if real (A)
 
@@ -78,6 +83,4 @@ Round 5, on 25 Dec 2026, with the new shots and stride. Most in the way of the v
 
 ## Waiting to be tried
 
-- **How the goals came, after the game (issue #4).** The result shows each goal with its time, scorer, assists and the score after it, period by period, above the statistics. A shootout is one line. Only the list scrolls, the buttons stay where they are. Nothing in play has changed. The branch is `claude/round-6`.
-   - To try: is it easy to read after a game with many goals, and is it right that the times count up from the start of the period, as on real score sheets, though the clock in play runs down?
-   - Not seen by any test: Safari itself. Does the list scroll well there, and does its lower edge fade while there is more below?
+Nothing.
