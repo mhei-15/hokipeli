@@ -2,7 +2,7 @@
 (function (root) {
 'use strict';
 const C = root.HockeyClimb, Look = root.HockeyLook, KEY = 'kaukalo.career', NB = '\u00a0', esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const num = n => (n < 0 ? '−' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, NB), euro = n => num(n) + NB + '€', many = (n, w) => num(n) + ' ' + w + (n === 1 ? '' : 's'), ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+const num = n => (n <= -0.5 ? '−' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, NB), euro = n => num(n) + NB + '€', many = (n, w) => num(n) + ' ' + w + (n === 1 ? '' : 's'), ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
 const CROSS = '<button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>';
 const TABS = [['next', 'Game'], ['team', 'Team'], ['shop', 'Shop'], ['ladder', 'Ladder']], CALM = 450; // CALM: ms in which a new opponent cannot be tapped yet, as the finger was on its way to the one before; and in which a second tap on the same spot does nothing that COSTS money or a man, as it was meant for what was there before
 
@@ -18,7 +18,7 @@ class Climber {
     try { const t = localStorage.getItem(KEY); if (t) { try { this.S = C.open(JSON.parse(t)); } catch (e) { } if (!this.S) localStorage.setItem(KEY + '.odd', t); } } catch (e) { } // a save that cannot be read is put by, not written over
     if (this.S && this.S.game && this.S.game.now) { C.sofar(this.S); this.S.at = Date.now(); this.local(); } this.report = !!(this.S && this.S.last); // closed in the middle of a game; and what came of one stays until it has been seen
     el.addEventListener('click', e => { if (!this.running) return; e.stopPropagation(); if (performance.now() - this.told < CALM) return; this.cut = e.timeStamp; this.length = 0; this.play(); }, true); // while the report plays, the first tap anywhere only brings it to its end
-    el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !(b.dataset.do === 'on' && (performance.now() - this.told < CALM || e.timeStamp - this.cut < CALM)) && !(COSTS.test(b.dataset.do) && this.twice)) this.act(b.dataset.do, b.dataset); }); // nor may the second of two quick taps put away what came of a game before it has been seen
+    el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !(e.timeStamp - this.cut < CALM) && !(b.dataset.do === 'on' && performance.now() - this.told < CALM) && !(COSTS.test(b.dataset.do) && this.twice)) this.act(b.dataset.do, b.dataset); }); // nor may the second of two quick taps put away what came of a game before it has been seen
     el.addEventListener('change', e => { const i = e.target.closest('input[data-name]'); if (i) this.rename(i.dataset.name, i.value); });
     this.at = 0; setInterval(() => this.tick(), 200); this.line(); this.connect();
   }
@@ -57,7 +57,7 @@ class Climber {
    
   }
 
-  seen() { this.report = false; if (this.S && this.S.last) { this.S.last = null; this.soon(); } } // the report has been put away
+  seen() { this.report = false; this.way = null; if (this.S && this.S.last) { this.S.last = null; this.local(); this.push(); } } // the report has been put away. at stays as it is: that alone must not make this career newer than the one on another phone, where more may have happened since
 
   // ---------- who is waiting for a game ----------
   line() { if (this.S) this.wait = this.S.slots.map(q => q.s[q.n] || 0); }
@@ -109,7 +109,7 @@ class Climber {
     if (k === 'quit') this.sure = true; if (k === 'keep') this.sure = false; if (k === 'wipe') { this.throwAway(); this.S = null; this.clean(); this.local(); this.push(); }
     if (k === 'slot') this.free = false; if (k === 'buy') this.news = '';
     if (k === 'move') { this.move = !this.move; this.said = this.text = ''; this.out = false; } if (k === 'copy') return this.copy(); if (k === 'load') this.load(this.el.querySelector('#cpaste').value);
-    const y = this.el.scrollTop, was = Look.at(this.el.querySelector('nav')), nth = t => TABS.findIndex(x => x[0] === t); this.show(k === 'tab' ? nth(d.t) - nth(from) : k === 'on' ? 1 : 0); Look.slide(this.el.querySelector('nav'), was); this.el.scrollTop = /^(tab|start|on|lose|edit|wipe|load|sign|room|noroom|refuse)$/.test(k) ? 0 : y;
+    const y = this.el.scrollTop, was = Look.at(this.el.querySelector('nav')), nth = t => TABS.findIndex(x => x[0] === t); this.show(k === 'tab' ? nth(d.t) - nth(from) : k === 'on' ? 1 : 0); Look.slide(this.el.querySelector('nav'), was); if (!this.way) this.el.scrollTop = /^(tab|start|on|lose|edit|wipe|load|sign|room|noroom|refuse)$/.test(k) ? 0 : y;
   }
   rename(what, v) { v = v.trim().slice(0, 18); const S = this.S; if (!S) return; if (v) { if (what === 'team') { S.name = v; S.short = C.three(v); this.hooks.theme(C.team(S)); } else { const p = S.ros.find(p => p.id === +what); if (p) p.name = v; } this.save(); this.el.querySelector('h2').textContent = S.name; } else this.show(); } // the page stays as it is, or the finger that is on its way to the next name would miss it
 
@@ -129,7 +129,7 @@ class Climber {
   // way: a new page comes in, from the right (1) or from the left (-1); 0: the same page again
   show(way = 0) {
     this.el.hidden = false; const S = this.S; if (!S) { this.el.innerHTML = this.begin(); return; }
-    this.ready();
+    this.ready(); this.way = null; // how the page goes along with the report
     this.el.innerHTML = `<header><div><h2>${esc(S.name)}</h2></div>${CROSS}</header>
 <div class="bar"><div class="cash"><b${long(S.money)}>${euro(S.money)}</b><span>${ord(C.place(S))} of 25</span><span>Rated ${C.show(C.mine(S))}</span></div><nav>${TABS.map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${this.tab === k}">${n}</button>`).join('')}</nav></div><main${way ? ` class="new" style="--way:${way > 0 ? 12 : -12}px"` : ''}>${this[this.tab]()}</main>`; this.at = performance.now();
     const had = this.had; this.had = { S, money: S.money }; if (this.tab === 'next' && this.report && S.last && !S.game) this.play(true); else if (had && had.S === S && had.money !== S.money) this.spend(had.money, S.money);
@@ -171,7 +171,7 @@ class Climber {
 <div><ul class="pay">${this.items(r).map(([n, v]) => `<li><span>${n}</span><b>${euro(v)}</b></li>`).join('')}<li><span>In all</span><b></b></li></ul><div class="later">${r.gone.length ? strong(`${esc(r.gone.join(', ').replace(/, (?!.*, )/, ' and '))} went home, as you could not pay.`) : ''}${r.owed ? strong(`You were ${euro(r.owed)} short for the wages. ${C.SAUSAGE} paid, and until they have it back you play in their pink, and half of what you earn is theirs.`) : S.debt ? `<p>You still owe ${C.SAUSAGE} ${euro(S.debt)}.</p>` : r.clear ? strong(`${C.SAUSAGE} are paid. You have your own sweaters back.`) : ''}<p>${crowd > 0 ? `Word gets round: ${num(r.next)} will come next time.` : crowd < 0 ? `Only ${num(r.next)} will come next time.` : r.next >= C.seats(S) ? 'Every seat is sold for the next game too.' : 'As many will come next time.'}</p>${r.star ? strong(`${esc(r.star)} waits outside your dressing room.`) : ''}${r.title && won ? `<p>The numbers of the eleven who began it all go up to the roof.</p>${this.roof()}` : ''}</div><button class="big" data-do="on">${r.title && won ? 'Play on' : r.star ? 'Let him in' : 'Next game'}</button></div></div>`;
   }
   // the money of a game in the order it is counted, so that there is never less than nothing on the way: what is lent comes before the wages it pays
-  items(r) { const won = r.us > r.them, A = [['Their trip', -r.trip], ['Prize money', r.prize], [`${many(r.crowd, 'ticket')}${won ? '' : ' go to them'}`, r.gate], ['Back to ' + C.SAUSAGE, -r.back], ['Lent by ' + C.SAUSAGE, r.owed], ['Wages', -r.wages]]; return A.filter(([, v], k) => v || k === 1 || k === 2); }
+  items(r) { const won = r.us > r.them, A = [['Their trip', -r.trip], ['Prize money', r.prize], [`${many(r.crowd, 'ticket')}${won ? '' : ' go to them'}`, r.gate], ['Back to ' + C.SAUSAGE, -r.back], ['Lent by ' + C.SAUSAGE, r.owed], ['Wages', -r.wages]]; return A.filter(([, v], k) => v || k === 2); }
   // The report plays: the points, then the team on the ladder past the others or they past it, then the money, one amount after the other. Two to three seconds, less when little has happened. All of it is worked out
   // from S.last, and from the time alone, so that it can be drawn at any moment of it; the save was written before. length: how long it takes, 0: it is at its end. fresh: the page has just been made
   get running() { return !!this.report && this.length > 0 && performance.now() - this.told < this.length; }
@@ -185,7 +185,9 @@ class Climber {
     // the money
     let sum = 0, k = 0; const rows = box.querySelectorAll('.pay li'); A.forEach(([, v], j) => { const w = v ? T.cash + each * k++ : T.cash + each * Math.min(k, paid - 1), d = v ? out(part(w, each * 0.85)) : 1; rows[j].classList.toggle('in', t >= w); sum += v * d; }); rows[A.length].classList.toggle('in', t >= T.cash); say(rows[A.length].lastChild, euro(sum));
     say(cash.children[0], euro(all + sum)); cash.children[0].className = long(all + sum) && 'long'; say(cash.children[1], `${ord(Math.round(p) + 1)} of 25`); box.classList.toggle('there', t > T.cash - 0.1); box.classList.toggle('told', t > end - 0.1);
-    if (fresh) { const b = this.el.querySelector('.bar'); if (box.getBoundingClientRect().bottom > root.innerHeight) this.el.scrollTop = b.offsetTop - 4; this.heard = null; } // on a low screen the name makes room
+    if (fresh) { const b = this.el.querySelector('.bar'); this.el.scrollTop = 0; /* where a stuck board belongs cannot be asked while it sticks */ if (box.getBoundingClientRect().bottom > root.innerHeight) { // on a low screen the name makes room, and the page goes along with the count, so that the button never lies over what is being told: first to the sum, then to the first line of news below it
+      this.el.scrollTop = b.offsetTop - (parseFloat(getComputedStyle(b).top) || 4); const at = this.el.scrollTop, low = box.querySelector('.big').getBoundingClientRect().top - 12, news = box.querySelector('.later > *'), to = e => Math.max(0, e.getBoundingClientRect().bottom - low); this.way = { at, now: at, sum: to(rows[A.length]), news: Math.max(to(rows[A.length]), to(news)) }; } this.heard = null; }
+    if (this.way) { const w = this.way, top = this.el.scrollTop; if (Math.abs(top - w.now) > 3) this.way = null; /* the person scrolls by himself */ else { this.el.scrollTop = w.at + w.sum * soft(part(T.cash - 0.1, 0.35)) + (w.news - w.sum) * soft(part(end - 0.3, 0.3)); w.now = this.el.scrollTop; } }
     const now = [Math.round(p), Math.floor(t < T.move && r.pts || t > T.cash && t < end - 0.1 && paid ? t / 0.075 : 0)], h = this.heard; this.heard = now; if (h && t < 99) { if (now[0] !== h[0]) this.hooks.noise('knock', 0.4, move > 0 ? 1.1 : 0.8); else if (now[1] > h[1]) this.hooks.noise('press', 0.16, t < T.move ? 1.9 : 1.6); }
     if (t < 99) this.again(() => this.play()); else this.length = 0;
   }
