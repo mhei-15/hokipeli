@@ -89,11 +89,11 @@ function open(X) {
   const no = () => { throw 0; }, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : no(), real = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : no(), text = v => typeof v === 'string' && v.trim() ? v.slice(0, 18) : no(), list = (v, n) => Array.isArray(v) && (n === undefined || v.length === n) ? v : no(), MANY = 1e12;
   try {
     if (X.v !== V) return null; const name = text(X.name), S = { v: V, born: real(X.born, 0, 1e14), seed: int(X.seed, 0, 4294967295), name, short: three(name), kit: int(X.kit, 0, KITS.length - 1), money: int(X.money, 0, MANY), fans: real(X.fans, FEW, 1), pts: int(X.pts, 0, MANY), won: int(X.won, 0, list(X.log).length), at: real(X.at || 0, 0, 1e14) };
-    S.ros = list(X.ros, 11).map((p, i) => { const q = { id: int(p.id, 1, 11), num: int(p.num, 1, 99), name: text(p.name), pos: WHERE[i], style: p.pos === WHERE[i] && (p.style === 'Goalie' || L.FEEL[p.style]) ? p.style : no(), left: !!p.left, job: text(p.job), g: int(p.g, 0, MANY), a: int(p.a, 0, MANY) }; for (const a of ATTR) q[a] = real(p[a], 0.4, 1.6); return q; }); if (new Set(S.ros.map(p => p.id)).size < 11) no();
+    S.ros = list(X.ros, 11).map((p, i) => { const q = { id: int(p.id, 1, 11), num: int(p.num, 1, 99), name: text(p.name), pos: ['C', 'W', 'D', 'G'].includes(p.pos) && group(p) === group({ pos: WHERE[i] }) ? p.pos : no() /* a centre and a wing may have traded places */, style: p.pos === 'G' ? 'Goalie' : typeof p.style === 'string' && Object.hasOwn(L.FEEL, p.style) ? p.style : no(), left: !!p.left, job: text(p.job), g: int(p.g, 0, MANY), a: int(p.a, 0, MANY) }; for (const a of ATTR) q[a] = real(p[a], 0.4, 1.6); return q; }); if (new Set(S.ros.map(p => p.id)).size < 11) no();
     S.others = list(X.others, 24).map(v => int(v, 0, MANY)); S.gear = Object.fromEntries(KINDS.map(k => [k, int(X.gear[k], 0, GEAR[k].steps.length - 1)]));
     S.slots = list(X.slots, 3).map((q, t) => { const n = TIERS[t].draws; return { q: list(q.q, n).map(i => int(i, t * 8, t * 8 + 7)), s: list(q.s, n).map(v => real(v, 1, 60)), n: int(q.n, 0, n) }; });
     S.log = X.log.map(r => [int(r[0], 0, 23), int(r[1], 0, 99), int(r[2], 0, 99), int(r[3], 0, 4)]); S.last = null; S.game = null;
-    if (X.game) { const i = int(X.game.i, 0, 23), g = S.game = { i, trip: TIERS[TIER(i)].trip, title: X.game.title === true && i === CHAMPS }; if (X.game.again) g.again = 1; if (X.game.now) g.now = list(X.game.now, 3).map(v => int(v, 0, 999)); }
+    if (X.game) { const i = int(X.game.i, 0, 23), g = S.game = { i, trip: TIERS[TIER(i)].trip, title: X.game.title === true && i === CHAMPS }; if (X.game.again) g.again = 1; if (X.game.now) { const n = X.game.now; g.now = { us: int(n.us, 0, 99), them: int(n.them, 0, 99), period: int(n.period, 1, 999), how: n.how === null ? null : int(n.how, 0, 2), goals: list(n.goals).map(o => ({ who: int(o.who, 1, 11), as: list(o.as).map(v => int(v, 1, 11)) })) }; } }
     return S;
   } catch (e) { return null; }
 }
@@ -119,10 +119,11 @@ function rescue(S) { if (TIERS.some((T, t) => can(S, t) && asks(S, t) >= 0)) ret
 const final = S => !S.won && place(S) === 1; // on top of the ladder: the champions play for the title. Their trip costs as much as any other from the NHL
 // The game is on: the trip is paid. Closing the page does not undo it, the same game is there again. t: which league, or 'title'
 function accept(S, t) { const title = t === 'title', i = title ? CHAMPS : asks(S, t); if (S.game || title && !final(S) || i < 0 || !can(S, title ? 2 : t)) return false; const trip = TIERS[TIER(i)].trip; S.money -= trip; S.game = { i, trip, title }; return true; }
-// How it stands, told at every goal and every new period: for when the page is closed in the middle. A game that was being lost is not simply played again: in the
-// third period or later it is lost, before that it starts over once. sofar() is asked when the game is opened, and says so with true if it settled the matter
-const stands = (S, us, them, period) => { if (S.game) S.game.now = [us, them, period]; };
-function sofar(S) { const g = S.game, n = g && g.now; if (!n) return false; delete g.now; if (n[1] <= n[0]) return false; if (n[2] > 2 || g.again) { settle(S, n[0], n[1], 4, []); return true; } g.again = 1; return false; }
+// How it stands, told at every goal, every new period and the end: for when the page is closed in the middle. how: null while it is open, or as in settle() when it
+// is decided and only the result has not come up yet. A game that was being lost is not simply played again: in the third period or later it is lost, before that it
+// starts over once. sofar() is asked when the game is opened, and says so with true if it settled the matter
+const stands = (S, us, them, period, how, goals) => { if (S.game) S.game.now = { us, them, period, how, goals }; };
+function sofar(S) { const g = S.game, n = g && g.now; if (!n) return false; delete g.now; if (n.how !== null) { settle(S, n.us, n.them, n.how, n.goals); return true; } if (n.them <= n.us) return false; if (n.period > 2 || g.again) { settle(S, n.us, n.them, 4, n.goals); return true; } g.again = 1; return false; }
 // It is over. us, them: goals; how: 0 in regulation, 1 overtime, 2 shootout, 3 given up, 4 closed while behind. goals: [{ who, as }] of the person's men. Returns what came of it, kept as S.last
 function settle(S, us, them, how, goals) {
   const { i, trip, title } = S.game, t = TIER(i), T = TIERS[t], won = us > them, e = chance(S, i), crowd = came(S), was = place(S), prize = won ? T.win : how > 2 ? 0 : T.lose, gate = won ? crowd * T.seat : 0, left = how > 2, by = id => S.ros.find(p => p.id === id);

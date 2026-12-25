@@ -10,7 +10,8 @@ class Climber {
   // hooks: play(game), theme(team), exit(), playing(), changed()
   constructor(el, hooks) {
     this.el = el; this.hooks = hooks; this.S = null; this.doc = null; this.fresh = [0, 0, 0]; this.wait = [0, 0, 0]; this.stay = []; this.clean(); this.kit = 0; this.called = '';
-    try { this.S = C.open(JSON.parse(localStorage.getItem(KEY))); } catch (e) { } if (this.S && this.S.game && this.S.game.now) { this.report = C.sofar(this.S); this.S.at = Date.now(); this.local(); } // closed in the middle of a game
+    try { const t = localStorage.getItem(KEY); if (t) { try { this.S = C.open(JSON.parse(t)); } catch (e) { } if (!this.S) localStorage.setItem(KEY + '.odd', t); } } catch (e) { } // a save that cannot be read is put by, not written over
+    if (this.S && this.S.game && this.S.game.now) { this.report = C.sofar(this.S); this.S.at = Date.now(); this.local(); } // closed in the middle of a game
     el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) this.act(b.dataset.do, b.dataset); });
     el.addEventListener('change', e => { const i = e.target.closest('input[data-name]'); if (i) this.rename(i.dataset.name, i.value); });
     this.at = 0; setInterval(() => this.tick(), 200); this.line(); this.connect();
@@ -25,12 +26,15 @@ class Climber {
       const id = await user.id(); if (!id) return; const doc = db.doc('data/users/' + id + '/career'), snap = await doc.get(); if (snap.metadata && snap.metadata.fromCache && !snap.exists) return;
       const kept = snap.exists ? snap.data() : {}, raw = kept.json ? JSON.parse(kept.json) : null, got = C.open(raw); if (raw && !got) return; // saved by a newer version of the game: leave it alone
       while (this.hooks.playing()) await new Promise(r => setTimeout(r, 1000)); // never swap the career under a running game
-      this.doc = doc; const gone = Math.max(this.gone(), +kept.gone || 0), far = got && got.born > gone ? got : null, own = this.S && this.S.born > gone ? this.S : null, d = !far ? -1 : !own ? 1 : ahead(far) - ahead(own) || far.at - own.at; this.gone(gone);
+      this.doc = doc; const gone = Math.max(this.gone(), +kept.gone || 0); if (this.S && this.S.born === this.begun && this.begun <= gone) this.S.born = this.begun = gone + 1; const far = got && got.born > gone ? got : null, own = this.S && this.S.born > gone ? this.S : null, d = !far ? -1 : !own ? 1 : ahead(far) - ahead(own) || far.at - own.at; this.gone(gone);
       if (d > 0 || this.S && !own) { this.S = far; this.clean(); this.line(); this.local(); if (!this.el.hidden) { if (far) this.hooks.theme(C.team(far)); this.show(); } }
       if (d < 0 && (own || got)) this.push(); // (own || got): this one is newer, or the one there has been thrown away here
     } catch (e) { }
   }
   gone(v) { const k = KEY + '.gone'; try { if (v) localStorage.setItem(k, v); return +localStorage.getItem(k) || 0; } catch (e) { return v || 0; } }
+  // the clocks of two phones differ: what is thrown away is so whatever its own said, and what begins now is always younger
+  throwAway() { this.gone(Math.max(Date.now(), this.S.born, this.gone())); }
+  now() { return Math.max(Date.now(), this.gone() + 1); }
   local() { try { this.S ? localStorage.setItem(KEY, JSON.stringify(this.S)) : localStorage.removeItem(KEY); } catch (e) { } }
   save() { this.S.at = Date.now(); this.local(); this.push(); }
   soon() { this.S.at = Date.now(); this.local(); clearTimeout(this.due); this.due = setTimeout(() => this.push(), 1500); } // for small things that come often
@@ -42,7 +46,7 @@ class Climber {
   }
   load(text) {
     let S; this.text = text; this.out = false; try { S = C.open(JSON.parse(text.trim())); } catch (e) { } if (!S) { this.said = 'That is not a whole saved career. Copy it again and paste all of it.'; return; }
-    S.born = Date.now(); if (this.S) this.gone(S.born - 1); this.clean(); this.S = S; this.line(); this.save(); this.hooks.theme(C.team(S)); // born now: it was chosen over the one that was here
+    if (this.S) this.throwAway(); S.born = this.begun = this.now(); this.clean(); this.S = S; this.line(); this.save(); this.hooks.theme(C.team(S)); // born now: it was chosen over the one that was here
    
   }
 
@@ -64,24 +68,31 @@ class Climber {
 
   // ---------- a game ----------
   match() { const S = this.S, me = C.team(S); return { career: true, title: S.game.title, teams: [me, C.other(S.game.i)], crest: me }; }
-  stands(M, marks) { const more = k => marks ? marks[k].reduce((a, b) => a + b, 0) : 0; C.stands(this.S, M.teams[0].score + more(0), M.teams[1].score + more(1), M.period); this.local(); } // marks: those of the shootout after it
-  result(M) { const [a, b] = M.teams; this.over(a.score, b.score, M.so ? 2 : M.period > 3 ? 1 : 0, M.goals.filter(g => g.team === 0).map(g => ({ who: g.who.id, as: g.as.map(x => x.id) }))); }
-  giveUp() { if (this.S && this.S.game) this.over(0, 1, 3, []); }
+  // M: the game, D: the shootout after it, if it has come to that
+  stands(M, D) {
+    const [a, b] = M.teams.map(T => T.score), n = k => D.marks[k].reduce((x, y) => x + y, 0), done = D ? D.win >= 0 : a !== b && (M.endAfter || M.state === 'over'), more = k => !D ? 0 : done ? +(D.win === k) : n(k); // endAfter: a goal in overtime, before the result comes up
+    C.stands(this.S, a + more(0), b + more(1), M.period, done ? D ? 2 : M.period > 3 ? 1 : 0 : null, this.scorers(M)); this.local();
+  }
+  scorers(M) { return M.goals.filter(g => g.team === 0).map(g => ({ who: g.who.id, as: g.as.map(x => x.id) })); }
+  result(M) { const [a, b] = M.teams; this.over(a.score, b.score, M.so ? 2 : M.period > 3 ? 1 : 0, this.scorers(M)); }
+  // Leaving from the pause screen: the game is lost, unless it is decided already
+  get decided() { const g = this.S && this.S.game; return !!(g && g.now && g.now.how !== null); }
+  giveUp() { const S = this.S; if (!S || !S.game) return; const n = S.game.now; this.decided ? this.over(n.us, n.them, n.how, n.goals) : this.over(0, 1, 3, []); }
   over(us, them, how, goals) { C.settle(this.S, us, them, how, goals); this.clean(); this.report = true; this.line(); this.save(); }
 
   act(k, d) {
     const S = this.S, from = this.tab; if (k === 'exit') { this.report = false; return this.hooks.exit(); }
     if (k === 'cloth') { const i = this.el.querySelector('#cname'); if (i && i.value !== C.NAMED[this.kit]) this.called = i.value; this.kit = +d.i; }
-    if (k === 'start') { const v = this.el.querySelector('#cname').value.trim().slice(0, 18) || C.NAMED[this.kit]; this.clean(); this.S = C.create(v, this.kit, Date.now() % 1e9, Date.now()); this.line(); this.save(); this.hooks.theme(C.team(this.S)); }
+    if (k === 'start') { const v = this.el.querySelector('#cname').value.trim().slice(0, 18) || C.NAMED[this.kit]; this.clean(); this.S = C.create(v, this.kit, Date.now() % 1e9, this.begun = this.now()); this.line(); this.save(); this.fresh = [0, 0, 0].fill(performance.now()); this.hooks.theme(C.team(this.S)); }
     if (k === 'tab') { this.clean(); this.tab = d.t; }
     if (k === 'ask' || k === 'title') { if (k === 'ask' && performance.now() - this.fresh[d.t] < CALM) return; if (!C.accept(S, k === 'title' ? 'title' : +d.t)) return; this.save(); return this.hooks.play(this.match()); }
     if (k === 'again') return this.hooks.play(this.match());
     if (k === 'lose') this.giveUp();
-    if (k === 'on') this.report = false;
+    if (k === 'on') { this.report = false; this.fresh = [0, 0, 0].fill(performance.now()); } // nor does a second tap on the button that was here
     if (k === 'buy' && C.buy(S, d.k)) { this.line(); this.save(); this.hooks.theme(C.team(S)); }
     if (k === 'slot') { if (this.pick === null) this.pick = +d.id; else { if (this.pick !== +d.id && !C.swap(S, this.pick, +d.id)) this.pick = +d.id; else { if (this.pick !== +d.id) this.save(); this.pick = null; } } }
     if (k === 'edit') this.edit = !this.edit;
-    if (k === 'quit') this.sure = true; if (k === 'keep') this.sure = false; if (k === 'wipe') { this.S = null; this.clean(); this.gone(Date.now()); this.local(); this.push(); }
+    if (k === 'quit') this.sure = true; if (k === 'keep') this.sure = false; if (k === 'wipe') { this.throwAway(); this.S = null; this.clean(); this.local(); this.push(); }
     if (k === 'move') { this.move = !this.move; this.said = this.text = ''; this.out = false; } if (k === 'copy') return this.copy(); if (k === 'load') this.load(this.el.querySelector('#cpaste').value);
     const y = this.el.scrollTop, was = Look.at(this.el.querySelector('nav')), nth = t => TABS.findIndex(x => x[0] === t); this.show(k === 'tab' ? nth(d.t) - nth(from) : k === 'on' ? 1 : 0); Look.slide(this.el.querySelector('nav'), was); this.el.scrollTop = /^(tab|start|on|lose|edit|wipe|load)$/.test(k) ? 0 : y;
   }
