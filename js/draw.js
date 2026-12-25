@@ -43,7 +43,7 @@ class Draw {
     if (hand > 0) { const hx = lerp(W + 40, cx + 27 * k + sway, hand), hy = cy - 7 * k; g.fillStyle = '#f4f6f7'; g.fillRect(hx + 26 * k, hy - 13 * k, W, 27 * k); g.fillStyle = '#16191d'; for (let i = 0; i < 9; i++) g.fillRect(hx + (30 + i * 17) * k, hy - 13 * k, 8 * k, 27 * k); g.fillStyle = '#d9a98a'; g.strokeStyle = 'rgba(70,40,25,.55)'; g.lineWidth = 1.3; g.beginPath(); g.ellipse(hx + 17 * k, hy, 17 * k, 12 * k, 0, 0, TAU); g.fill(); g.stroke(); for (const o of [-7, 0, 7]) { g.beginPath(); g.ellipse(hx - 4 * k, hy + o * k, 13 * k, 4.3 * k, 0.1, 0, TAU); g.fill(); g.stroke(); } }
     // words, only until it is decided
     const say = won >= 0 ? '' : q && q.soon && q.a === null ? 'Too early' : q ? '' : this.told < 4 ? fell >= 0 ? 'Now!' : W < 260 ? 'Flick when it drops' : 'Flick to a teammate when the puck drops' : 'Faceoff';
-    if (say) { let px = 21; do g.font = `800 ${px}px ` + FONT; while (g.measureText(say).width > W - 34 && --px > 11); g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(say).width + 20; g.fillStyle = q ? '#8a1738' : '#12161be6'; g.fillRect(cx - w / 2, 6, w, 26); g.fillStyle = '#fff'; g.fillText(say, cx, 20); }
+    if (say) { let px = 21; do g.font = `800 ${px}px ` + FONT; while (g.measureText(say).width > W - 34 && --px > 11); g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(say).width + 20; g.fillStyle = q ? '#c8102e' : '#11161de6'; g.fillRect(cx - w / 2, 6, w, 26); g.fillStyle = '#fff'; g.fillText(say, cx, 20); }
   }
 }
 root.HockeyDraw = Draw;
