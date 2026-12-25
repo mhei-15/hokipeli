@@ -2,7 +2,7 @@
 
 Rules for the session that works through `BACKLOG.md` by itself, with nobody there to answer. Everything in `CLAUDE.md` holds as well. Where the two differ, for example on when to merge, this file wins, but only for that session.
 
-It works without a break, one round after another, until the usage limit stops it. Every round is a new session, started by a scheduled task: a long conversation gets forgetful. So nothing may be known only to a session. What the next round needs is in the repository when a round ends. The round before starts the next one, and the schedule starts one every hour in case that did not happen, for example because the allowance ran out.
+It works without a break, one round after another, until the usage limit stops it. Every round is a new session, because a long conversation gets forgetful. So nothing may be known only to a session: what the next round needs is in the repository when a round ends. One session, the starter, does nothing but open them. It does so when a round has sent it its report, and a scheduled task, "Kaukalo: start the next round", wakes it every hour in case none came, for example because the allowance ran out. Sessions opened by a scheduled task directly cannot push, which is why there is a starter.
 
 Only one round runs at a time. "Being worked on" in `BACKLOG.md` on `main` says which:
 
@@ -23,7 +23,7 @@ It uses what the plan includes and nothing beyond: at the start of each round it
 3. Measure or photograph how it is now, before changing anything.
 4. Build it, run the tests it touches, and look at the pictures.
 5. Have it reviewed, as `CLAUDE.md` says.
-6. Put it where it belongs ("Who decides what"), bring the backlog up to date, and write the report. Then set "Being worked on" back to "Nobody" and start the next round.
+6. Put it where it belongs ("Who decides what"), bring the backlog up to date, and write the report. Then set "Being worked on" back to "Nobody" and send the report to the starter, which opens the next round.
 
 Commit and push unfinished work often, to the session's own branch: a usage limit can stop a round anywhere, and the container is gone afterwards. A round that was cut off is finished before a new one starts.
 
