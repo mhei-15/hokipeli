@@ -10,9 +10,9 @@ const COSTS = /^(title|buy|sign|room|noroom|refuse|free|stay|freed|lose|keep|wip
 
 class Climber {
   // hooks: play(game), theme(team), open() shows these screens, exit(), playing(), changed() when another save has come from the store
-  // taps: the last two, wherever they were: the first may have been on the front page
+  // taps: the last two, wherever they were: the first may have been on the front page. By when the finger came, not when its turn came: on a slow phone the second one waits while the page is made
   constructor(el, hooks) {
-    this.el = el; this.taps = [{ t: -1e9 }, { t: -1e9 }]; root.document.addEventListener('click', e => { this.taps = [this.taps[1], { t: performance.now(), x: e.clientX, y: e.clientY }]; }, true); this.hooks = hooks; this.S = null; this.doc = null; this.fresh = [0, 0, 0]; this.wait = [0, 0, 0]; this.stay = []; this.clean(); this.kit = 0; this.called = '';
+    this.el = el; this.taps = [{ t: -1e9 }, { t: -1e9 }]; root.document.addEventListener('click', e => { this.taps = [this.taps[1], { t: e.timeStamp, x: e.clientX, y: e.clientY }]; }, true); this.hooks = hooks; this.S = null; this.doc = null; this.fresh = [0, 0, 0]; this.wait = [0, 0, 0]; this.stay = []; this.clean(); this.kit = 0; this.called = '';
     try { const t = localStorage.getItem(KEY); if (t) { try { this.S = C.open(JSON.parse(t)); } catch (e) { } if (!this.S) localStorage.setItem(KEY + '.odd', t); } } catch (e) { } // a save that cannot be read is put by, not written over
     if (this.S && this.S.game && this.S.game.now) { this.report = C.sofar(this.S); this.S.at = Date.now(); this.local(); } // closed in the middle of a game
     el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !(b.dataset.do === 'on' && performance.now() - this.told < CALM) && !(COSTS.test(b.dataset.do) && this.twice)) this.act(b.dataset.do, b.dataset); }); // nor may the second of two quick taps put away what came of a game before it has been seen

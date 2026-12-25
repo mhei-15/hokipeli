@@ -237,6 +237,8 @@ All of it is in the one block of styles in `index.html`, with its few colours at
 - Stars in the career: only after a win, only from the team just beaten, more likely the less anybody expected it, and only one who makes the team better. So the best of all can only be won by beating his team. They are paid after every game, win or lose, and dear enough that three or four good ones are a question of money even with a large rink. Signing wisely is worth a little, signing everybody costs games: careers are about as long as without them. The debt is a joke (Wobbly Sausages, pink), not a punishment.
 - When the title is won, the numbers of all eleven originals are retired, also of those who had made room by then. No star ever gets the number of an original.
 - In the shop the first and the last step of anything are jokes, those between are believable.
+- In the career a second tap on the same spot within half a second does nothing that costs money or a man (`COSTS`, `twice` in `climb-ui.js`), as it was meant for the page before. New buttons of that kind go into the list. It goes by when the finger came, as on a slow phone the second tap waits. A quick tap somewhere else counts, as everywhere.
+- The lines of the career's team are the "1st line" and the "2nd line", and the result of a game in the season or the career ends with "Finish".
 - In the career nothing moves under a finger: all three leagues keep their height when somebody else calls or a league is booked up, and for half a second a new opponent cannot be tapped.
 - Text in the game is plain English.
 
