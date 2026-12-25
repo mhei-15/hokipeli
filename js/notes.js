@@ -2,7 +2,7 @@
 // again (test/note.js). Like a goal replay: a copy of the match and the taps that followed, stepped once more. No page in it but for the list at the end, runs in Node.
 (function (root) {
 'use strict';
-const EVERY = 240, KEEP = 6, SHORT = 600, MARK = 'KN1.'; // a copy every two seconds, six of them; a stretch of under five seconds says too little by itself
+const EVERY = 240, KEEP = 6, SHORT = 600, MARK = 'KN1.', ROOM = 600e3; // a copy every two seconds, six of them; a stretch of under five seconds may be too little by itself. ROOM: characters the notes may take, as the season shares the place with them
 
 // ---------- a match as plain JSON ----------
 // Men, teams and the puck all point at each other, so everything goes into one list and is named by its place there: [7] is number seven. A Set is { '~set': [...] }.
@@ -26,18 +26,18 @@ function thaw(list) {
 // the practice does between two power plays: nothing can be played across that. set(M, k, v) is for a single value, which can be told like a tap.
 class Past {
   constructor() { this.fresh(); }
-  fresh() { this.k = 0; this.parts = [{ copies: [], taps: [] }]; }
+  fresh() { this.off = false; this.k = 0; this.parts = [{ copies: [], taps: [] }]; }
   get now() { return this.parts[this.parts.length - 1]; }
-  step(M) { const k = ++this.k, P = this.now; if (P.copies.length && k - P.copies[P.copies.length - 1].k < EVERY) return; P.copies.push({ k, m: M.copy() }); if (P.copies.length > KEEP) { P.copies.shift(); while (P.taps.length && P.taps[0][0] < P.copies[0].k) P.taps.shift(); } }
+  // A browser that cannot copy a match (Safari before 15.4) plays on without this, as it does without replays
+  step(M) { if (this.off) return; try { this.keep(M); } catch (e) { this.off = true; this.parts = [{ copies: [], taps: [] }]; } }
+  keep(M) { const k = ++this.k, P = this.now; if (P.copies.length && k - P.copies[P.copies.length - 1].k < EVERY) return; P.copies.push({ k, m: M.copy() }); if (P.copies.length > KEEP) { P.copies.shift(); while (P.taps.length && P.taps[0][0] < P.copies[0].k) P.taps.shift(); } }
   tap(f, a) { this.now.taps.push([this.k, f, a]); }
   set(M, k, v) { this.tap('=', [k, v]); M[k] = v; }
   edge(M) { const P = this.now; if (!P.copies.length) { P.taps.length = 0; return; } P.end = this.k; P.sum = M.sum(); this.parts = [P, { copies: [], taps: [] }]; }
-  // from: the oldest copy, frozen; n steps from there, with the taps [after so many steps, f, a]; sum: the state of play at the end, to see whether it came out the same.
-  // Just after an edge the stretch before it is what the note is about. Null before the first step
-  moment(M) {
-    const [A, B] = this.parts, P = B && !(B.copies.length && this.k - B.copies[0].k >= SHORT) && A.copies.length ? A : this.now, c = P.copies[0]; if (!c) return null; const end = P.end === undefined ? this.k : P.end;
-    return { n: end - c.k, from: freeze(c.m), taps: P.taps.filter(t => t[0] >= c.k).map(([k, f, a]) => [k - c.k, f, a.map(word)]), sum: P.end === undefined ? M.sum() : P.sum };
-  }
+  // What a note keeps: one stretch, or just after an edge two, the one before it first, as either may be what the note is about. Nothing before the first step.
+  // from: the oldest copy, frozen; n steps from there, with the taps [after so many steps, f, a]; sum: the state of play at the end, to see whether it came out the same
+  moments(M) { const P = this.now, first = P.copies[0]; return (first && this.k - first.k >= SHORT ? [P] : this.parts).filter(P => P.copies.length).map(P => this.cut(P, M)); }
+  cut(P, M) { const c = P.copies[0], end = P.end === undefined ? this.k : P.end; return { n: end - c.k, from: freeze(c.m), taps: P.taps.filter(t => t[0] >= c.k).map(([k, f, a]) => [k - c.k, f, a.map(word)]), sum: P.end === undefined ? M.sum() : P.sum }; }
 }
 // Play it: each(M, i) is called after every step, with what happened in M.ev. Returns the match at the end, and whether it is the one that was seen
 function run(moment, each) {
@@ -57,14 +57,24 @@ const find = text => String(text).match(/KN1\.[zp]\.[A-Za-z0-9+/]+=*/g) || [];
 // ---------- the list on this phone ----------
 // On the trial page, which has a database of its own, each note also goes there, so nobody has to copy anything
 class Book {
-  constructor() { this.db = null; this.list = []; try { const v = JSON.parse(localStorage.getItem('kaukalo.notes')); if (Array.isArray(v)) this.list = v.filter(n => n && typeof n.text === 'string'); } catch (e) { } this.connect(); }
-  async connect() { try { if (root.claude && root.claude.use) { this.db = await root.claude.use('db'); for (const n of this.list) if (!n.sent) await this.send(n); } } catch (e) { } }
-  async send(n) { if (!this.db) return; try { await this.db.doc('notes/' + n.id).set({ line: n.line, text: n.text, data: n.data }); n.sent = true; this.store(); } catch (e) { } }
+  constructor() { this.db = null; this.list = []; this.load(); this.connect(); }
+  // read again before every change: the game may be open twice, and each of them only knows its own notes
+  load() { try { const v = JSON.parse(localStorage.getItem('kaukalo.notes') || '[]'); if (Array.isArray(v)) this.list = v.filter(n => n && typeof n.text === 'string' && typeof n.data === 'string'); } catch (e) { } return this.list; }
   store() { try { localStorage.setItem('kaukalo.notes', JSON.stringify(this.list)); return true; } catch (e) { return false; } }
-  // true when it is kept here or in the database
-  async add(line, text, what) { const n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), line, text, data: await pack(what) }; this.list.push(n); const ok = this.store(); if (ok) this.send(n); else await this.send(n); if (!ok && !n.sent) { this.list.pop(); return false; } return true; }
-  clear() { this.list = []; this.store(); }
-  words() { return 'Kaukalo notes\n\n' + this.list.map((n, i) => `${i + 1}. ${n.line}\n${n.text || '(no words)'}\n${n.data}`).join('\n\n') + '\n'; }
+  async connect() { try { if (root.claude && root.claude.use) { this.db = await root.claude.use('db'); for (const n of this.load().slice()) if (!n.sent) await this.send(n); } } catch (e) { } }
+  // did it arrive? One that is not answered in ten seconds counts as not sent, and is sent again with the next note or when the page is next opened
+  async send(n) {
+    if (!this.db) return false; let t; try { await Promise.race([this.db.doc('notes/' + n.id).set({ line: n.line, text: n.text, data: n.data }), new Promise((_, no) => { t = setTimeout(no, 10e3); })]); } catch (e) { return false; } finally { clearTimeout(t); }
+    n.sent = true; const m = this.load().find(x => x.id === n.id); if (m) { m.sent = true; this.store(); } return true;
+  }
+  // 'kept' on this phone, 'sent' to the database as well, or '' if there is no room. The oldest ones that have been sent make way for new ones
+  async add(line, text, what) {
+    const n = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), line, text, data: await pack(what) }, size = () => this.list.reduce((s, n) => s + n.data.length, 0); this.load(); this.list.push(n);
+    while (size() > ROOM) { const i = this.list.findIndex(x => x.sent); if (i < 0) break; this.list.splice(i, 1); } const ok = size() <= ROOM && this.store(); if (!ok) this.load();
+    if (await this.send(n)) { for (const x of this.load().slice()) if (!x.sent && !await this.send(x)) break; return 'sent'; } return ok ? 'kept' : '';
+  }
+  clear() { const known = new Set(this.list.map(n => n.id)); this.list = this.load().filter(n => !known.has(n.id)); this.store(); }
+  words() { return 'Kaukalo notes\n\n' + this.list.map((n, i) => `${i + 1}. ${n.line}\n${n.text}\n${n.data}`).join('\n\n') + '\n'; }
 }
 root.HockeyNotes = { Past, Book, run, freeze, thaw, pack, unpack, find };
 })(typeof window !== 'undefined' ? window : globalThis);
