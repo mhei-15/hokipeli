@@ -61,7 +61,7 @@ class View extends Flat {
   // an error in here must not leave a game nobody can see: classic then, and the error is still heard of
   show(M, dt, fr, cam, o) { try { this.shoot(M, dt, fr, cam, o); } catch (e) { this.scene = null; setTimeout(() => { throw e; }); if (this.fail) this.fail(); } }
   shoot(M, dt, fr, cam, o) {
-    this.M = M; this.wipe(); if (!this.scene) return; if (!$('office').hidden) { this.gov.before = 0; return; } // the season's screens cover everything
+    this.M = M; this.wipe(); if (!this.scene) return; if (!$('office').hidden || !$('career').hidden) { this.gov.before = 0; return; } // the screens of the season and the career cover everything
     if (!this.scene.ready) { const s = this.make.next(); $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (this.scene.ready || s.done) $('wait').hidden = true; return; }
     if (!this.scene.whole) this.finer(M, dt);
     if (this.stale) { this.stale = false; this.scene.dress(this.crest); this.idle = 0; } { const kind = o.near ? 1 : cam.at[2] ? 2 : 3; if (kind !== this.kind) { this.kind = kind; this.idle = 0; } } if (dt === 0 && this.idle++ > 1) return; if (dt > 0) this.idle = 0; // a still picture need not be drawn again: the phone can cool down while the game is paused

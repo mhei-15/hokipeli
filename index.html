@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kaukalo hockey</title>
-<meta name="claude:search" content="Kaukalo is a top-down ice hockey game for a phone. The person only passes and shoots: tap a teammate to pass, tap the net or the Shoot button to shoot, while every skater moves on their own using real positional play. Live 5-on-5 with offside, icing, dump-ins, penalties, power plays and overtime. In season mode the person picks one of the 17 Liiga clubs of 2026-27 with its real line-up, sets lines for chemistry, plays 16 games and the playoffs. Breakaways and shootouts are seen from behind the shooter or from behind your own goalie, and a tap sends him to a spot in the net. An arcade sports game and prototype in the spirit of Retro Bowl.">
+<meta name="claude:search" content="Kaukalo is a top-down ice hockey game for a phone. The person only passes and shoots: tap a teammate to pass, tap the net or the Shoot button to shoot, while every skater moves on their own using real positional play. Live 5-on-5 with offside, icing, dump-ins, penalties, power plays and overtime. In season mode the person picks one of the 17 Liiga clubs of 2026-27 with its real line-up, sets lines for chemistry, plays 16 games and the playoffs. In career mode a made-up beer league team earns money, buys better gear and climbs past Liiga and NHL teams to the title. Breakaways and shootouts are seen from behind the shooter or from behind your own goalie, and a tap sends him to a spot in the net. An arcade sports game and prototype in the spirit of Retro Bowl.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#11161d">
@@ -61,7 +61,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 #wait{position:fixed;left:0;right:0;top:18%;text-align:center;font-size:18px;pointer-events:none}#wait p{margin:0 0 10px}#wait i{display:block;width:180px;height:8px;margin:0 auto;border-radius:4px;background:#ffffff30;overflow:hidden}#wait b{display:block;height:100%;width:0;background:var(--kick)}
 
 /* The screens: a sheet of ice, with the stripes of the person's sweater along its top edge */
-.sheet,#office{color-scheme:light;color:var(--ink);background:var(--cuts) 0 0/520px 620px,var(--ice)}
+.sheet,:is(#office,#career){color-scheme:light;color:var(--ink);background:var(--cuts) 0 0/520px 620px,var(--ice)}
 .sheet{position:fixed;left:0;right:0;bottom:0;padding:29px max(20px,5vw,env(safe-area-inset-left),env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom));max-height:calc(100% - env(safe-area-inset-top));overflow:hidden auto;box-shadow:inset 0 5px var(--club),inset 0 11px var(--club2),inset 0 16px var(--club),0 -3px 0 var(--ink),0 -8px 26px #0d1e3859;animation:rise .2s cubic-bezier(.2,.9,.3,1)}
 .d3 .sheet{opacity:.999} /* fully opaque, Chromium leaves out the 3D picture behind it */
 .d3 .opt.flat{display:none}
@@ -85,13 +85,13 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 .ghost{width:100%;min-height:48px;margin-top:14px}
 .opt{display:flex;align-items:center;gap:12px;margin:0 0 10px}.opt>span{flex:1;font-weight:700}
 /* a groove in the ice, and a puck in it on whatever is chosen */
-.seg,.tac,#office nav{display:flex;background:var(--groove);border-radius:9px;padding:3px;box-shadow:inset 0 2px 3px #0d1e3838}
-.seg button,.tac button,#office nav button{position:relative;z-index:0;min-height:44px;font-weight:700;color:var(--ink);transition:color .12s}.seg button{min-width:54px;padding:0 13px}
-.seg [aria-pressed=true],.tac [aria-pressed=true],#office nav [aria-pressed=true]{color:#fff;z-index:1}
-.seg [aria-pressed=true]::before,.tac [aria-pressed=true]::before,#office nav [aria-pressed=true]::before,.puck{content:"";position:absolute;inset:0;z-index:-1;border-radius:7px;background-color:var(--puck);box-shadow:inset 0 2px #46515e,inset 0 -3px #000,0 2px 4px #0d1e3866}
+.seg,.tac,:is(#office,#career) nav{display:flex;background:var(--groove);border-radius:9px;padding:3px;box-shadow:inset 0 2px 3px #0d1e3838}
+.seg button,.tac button,:is(#office,#career) nav button{position:relative;z-index:0;min-height:44px;font-weight:700;color:var(--ink);transition:color .12s}.seg button{min-width:54px;padding:0 13px}
+.seg [aria-pressed=true],.tac [aria-pressed=true],:is(#office,#career) nav [aria-pressed=true]{color:#fff;z-index:1}
+.seg [aria-pressed=true]::before,.tac [aria-pressed=true]::before,:is(#office,#career) nav [aria-pressed=true]::before,.puck{content:"";position:absolute;inset:0;z-index:-1;border-radius:7px;background-color:var(--puck);box-shadow:inset 0 2px #46515e,inset 0 -3px #000,0 2px 4px #0d1e3866}
 .seg,.tac{position:relative}.puck{inset:auto;z-index:0;transform-origin:0 0;pointer-events:none}.sliding [aria-pressed=true]::before{visibility:hidden}.sliding [aria-pressed=true]{animation:ink .19s}@keyframes ink{0%,35%{color:var(--ink)}}
 .sheet dl{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;margin:0 0 14px;line-height:1.35}.sheet dt{font:italic 900 22px/1.05 var(--big);color:var(--red)}.sheet dd{margin:0}#aim{display:block;width:100%;max-width:400px;margin:0 auto 16px;border-radius:8px;box-shadow:0 0 0 2px var(--ink)}
-#fclub,#fcode,#office input,.sheet textarea,#office textarea{border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:17px/1.35 "Sofia Sans",system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+#fclub,#fcode,:is(#office,#career) input,.sheet textarea,:is(#office,#career) textarea{border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:17px/1.35 "Sofia Sans",system-ui,sans-serif;-webkit-user-select:text;user-select:text}
 #fclub,#fcode{min-height:48px;padding:0 12px;font-weight:700}#fclub{max-width:62%}.sheet .join{margin-top:16px}#fcode{flex:1;text-transform:uppercase;letter-spacing:.08em}#fcode::placeholder{text-transform:none;letter-spacing:0;font-weight:400}::placeholder{color:#56677c;opacity:1}#fjoin{min-height:46px;padding:0 24px}
 #fnum{display:block;font:italic 900 min(80px,17vw)/1 var(--big);letter-spacing:.06em;text-align:center;margin:0 0 10px;color:var(--blue);user-select:text;-webkit-user-select:text}
 .sheet textarea{display:block;width:100%;padding:10px 12px;margin:0 0 12px;resize:none}#nout{margin-top:14px!important}#nsaid{margin:14px 0 0;font-weight:700}#nsaid:empty{display:none}#nkeep:disabled{opacity:.6}
@@ -105,13 +105,13 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 @media(max-height:480px) and (min-width:560px){.two>div{max-width:780px;display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:center}.two .big{margin-top:0}.sheet h1{font-size:min(92px,10.2vw)}#menu .sweater{width:min(84px,9.4vw)}#end>div{max-width:780px}.two h2{grid-column:1/-1}}
 
 /* The season */
-#office{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;--side:max(16px,calc(50vw - 340px),env(safe-area-inset-left),env(safe-area-inset-right));padding:0 var(--side) max(28px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
-#office header{position:relative;z-index:3;display:flex;align-items:center;gap:12px;background:var(--club);color:var(--club-ink);margin:0 calc(var(--side)*-1) 16px;padding:max(12px,env(safe-area-inset-top)) var(--side) 26px;box-shadow:inset 0 -6px var(--club),inset 0 -14px var(--club2)}#office header.plain{background:var(--blue);color:#fff;box-shadow:inset 0 -6px var(--blue),inset 0 -14px #fff}
-#office header>div{flex:1}#office h2{font:italic 900 52px/.9 var(--big);margin:0;overflow-wrap:anywhere}#office header p{margin:4px 0 0;font-weight:600}
+:is(#office,#career){position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;--side:max(16px,calc(50vw - 340px),env(safe-area-inset-left),env(safe-area-inset-right));padding:0 var(--side) max(28px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+:is(#office,#career) header{position:relative;z-index:3;display:flex;align-items:center;gap:12px;background:var(--club);color:var(--club-ink);margin:0 calc(var(--side)*-1) 16px;padding:max(12px,env(safe-area-inset-top)) var(--side) 26px;box-shadow:inset 0 -6px var(--club),inset 0 -14px var(--club2)}:is(#office,#career) header.plain{background:var(--blue);color:#fff;box-shadow:inset 0 -6px var(--blue),inset 0 -14px #fff}
+:is(#office,#career) header>div{flex:1}:is(#office,#career) h2{font:italic 900 52px/.9 var(--big);margin:0;overflow-wrap:anywhere}:is(#office,#career) header p{margin:4px 0 0;font-weight:600}
 .x{width:46px;height:46px;border-radius:50%;background:var(--puck);color:#fff;display:grid;place-items:center;flex:none;box-shadow:inset 0 2px #46515e,inset 0 -3px #000}.x:active{transform:scale(.94)}
-#office nav{margin-bottom:18px;position:sticky;top:max(4px,env(safe-area-inset-top));z-index:2}#office nav::before{content:"";position:absolute;left:-4px;right:-4px;bottom:100%;height:max(4px,env(safe-area-inset-top));background:var(--ice)}#office nav button{flex:1;font-size:15px;padding:0 2px}#office main{position:relative}#office main.new{animation:come .19s cubic-bezier(.2,.9,.3,1)}@keyframes come{from{transform:translateX(var(--way,12px))}}
-#office h3{font:italic 900 54px/.92 var(--big);margin:0 0 6px}#office h4{font:italic 900 27px/1 var(--big);margin:24px 0 8px;display:flex;align-items:center;gap:10px}
-#office p{margin:0 0 12px}#office .note{font-size:14px;margin:8px 0 0;color:var(--soft)}
+:is(#office,#career) nav{margin-bottom:18px;position:sticky;top:max(4px,env(safe-area-inset-top));z-index:2}:is(#office,#career) nav::before{content:"";position:absolute;left:-4px;right:-4px;bottom:100%;height:max(4px,env(safe-area-inset-top));background:var(--ice)}:is(#office,#career) nav button{flex:1;font-size:15px;padding:0 2px}:is(#office,#career) main{position:relative}:is(#office,#career) main.new{animation:come .19s cubic-bezier(.2,.9,.3,1)}@keyframes come{from{transform:translateX(var(--way,12px))}}
+:is(#office,#career) h3{font:italic 900 54px/.92 var(--big);margin:0 0 6px}:is(#office,#career) h4{font:italic 900 27px/1 var(--big);margin:24px 0 8px;display:flex;align-items:center;gap:10px}
+:is(#office,#career) p{margin:0 0 12px}:is(#office,#career) .note{font-size:14px;margin:8px 0 0;color:var(--soft)}
 .card{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:16px;margin-bottom:12px}.hero{text-align:center}
 /* centre ice: the red line and the circle, a sweater on each side */
 .meet{display:flex;justify-content:center;gap:15%;position:relative;margin:2px -16px 14px;padding:12px 0;overflow:hidden;background:linear-gradient(90deg,#0000 calc(50% - 4px),var(--red) 0 calc(50% + 4px),#0000 0),radial-gradient(circle at 50% 50%,var(--blue) 0 7px,#0000 7.5px 66px,var(--blue) 66.5px 69px,#0000 69.5px),var(--ice)}.meet::before{content:"";position:absolute;left:calc(50% - 1.5px);width:3px;top:0;bottom:0;background:repeating-linear-gradient(#fff 0 9px,#0000 9px 24px)}.meet .sweater{position:relative;width:104px}.meet .sweater:first-of-type{transform:rotate(-4deg)}.meet .sweater:last-of-type{transform:rotate(4deg)}.cup .sweater{width:128px}.cup{background:none}.cup::before{content:none}
@@ -123,12 +123,20 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 .ps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.ps.n2{grid-template-columns:1fr 1fr}.pl{background:#fff;border:2px solid var(--line);border-radius:9px;padding:9px 8px;text-align:left;min-height:82px;display:block;transition:transform .09s}.pl:active{transform:scale(.97)}.pl b{font:800 30px/.9 var(--big);display:block;color:var(--red)}.pl strong{display:block;font-size:14px;line-height:1.2;overflow-wrap:anywhere}.pl span{display:block;font-size:13px;line-height:1.2;color:var(--soft)}.pl.on{background:var(--puck);border-color:var(--puck);color:#fff}.pl.on b{color:var(--kick)}.pl.on span{color:#d3dde5}.pl.off{opacity:.4}
 .mk{list-style:none;margin:0;padding:0}.mk li{display:grid;grid-template-columns:34px minmax(0,1fr) auto 84px;gap:8px;align-items:center;padding:9px 0 11px;border-top:2px solid var(--groove)}.mk b{font:800 30px/1 var(--big);color:var(--red)}.mk strong,.mk span{display:block;line-height:1.25}.mk span{font-size:14px;color:var(--soft)}.mk em{font-style:normal;font-size:14px;white-space:nowrap}.mk button:not(.man){min-height:44px}.mk button:disabled{background:none;border-color:transparent;box-shadow:none;color:var(--soft)}.card .mk li{border:0;padding:0 0 4px}
 .cap{margin-bottom:12px;font-weight:700}.cap i{display:block;height:12px;border-radius:6px;background:var(--groove);margin-top:6px;overflow:hidden;box-shadow:inset 0 2px 3px #0d1e3838}.cap u{display:block;height:100%;background:var(--blue)}
-.tac button{flex:1}.nm{display:block;font-weight:700;margin-bottom:12px}#office input{width:100%;min-height:46px;padding:0 10px;margin-top:5px}
+.tac button{flex:1}.nm{display:block;font-weight:700;margin-bottom:12px}:is(#office,#career) input{width:100%;min-height:46px;padding:0 10px;margin-top:5px}
 .aw{list-style:none;margin:0;padding:0}.aw li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;padding:9px 8px;border-top:2px solid var(--groove);align-items:start}.aw em{display:block;font-style:normal;font-weight:400;font-size:14px}.aw small{display:block;font-size:13px;font-weight:400;opacity:.85}
-#office .man{display:block;width:100%;min-height:40px;padding:0;border:0;border-radius:0;box-shadow:none;transform:none;text-align:left;font-weight:inherit;line-height:1.25;background:none;color:inherit}.man u{text-decoration-thickness:1px;text-underline-offset:3px}.gone u{text-decoration:none}#office .cups{margin:20px 0 0;font-weight:700}#office .bk{width:auto;margin:0 0 20px;padding:0 20px}#office .rec{margin-top:34px}
+:is(#office,#career) .man{display:block;width:100%;min-height:40px;padding:0;border:0;border-radius:0;box-shadow:none;transform:none;text-align:left;font-weight:inherit;line-height:1.25;background:none;color:inherit}.man u{text-decoration-thickness:1px;text-underline-offset:3px}.gone u{text-decoration:none}:is(#office,#career) .cups{margin:20px 0 0;font-weight:700}:is(#office,#career) .bk{width:auto;margin:0 0 20px;padding:0 20px}:is(#office,#career) .rec{margin-top:34px}
 .yr{display:flex;gap:12px;width:100%;min-height:46px;align-items:center;border-top:2px solid var(--groove);text-align:left;padding:0 8px}.yr span:first-child{flex:1}.yr svg{transition:transform .15s}.yr[aria-expanded=true]{font-weight:700}.yr[aria-expanded=true] svg{transform:rotate(180deg)}
-#office textarea{display:block;width:100%;height:92px;padding:8px 10px;margin-bottom:12px;resize:none}
-@media(max-width:374px){.row button{font-size:15px;padding:0}#office .pl strong{font-size:13px}#office nav button{font-size:13px;padding:0 1px;flex:1 1 auto}.meet .sweater{width:90px}}
+:is(#office,#career) textarea{display:block;width:100%;height:92px;padding:8px 10px;margin-bottom:12px;resize:none}
+/* the career: who asks for a game, and how long he waits; what a game brought; the shop */
+.ask,.gear{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 12px 11px;margin-bottom:10px;position:relative;overflow:hidden}:is(#office,#career) :is(.ask,.gear) h4{margin:0 0 6px;color:var(--red)}.ask small,.gear small{font:400 14px/1.25 "Sofia Sans",system-ui,sans-serif;color:var(--soft)}.gear small{display:block}
+.who{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:11px;align-items:center}.ask strong{display:block;font:800 24px/1 var(--big);margin-bottom:3px;overflow-wrap:anywhere}:is(#office,#career) .ask p{margin:0;font-size:14px;line-height:1.3}
+.who button,.gear button{min-width:78px;min-height:50px;padding:0 10px 2px;border-radius:8px;background:var(--red);box-shadow:0 4px 0 var(--red2);color:#fff;font:italic 900 26px/1 var(--big);white-space:nowrap}.who button:active,.gear button:active{transform:translateY(4px);box-shadow:none}.gear button{background:var(--blue);box-shadow:0 4px 0 var(--blue2)}:is(.who,.gear) button:disabled{background:var(--groove);color:var(--soft);box-shadow:none;transform:none}
+.wait{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--groove)}.wait u{display:block;height:100%;background:var(--ink);transform-origin:0 0;transition:transform .2s linear}/* all the same height, booked up or not: nothing may move under a finger */.ask{min-height:140px}.ask.off{background:none;border-color:var(--line)}
+:is(#office,#career) .gear p{margin:0;line-height:1.25}.gear div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:9px;padding-top:9px;border-top:2px solid var(--groove)}.gear .chem{margin-left:auto}
+.pay{list-style:none;margin:0 0 12px;padding:0;text-align:left}.pay li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 2px;border-top:2px solid var(--groove)}.pay b{font:800 24px/1 var(--big);white-space:nowrap}.pay li:last-child{border-top:3px solid var(--ink);font-weight:700}.ps+.ps{margin-top:7px}
+.clubs [data-do=cloth][aria-pressed=true]{background:#fff;box-shadow:0 0 0 3px var(--ink)}.big:disabled{background:var(--groove);border-color:var(--groove);color:var(--soft);box-shadow:none;transform:none}
+@media(max-width:374px){.ask{min-height:184px}.who{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.who button{min-width:68px;padding:0 6px 2px;font-size:23px}.row button{font-size:15px;padding:0}:is(#office,#career) .pl strong{font-size:13px}:is(#office,#career) nav button{font-size:13px;padding:0 1px;flex:1 1 auto}.meet .sweater{width:90px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -161,9 +169,9 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <div class="opt"><span>Periods</span><div class="seg" id="len"><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="240">4 min</button></div></div>
 </div><div>
 <button class="big" id="season">Season</button>
-<div class="row"><button class="blue" id="play">Quick game</button><button class="blue" id="duel">Shootout</button></div>
+<div class="row"><button class="blue" id="climb">Career</button><button class="blue" id="play">Quick game</button></div>
+<div class="row"><button id="duel">Shootout</button><button id="friend-b" hidden>Play a friend</button></div>
 <div class="row"><button id="pp4">5 on 4 power play</button><button id="pp3">5 on 3 power play</button></div>
-<div class="row"><button id="friend-b" hidden>Play a friend</button></div>
 <div class="row"><button id="watch">Watch the AI</button><button class="help">How to play</button></div>
 </div></div></section>
 <section class="sheet" id="friend" hidden><div>
@@ -230,6 +238,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <div class="row"><button id="tomenu">Menu</button></div>
 </div></section>
 <section id="office" hidden></section>
+<section id="career" hidden></section>
 <script src="js/engine.js"></script>
 <script src="js/spots.js"></script>
 <script src="js/ai.js"></script>
@@ -249,6 +258,8 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <script src="js/league.js"></script>
 <script src="js/look.js"></script>
 <script src="js/office.js"></script>
+<script src="js/climb.js"></script>
+<script src="js/climb-ui.js"></script>
 <script src="js/3d/model.js"></script>
 <script src="js/3d/gl.js"></script>
 <script src="js/3d/arena.js"></script>
