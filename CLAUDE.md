@@ -168,7 +168,7 @@ After a medium to big feature update, start an independent subagent to review th
   - hard stop: hips and skates across, the chest still the way he came, skates out in front and the weight hung back behind them, one hand off the stick, and snow from both blades up to the waist (`hb`)
 - Players have real proportions, measured from video: the head about a seventh of the height and low between wide shoulders, bulky pants, a deep knee bend. No oversized heads, no stiff motions. They stand as in photographs: hips behind the heels, trunk bent about 45 degrees, shoulders over the toes, shins tipped forward about 25 degrees and the boot with them. Hips straight over the skates look like sitting on a chair and leaning back. Shafts are thin.
 - Goalies crouch with the chest over the knees, knees in and skates wide, the pads flaring out. They are drawn no wider than about what `cover()` in `solo.js` stops.
-- The look aims towards modern console hockey games, in steps: first better bodies and motion in the present drawing (done), then real 3D (WebGL) as a setting beside the classic look. Classic is the default, and what phones without 3D get.
+- The look aims towards modern console hockey games, in steps: first better bodies and motion in the present drawing (done), then real 3D (WebGL), which everybody gets. The classic look is only what a phone falls back to where 3D fails, by itself and without a question. It is no setting: whoever had chosen it gets 3D as well.
 - A slap shot cannot be picked up by a blocker: it bounces off as a loose puck.
 - Goalies give up rebounds: only the glove and the chest really hold on to a puck, about one save in six in all.
 - A goalie who is pressed covers the puck at once, and the whistle comes 0.6-0.95 s later (no whistle straight on a save). `pressed()`: for three seconds after a save, any opponent within 40 ft; with a puck that was sent in or left lying, one within 15 ft or coming at speed. Only without that can he play it: he then has `G.hold` (3.5 s), then he covers it. Opponents hang back at first instead of running at him. `test/smother.js` measures it. Before this rule the computer's goalie passed after nearly half of his saves with a man right in front of him.
@@ -244,7 +244,7 @@ Node only:
 - `test/league.js`, `market.js`: season rules and twenty years of clubs
 - `test/career.js <leagues> <years>`: awards, careers and records add up, old saves come along, how big a save gets
 
-With Playwright (pictures go to `test/`, ignored by git):
+With Playwright (pictures go to `test/`, ignored by git). Those without "3D" in their description are in the classic look, by `test/classic.js`:
 - `rink.js`, `icepic.js`, `hud.js`, `play.js`, `replay.js`, `season.js`, `shop.js`, `score.js`, `cloud.js`, `dumppic.js`
 - `brk.js [upright|sideways]`: breakaways in a real game: strips of the camera's way down and back, taps, a goal and its replay, the switch, and a tied game going to a shootout
 - `awards.js`: the Awards tab, a player's career, and that everything fits a small phone
@@ -273,11 +273,20 @@ With Playwright (pictures go to `test/`, ignored by git):
 
 ## The 3D look (`js/3d/`)
 
-The setting "Graphics" on the menu and in the pause screen: classic, or the same game in 3D. `looks()` in `js/main.js` changes over at any moment, by handing `view`, `side` and `cam` from one set to the other; neither set holds anything of the match. So rules, taps, sounds and screens exist once, and whatever draws has to be reached through those three. New motions and poses show in both looks by themselves, anything only drawn has to be made twice. 3D is made when first chosen: until then nothing touches the graphics chip. `data-gfx` on `<html>` is the default, 0 classic or 1 3D. A phone without WebGL 2, or where it fails, stays classic, and after three starts that came to nothing (`tries`) the game opens in classic. WebGL 2 without a library.
+The game opens in 3D. `looks()` in `js/main.js` changes over between 3D and classic at any moment, by handing `view`, `side` and `cam` from one set to the other; neither set holds anything of the match. So rules, taps, sounds and screens exist once, and whatever draws has to be reached through those three. New motions and poses show in both looks by themselves, anything only drawn has to be made twice. WebGL 2 without a library.
+
+Classic is the way back when 3D fails (`plain()`), with a line about it in the pause screen (`#no3d`). A game that is running goes on:
+- no WebGL 2, or models that cannot be made: classic until the page is opened again
+- graphics taken away and not given back within about six seconds: classic, and 3D again at the next menu, never in the middle of a game (`retry()`)
+- three starts that came to nothing (`tries`, for a phone that gives up on the page): classic for a week, then one more try (`no3d` in the store is when)
+
+`data-gfx="0"` on `<html>` asks for classic from outside, and then nothing touches the graphics chip. Tests of the classic look take `chromium` from `test/classic.js`, which sets it.
+
+The models: the rough ones first, and with them there is a picture (`scene.ready`). The finer ones take most of the time and hold the picture up while they are made, so `finer()` makes them behind the menu, at a pause, at a whistle or between turns of a shootout, never with the puck in play or at a faceoff; until `scene.whole` the next rougher one stands in (`pick()`). A test that looks at somebody close up has to wait for `whole`.
 
 `skater3d.html` with `lab/skater.js` is a page of its own for looking at one skater or goalie and for measuring; the game does not use it.
 
-- `js/3d/model.js`: the skater, sculpted from distance functions and meshed when 3D is first shown (75,000 triangles close up, 8,000 from afar). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. The pants are three pieces, a seat and two legs, each on its own thigh: in one piece they were a skirt as soon as he strode. The socks are made one at a time as well, as the rough models tied them together at the knees. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
+- `js/3d/model.js`: the skater, sculpted from distance functions and meshed when the game opens (75,000 triangles close up, 8,000 from afar). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. The pants are three pieces, a seat and two legs, each on its own thigh: in one piece they were a skirt as soon as he strode. The socks are made one at a time as well, as the rough models tied them together at the knees. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
 - `js/3d/gl.js`: shaders and drawing: shadows, the rink mirrored in the ice at a third of the size, lamps as a formula (`env()`)
 - `js/3d/hall.js`: the spectators and the scoreboard. Each of some 4000 people is a picture on two triangles that turns to the camera, front or back (the pictures are those of `people()` in `side.js`), all in one call; further up they are painted on the stand by the shader. That is about 7% of a frame in software. When the governor has lowered the sharpness, fewer rows are drawn. The screens behind both nets are seen in play, the cube over centre ice only by the TV camera and the Shot Cam, as it would hang in front of the play (`cube`). The picture on them is painted again only when something on it changes
 - `js/3d/arena.js`: boards, glass, stands, nets, puck. `js/3d/scene.js`: `Scene` (who wears what, which model for whom), `Governor` (frame counter, sharpness, the text of the Copy button). `lab/skater.js`: the trial page, the lone skater's routine (`moves()`), its cameras
@@ -293,7 +302,7 @@ The setting "Graphics" on the menu and in the pause screen: classic, or the same
 - Heights of net and puck are stretched by `TALL`, as in the game's TV camera
 - Not there yet: different faces, cloth that swings
 - `test/play3d.js [taps|flow]`: taps and aiming by the numbers over many games and angles; shots, passes, the camera button, pause, a goal and its 3D replay, a tied game. `test/solo3d.js [shootout|breakaway|goalie|system]`: one against one, and what a phone does to the page: warm, in the background, without its graphics
-- `test/gfx.js`: the setting: classic by default, changing over on the menu, in play, on a breakaway and in the shootout, a season game in 3D, a phone without 3D
+- `test/gfx.js [play|lost|none|starts]`: 3D for everybody, and every way back to classic: changing over in play, on a breakaway and in the shootout, graphics lost in a game, a whole game without 3D, models that cannot be made, starts that came to nothing, a season saved in classic. Without a part all of them, a few minutes; the parts can run side by side
 - `test/lab3d.js`: starts, buttons, fingers, two minutes of the routine, and the governor against made-up phones. The container draws in software, so its frame rate says nothing about a phone
 
 ## Ideas not done yet
