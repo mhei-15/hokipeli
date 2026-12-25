@@ -28,7 +28,7 @@ const KINDS = Object.keys(GEAR), START = { money: 200, fans: 0.35 };
 const mood = (won, e) => won ? 0.04 + 0.2 * (1 - e) : -0.01 - 0.26 * e, FEW = 0.1, MOVE = 1.35, SULK = 0.1; // FEW: they always come. MOVE: a new rink is worth seeing. SULK: how many more stay away when their team has walked off
 // Stars. The three best of every Liiga and NHL team play for it until they join the person's, and one of the originals makes room for as long as they stay.
 // ask: how likely one of the team that has just been beaten wants to join, in each league: some, and more the less anybody expected that win. pay: wages after every game, for an average player in Liiga, and how steeply they rise with how good he is
-const STARS = { best: 3, ask: [0, 0.15, 0.15], more: 0.6, pay: 500, steep: 17 };
+const STARS = { best: 3, ask: [0, 0.15, 0.15], more: 0.6, pay: 400, steep: 18 };
 // The wages cannot be paid: a sausage company does it, once. Until that is paid back the team plays in its pink, and share of all that is earned goes there. Each game in pink is an advert, worth one part of the debt, so it never lasts longer than parts games. If the wages cannot be paid in pink either, the dearest stars go home
 const DEBT = { share: 0.5, parts: 6 }, SAUSAGE = 'Wobbly Sausages', PINK = kit('#ff9ac6', '#e2548f', '#8a3a1c', '#8a3a1c', { num: '#4d0f2b', light: '#4d0f2b', helmet: '#e2548f', deep: '#4d0f2b', ui: '#ff9ac6' });
 const BENCH = 0.82, K = 12; // how good the person's men are in the gear they start with; how much a difference in strength decides
@@ -80,7 +80,7 @@ function teams() {
     if (!t) return { name, short, kit: K, ros: squad(R, near.splice(0, 11), POWER(i), id), stars: [], subs: [] };
     if (t > 1) return { name, short, kit: K, ...squad(R, far.splice(0, 11), POWER(i), id, root.NHLStars[short].map(([num, name, first, pos, style, left, speed, hand, pass, shot, def]) => ({ num, name, first, pos, style, left: !!left, speed, hand, pass, shot, def }))) };
     const Q = root.LiigaRosters[short].map(([num, name, pos, style, age, left, speed, hand, pass, shot, def], k) => ({ id: id + k, num, name, pos, style, left: !!left, speed, hand, pass, shot, def })), ros = [...Q.slice(0, 6), ...Q.slice(9, 13), Q.find(p => p.pos === 'G')]; // their first two lines and pairs
-    const stars = ros.slice().sort((a, b) => raw(b) - raw(a)).slice(0, STARS.best), rest = Q.filter(p => !ros.includes(p)), subs = stars.map(p => rest.splice(rest.findIndex(q => group(q) === group(p)), 1)[0]);
+    const stars = ros.slice().sort((a, b) => raw(b) - raw(a)).slice(0, STARS.best), rest = Q.filter(p => !ros.includes(p)), subs = stars.map(p => { const q = rest.filter(q => group(q) === group(p)).sort((a, b) => raw(a) - raw(b))[0]; rest.splice(rest.indexOf(q), 1); return q; }); // from the end of the bench: some of their third line are as good
     shift(ros, POWER(i), [...ros, ...subs]); return { name, short, kit: K, ros, stars, subs }; })); return all;
 }
 
