@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 7.
+Round 8: "Men skate inside each other", branch `claude/round-8`, since 25 Dec 2026, 16:59 UTC. Last round: 7.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
