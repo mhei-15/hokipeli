@@ -1,5 +1,5 @@
 // whole rink, and close-ups as the phone shows them
-const { chromium } = require('playwright');
+const { chromium } = require('./classic');
 (async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 390, height: 740 }, deviceScaleFactor: 3 }); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '../index.html')).href); await p.waitForTimeout(900);
  const img = await p.evaluate(() => { const v = __k.view, c = document.createElement('canvas'), s = 900 / v.ice.width; c.width = 900; c.height = v.ice.height * s; c.getContext('2d').drawImage(v.ice, 0, 0, c.width, c.height); return [c.toDataURL('image/jpeg', 0.92), v.ice.width, v.ice.height]; }); require('fs').writeFileSync('test/rink.jpg', Buffer.from(img[0].split(',')[1], 'base64')); console.log('ice canvas', img[1], img[2]);
  await p.evaluate(() => { __k.play(0); window.requestAnimationFrame = () => 0; }); await p.waitForTimeout(100);

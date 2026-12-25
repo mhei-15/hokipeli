@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), path = require('path'), part = proce
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 402, height: 758 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })).newPage(), bad = []; let n = 0;
   const ok = (s, v) => { n++; console.log((v ? 'ok   ' : 'FAIL ') + s); if (!v) bad.push(s); }, pic = s => p.screenshot({ path: `${__dirname}/play3d-${s}.png` }); p.on('pageerror', e => bad.push(e.stack.slice(0, 300))); p.on('console', m => { if (/GL_INVALID|WebGL: INVALID/.test(m.text())) bad.push(m.text().slice(0, 200)); });
-  await p.addInitScript(() => { if (!localStorage.getItem('kaukalo.gfx')) localStorage.setItem('kaukalo.gfx', '1'); }); await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => window.__k && __k.view.scene && __k.view.scene.ready, null, { timeout: 60000, polling: 200 });
+  await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => window.__k && __k.view.scene && __k.view.scene.whole, null, { timeout: 60000, polling: 200 });
   if (part !== 'flow') {
     // ---- by the numbers, with the picture switched off
     await p.evaluate(() => { window.requestAnimationFrame = () => 0; }); await p.tap('#play'); await p.waitForTimeout(500); const r = await p.evaluate(() => {
@@ -21,7 +21,7 @@ const { chromium } = require('playwright'), path = require('path'), part = proce
     for (const [a, q] of Object.entries(r.a)) { const pc = (x, y) => Math.round(x / y * 100); console.log(`     ${a} degrees: teammates on the screen ${pc(q.seen, q.mate)}%, a tap on one finds him ${pc(q.right, q.seen)}%, aim at the net understood ${pc(q.aim, q.net)}%`); ok(a + ' degrees', q.right / q.seen > 0.94 && q.seen / q.mate > (+a === 40 ? 0.96 : 0.9) && q.aim / q.net > (a < 35 ? 0.7 : 0.88)); }
   }
   if (part !== 'taps') {
-    if (part === 'all') { await p.reload(); await p.waitForFunction(() => window.__k && __k.view.scene && __k.view.scene.ready, null, { timeout: 60000, polling: 200 }); }
+    if (part === 'all') { await p.reload(); await p.waitForFunction(() => window.__k && __k.view.scene && __k.view.scene.whole, null, { timeout: 60000, polling: 200 }); }
     await p.waitForTimeout(1500); await pic('menu'); await p.tap('#play'); await p.waitForTimeout(400); ok('a game starts', await p.evaluate(() => __k.mode === 'play' && !document.getElementById('wait').offsetParent));
     // straight to their end with the puck, so that there is something to shoot at
     const attack = () => p.evaluate(() => { const M = __k.M, c = M.teams[0].sk[1]; if (M.state !== 'play') { M.stateT = 0; M.state = 'faceoff'; M.fo = [0, 0]; for (let i = 0; i < 400 && M.state !== 'play'; i++) M.step(1 / 120); } for (const T of M.teams) for (const q of T.sk) q.stun = 0; M.teams[0].sk.forEach((q, i) => M.place(q, [-22, 0, 22, -14, 14][i], [66, 62, 66, 40, 40][i])); M.teams[1].sk.forEach((q, i) => M.place(q, [-30, -6, 30, -8, 8][i], [10, 5, 10, 0, 0][i])); M.teams[0].wasIn = true; M.teams[0].sk.forEach(q => { q.vx = q.vy = 0; q.face = Math.PI / 2; }); Object.assign(M.puck, { pass: null, shot: null, vx: 0, vy: 0, z: 0, vz: 0, x: 2, y: 65, inNet: false }); M.puck.c = c; c.gotT = M.t; c.wind = 0; M.ev.length = 0; __k.view.camera(M, 0, true); return [c.x, c.y]; });

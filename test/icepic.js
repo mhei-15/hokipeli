@@ -1,5 +1,5 @@
 // an icing as the person sees it: Clear button from the own end until one goes all the way; strip and call text
-const { chromium } = require('playwright');
+const { chromium } = require('./classic');
 (async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 390, height: 740 }, deviceScaleFactor: 2 }); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '../index.html')).href); await p.waitForTimeout(700);
  let raf; await p.evaluate(() => { __k.play(0); }); await p.waitForTimeout(100);
  const r = await p.evaluate(() => { let press = 0, ic = 0, t = 0; const G = Object.getPrototypeOf(__k.M).constructor; for (let s = 1; s <= 25; s++) { const M = new G({ teams: HockeyTeams, seed: s, user: 0 }); while (M.state !== 'over') { const c = M.puck.c; if (c && c.team === 0 && M.t - c.gotT > 0.5 && !M.queue) { if (M.puck.y < -35) { M.dumpIn(c); press++; } else if (M.puck.y > 26) M.shoot(c, 0); else if (M.puck.y > 1) M.dumpIn(c); } M.step(1 / 120); for (const e of M.ev) if (e.k === 'whistle' && e.why === 'icing' && M.offender === 0) ic++; M.ev.length = 0; } } return [press, ic]; }); console.log('user clears', r[0], 'iced', r[1]);

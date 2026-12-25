@@ -1,5 +1,5 @@
 // The game as on GitHub Pages: over https, in a subfolder, kept on the phone. Offline, updates, and carrying a season across
-const { chromium } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path'), https = require('https'), { execSync } = require('child_process');
+const { chromium } = require('./classic'), fs = require('fs'), os = require('os'), path = require('path'), https = require('https'), { execSync } = require('child_process');
 const root = path.join(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kaukalo-')), site = path.join(tmp, 'hokipeli');
 fs.mkdirSync(site); for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'js', 'icons']) fs.cpSync(path.join(root, f), path.join(site, f), { recursive: true });
 execSync(`openssl req -x509 -newkey rsa:2048 -nodes -keyout ${tmp}/k -out ${tmp}/c -days 2 -subj /CN=localhost 2>/dev/null`);
@@ -23,7 +23,7 @@ srv.listen(0, async () => {
   put('js/main.js', main + '\nwindow.TESTV = 3;'); fs.renameSync(path.join(site, 'js/ai.js'), path.join(tmp, 'ai')); await ask(a); await a.waitForTimeout(1200); await a.reload(); await a.waitForTimeout(400); ok('half an update is not taken', await ver(a) === 2); fs.renameSync(path.join(tmp, 'ai'), path.join(site, 'js/ai.js'));
 
   // the 3D look comes along: its files are kept too
-  await a.tap('#gfx [data-v="1"]'); down = true; await a.reload(); await a.waitForTimeout(500); ok('3D opens with no connection', await a.evaluate(() => document.body.classList.contains('d3') && !!__k.view.scene)); down = false; await a.tap('#gfx [data-v="0"]');
+  await a.addInitScript(() => { new MutationObserver((_, o) => { const h = document.documentElement; if (h) { o.disconnect(); delete h.dataset.gfx; } }).observe(document, { childList: true }); }); down = true; await a.reload(); await a.waitForTimeout(500); ok('3D opens with no connection', await a.evaluate(() => document.body.classList.contains('d3') && !!__k.view.scene)); down = false;
 
   await a.tap('#season'); await a.tap('.clubs button:nth-child(3)'); for (let i = 0; i < 4; i++) await a.tap('[data-do=sim]'); await a.screenshot({ path: 'test/app_season.png', fullPage: true });
   await a.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.CLIP = t; } }, configurable: true }); }); await a.tap('[data-do=move]'); await a.locator('[data-do=load]').scrollIntoViewIfNeeded(); await a.screenshot({ path: 'test/app_move.png' });

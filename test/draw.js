@@ -12,7 +12,7 @@ if (process.argv[2] !== 'pic') {
     ok('two phones have the same draws', same && n > 2, n + ' draws, the quicker one won ' + w[0]); }
   process.exit(bad ? 1 : 0);
 }
-const { chromium } = require('playwright'), path = require('path');
+const { chromium } = require('./classic'), path = require('path');
 (async () => { const b = await chromium.launch(), errs = [];
   for (const [n, w, h] of [['up', 390, 740], ['small', 320, 568], ['side', 740, 360]]) { const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage(); p.on('pageerror', e => errs.push(e.message)); await p.route(/googleapis/, r => r.abort()); await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForTimeout(400); await p.tap('#play'); await p.waitForTimeout(500); await p.screenshot({ path: `${__dirname}/draw_${n}0.png` });
     await p.waitForFunction(() => __k.M.faceoff && __k.M.faceoff.down, null, { polling: 5 }); await p.mouse.move(w / 2, h * 0.75); await p.mouse.down(); await p.mouse.move(w / 2 - 40, h * 0.75 + 30, { steps: 3 }); await p.mouse.up(); await p.waitForTimeout(60); await p.screenshot({ path: `${__dirname}/draw_${n}1.png` }); const r = await p.evaluate(() => JSON.stringify(__k.M.faceoff)); await p.waitForFunction(() => __k.M.state === 'play', null, { polling: 5 }); await p.waitForTimeout(60); await p.screenshot({ path: `${__dirname}/draw_${n}2.png` }); console.log(n, r); await p.waitForTimeout(1500); ok('the window goes again', !await p.evaluate(() => document.getElementById('draw').classList.contains('on'))); }

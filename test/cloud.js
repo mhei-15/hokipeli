@@ -1,5 +1,5 @@
 // a pretend claude.use('db'): saving, a second device, and a slow connection must never lose a season
-const { chromium } = require('playwright');
+const { chromium } = require('./classic');
 (async () => { const b = await chromium.launch(); let store = null, writes = 0; const errs = [];
   const open = async (delay = 50) => { const c = await b.newContext({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true }); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.exposeFunction('_get', () => store); await p.exposeFunction('_set', v => { store = v; writes++; }); await p.exposeFunction('_del', () => { store = null; });
     await p.addInitScript(d => { const w = ms => new Promise(r => setTimeout(r, ms)); window.claude = { use: async n => { await w(d); return n === 'user' ? { id: async () => 'u1' } : { doc: () => ({ get: async () => { await w(d); const v = await _get(); return { exists: !!v, metadata: { fromCache: false }, data: () => v }; }, set: v => _set(v), delete: () => _del() }) }; } }; }, delay); await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '../index.html')).href); await p.waitForTimeout(1200); return p; };

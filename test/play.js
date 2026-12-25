@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('./classic');
 (async () => { const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const c = await b.newContext({ viewport: { width: 390, height: 720 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }); const p = await c.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '../index.html')).href); await p.waitForTimeout(900);
   await p.tap('#len button[data-v="60"]'); await p.tap('#play'); await p.waitForTimeout(300);

@@ -1,25 +1,26 @@
 // Ties it together: loop, taps, scoreboard and menus.
 {
 const $ = id => document.getElementById(id), { Match, RINK } = window.Hockey, STEP = 1 / 120;
-const sound = new HockeySound(); let view, side, cam; // what it is drawn with: classic or 3D, see looks()
+const sound = new HockeySound(); let view, side, cam; // what it is drawn with: 3D, or classic where that fails, see looks()
 const store = { get(k, d) { try { const v = localStorage.getItem('kaukalo.' + k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo.' + k, v); } catch (e) { } } };
 const faceoff = new HockeyDraw($('draw'), store);
 let M, mode = 'menu', acc = 0, last = 0, fade = 0, callT = 0, goalT = 0, wavT = 0, hitT = 0, hitBy = null, shown = {};
-const opts = { lvl: +store.get('lvl', 1), len: +store.get('len', 120), snd: +store.get('snd', 1), tac: +store.get('tac', 0), rep: +store.get('rep', 1), brk: +store.get('brk', 1), hand: +store.get('hand', 0), gfx: +store.get('gfx', document.documentElement.dataset.gfx || 0) };
+const opts = { lvl: +store.get('lvl', 1), len: +store.get('len', 120), snd: +store.get('snd', 1), tac: +store.get('tac', 0), rep: +store.get('rep', 1), brk: +store.get('brk', 1), hand: +store.get('hand', 0), gfx: document.documentElement.dataset.gfx === '0' ? 0 : 1 }; // gfx: 3D, or the classic look. Not a choice (what earlier versions kept as 'gfx' is not read any more), but the tests can ask for classic through data-gfx
 sound.on = !!opts.snd; sound.prepare();
 
 // The two ways to draw the game. Each is made when it is first wanted and then kept, and the game can go from one to the other at any moment: neither holds
 // anything of the match but how the players move just now
 const made = []; $('rink').getContext('2d'); // asked for here first, or it would not be see-through, and the 3D picture lies underneath
-// back to classic because 3D does not go. later: it may go again, so the button stays and the choice is kept for the next start
-function plain(why, later) { opts.gfx = 0; if (!later) store.set('gfx', 0); document.body.classList.add('gfx'); for (const e of document.querySelectorAll('.no3d')) { e.textContent = why; e.hidden = false; } if (!later) for (const b of document.querySelectorAll('#gfx [data-v="1"],#gfx2 [data-v="1"]')) b.disabled = true; for (const f of faces) f(); fit(); }
+// back to classic because 3D does not go, with a word about it in the pause screen. later: it may go again, and is tried at the next menu, never in the middle of a game
+let hope = false; function plain(why, later) { opts.gfx = 0; hope = !!later; if (why !== STUCK) store.set('tries', 0); /* it failed in good order: that is no start that came to nothing */ $('no3d').textContent = why; $('no3d').hidden = false; }
+function retry() { if (hope) { hope = false; opts.gfx = 1; looks(1); } }
 const fit = () => { if (view && !$('menu').hidden) view.padB = $('menu').offsetHeight; }; // the menu is a little taller or lower now
-const NO = '3D doesn\u2019t work on this phone', LATER = '3D isn\u2019t there right now, try again later';
+const NO = 'Simpler graphics: 3D doesn\u2019t work on this phone.', LATER = 'Simpler graphics: 3D was lost. It is tried again at the menu.', STUCK = 'Simpler graphics: 3D did not start the last few times. It is tried again in a few days.', WEEK = 7 * 864e5;
 function looks(v) {
-  const was = view; if (v) document.body.classList.add('gfx'); if (!$('gfx').lastElementChild.disabled) for (const e of document.querySelectorAll('.no3d')) e.hidden = true;
+  const was = view; if (v) $('no3d').hidden = true;
   if (v && !made[1]) { // tries: one more when it is begun, none again once the picture has been there for a while or the page is left in good order. Should a phone give up on the page every time, the game must still open
-    store.set('tries', +store.get('tries', 0) + 1); const D = window.Hockey3D, w = new D.View($('rink')); w.fail = later => { made[1].view.scene = null; looks(0); plain(later ? LATER : NO, later); }; w.well = () => store.set('tries', 0);
-    if (w.scene) made[1] = { view: w, side: new D.Side(w), cam: new D.ShotCam(w) }; else { v = 0; plain(NO); }
+    store.set('tries', +store.get('tries', 0) + 1); try { const D = window.Hockey3D, w = new D.View($('rink')); w.fail = later => { made[1].view.scene = null; looks(0); plain(later ? LATER : NO, later); }; w.well = () => store.set('tries', 0);
+    if (w.scene) made[1] = { view: w, side: new D.Side(w), cam: new D.ShotCam(w) }; } catch (e) { setTimeout(() => { throw e; }); } if (!made[1]) { v = 0; plain(NO); } // a file that did not come, for one
   } else if (v && !made[1].view.scene) { made[1].view.set(); if (!made[1].view.scene) { v = 0; plain(LATER, true); } } // the phone took the graphics away in the meantime
   if (!v && !made[0]) { const w = new HockeyView($('rink')); made[0] = { view: w, side: new HockeySide(w), cam: new HockeyShotCam(w) }; } ({ view, side, cam } = made[v ? 1 : 0]); document.body.classList.toggle('d3', !!v); $('rink').style.opacity = 1; view.blank = false; view.tactics = !!opts.tac;
   if (!was || was === view) return; view.padT = was.padT; view.padB = was.padB; view.zoom = 1; view.crew = null; view.rigs.clear(); view.feet.clear(); view.parts.length = view.fx.length = view.trail.length = 0; view.lamp = [0, 0]; view.bulge = [0, 0]; view.bottle = [null, null]; if (ghost) ghost.a = 0; view.resize(); if (!M) return;
@@ -275,7 +276,7 @@ addEventListener('keydown', e => { if (e.target.matches && e.target.matches('inp
 
 // ---------- menus ----------
 const faces = [], seg = (id, key, fn) => { const el = $(id), show = () => { for (const b of el.children) b.setAttribute('aria-pressed', +b.dataset.v === opts[key]); }; faces.push(show); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; opts[key] = +b.dataset.v; store.set(key, opts[key]); fn && fn(opts[key]); for (const f of faces) f(); }); show(); };
-seg('len', 'len'); seg('lvl', 'lvl'); for (const i of ['gfx', 'gfx2']) seg(i, 'gfx', looks);
+seg('len', 'len'); seg('lvl', 'lvl');
 for (const b of document.querySelectorAll('.help')) b.onclick = () => screen('howto'); // from the menu and from the pause screen
 $('back').onclick = () => screen(mode === 'paused' ? 'paused' : 'menu');
 seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0 || M.teams.every(T => T.person)) return; /* two people always have them */ past.edge(M); if (v && !M.lv) M.level(opts.lvl, true); if (!v && M.solo) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); up(); }); const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
@@ -307,15 +308,16 @@ $('ncopy').onclick = () => { noted(); const t = book.words(), no = () => { const
 $('nwipe').onclick = () => { if (!sure) { sure = true; $('nwipe').textContent = 'Really delete?'; return; } book.clear(); noted(); $('nsaid').textContent = 'Deleted.'; };
 // the keyboard of a phone lies over the page: the screen moves up to stay above it
 if (window.visualViewport) { const V = visualViewport, up = () => { const k = $('note').hidden ? 0 : Math.max(0, innerHeight - V.height - V.offsetTop); $('note').style.bottom = k > 60 ? k + 'px' : ''; $('note').style.maxHeight = k > 60 ? V.height + 'px' : ''; }; for (const k of ['resize', 'scroll']) V.addEventListener(k, up); }
-function openOffice() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); screen('office'); office.show(); }
+function openOffice() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('office'); office.show(); }
 const office = new HockeyOffice($('office'), { theme, exit: () => menu(), playing: () => !!game, changed: () => { theme(HockeyLeague.def(office.club)); if (!$('menu').hidden) $('season').textContent = 'Continue season ' + office.S.year; }, play: m => { game = m; play(0); } });
 function own() { theme(HockeyLeague.def(office.S ? office.club : (sides.S = sides.S || HockeyLeague.create(6, 1)).clubs[6])); }
-function menu() { friend.leave(); game = drill = duel = null; mode = 'menu'; sound.quiet(); own(); $('season').textContent = office.S ? 'Continue season ' + office.S.year : 'Start a season'; screen('menu'); begin(-1); }
+function menu() { friend.leave(); game = drill = duel = null; mode = 'menu'; sound.quiet(); own(); $('season').textContent = office.S ? 'Continue season ' + office.S.year : 'Start a season'; screen('menu'); begin(-1); retry(); }
 $('play').onclick = () => { game = null; play(0); }; $('duel').onclick = () => shootout(); for (const men of [1, 2]) $('pp' + (5 - men)).onclick = () => { game = null; play(0, men); }; $('watch').onclick = () => { game = null; play(-1); }; $('again').onclick = () => friend.pair ? friend.again() : game ? openOffice() : duel ? shootout() : play(M.user); $('season').onclick = () => { sound.start(); openOffice(); }; $('tomenu').onclick = menu; $('quit').onclick = () => game ? openOffice() : menu(); $('pause').onclick = pause; $('resume').onclick = resume;
-addEventListener('pagehide', () => store.set('tries', 0)); const friend = new HockeyFriend({ store, screen, home: menu, play: (user, pair) => { game = null; play(user, 0, pair); }, club: () => office.S ? office.S.my : -1, period: () => opts.len, sound: () => sound.start(), match: () => mode === 'menu' ? null : M });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && friend.pair) friend.pair.wake(); if (document.hidden) store.set('tries', 0); if (document.hidden && (mode === 'play' || mode === 'duel')) pause(); if (sound.ctx) document.hidden ? sound.ctx.suspend() : sound.ctx.resume(); });
+const fine = () => { if (opts.gfx) store.set('tries', 0); }; addEventListener('pagehide', fine); const friend = new HockeyFriend({ store, screen, home: menu, play: (user, pair) => { game = null; play(user, 0, pair); }, club: () => office.S ? office.S.my : -1, period: () => opts.len, sound: () => sound.start(), match: () => mode === 'menu' ? null : M });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && friend.pair) friend.pair.wake(); if (document.hidden) fine(); if (document.hidden && (mode === 'play' || mode === 'duel')) pause(); if (sound.ctx) document.hidden ? sound.ctx.suspend() : sound.ctx.resume(); });
 
-{ const stuck = opts.gfx && +store.get('tries', 0) > 2; if (stuck) { store.set('tries', 0); store.set('gfx', 0); opts.gfx = 0; } looks(opts.gfx); if (stuck) plain('3D did not start the last few times', true); } for (const f of faces) f(); view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
+// Three starts that came to nothing: classic for a week, then one more try, and another week if that comes to nothing as well
+{ const now = Date.now(); if (opts.gfx && +store.get('tries', 0) > 2) { store.set('tries', 2); store.set('no3d', now); } const ago = now - store.get('no3d', 0), stuck = opts.gfx && ago >= 0 && ago < WEEK; if (stuck) plain(STUCK); looks(opts.gfx); } for (const f of faces) f(); view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 20px "Sofia Sans Extra Condensed"')]).then(() => { HockeyAds.forget(); for (const m of made) if (m) { m.view.sprites = {}; m.view.paintIce(); } }).catch(() => { });
 menu(); friend.begin(); requestAnimationFrame(frame);
 window.__k = { friend, past, book, screen,  get M() { return M; }, get view() { return view; }, get side() { return side; }, get cam() { return cam; }, looks, get mode() { return mode; }, play, sound, office, openOffice, get rep() { return rep; }, get tape() { return tape; }, opts, shootout, get brk() { return brk; }, get duel() { return duel; } };
