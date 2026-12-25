@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('./classic');
 (async () => { const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const c = await b.newContext({ viewport: { width: 390, height: 740 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n')[1]));
  await p.addInitScript(() => { window.__q = []; window.requestAnimationFrame = f => { window.__q.push(f); return 1; }; window.__now = 1000; window.__tick = (n) => { for (let i = 0; i < n; i++) { window.__now += 1000 / 60; const q = window.__q; window.__q = []; for (const f of q) f(window.__now); } }; });
  await p.goto(require('url').pathToFileURL(require('path').join(__dirname, '../index.html')).href); await p.waitForTimeout(700); let i = 0, seen = 0, res = [];

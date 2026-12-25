@@ -1,5 +1,5 @@
 // the second tap on the man a pass is going to: a one-timer in the zone, nothing outside it, and passes to others still work. And the Shoot button on the left
-const { chromium } = require('playwright'), path = require('path');
+const { chromium } = require('./classic'), path = require('path');
 (async () => { const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); const ok = (n, v, x) => console.log((v ? 'ok   ' : 'FAIL ') + n, JSON.stringify(x));
   await p.addInitScript(() => { window.__q = []; window.requestAnimationFrame = f => { window.__q.push(f); return 1; }; window.__now = 1000; window.__tick = n => { for (let i = 0; i < n; i++) { window.__now += 1000 / 60; const q = window.__q; window.__q = []; for (const f of q) f(window.__now); } }; });
   await p.goto(require('url').pathToFileURL(path.join(__dirname, '../index.html')).href); await p.waitForTimeout(500);

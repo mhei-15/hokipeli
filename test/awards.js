@@ -1,5 +1,5 @@
 // The Awards tab, careers and records on a phone, with pictures (test/w_*.png)
-const { chromium } = require('playwright'), path = require('path'); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'BAD  ') + n, x === undefined ? '' : JSON.stringify(x)); };
+const { chromium } = require('./classic'), path = require('path'); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'BAD  ') + n, x === undefined ? '' : JSON.stringify(x)); };
 (async () => {
   const b = await chromium.launch(), url = 'file://' + path.join(__dirname, '../index.html'), errs = [];
   const open = async (w, h) => { const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n')[1])); await p.goto(url); await p.waitForTimeout(800); return p; };

@@ -1,5 +1,5 @@
 // Replays of big saves: at the next whistle, not in the middle of play, at most three a game, the save is in the picture, and a tap skips one. A picture of one goes to test/gem.png
-const { chromium } = require('playwright'), path = require('path'); let bad = 0; const ok = (s, v, x) => { console.log((v ? 'ok   ' : 'BAD  ') + s + (x === undefined ? '' : ' ' + JSON.stringify(x))); if (!v) bad++; };
+const { chromium } = require('./classic'), path = require('path'); let bad = 0; const ok = (s, v, x) => { console.log((v ? 'ok   ' : 'BAD  ') + s + (x === undefined ? '' : ' ' + JSON.stringify(x))); if (!v) bad++; };
 (async () => { const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 740 } })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route(/googleapis/, r => r.abort());
   await p.addInitScript(s => { Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; let q = [], now = 1000; window.requestAnimationFrame = f => { q.push(f); return 1; }; performance.now = () => now; window.tick = (k = 1) => { for (let i = 0; i < k; i++) { now += 1000 / 60; const L = q; q = []; for (const f of L) f(now); } }; }, +process.argv[2] || 4);
   await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => window.__k, null, { polling: 50 });

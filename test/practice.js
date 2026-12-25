@@ -1,5 +1,5 @@
 // Power play practice: the right men on the ice, a new power play after a goal or when time is up, and nothing of it left in a normal game.
-const { chromium } = require('playwright'), path = require('path');
+const { chromium } = require('./classic'), path = require('path');
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'BAD  ') + n, x === undefined ? '' : JSON.stringify(x)); };
   await Promise.all([1, 2].map(async men => {

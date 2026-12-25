@@ -1,5 +1,5 @@
 // A season game that is level after overtime: the shootout decides it, the table gets it as an overtime game, and nobody's goals from the shootout count. In the playoffs there is none
-const { chromium } = require('playwright'), path = require('path'); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'BAD  ') + n, x === undefined ? '' : JSON.stringify(x)); };
+const { chromium } = require('./classic'), path = require('path'); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'BAD  ') + n, x === undefined ? '' : JSON.stringify(x)); };
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n')[1]));
   await p.addInitScript(() => { window.__q = []; window.requestAnimationFrame = f => { window.__q.push(f); return 1; }; window.__now = 1000; window.__tick = n => { for (let i = 0; i < n; i++) { window.__now += 1000 / 60; const q = window.__q; window.__q = []; for (const f of q) f(window.__now); } }; });

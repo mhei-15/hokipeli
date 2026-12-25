@@ -1,5 +1,5 @@
 // The scoring summary on the result: a quick game with ten goals on small phones, overtime, a shootout, a season game, the shootout alone, both phones of a game between two people, and a real game played out by the computer. Pictures: test/summary_<name>.jpg
-const { chromium } = require('playwright'), path = require('path'); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'BAD  ') + n, x === undefined ? '' : JSON.stringify(x)); };
+const { chromium } = require('./classic'), path = require('path'); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'BAD  ') + n, x === undefined ? '' : JSON.stringify(x)); };
 (async () => {
   const b = await chromium.launch(), errs = []; const open = async (w, h) => {
     const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })).newPage(); p.on('pageerror', e => errs.push(e.message));

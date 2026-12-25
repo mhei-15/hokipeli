@@ -1,5 +1,5 @@
 // the TV camera: a goal replay on an upright phone and with the phone on its side, pictures at the same moments. Usage: side.js [seed] [upright|sideways]
-const { chromium } = require('playwright'), path = require('path'), url = require('url').pathToFileURL(path.join(__dirname, '../index.html')).href, SEED = +process.argv[2] || 4;
+const { chromium } = require('./classic'), path = require('path'), url = require('url').pathToFileURL(path.join(__dirname, '../index.html')).href, SEED = +process.argv[2] || 4;
 const run = async (b, name, viewport) => {
   const c = await b.newContext({ viewport, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n')[1]));
   await p.addInitScript(s => { Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; window.__q = []; window.requestAnimationFrame = f => { window.__q.push(f); return 1; }; window.__now = 1000; window.__tick = n => { for (let i = 0; i < n; i++) { window.__now += 1000 / 60; const q = window.__q; window.__q = []; for (const f of q) f(window.__now); } }; }, SEED);

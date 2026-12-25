@@ -1,5 +1,5 @@
 // The recordings in the browser: do they load, replace the right sounds, sit at the right level, and vary. Usage: node test/sound.js [seconds]
-const { chromium } = require('playwright'), path = require('path');
+const { chromium } = require('./classic'), path = require('path');
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: 390, height: 844 } }), errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => { let S; Object.defineProperty(window, 'HockeySound', { get: () => S, set(v) { const play = v.prototype.play; v.prototype.play = function (k, ...a) { const s = play.call(this, k, ...a); if (s) (window.LOG = window.LOG || []).push([k, this.b[k].indexOf(s.buffer)]); return s; }; const st = v.prototype.start; v.prototype.start = function () { window.SND = this; return st.call(this); }; S = v; } }); });
