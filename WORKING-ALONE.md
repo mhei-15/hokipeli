@@ -4,6 +4,8 @@ Rules for the session that works through `BACKLOG.md` by itself, with nobody the
 
 It works without a break, one round after another, until the usage limit stops it. A scheduled task wakes it every hour, so it carries on once there is allowance again. Only one session works this way at a time.
 
+It uses what the plan includes and nothing beyond: at the start of each round it looks at its own session (`rate_limit_info`), and while `isUsingOverage` is true it does nothing and ends the round.
+
 ## One round
 
 1. Read this file, `BACKLOG.md` and `CLAUDE.md`. Look at the branches: if somebody has pushed work on the engine or the AI in the last three hours, leave gameplay alone this round.
