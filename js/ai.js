@@ -4,6 +4,7 @@
 'use strict';
 const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
 const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A person takes his time with the puck, so the computer has far more chances to hit his men than the other way round: it is less keen, and both end up with about as many
+const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -113,7 +114,22 @@ const AI = {
     T.leadP = lead; T.hunt = false;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.look = [pk.x, pk.y]; }
     if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
-    this.bodies(T.ctx);
+    this.bodies(T.ctx); this.apart(T.ctx);
+  },
+
+  // Teammates keep out of each other's way. Spots that lie too close together move apart, and whoever is about to skate into one of his own gives way in time: p.gx, p.gy is how
+  // fast and which way he steps aside, for move() in the engine. The man with the puck, the one a pass is going to and the first man to a loose puck go where they go: the others clear out
+  apart(X) {
+    const { M, T } = X, S = T.sk, pk = M.puck, to = pk.pass && pk.pass.to, B = T.body && T.body.p; for (const p of S) p.gx = p.gy = 0;
+    const own = p => p === pk.c || p === to || p.one || p.wind > 0 || M.solo && M.solo.p === p ? 0 : p === B || !pk.c && p === T.chaser || T.press === p && !T.has ? 0.35 : 1; // how much of it is up to him
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
+      const a = S[i], b = S[j], oa = own(a), ob = own(b); if (a.fell || b.fell || !(oa + ob)) continue; const wa = oa / (oa + ob), wb = 1 - wa;
+      if (oa && ob && !a.sub && !b.sub) { const dx = b.tx - a.tx, dy = b.ty - a.ty, d = hyp(dx, dy); if (d < WIDE && d > 0.01) { const k = (WIDE - d) / d * 0.6; a.tx -= dx * k * wa; a.ty -= dy * k * wa; b.tx += dx * k * wb; b.ty += dy * k * wb; } }
+      const x = b.x - a.x, y = b.y - a.y; if (x * x + y * y > 900) continue; const vx = b.vx - a.vx, vy = b.vy - a.vy, vv = vx * vx + vy * vy, t = vv > 1 ? clamp(-(x * vx + y * vy) / vv, 0, AWARE) : 0;
+      let mx = x + vx * t, my = y + vy * t, m = hyp(mx, my); if (m >= WIDE) continue; const k = GIVE * (1 - m / WIDE) * (1 - 0.6 * t / AWARE);
+      if (m < 0.6) { const v = Math.sqrt(vv) || 1, c = x * vy - y * vx < 0 ? -1 : 1; mx = c * vy / v; my = -c * vx / v; if (vv <= 1) { mx = 1; my = 0; } m = 1; } // straight at each other: past on the side that is nearer
+      a.gx -= mx / m * k * wa; a.gy -= my / m * k * wa; b.gx += mx / m * k * wb; b.gy += my / m * k * wb;
+    }
   },
 
   // send p to a local spot
