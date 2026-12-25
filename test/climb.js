@@ -48,7 +48,7 @@ const N = +process.argv[2] || 300, q = (A, x) => A.slice().sort((a, b) => a - b)
 console.log('games to the title, ' + N + ' careers each       10%  half  90%  never | won, games in each league, first win in Liiga and NHL, all bought after, tries at the title');
 for (const [word, skill] of [['ordinary', 0], ['weak', -0.7], ['good', 0.7]]) for (const kind in KINDS) {
   const A = Array.from({ length: N }, (_, k) => live(kind, skill, 1 + k, 400)), n = A.map(a => a.n), f = x => String(Math.round(x)).padStart(4), never = A.filter(a => !a.done).length;
-  console.log('  ', word.padEnd(9), kind.padEnd(9), '                    ', f(q(n, 0.1)), f(q(n, 0.5)), f(q(n, 0.9)), f(never), ' |', (avg(A.map(a => a.won / a.n)) * 100).toFixed(0) + '%', [0, 1, 2].map(t => avg(A.map(a => a.tier[t])).toFixed(0)).join('/'), ' ', [0, 1].map(t => q(A.map(a => a.first[t] || 400), 0.5)).join(' '), ' ', q(A.map(a => a.full || 400), 0.5), ' ', avg(A.map(a => a.title)).toFixed(1));
+  console.log('  ', word.padEnd(9), kind.padEnd(9), '                    ', f(q(n, 0.1)), f(q(n, 0.5)), f(q(n, 0.9)), f(never), ' |', (avg(A.map(a => a.won / a.n)) * 100).toFixed(0) + '%', [0, 1, 2].map(t => avg(A.map(a => a.tier[t])).toFixed(0)).join('/'), ' ', [0, 1].map(t => q(A.map(a => a.first[t] || 400), 0.5)).join(' '), ' ', q(A.map(a => a.full || 400), 0.5), ' ', avg(A.map(a => a.title)).toFixed(1)); ok(word + ' ' + kind + ': everybody finishes', !never, never || undefined); if (N >= 50 && !skill) ok(kind + ': in 30 to 60 games', q(n, 0.5) >= 30 && q(n, 0.5) <= 60, undefined);
 }
 
 // Logistic regression by Newton's method: chance of a win from the four kinds of gear (in steps) and the strength of the opponent
