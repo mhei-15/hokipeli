@@ -63,9 +63,9 @@ const strong = R => R.reduce((s, p) => s + (p.pos === 'G' ? p.def * NET : ATTR.r
 const shift = (R, to, free = R) => { for (let k = free === R ? 2 : 14; k--;) { const d = to - strong(R); for (const p of free) if (p.pos === 'G') p.def = r3(p.def + d); else for (const a of ATTR) p[a] = r3(p[a] + d); } return R; };
 // eleven made-up men at about the same level, each with something he does better
 function squad(R, names, to, id, stars) {
-  const used = new Set(), num = () => { let n; do n = 2 + Math.floor(R() * 96); while (used.has(n)); used.add(n); return n; }, styles = { W: ['Shooter', 'Grinder', 'Shooter', 'Playmaker'], C: ['Playmaker', 'Grinder'], D: ['Mover', 'Stopper'] }, nth = { W: 0, C: 0, D: 0 };
+  const used = new Set((stars || []).map(p => p.num)), num = () => { let n; do n = 2 + Math.floor(R() * 96); while (used.has(n)); used.add(n); return n; }, styles = { W: ['Shooter', 'Grinder', 'Shooter', 'Playmaker'], C: ['Playmaker', 'Grinder'], D: ['Mover', 'Stopper'] }, nth = { W: 0, C: 0, D: 0 }, own = k => { const A = [1, 30, 31, 35]; while (used.has(A[k % 4])) k++; return A[k % 4]; };
   const ros = WHERE.map((pos, i) => {
-    const style = pos === 'G' ? 'Goalie' : styles[pos][nth[pos]++ % styles[pos].length], f = L.FEEL[style] || [0, 0, 0, 0, 0], better = pos === 'G' ? 0 : i < 3 || i === 6 || i === 7 ? 0.012 : -0.012, p = { id: id + i, num: pos === 'G' ? [1, 30, 31, 35][Math.floor(R() * 4)] : num(), name: names[i], pos, style, left: pos === 'D' ? i % 2 === 0 : pos === 'W' ? i % 3 === 0 : R() < 0.6 };
+    const style = pos === 'G' ? 'Goalie' : styles[pos][nth[pos]++ % styles[pos].length], f = L.FEEL[style] || [0, 0, 0, 0, 0], better = pos === 'G' ? 0 : i < 3 || i === 6 || i === 7 ? 0.012 : -0.012, p = { id: id + i, num: pos === 'G' ? own(Math.floor(R() * 4)) : num(), name: names[i], pos, style, left: pos === 'D' ? i % 2 === 0 : pos === 'W' ? i % 3 === 0 : R() < 0.6 };
     ATTR.forEach((a, k) => { p[a] = r3(1 + f[k] + (pos === 'G' ? 0 : better + (R() + R() - 1) * 0.03)); }); return p;
   }); if (!stars) return shift(ros, to);
   // real stars take the best places there are for them; whoever stood there fills in if the star leaves
@@ -105,7 +105,7 @@ function open(X) {
     S.slots = list(X.slots, 3).map((q, t) => { const n = TIERS[t].draws; return { q: list(q.q, n).map(i => int(i, t * 8, t * 8 + 7)), s: list(q.s, n).map(v => real(v, 1, 60)), n: int(q.n, 0, n) }; });
     S.log = X.log.map(r => [int(r[0], 0, 23), int(r[1], 0, 99), int(r[2], 0, 99), int(r[3], 0, 4)]); S.last = null; S.game = null;
     S.stars = old ? [] : list(X.stars).map(p => { const q = { id: int(p.at, 1, 11) + 100, at: p.at, i: int(p.i, 8, 23), num: int(p.num, 1, 99), name: text(p.name), first: p.first === '' ? '' : text(p.first), pos: ['C', 'W', 'D', 'G'].includes(p.pos) && group(p) === group(S.ros.find(o => o.id === p.at)) ? p.pos : no(), style: p.pos === 'G' ? 'Goalie' : typeof p.style === 'string' && Object.hasOwn(L.FEEL, p.style) ? p.style : no(), left: !!p.left, g: int(p.g, 0, MANY), a: int(p.a, 0, MANY) }; for (const a of ATTR) q[a] = real(p[a], 0.4, 1.6); return q; }); if (new Set(S.stars.map(p => p.at)).size < S.stars.length || new Set(S.stars.map(p => p.i + full(p))).size < S.stars.length) no();
-    S.debt = old ? 0 : int(X.debt, 0, MANY); S.part = old ? 0 : int(X.part, S.debt ? 1 : 0, MANY); S.offer = null; if (!old && X.offer && wanted(S, int(X.offer.i, 8, 23)).some(p => full(p) === X.offer.who)) S.offer = { i: X.offer.i, who: X.offer.who }; // somebody who is no star any more no longer asks
+    S.debt = old ? 0 : int(X.debt, 0, MANY); S.part = old ? 0 : Math.max(int(X.part, 0, MANY), Math.ceil(S.debt / DEBT.parts)); S.offer = null; if (!old && X.offer && wanted(S, int(X.offer.i, 8, 23)).some(p => full(p) === X.offer.who)) S.offer = { i: X.offer.i, who: X.offer.who }; // somebody who is no star any more no longer asks
     if (X.game) { const i = int(X.game.i, 0, 23), g = S.game = { i, trip: TIERS[TIER(i)].trip, title: X.game.title === true && i === CHAMPS }; if (X.game.again) g.again = 1; if (X.game.now) { const n = X.game.now; g.now = { us: int(n.us, 0, 99), them: int(n.them, 0, 99), period: int(n.period, 1, 999), how: n.how === null ? null : int(n.how, 0, 2), goals: list(n.goals).map(o => ({ who: int(o.who, 1, 111), as: list(o.as).map(v => int(v, 1, 111)) })) }; } }
     return S;
   } catch (e) { return null; }
@@ -147,9 +147,9 @@ function sign(S, at) {
 }
 const refuse = S => { if (!S.offer || S.game) return false; S.offer = null; return true; };
 function release(S, at) { if (S.game || !S.stars.some(p => p.at === at)) return false; S.stars = S.stars.filter(p => p.at !== at); return true; } // and the original is back
-// Payday. Returns { wages, back: paid back to the sausage company, owed: what it has just lent, gone: who has left unpaid }
+// Payday. Returns { wages, back: paid back to the sausage company, owed: what it has just lent, gone: who has left unpaid, clear: nothing is owed there any more }
 function payday(S, earned) {
-  const r = { back: 0, owed: 0, gone: [] }, pink = S.debt > 0; if (pink) { r.back = Math.min(S.debt, Math.round(earned * DEBT.share)); S.money -= r.back; S.debt = Math.max(0, S.debt - r.back - S.part); if (!S.debt) S.part = 0; }
+  const r = { back: 0, owed: 0, gone: [], clear: false }, pink = S.debt > 0; if (pink) { r.back = Math.min(S.debt, Math.round(earned * DEBT.share)); S.money -= r.back; S.debt = Math.max(0, S.debt - r.back - S.part); if (!S.debt) { S.part = 0; r.clear = true; } }
   if (pink) while (bill(S) > S.money) { const p = S.stars.slice().sort((a, b) => wage(b) - wage(a))[0]; r.gone.push(full(p)); release(S, p.at); }
   r.wages = bill(S); if (r.wages > S.money) { S.debt = r.owed = r.wages - S.money; S.part = Math.ceil(S.debt / DEBT.parts); S.money = 0; } else S.money -= r.wages; return r;
 }
