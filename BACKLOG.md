@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 15.
+Round 16, item 1 of "Next" (the career: a loan shark, goals to play for, longer games), branch `claude/round-16`, entered 25 Dec 2026, 23:49 UTC.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
