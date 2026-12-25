@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 8.
+Round 9: "Menus with a style of their own" (item 2 of "Next"; item 1 is gameplay, and round 8 changed that less than three hours ago). Branch `claude/round-9`, entered 25 Dec 2026, 17:46 UTC.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
