@@ -88,6 +88,8 @@ After a medium to big feature update, start an independent subagent to review th
 - `pose()` reads the match but never changes it. Bodies are in feet on a man of six feet; `q.bx`, `q.by` and `q.ft` are in feet on the rink, because blade and puck must meet. Everything moves on damped springs (`ease`, `turn`, `chase`) with a top speed: a target may jump, the body does not.
 - Limits in `pose()`, because real play switches between tasks far more often than a posed test: all of it is worked out in the frame of the hips (`F`), shoulders turn on them by 0.95 rad at most (1.2 in a shot), the blade stays in the reach of `natural()`, never behind his back, and the lower hand is on the stick or off it, never in between for long. `solve()` finds the joints for a camera; elbows swing round the arm at a limited speed. New motions go through these limits, not around them.
 - A skate on the ice points the way it moves over the ice (`f[2]` in `pose()`), so a new leg motion needs only a path for the foot; the toes turn out by themselves. `test/glide.js` measures how well they grip.
+- In a shot the blade follows the puck while it is drawn back and the clip from about 0.1 s before the release, so stick and puck stay together although each finds its own way there. A backswing goes round him on his forehand side. When the pass comes sooner or later than expected, the clock of a one-timer jumps; `pose()` catches up (`q.late`) instead of skipping.
+- An elbow never points up beside the head (`hang()` in `solve()`): an arm that reaches back bends out to the side.
 - A pass has no wind-up in the engine, so `pose()` keeps its own memory of it (`q.act`) and plays sweep, weight shift and follow-through after the puck has gone. The same for a pass taken (`q.gotT`).
 - Painting is the slow part, not the arithmetic: gradients and text cost most. Thin stripes are flat paint, names and numbers are painted once.
 - The top-down view has a slight perspective: `View.up(x, y, z)` leans whatever is above the ice away from the middle of the picture, as from a camera `HC` feet up, tipped by `TIP` so that backs and legs show. The ice itself is flat, so `toWorld()` and taps are unaffected.
@@ -159,6 +161,7 @@ After a medium to big feature update, start an independent subagent to review th
   - taking a pass: the blade reaches out to meet the puck and comes back with it, never waits beside the skates
   - one-timer: the same backswing, a long step at the target, the puck hit back between the skates while the back knee goes down
 - Skating is after film too:
+  - the stride: sitting low with the chest well forward, more so in the first steps; each push goes out and back until the leg is straight; the hips ride over the skate that glides; shoulders turn against the legs and the arms swing with them (push with the right leg, right arm forward), one hand off the stick in a sprint away from the puck, less of all this with the puck (`drive` in `pose()`)
   - turns: the whole man leans into them, up to 35 degrees, skates outside and hips inside, the shoulders nearly level (`bank` in `pose()`). In real play a third of the time somebody is turning hard, so this shows more than any shot
   - crossovers: the outer skate steps over well in front, the inner one pushes away underneath
   - a hard turn without a stride: sitting low on both edges, the inner skate ahead (`tg`)
@@ -230,6 +233,7 @@ Node only:
 - `test/same.js <first seed> <games>`: the same taps give the same game in Chrome's engine (Node), in Safari's (Bun, left out if not installed) and in one whose own maths is a hair off. Run it after every change to the engine or the AI
 - `test/friend.js <seconds> <first seed> [good|mobile|bad|broken]`: two people over a made-up line: the same match on both, how long they wait (hardly ever), how late a tap counts. On 24 Dec 2026 about 125 ms on a good line, 220 on a mobile one, 500 on a bad one
 - `bun test/relay.js`: the relay and the line to it over real sockets, with `test/relay-local.js` standing in for Cloudflare. `SLEEPY=0` in front leaves out its naps and tries the speed limit. Needs `NO_PROXY=localhost` in the cloud
+- `test/hips.js [folder] [first seed]`: do the hips drop or bob in real play. Run it after any change to legs or hips: `stride.js` skates dead straight and shows none of that
 - `test/copy.js <first> <games>`: replays identical to the live game
 - `test/note.js`: moments kept for notes play again the same. `test/note.js page [3d]` (Playwright): the note screen. `test/note.js <file>`: shows the notes in a text somebody has copied out, as strips of pictures
 - `test/trial.js <folder>`: puts the game into a folder, to be published as "Kaukalo trial"
@@ -256,7 +260,8 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `limbs.js`: joints through real play: how often and in what situation one goes where none can, or too fast. `film.js <what> <seed>`: strips of real play following one man (pass, receive, shot, turn, stop, back). Look at these and not only at `moves.js`: flailing limbs in real play did not show in posed scenes
 - `gems.js [seed]`: replays of big saves
 - `tape.js`: the seven tape jobs close up in 3D. `pants.js`: the legs through a stride, from four sides
-- `film3d.js <what> <seed>`: the same strips in 3D, as the person sees them and from close beside the man; also for a save, a goalie, hits (`save`, `goalie`, `hitter`, `down`). The first thing to look at when judging how somebody moves
+- `film3d.js <what> <seed>`: the same strips in 3D, `stride`, `start` and `carry` too, as the person sees them and from close beside the man; also for a save, a goalie, hits (`save`, `goalie`, `hitter`, `down`). The first thing to look at when judging how somebody moves. `GAME=<folder>` in front shows another copy of the game (a worktree of `main`, say) at the same moments, to lay before and after side by side
+- `stride.js [speed]`: a start and a whole stride at full speed close up in 3D, from three sides, with the angles of the knees: the pushing one should get past 150 degrees, the other one stay near 90
 - `falls.js [yaw] [pitch] [kinds]`: each way of falling moment by moment in 3D. `hits3d.js [how many] [seed] [all]`: strips of real hits as the person sees them
 - `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, quick, drive, slap, held, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
