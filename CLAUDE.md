@@ -147,6 +147,11 @@ After a medium to big feature update, start an independent subagent to review th
   - pass: the hands lead, then down over it on bent knees, the lower arm straight at the man, the top hand in to the ribs, the blade low and held out a moment. The puck leaves at once, so all of this is follow-through
   - taking a pass: the blade reaches out to meet the puck and comes back with it, never waits beside the skates
   - one-timer: the same backswing, a long step at the target, the puck hit back between the skates while the back knee goes down
+- Skating is after film too:
+  - turns: the whole man leans into them, up to 35 degrees, skates outside and hips inside, the shoulders nearly level (`bank` in `pose()`). In real play a third of the time somebody is turning hard, so this shows more than any shot
+  - crossovers: the outer skate steps over well in front, the inner one pushes away underneath
+  - a hard turn without a stride: sitting low on both edges, the inner skate ahead (`tg`)
+  - hard stop: hips and skates across, the chest still the way he came, skates out in front and the weight hung back behind them, one hand off the stick, and snow from both blades up to the waist (`hb`)
 - Players have real proportions, measured from video: the head about a seventh of the height and low between wide shoulders, bulky pants, a deep knee bend. No oversized heads, no stiff motions. They stand as in photographs: hips behind the heels, trunk bent about 45 degrees, shoulders over the toes, shins tipped forward about 25 degrees and the boot with them. Hips straight over the skates look like sitting on a chair and leaning back. Shafts are thin.
 - Goalies crouch with the chest over the knees, knees in and skates wide, the pads flaring out. They are drawn no wider than about what `cover()` in `solo.js` stops.
 - The look aims towards modern console hockey games, in steps: first better bodies and motion in the present drawing (done), then real 3D (WebGL) as a setting beside the classic look. Classic is the default, and what phones without 3D get.
@@ -235,7 +240,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, quick, drive, slap, held, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
 - `looks.js [close]`: the 3D skater standing, ready, carrying and at speed, and the goalie, from several sides, to lay beside photographs
-- `shots.js [name[:yaw[:pitch]] ...]`: `pass`, `back` (a backhand pass), `take` (taking one), `slap`, `one`, `quick`, `drive`, `snap` close up in 3D at fourteen moments, from any side, to lay beside film of real ones
+- `shots.js [name[:yaw[:pitch]] ...]`: `cross` (crossovers), `tight` (a gliding turn), `stop`, `pass`, `back` (a backhand pass), `take` (taking one), `slap`, `one`, `quick`, `drive`, `snap` close up in 3D at fourteen moments, from any side, to lay beside film of real ones
 - `side.js <seed>`: a goal replay from the TV camera, on an upright phone and on its side
 
 ## The 3D look (`js/3d/`)
@@ -244,7 +249,7 @@ The setting "Graphics" on the menu and in the pause screen: classic, or the same
 
 `skater3d.html` with `lab/skater.js` is a page of its own for looking at one skater or goalie and for measuring; the game does not use it.
 
-- `js/3d/model.js`: the skater, sculpted from distance functions and meshed when 3D is first shown (75,000 triangles close up, 8,000 from afar). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. The pants are three pieces, a seat and two legs, each on its own thigh: in one piece they were a skirt as soon as he strode. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
+- `js/3d/model.js`: the skater, sculpted from distance functions and meshed when 3D is first shown (75,000 triangles close up, 8,000 from afar). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. The pants are three pieces, a seat and two legs, each on its own thigh: in one piece they were a skirt as soon as he strode. The socks are made one at a time as well, as the rough models tied them together at the knees. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
 - `js/3d/gl.js`: shaders and drawing: shadows, the rink mirrored in the ice at a third of the size, lamps as a formula (`env()`)
 - `js/3d/hall.js`: the spectators and the scoreboard. Each of some 4000 people is a picture on two triangles that turns to the camera, front or back (the pictures are those of `people()` in `side.js`), all in one call; further up they are painted on the stand by the shader. That is about 7% of a frame in software. When the governor has lowered the sharpness, fewer rows are drawn. The screens behind both nets are seen in play, the cube over centre ice only by the TV camera and the Shot Cam, as it would hang in front of the play (`cube`). The picture on them is painted again only when something on it changes
 - `js/3d/arena.js`: boards, glass, stands, nets, puck. `js/3d/scene.js`: `Scene` (who wears what, which model for whom), `Governor` (frame counter, sharpness, the text of the Copy button). `lab/skater.js`: the trial page, the lone skater's routine (`moves()`), its cameras
