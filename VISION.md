@@ -16,6 +16,7 @@ The worst: a player or a whole team doing something no hockey player would.
 
 - Players play their positions: left wing, centre, right wing, left and right defence.
 - The puck goes forward, towards the other end. Passes back or through the middle are risky, and across the front of the own net most of all.
+- The score and the clock show in how a team plays: in front it gets more careful as the end comes nearer, behind it takes more risks.
 
 ### In the own zone
 
