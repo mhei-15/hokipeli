@@ -121,7 +121,7 @@ After a medium to big feature update, start an independent subagent to review th
 - The shootout's scoring on Normal and its yellow ring are settled: keep those numbers when changing `solo.js`. Approaches are wide, shootout goals get replays, and breakaways in real games use the same camera, gliding in and out.
 - Breakaways use the Shot Cam both ways, about one a game for the person and two against. Their goalie is a little sharper there than in the shootout (`level(n, true)`), or goals would go up by one a game. It can be switched off in the pause screen.
 - A game level after one overtime goes to a shootout, except in the playoffs, which play on.
-- Holding Clear or Dump with nobody within 6.5 ft is a slap shot up the ice (`toss()`, `flung()`, `way(c, true)`): 60-90 ft/s from the own half, aimed to stop short of icing, about 100 from the middle, too hard for the goalie to stop behind his net. A tap still goes as soon as the finger lifts. The tapped one is easier to win back, the held one gets further away.
+- Holding Clear or Dump with nobody within 6.5 ft is a slap shot up the ice (`toss()`, `flung()`, `blast()`). From the middle it is a hard dump-in, 80-110 ft/s, that has to stay deep in their end: each way of sending it is followed for six seconds, until the puck has nearly stopped, and one that comes round the boards and out again is no good. Nor is one their goalie can stop. From the own half it goes as deep as it can without icing. Nobody of his own can catch it on the way in (`pass.hard`). On 25 Dec 2026, of 300 held dumps 96% went deep, none came out, their goalie had 9% (a third of the tapped ones). A tap still goes as soon as the finger lifts.
 - Shots on goal are always on screen, under the score. The strip below it says "Delayed icing"; that the offending team cannot change is not mentioned.
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
@@ -161,6 +161,7 @@ After a medium to big feature update, start an independent subagent to review th
 - Skating, stick handling and shots should look like the real thing: snapshots, one-timers from one knee, snow on hard stops.
 - Do not copy club logos or marks. Centre ice shows the club's name in a design of our own.
 - Defenders play the man: the nearest one between the carrier and the net steps out to him in the slot, the others each have a man, held tighter the nearer he is to the net.
+- Nobody gets in behind the defencemen: whoever is furthest up the ice, or will be in half a second, has one of them on the goal side of him (`behind()`), also while the puck is still in the other half. Before this rule a faceoff won back to a defenceman, across to the other and straight up to the centre was a breakaway four times in five.
 - Forwards come back in lanes of their own, goal side of the puck. Only one chases the carrier.
 - A man down, at most one player goes over the far blue line. The next waits at centre ice, the defencemen at their own line. The same with the puck: one forward goes along, the defencemen stay back.
 - A carrier with open ice in front of him takes it, straight up the middle. Pulling up, kicking wide and turning back are for when somebody is in the way.
@@ -188,7 +189,8 @@ Node only:
 - `test/draw.js [how many]`: how often each kind of flick wins a faceoff, where the puck goes, two phones. `test/draw.js pic`: the window, with a real finger (Playwright)
 - `test/roam.js <seconds> <first seed>`: goalies out of their nets. On 25 Dec 2026 about 9 trips a game, 9 in 10 get the puck (13 and one in two before)
 - `test/hits.js <seconds> <first seed> [level]`: hits and knockdowns, where, who has the puck afterwards, penalties. Without a level between two computers
-- `test/fling.js <seconds> <first seed>`: clears and dumps tapped and held in the same situations: speed, how far, icings, who has it next
+- `test/fling.js <seconds> <first seed>`: clears and dumps tapped and held in the same situations: speed, how far, icings, who has it next. `ONLY=dump` in front: those from the middle only
+- `test/drawplay.js <draws> <first seed> [level]`: quick plays off a won faceoff, and how often they end in a breakaway. On 25 Dec 2026 at most 9%. `ONLY='centre'` (or `'own dot'`, `'neutral dot'`, `'their dot'`) in front for one spot
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
 - `test/shape.js <games>`: is the man in the slot checked, do forwards come back in lanes, does a team a man down stay home, does a free carrier go to the net
@@ -226,7 +228,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `again.js`: the second tap on a receiver, and the Shoot button on the left
 - `limbs.js`: joints through real play: how often and in what situation one goes where none can, or too fast. `film.js <what> <seed>`: strips of real play following one man (pass, receive, shot, turn, stop, back). Look at these and not only at `moves.js`: flailing limbs in real play did not show in posed scenes
 - `gems.js [seed]`: replays of big saves
-- `tape.js`: the seven tape jobs close up in 3D
+- `tape.js`: the seven tape jobs close up in 3D. `pants.js`: the legs through a stride, from four sides
 - `falls.js [yaw] [pitch] [kinds]`: each way of falling moment by moment in 3D. `hits3d.js [how many] [seed] [all]`: strips of real hits as the person sees them
 - `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, quick, drive, slap, held, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
@@ -240,7 +242,7 @@ The setting "Graphics" on the menu and in the pause screen: classic, or the same
 
 `skater3d.html` with `lab/skater.js` is a page of its own for looking at one skater or goalie and for measuring; the game does not use it.
 
-- `js/3d/model.js`: the skater, sculpted from distance functions and meshed when 3D is first shown (75,000 triangles close up, 8,000 from afar). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
+- `js/3d/model.js`: the skater, sculpted from distance functions and meshed when 3D is first shown (75,000 triangles close up, 8,000 from afar). `frames()` gives each bone its place, both for the sculptor's pose (`REST`) and in play, so a change to it belongs in both. The pants are three pieces, a seat and two legs, each on its own thigh: in one piece they were a skirt as soon as he strode. Colours and stripes are not on the mesh but in the shader, by where a point is in the sculptor's pose (`vB`)
 - `js/3d/gl.js`: shaders and drawing: shadows, the rink mirrored in the ice at a third of the size, lamps as a formula (`env()`)
 - `js/3d/hall.js`: the spectators and the scoreboard. Each of some 4000 people is a picture on two triangles that turns to the camera, front or back (the pictures are those of `people()` in `side.js`), all in one call; further up they are painted on the stand by the shader. That is about 7% of a frame in software. When the governor has lowered the sharpness, fewer rows are drawn. The screens behind both nets are seen in play, the cube over centre ice only by the TV camera and the Shot Cam, as it would hang in front of the play (`cube`). The picture on them is painted again only when something on it changes
 - `js/3d/arena.js`: boards, glass, stands, nets, puck. `js/3d/scene.js`: `Scene` (who wears what, which model for whom), `Governor` (frame counter, sharpness, the text of the Copy button). `lab/skater.js`: the trial page, the lone skater's routine (`moves()`), its cameras

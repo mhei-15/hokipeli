@@ -29,9 +29,12 @@ const jersey = (x, y, z) => {
   const [s] = armS(x, y, z), t = trunk(x, y, z), a = sleeve(x, y, z); let d = smin(t, a, 0.17); if (d > 0.25) return d; const h = z - HIP, an = Math.atan2(y, x);
   const drape = ridge(noise(an * 2.1 + 9, h * 0.9, 3)) * 0.034 * sm(1.2, 0.1, h) + ridge(noise(x * 2.6, y * 2.6 + 4, z * 1.5)) * 0.02, bunch = Math.sin(s * 25 + noise(x * 4, y * 4, z * 4) * 7) * 0.017 * Math.exp(-(((s - 1.1) / 0.27) ** 2)) + Math.sin(s * 30 + noise(x * 5, y * 5, z * 3) * 6) * 0.013 * Math.exp(-(((s - 1.8) / 0.18) ** 2));
   d -= drape - 0.012 + (a < t + 0.05 ? bunch : 0); return d; };
-// pants: padded, square, cut off above the knee
-const LEGP = tube([[1.95, 0.32, 0.29, 0.03], [2.3, 0.365, 0.33, 0.02], [2.8, 0.42, 0.36, 0], [3.25, 0.38, 0.32, -0.04], [3.5, 0.33, 0.3, -0.06]], 3);
-const pants = (x, y, z) => { let d = smin(LEGP(x, Math.abs(y) - 0.335, z), box(x + 0.05, y, z - 3.42, 0.36, 0.5, 0.3, 0.2), 0.12); d = smin(d, ell(x + 0.16, Math.abs(y) - 0.24, z - 3.2, 0.33, 0.32, 0.36), 0.12); return d < 0.2 ? d - ridge(noise(x * 2.2 + 7, y * 2.2, z * 2)) * 0.018 : d; };
+// pants: padded, square, cut off above the knee. Three pieces, or they would be a skirt as soon as he strides: the seat, which goes with the hips, and two legs, each of
+// which goes with its own thigh and reaches up into the seat
+const LEGP = tube([[1.95, 0.315, 0.275, 0.03], [2.3, 0.36, 0.305, 0.02], [2.8, 0.415, 0.335, 0], [3.25, 0.385, 0.315, -0.04], [3.52, 0.33, 0.28, -0.06]], 2.7), fold = (x, y, z) => ridge(noise(x * 2.2 + 7, y * 2.2, z * 2)) * 0.018;
+const legP = (x, y, z) => { const d = LEGP(x, y - 0.35, z); return d < 0.2 ? d - fold(x, y, z) : d; };
+const seat = (x, y, z) => { const d = smin(box(x + 0.05, y, z - 3.42, 0.36, 0.5, 0.3, 0.2), ell(x + 0.14, Math.abs(y) - 0.24, z - 3.22, 0.34, 0.32, 0.34), 0.12); return d < 0.2 ? d - fold(x, y, z) : d; };
+const pants = (x, y, z) => Math.min(legP(x, Math.abs(y), z), seat(x, y, z));
 const SOCK = tube([[0.5, 0.11, 0.1, -0.13], [0.82, 0.155, 0.145, -0.03], [1.05, 0.215, 0.2, 0.01], [1.45, 0.25, 0.225, 0.02], [1.8, 0.255, 0.23, 0.055], [1.98, 0.285, 0.24, 0.07], [2.2, 0.25, 0.235, 0.03]], 2.3);
 const sock = (x, y, z) => { const v = Math.abs(y) - 0.31, d = SOCK(x, v, z); return d < 0.15 ? d - ridge(noise(x * 3, v * 3, z * 5)) * 0.009 : d; };
 // skate, from the ice under the middle of it
@@ -56,7 +59,7 @@ const pad = (x, y, z) => { const zz = z + 0.16 * Math.max(0, -x - 0.05) ** 2 - 0
 const blocker = (x, y, z) => { const xx = x + 0.35 * Math.max(0, z - 0.35) ** 2 + 0.12 * Math.max(0, -z - 0.2) ** 2; let d = box(xx - 0.17, y, z - 0.08, 0.065, 0.35, 0.62, 0.05); d = smin(d, ell(x + 0.03, y, z - 0.02, 0.18, 0.19, 0.22), 0.06); return smin(d, cone([x, y, z], [-0.05, 0, 0.1], [-0.3, 0, 0.28], 0.17, 0.2), 0.05); };
 const trapper = (x, y, z) => { const c = x - 0.1 * ((y - 0.12) / 0.45) ** 2 - 0.12 * Math.max(0, z - 0.1) ** 2, t = z - 0.18 - (y - 0.36) * 0.25, w = z - 0.12 + (y + 0.2) * 0.35; let d = smin(box(c, y - 0.4 + (z - 0.2) * 0.12, t, 0.13, 0.25, 0.46, 0.12), box(c, y + 0.2 - (z - 0.1) * 0.1, w, 0.13, 0.18, 0.41, 0.12), 0.06); d = smin(d, ell(c, y - 0.08, z - 0.3, 0.13, 0.28, 0.38), 0.05); d = smax(d, -ell(x - 0.27, y - 0.1, z - 0.2, 0.25, 0.32, 0.38), 0.04); d = smin(d, ell(x + 0.05, y - 0.08, z - 0.08, 0.09, 0.4, 0.46), 0.05); d = smin(d, cone([x, y, z], [-0.05, 0, 0.0], [-0.32, 0, 0.14], 0.17, 0.2), 0.05); return smin(d, box(x - 0.03, y + 0.04, z + 0.36, 0.085, 0.34, 0.19, 0.06), 0.04); };
 const maskS = inHead((x, y, z) => { const v = Math.abs(y); let d = ell(x + 0.02, y, z + 0.0, 0.46, 0.365, 0.42); d = smin(d, box(x - 0.12, y, z + 0.2, 0.3, 0.29, 0.26, 0.15), 0.12); d = smin(d, ell(x - 0.25, y, z + 0.42, 0.22, 0.17, 0.15), 0.12); d = smin(d, ell(x - 0.32, y, z - 0.16, 0.16, 0.24, 0.07), 0.08); d -= 0.018 * sm(0.09, 0.03, Math.abs(v - 0.15)) * sm(0.1, 0.25, z); d = smax(d, -(z + 0.52), 0.05); d = smax(d, -box(x - 0.45, y, z + 0.09, 0.28, 0.23, 0.21, 0.12), 0.03); return smax(d, -ell(x, y, z + 0.62, 0.24, 0.24, 0.2), 0.04); });
-const wide = (f, k) => (x, y, z) => f(x, y, z) - k, KEEPER = { jersey: wide(jersey, 0.075), pants: wide(pants, 0.06) };
+const wide = (f, k) => (x, y, z) => f(x, y, z) - k, KEEPER = { jersey: wide(jersey, 0.075), leg: wide(legP, 0.06), seat: wide(seat, 0.06) };
 
 // ---------- mesh ----------
 // Surface nets: one corner of the mesh in every cell the surface runs through, put on the surface, with the slope of the distance as its normal
@@ -76,7 +79,7 @@ function nets(f, lo, hi, h) {
 const frame = (o, x, y, z) => ({ o, x, y, z }), basis = (o, x, y) => { x = unit(x); const z = unit(cross(x, y)); return frame(o, x, cross(z, x), z); }; // y is only a hint
 
 function build(detail, keeper) { // keeper: the goalie, who shares the trunk, arms and head
-  const jers = keeper ? KEEPER.jersey : jersey, pant = keeper ? KEEPER.pants : pants;
+  const jers = keeper ? KEEPER.jersey : jersey, leg = keeper ? KEEPER.leg : legP, hips = keeper ? KEEPER.seat : seat;
   const out = { pos: [], nor: [], bind: [], bone: [], wgt: [], mat: [], ao: [], idx: [], glass: [] }, h = detail;
   const put = (m, mat, weigh, bindOf) => { const o = out.mat.length; m.P.forEach((p, i) => { out.pos.push(...p); out.nor.push(...m.N[i]); out.bind.push(...(bindOf ? bindOf(p, i) : p)); let w = weigh(p, i).filter(a => a[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 4); const s = w.reduce((a, b) => a + b[1], 0); while (w.length < 4) w.push([0, 0]); const q = w.map(a => Math.round(a[1] / s * 255)); q[0] += 255 - q.reduce((a, b) => a + b, 0); out.bone.push(...w.map(a => a[0])); out.wgt.push(...q); out.mat.push(mat); out.ao.push(m.ao ? m.ao[i] : 1); }); for (const i of m.I) out.idx.push(o + i); };
   // how much of the sky each point sees, felt out in the pose he is sculpted in
@@ -84,7 +87,8 @@ function build(detail, keeper) { // keeper: the goalie, who shares the trunk, ar
   const own = (m, f) => { m.ao = m.P.map((p, i) => { const n = m.N[i]; let o = 0, k = 1; for (const s of [0.05, 0.13, 0.26]) { o += k * Math.max(0, s - f(p[0] + n[0] * s, p[1] + n[1] * s, p[2] + n[2] * s)) / s; k *= 0.6; } return clamp(1 - o * 0.6, 0.15, 1); }); return m; };
   const L = (y, k = 0.12) => sm(-k, k, y);
   put(shade(nets(jers, [-0.9, -2.2, 2.9], [0.9, 2.2, 5.4], h)), MAT.jersey, p => { const [s, sd] = armS(...p), arm = sm(-0.1, 0.13, trunk(...p) - sleeve(...p)) * sm(-0.28, 0.18, s), f = sm(0.84, 1.34, s), c = sm(-0.15, 0.85, p[2] - HIP), l = sd > 0, k = sm(0.3, -0.4, p[2] - HIP) * sm(-0.35, 0.3, p[0]) * 0.75 * (1 - arm), w = L(p[1], 0.3); return [[B.thL, k * w], [B.thR, k * (1 - w)], [B.pelvis, (1 - arm) * (1 - c) - k], [B.chest, (1 - arm) * c], [l ? B.upL : B.upR, arm * (1 - f)], [l ? B.foL : B.foR, arm * f]]; });
-  put(shade(nets(pant, [-0.85, -1, 1.8], [0.8, 1, 4], h)), MAT.pants, p => { const t = sm(3.62, 2.85, p[2]), l = L(p[1]); return [[B.pelvis, 1 - t], [B.thL, t * l], [B.thR, t * (1 - l)]]; });
+  put(shade(nets(hips, [-0.85, -1, 2.7], [0.8, 1, 4], h)), MAT.pants, p => { const t = sm(3.3, 2.75, p[2]) * 0.35, l = L(p[1], 0.3); return [[B.pelvis, 1 - t], [B.thL, t * l], [B.thR, t * (1 - l)]]; });
+  for (const sd of [1, -1]) put(shade(nets((x, y, z) => leg(x, y * sd, z), sd > 0 ? [-0.85, -0.25, 1.8] : [-0.85, -1, 1.8], sd > 0 ? [0.8, 1, 3.75] : [0.8, 0.25, 3.75], h)), MAT.pants, p => { const t = sm(3.6, 3.0, p[2]); return [[B.pelvis, 1 - t], [sd > 0 ? B.thL : B.thR, t]]; });
   if (!keeper) put(shade(nets(sock, [-0.4, -0.65, 0.4], [0.45, 0.65, 2.3], h * 0.9)), MAT.sock, p => { const t = sm(2.14, 1.8, p[2]), l = p[1] > 0; { const a = sm(1.15, 0.7, p[2]); return [[l ? B.thL : B.thR, 1 - t], [l ? B.shL : B.shR, t * (1 - a)], [l ? B.ftL : B.ftR, t * a]]; }; });
   const foot = p => [[p[1] > 0 ? B.ftL : B.ftR, 1]], head = p => { const t = sm(HIP + 1.42, HIP + 1.72, p[2]); return [[B.head, t], [B.chest, 1 - t]]; };
   put(shade(nets(boot, [-0.5, -0.55, 0.1], [0.7, 0.55, 1.1], h * 0.7)), MAT.boot, foot); put(nets(holder, [-0.55, -0.45, 0], [0.65, 0.45, 0.28], h * 0.55), MAT.white, foot);
