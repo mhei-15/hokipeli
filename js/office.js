@@ -1,7 +1,7 @@
 // The manager side: choosing a club, the next game, table, lines and players, and keeping the season saved.
 (function (root) {
 'use strict';
-const L = root.HockeyLeague, esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), KEY = 'kaukalo.season';
+const L = root.HockeyLeague, Look = root.HockeyLook, esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), KEY = 'kaukalo.season';
 const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11) / 255; };
 
 class Office {
@@ -29,7 +29,7 @@ class Office {
   async push() { if (!this.doc) return; this.dirty = true; if (this.busy) return; this.busy = true; while (this.dirty) { this.dirty = false; try { await this.doc.set({ json: JSON.stringify(L.pack(this.S)), at: this.S.at || 0 }); } catch (e) { break; } } this.busy = false; }
 
   get club() { return this.S && this.S.clubs[this.S.my]; }
-  start(i) { this.S = L.create(i, Date.now() % 1e9); this.tab = 'next'; this.man = null; this.save(); this.hooks.theme(L.def(this.club)); this.show(); }
+  start(i) { this.S = L.create(i, Date.now() % 1e9); this.tab = 'next'; this.man = null; this.save(); this.hooks.theme(L.def(this.club)); this.show(); this.el.scrollTop = 0; }
 
   // The person's game as the match engine wants it: always playing up the screen in the club's own colours
   match() { const g = L.next(this.S); if (!g) return null; const S = this.S, home = g[0] === S.my, op = home ? g[1] : g[0]; return { g, home, teams: [L.def(this.club), L.def(S.clubs[op], true)], crest: L.def(S.clubs[g[0]]) }; }
@@ -39,10 +39,10 @@ class Office {
   }
 
   act(k, d) {
-    const S = this.S; if (k === 'start') return this.start(+d.i); if (k === 'exit') { this.man = null; return this.hooks.exit(); }
+    const S = this.S, from = this.tab; if (k === 'start') return this.start(+d.i); if (k === 'exit') { this.man = null; return this.hooks.exit(); }
     if (k === 'tab') { this.tab = d.t; this.pick = null; this.want = null; this.msg = ''; this.edit = false; this.man = null; }
     if (k === 'year') this.year = this.year === +d.y ? null : +d.y;
-    if (k === 'man') { if (this.man === null) this.from = this.el.scrollTop; this.man = +d.id; } if (k === 'back') { this.man = null; this.show(); this.el.scrollTop = this.from || 0; return; }
+    if (k === 'man') { if (this.man === null) this.from = this.el.scrollTop; this.man = +d.id; } if (k === 'back') { this.man = null; this.show(-1); this.el.scrollTop = this.from || 0; return; }
     if (k === 'play') return this.hooks.play(this.match());
     if (k === 'sim') { L.advance(S, null, null); this.save(); }
     if (k === 'next') { L.rollover(S); this.save(); }
@@ -56,7 +56,7 @@ class Office {
     if (k === 'copy') return this.copy();
     if (k === 'load') this.load(this.el.querySelector('#paste').value);
     if (k === 'slot') this.swap(+d.id);
-    const y = this.el.scrollTop; this.show(); this.el.scrollTop = /^(tab|want|swap|next|sim|man|edit)$/.test(k) ? 0 : y;
+    const y = this.el.scrollTop, was = this.pucks(); this.show(k === 'man' ? 1 : k === 'tab' ? TABS.findIndex(t => t[0] === d.t) - TABS.findIndex(t => t[0] === from) : 0); this.slide(was); this.el.scrollTop = /^(tab|want|swap|next|sim|man|edit)$/.test(k) ? 0 : y;
   }
   // A season as text, to carry between places that do not share a save: the artifact, the web page, the app on the home screen
   copy() {
@@ -80,21 +80,26 @@ class Office {
   }
   rename(what, v) { v = v.trim().slice(0, 18); if (!v) return this.show(); const c = this.club; if (what === 'club') { c.name = v; c.short = v.slice(0, 3).toUpperCase(); this.hooks.theme(L.def(c)); } else { const p = L.by(c, +what); if (p) L.rename(this.S, p, v); } this.save(); this.show(); }
 
+  // the black puck on what is chosen: where it is now, and off from there to where it is after the screen has been written anew
+  pucks() { return ['nav', '.tac'].map(q => Look.at(this.el.querySelector(q))); }
+  slide(was) { ['nav', '.tac'].forEach((q, i) => Look.slide(this.el.querySelector(q), was[i])); }
+
   // ---------- screens ----------
-  show() {
+  // way: a new page comes in, from the right (1) or from the left (-1); 0: the same page again
+  show(way = 0) {
     this.el.hidden = false; if (!this.S) { this.el.innerHTML = this.choose(); return; }
     const c = this.club, t = L.table(this.S), me = t.findIndex(x => x.i === this.S.my), r = t[me];
-    this.el.innerHTML = `<header><div><h2>${esc(c.name)}</h2><p>Season ${+this.S.year}, ${r.gp ? `${ord(me + 1)} place, ${r.pts} points` : 'opening night'}</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></header>
-<nav>${[['next', 'Game'], ['lines', 'Lines'], ['table', 'Table'], ['players', 'Players'], ['market', 'Market'], ['awards', 'Awards']].map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${this.tab === k}">${n}</button>`).join('')}</nav><main>${this.man !== null && L.find(this.S, this.man) ? this.card(L.find(this.S, this.man)) : this[this.tab](t)}</main>`;
+    this.el.innerHTML = `<header><div><h2>${esc(c.name)}</h2><p>Season ${+this.S.year}, ${r.gp ? `${ord(me + 1)} place, ${r.pts} points` : 'opening night'}</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></header>
+<nav>${TABS.map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${this.tab === k}">${n}</button>`).join('')}</nav><main${way ? ` class="new" style="--way:${way > 0 ? 12 : -12}px"` : ''}>${this.man !== null && L.find(this.S, this.man) ? this.card(L.find(this.S, this.man)) : this[this.tab](t)}</main>`;
   }
-  choose() { return `<header><div><h2>Pick your club</h2><p>Liiga 2026–27: 16 games, then playoffs for the top eight.</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></header><main><div class="clubs">${L.CLUBS.map((c, i) => `<button data-do="start" data-i="${i}" style="background:${c.kit.body};border-color:${c.kit.trim};color:${c.kit.num}">${esc(c.name)}</button>`).join('')}</div><p>Line-ups are from December 2026. Ratings are this game’s own estimates from this season’s numbers.</p>${this.mover()}</main>`; }
+  choose() { return `<header class="plain"><div><h2>Pick your club</h2><p>Liiga 2026–27: 16 games, then playoffs for the top eight.</p></div><button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></header><main><div class="clubs">${L.CLUBS.map((c, i) => `<button data-do="start" data-i="${i}">${Look.sweater(c.kit, c.short)}${esc(c.name)}</button>`).join('')}</div><p>Line-ups are from December 2026. Ratings are this game’s own estimates from this season’s numbers.</p>${this.mover()}</main>`; }
 
   next(t) {
-    const S = this.S, g = L.next(S), nm = i => esc(S.clubs[i].name), row = r => `<li class="${r[0] === S.my || r[1] === S.my ? 'me' : ''}"><span>${nm(r[0])}</span><b>${r[2]}–${r[3]}${r[4] ? ' OT' : ''}</b><span>${nm(r[1])}</span></li>`; let h = '';
-    if (S.champ !== null) { const mine = S.champ === S.my; h += `<div class="card hero"><h3>${mine ? 'Champions!' : nm(S.champ) + ' are champions'}</h3><p>${mine ? `${nm(S.my)} win the title in season ${S.year}.` : 'There is always next season.'}</p><button class="big" data-do="next">Start season ${S.year + 1}</button></div>`; }
+    const S = this.S, g = L.next(S), nm = i => esc(S.clubs[i].name), shirt = i => Look.sweater(L.CLUBS[S.clubs[i].kit].kit, S.clubs[i].short), row = r => `<li class="${r[0] === S.my || r[1] === S.my ? 'me' : ''}"><span>${nm(r[0])}</span><b>${r[2]}–${r[3]}${r[4] ? ' OT' : ''}</b><span>${nm(r[1])}</span></li>`; let h = '';
+    if (S.champ !== null) { const mine = S.champ === S.my; h += `<div class="card hero"><div class="meet cup">${shirt(S.champ)}</div><h3>${mine ? 'Champions!' : nm(S.champ) + ' are champions'}</h3><p>${mine ? `${nm(S.my)} win the title in season ${S.year}.` : 'There is always next season.'}</p><button class="big" data-do="next">Start season ${S.year + 1}</button></div>`; }
     else if (g) {
-      const home = g[0] === S.my, op = home ? g[1] : g[0], o = t.findIndex(x => x.i === op), C = L.CLUBS[S.clubs[op].kit].kit, ser = S.po && S.po.series.find(s => s.t.includes(S.my));
-      h += `<div class="card hero"><p>${S.po ? ['', 'Quarter-final', 'Semi-final', 'Final'][S.po.round] + `, series ${ser.w[ser.t.indexOf(S.my)]}–${ser.w[1 - ser.t.indexOf(S.my)]}, first to ${L.WINS}` : `Game ${t[t.findIndex(x => x.i === S.my)].gp + 1} of ${S.days.length - 1}, ${home ? 'home' : 'away'}`}</p><h3><i style="background:${C.body};border-color:${C.trim}"></i>${nm(op)}</h3>${t[o].gp ? `<p>${S.po ? 'Finished' : 'Now'} ${ord(o + 1)}${t[o].form.length ? `, ${t[o].w + t[o].otw} wins and ${t[o].l + t[o].otl} losses` : ''}</p>` : ''}<button class="big" data-do="play">Play</button><button class="ghost" data-do="sim">Skip it and simulate</button></div>`;
+      const home = g[0] === S.my, op = home ? g[1] : g[0], o = t.findIndex(x => x.i === op), ser = S.po && S.po.series.find(s => s.t.includes(S.my));
+      h += `<div class="card hero"><p>${S.po ? ['', 'Quarter-final', 'Semi-final', 'Final'][S.po.round] + `, series ${ser.w[ser.t.indexOf(S.my)]}–${ser.w[1 - ser.t.indexOf(S.my)]}, first to ${L.WINS}` : `Game ${t[t.findIndex(x => x.i === S.my)].gp + 1} of ${S.days.length - 1}, ${home ? 'home' : 'away'}`}</p><div class="meet">${shirt(S.my)}${shirt(op)}</div><h3>${nm(op)}</h3>${t[o].gp ? `<p>${S.po ? 'Finished' : 'Now'} ${ord(o + 1)}${t[o].form.length ? `, ${t[o].w + t[o].otw} wins and ${t[o].l + t[o].otl} losses` : ''}</p>` : ''}<button class="big" data-do="play">Play</button><button class="ghost" data-do="sim">Skip it and simulate</button></div>`;
     } else h += `<div class="card hero"><h3>${S.po && S.po.seeds.includes(S.my) ? 'Knocked out' : 'Season over'}</h3><p>The playoffs go on without you.</p><button class="big" data-do="sim">Play out the round</button></div>`;
     if (S.po) h += `<h4>${['', 'Quarter-finals', 'Semi-finals', 'Final'][S.po.round]}</h4><ul class="res">${S.po.series.map(s => `<li class="${s.t.includes(S.my) ? 'me' : ''}"><span>${nm(s.t[0])}</span><b>${s.w[0]}–${s.w[1]}</b><span>${nm(s.t[1])}</span></li>`).join('')}</ul>`;
     if (S.aw && S.aw.length && (S.champ !== null || S.po && S.po.round === 1)) h += `<h4>Awards, season ${S.year}</h4>${this.prizes(S.aw)}`;
@@ -144,7 +149,7 @@ class Office {
     const old = S.log.slice().reverse(), year = x => `<p>Champions: <strong>${nm(x.champ)}</strong>${x.champ !== S.my && x.me ? `<br>${nm(S.my)} finished ${ord(x.me)}${x.fell ? `, out in the ${['', 'quarter-finals', 'semi-finals', 'final'][x.fell]}` : ''}` : ''}</p>${x.aw && x.aw.length ? this.prizes(x.aw) : ''}`;
     const cups = old.filter(x => x.champ === S.my).length; if (cups) h += `<p class="cups">${nm(S.my)} have won ${cups === 1 ? 'one title' : cups + ' titles'} with you.</p>`;
     if (old.length) h += `<h4>Season ${+old[0].year}</h4>${year(old[0])}`;
-    if (old.length > 1) h += `<h4>Earlier seasons</h4>${old.slice(1).map(x => { const on = this.year === x.year; return `<button class="yr" data-do="year" data-y="${+x.year}" aria-expanded="${on}"><span>Season ${+x.year}</span><span>${nm(x.champ)}</span><svg width="14" height="9" viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5L7 7l5.5-5.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg></button>${on ? `<div class="card">${year(x)}</div>` : ''}`; }).join('')}`;
+    if (old.length > 1) h += `<h4>Earlier seasons</h4>${old.slice(1).map(x => { const on = this.year === x.year; return `<button class="yr" data-do="year" data-y="${+x.year}" aria-expanded="${on}"><span>Season ${+x.year}</span><span>${nm(x.champ)}</span><svg width="14" height="9" viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5L7 7l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>${on ? `<div class="card">${year(x)}</div>` : ''}`; }).join('')}`;
     const book = [['sp', 'Most points in a season', 1], ['sg', 'Most goals in a season', 1], ['cp', 'Most points in a career'], ['cg', 'Most goals in a career'], ['cw', 'Most wins by a goalie, career']].filter(b => S.rec[b[0]].length);
     if (book.length) h += `<h3 class="rec">Records</h3>${book.map(([k, n, one]) => `<h4>${n}</h4><table class="tbl"><tbody>${S.rec[k].map(e => `<tr class="${e[2] === S.my ? 'me' : ''}"><td>${this.name(e[0], e[1], S.clubs[e[2]].name + (one ? `, season ${e[4]}` : `, ${e[4]} season${e[4] === 1 ? '' : 's'}`))}</td><td><b>${+e[3]}</b></td></tr>`).join('')}</tbody></table>`).join('')}<p class="note">Regular season only, counted from season ${+S.from}. A season goes into the books when its champion is known.</p>`;
     return h;
@@ -155,6 +160,7 @@ class Office {
   }
 }
 const ahead = S => S.year * 1000 + S.day * 10 + (S.po ? 200 + S.po.series.reduce((n, x) => n + x.w[0] + x.w[1], 0) + S.po.round * 50 : 0) + (S.champ !== null ? 500 : 0); // how far a season has got
+const TABS = [['next', 'Game'], ['lines', 'Lines'], ['table', 'Table'], ['players', 'Players'], ['market', 'Market'], ['awards', 'Awards']];
 const AWARD = { mvp: 'Player of the season', pts: 'Most points', goals: 'Most goals', gk: 'Best goalie', d: 'Best defenceman', young: `Best young player, ${L.YOUNG} or under`, po: 'Best man of the playoffs' }, AVG = 'Avg is goals against per game, SO is shutouts.';
 const ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
 Office.lum = lum; root.HockeyOffice = Office;
