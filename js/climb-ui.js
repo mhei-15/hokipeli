@@ -27,7 +27,7 @@ class Climber {
       const kept = snap.exists ? snap.data() : {}, raw = kept.json ? JSON.parse(kept.json) : null, got = C.open(raw); if (raw && !got) return; // saved by a newer version of the game: leave it alone
       while (this.hooks.playing()) await new Promise(r => setTimeout(r, 1000)); // never swap the career under a running game
       this.doc = doc; const gone = Math.max(this.gone(), +kept.gone || 0); if (this.S && this.S.born === this.begun && this.begun <= gone) this.S.born = this.begun = gone + 1; const far = got && got.born > gone ? got : null, own = this.S && this.S.born > gone ? this.S : null, d = !far ? -1 : !own ? 1 : ahead(far) - ahead(own) || far.at - own.at; this.gone(gone);
-      if (d > 0 || this.S && !own) { this.S = far; this.clean(); this.line(); this.local(); if (!this.el.hidden) { if (far) this.hooks.theme(C.team(far)); this.show(); } }
+      if (d > 0 || this.S && !own) { if (far && far.game) delete far.game.now; /* how it stood on the other phone means nothing here */ this.S = far; this.clean(); this.line(); this.local(); if (!this.el.hidden) { if (far) this.hooks.theme(C.team(far)); this.show(); } }
       if (d < 0 && (own || got)) this.push(); // (own || got): this one is newer, or the one there has been thrown away here
     } catch (e) { }
   }
