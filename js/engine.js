@@ -179,7 +179,7 @@ class Match {
   mk(T, pos) {
     return { T, team: T.id, pos, x: 0, y: 0, vx: 0, vy: 0, face: T.dir > 0 ? Math.PI / 2 : -Math.PI / 2, tx: 0, ty: 0, urg: 0.6, look: null,
       stun: 0, cool: 0, hitCool: 0, noTouch: 0, stride: this.rand() * 6, brake: 0, stopCool: 0, side: 1, swing: 0, wind: 0, gotT: 0, thinkT: 0,
-      role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, rush: 0, fling: null, fell: null, deke: 0, dekeCool: 0, seed: this.rand() * 10 };
+      role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, gx: 0, gy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, rush: 0, fling: null, fell: null, deke: 0, dekeCool: 0, seed: this.rand() * 10 };
   }
 
   // ---------- who is on the ice ----------
@@ -233,7 +233,7 @@ class Match {
   }
 
   place(p, x, y) {
-    Object.assign(p, { x, y, tx: x, ty: y, vx: 0, vy: 0, stun: 0, cool: 0, hitCool: 0, noTouch: 0, wind: 0, slot: null, down: 0, brake: 0, wx: 0, wy: 0, ax: 0, ay: 0, fv: 0, hv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, pushing: 0, deke: 0, plan: null, fling: null, fell: null, role: '' });
+    Object.assign(p, { x, y, tx: x, ty: y, vx: 0, vy: 0, stun: 0, cool: 0, hitCool: 0, noTouch: 0, wind: 0, slot: null, down: 0, brake: 0, wx: 0, wy: 0, gx: 0, gy: 0, ax: 0, ay: 0, fv: 0, hv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, pushing: 0, deke: 0, plan: null, fling: null, fell: null, role: '' });
     p.face = p.hip = atan2(this.puck.y - y, this.puck.x - x);
   }
 
@@ -410,6 +410,7 @@ class Match {
     let wx, wy;
     if (p.rest) { const k = Math.max(0, s - 7 * dt * 8) / (s || 1); wx = p.vx * k + dx * 0.25; wy = p.vy * k + dy * 0.25; }
     else { let sp = max * p.urg; if (!thru && !p.thru) sp = Math.min(sp, Math.sqrt(2 * (direct ? 18 : 13) * Math.max(0, d - 0.8))); wx = d > 0.01 ? dx / d * sp : 0; wy = d > 0.01 ? dy / d * sp : 0; }
+    if (p.gx || p.gy) { wx += p.gx; wy += p.gy; const v = hyp(wx, wy); if (v > max) { wx *= max / v; wy *= max / v; } } // out of a teammate's way, see HockeyAI.apart
     const kf = 1 - exp(-dt / (direct ? 0.08 : 0.22)); p.wx += (wx - p.wx) * kf; p.wy += (wy - p.wy) * kf; wx = p.wx; wy = p.wy;
 
     // stay onside: never glide over the attacking blue line before the puck
@@ -428,8 +429,8 @@ class Match {
     const ox = p.vx, oy = p.vy; p.vx += al * hx - at * hy; p.vy += al * hy + at * hx; p.x += p.vx * dt; p.y += p.vy * dt;
     const ka = 1 - exp(-dt / 0.1); p.ax += ((p.vx - ox) / dt - p.ax) * ka; p.ay += ((p.vy - oy) / dt - p.ay) * ka;
 
-    // strides: push while there is speed to gain, then glide for a moment once up to pace
-    let eff = p.rest || p.brake > 0.15 || p.kneel > 0 || p.one || p.wind > 0 || p.clip && ct < 0.4 && p.clip.k !== 'poke' || dsp < 4 || dsp < s - 2.5 ? 0 : clamp(0.4 + dsp / max * 0.6, 0, 1);
+    // strides: push while there is speed to gain, then glide for a moment once up to pace. In his spot he stands, unless he is getting out of somebody's way
+    let eff = p.rest && hyp(p.gx, p.gy) < 3 || p.brake > 0.15 || p.kneel > 0 || p.one || p.wind > 0 || p.clip && ct < 0.4 && p.clip.k !== 'poke' || dsp < 4 || dsp < s - 2.5 ? 0 : clamp(0.4 + dsp / max * 0.6, 0, 1);
     if (eff && p.urg < 0.97 && s > dsp - 1.5 && sin(this.t * 1.9 + p.seed) > 0.05) eff = 0;
     p.pushing += (eff - p.pushing) * (1 - exp(-dt / (eff > p.pushing ? 0.12 : 0.2)));
     const ns = hyp(p.vx, p.vy), old = Math.floor(p.stride / Math.PI);
