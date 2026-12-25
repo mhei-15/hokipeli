@@ -1,0 +1,74 @@
+# Vision
+
+What the game is trying to become. `CLAUDE.md` says how it is and what has been decided, `BACKLOG.md` what comes next. This page is for choosing between things: what to work on, and which way to go when a detail is open. It decides nothing that `CLAUDE.md` has already settled, and gives nobody leave to release more than `WORKING-ALONE.md` allows.
+
+## The game in a few sentences
+
+Ice hockey for the phone that is easy to pick up: few controls, and a game is over in 5 to 10 minutes at most, so that one always fits in. The person decides when to pass and when to shoot. Everything else the players do by themselves, so the game stands or falls with how believably they do it.
+
+The best feeling in it: taking the other team's defence apart with crisp passing, and scoring.
+
+The worst: a player or a whole team doing something no hockey player would.
+
+## What makes it hockey
+
+### Everywhere
+
+- Players play their positions: left wing, centre, right wing, left and right defence.
+- The puck goes forward, towards the other end. Passes back or through the middle are risky, and across the front of the own net most of all.
+
+### In the own zone
+
+- The first thing is to get the puck out, above all when stuck there on tired legs: out, and then a line change.
+
+### Through the middle
+
+- With a lane, skate it in. Without one, dump it into the corner and chase it.
+
+### In their zone
+
+- The puck goes round the outside until a shooting lane opens.
+- Forwards cycle it low to open up a big chance in the slot.
+
+### Power play
+
+- Set up in the zone, then move the puck until a good chance is there: a pass through the seam to a one-timer, a pass to the back door, or a shot from the slot.
+
+### A man short
+
+- Hold a formation that keeps shots away from the dangerous places and blocks one-timers.
+- The aim is to use up the penalty. Win the puck, clear it, change.
+
+### Never
+
+- All five backing off, with nobody after the puck, a goal behind with ten seconds left
+- Passing back on a breakaway, or throwing the puck into the corner
+
+## The fun on top
+
+The tactics are real, the big moments may be larger than life. The model is the 1989 game Face Off!, with its small games inside the game. There already: the breakaway camera, the faceoff window with its flick, playing the goalie in the shootout, hard hits.
+
+More in this spirit is welcome, for example over-the-top hits and dekes. Good ideas for new ones are wanted: they go to "Needs a decision" in the backlog, as a new mode or control is always asked first. They must not make the game harder to pick up, or much longer.
+
+## How it looks
+
+In this order:
+
+1. **A steady 60 frames a second** on an iPhone from 2023.
+2. **Players who move believably.** This is where the work goes.
+3. Rink, spectators and everything else around the game.
+
+What believable means:
+
+- **Skating:** forward strides, crossovers, hockey stops, skating backwards and crossovers backwards. The body obeys physics: a deep knee bend, leaning forward, and the power coming from legs that push back into the ice.
+- **Stickhandling:** dribbling at speed, shielding the puck from defenders with the body, and keeping it on the forehand when possible, where the strongest play is.
+- **Shooting:** wrist shots, snapshots, slap shots and one-timers. He leans on the stick, pushes with the lower hand and pulls with the upper one, the shaft bends, and the puck is whipped away.
+- **Never:** shooting with his back to the net, or arms and legs bent as none can bend.
+
+## What feels most wrong today
+
+As of 25 Dec 2026. Take a line out once it has been tried and found right.
+
+- The skating stride is not realistic: it looks neither dynamic nor powerful.
+- Shots often put players into impossible positions, with arms or legs bent unnaturally.
+- Passes leave the stick with a speed and accuracy that do not fit the player's position. Somebody who is not looking where he passes, or whose stick is in an awkward place, cannot pass hard or accurately.

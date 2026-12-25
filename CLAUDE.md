@@ -4,6 +4,8 @@ Mobile, single-player, top-down ice hockey. The person only passes and shoots. N
 
 "The person" in these notes and in the code is whoever is playing the game.
 
+What the game is trying to become, and what matters most in it, is in `VISION.md`. Read it before choosing what to work on or how something should look or play.
+
 ## How it is built
 
 Plain JavaScript, no framework, no bundler, no build step. `index.html` loads `js/*.js` in order; each file is an IIFE that puts one
