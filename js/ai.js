@@ -191,6 +191,8 @@ const AI = {
     }
     const Z = G ? null : spots('with', py < 25.3 ? 'mid' : T.entryT < 2.3 ? 'go' : 'set', lf, px, py, s);
     if (Z && Z[0].length === F.length && Z[1].length === D.length) { [fs, ds] = Z; if (py >= 25.3) loose = Math.min(loose, 5); else fs = fs.map(([x, y, r]) => [x, Math.max(y + 9, Math.min(py + 6, y + 18)), r]); } // a little further ahead than real forwards: passing up ice is all the player can do
+    // Between the lines everybody has a lane of his own and somebody is well ahead of the puck, up to the line: whoever has it always looks at a man further up, and the other team has to spread out as well
+    if (Z && py > -28 && py < 25.3 && !G && X.up >= 0) { const L = fs.map(z => z[0]), wide = Math.abs(px) > 12, far = [-s * 25, clamp(py + 22, -20, 23), 'wide lane'], mid = [wide ? 0 : s * 27, clamp(py + (wide ? 15 : 12), -20, 23), wide ? 'middle lane' : 'strong lane']; fs = fs.length < 2 ? [far] : [far, mid, ...fs.slice(2).map(() => [s * 30, clamp(py + 25, -20, 23), 'strong lane'])]; }
     // with a lead to protect one forward stays high and the defencemen stay back; pressing, the far defenceman comes in from the line
     if (X.push === 0 && T.post === 0 && !G) { if (py < 25.3) ds = ds.map(([x, y, r]) => [x, y - 9, r]); else if (fs.length > 1) { const i = fs.reduce((m, z, i) => z[1] < fs[m][1] ? i : m, 0); fs = fs.map(([x, y, r]) => [x, Math.min(y, 62), r]); fs[i] = [-s * 7, 34, 'high F']; } }
     else if (T.post === 2 && X.up === 0 && py > 58 && ds.length > 1) { ds = ds.slice(); const i = Math.abs(ds[0][0] - px) > Math.abs(ds[1][0] - px) ? 0 : 1; ds[i] = [-s * 12, 48, 'D activates']; }
@@ -548,6 +550,9 @@ const AI = {
     const T = c.T, X = T.ctx, me = X.me(c), d = X.d, pk = M.puck, O = X.O.sk, held = M.t - c.gotT, noise = () => M.gauss() * 0.009 * (T.person ? 1 : M.fuzz);
     let near = 99, ahead = 0; for (const o of O) { const l = X.me(o), q = hyp(l.x - me.x, l.y - me.y); near = Math.min(near, q); if (l.y > me.y - 2 && q < 24) ahead++; }
     const press = clamp(1 - (near - 3) / 11, 0, 1);
+    // Between the blue lines the puck goes forward or it goes deep. Only now and then, with nobody near, does he turn it back for a new start, more often with a man more; and he has to when a teammate is still offside
+    if (c.dumpT !== c.gotT) { c.dumpT = c.gotT; c.dumpQ = M.rand(); c.backQ = M.rand(); }
+    const mid = me.y > -25 && me.y < 25.3, inside = T.offs || T.sk.some(p => p !== c && X.me(p).y > 26), few = T.sk.length < 4 && X.up === 0, /* 3 on 3: there is room to circle back, and nobody gives the puck away */ back = inside || few || near > 15 && c.backQ < (X.pp ? 0.4 : 0.12);
     // carry on
     const fx = clamp(me.x + me.vx * 0.8, -40, 40), fy = clamp(me.y + me.vy * 0.8, -98, 98), keep = 1 - 0.42 * press * press, cost = (x, y) => 0.02 + 1.1 * threat(-x, -y) * (y < -25 ? 1 : 0.7);
     let best = { k: 'carry', v: keep * Math.max(threat(fx, fy), threat(me.x, me.y)) - (1 - keep) * cost(me.x, me.y) + (held < 1.1 ? 0.02 : 0.008) - Math.max(0, held - 2.6) * 0.012 + (near > 10 ? 0.008 : 0) };
@@ -568,26 +573,29 @@ const AI = {
     for (const m of T.sk) {
       if (m === c || m.stun > 0) continue; const l = X.me(m), [tx, ty] = M.lead(c, m, 65), lx = tx * d, ly = ty * d, L = hyp(tx - pk.x, ty - pk.y);
       if (me.y > 26 && (l.y < 27.5 || ly < 27)) continue; // once in, it stays in
-      if (L < 7 || L > 105) continue; if (ly > 25 && (T.offs || (me.y < 25.3 && T.sk.some(p => p !== c && X.me(p).y > 26)))) continue; if (me.y < 0 && ly > 24 && L > 70) continue;
+      if (mid && ly < me.y - 5 && !back) continue; if (L < 7 || L > 105) continue; if (ly > 25 && (T.offs || (me.y < 25.3 && T.sk.some(p => p !== c && X.me(p).y > 26)))) continue; if (me.y < 0 && ly > 24 && L > 70) continue;
       let P = lane(M, T, pk.x, pk.y, tx, ty, clamp(44 + L * 0.62, 50, 86)) * (1 - L * 0.0016); let sep = 99; for (const o of O) { const q = X.me(o); sep = Math.min(sep, hyp(q.x + q.vx * 0.3 - lx, q.y + q.vy * 0.3 - ly)); }
       P *= clamp(0.62 + sep * 0.045, 0.6, 1);
       if (me.y < -60 && Math.abs(pk.x) < 40 && ly < -62 && Math.abs(lx) < 18 && Math.abs(me.x) > 18 && ly > -86) P *= 0.75; // no pucks through your own slot
       let val = threat(lx, ly) * (0.8 + Math.min(sep, 14) * 0.028); if (ly > 50 && xg(lx, ly) > 0.07 && Math.abs(lx - me.x) > 14) val += 0.03; // cross-ice, goalie has to move
-      const mx = (pk.x + tx) * d / 2, my = (pk.y + ty) * d / 2, v = P * val - (1 - P) * cost(lerp(mx, lx, 0.4), lerp(my, ly, 0.4)) + noise() + (press > 0.4 ? 0.012 : 0) - (ly < me.y - 6 && me.y > -30 && me.y < 25 ? 0.01 + (press < 0.3 ? 0.008 : 0) : 0) + (cyc && m === T.cyc ? 0.055 : 0) + (me.y > 30 && ly > 84 && Math.abs(lx) > 8 ? 0.02 : 0) - (c.viaPass && held < 0.4 && pk.lastPasser === m ? 0.01 : 0);
-      if (v > best.v) best = { k: 'pass', v, m };
+      const mx = (pk.x + tx) * d / 2, my = (pk.y + ty) * d / 2, v = P * val - (1 - P) * cost(lerp(mx, lx, 0.4), lerp(my, ly, 0.4)) + noise() + (press > 0.4 ? 0.012 : 0) + (mid && ly > me.y + 6 ? 0.006 : 0) - (ly < me.y - 6 && me.y < 25 ? mid ? 0.01 : 0.008 + 0.01 * clamp((me.y + 75) / 40, 0, 1) : 0) + (cyc && m === T.cyc ? 0.055 : 0) + (me.y > 30 && ly > 84 && Math.abs(lx) > 8 ? 0.02 : 0) - (c.viaPass && held < 0.4 && pk.lastPasser === m ? 0.01 : 0);
+      if (v > best.v) best = { k: 'pass', v, m, on: ly - me.y };
     }
     // dump it in, or clear it
     if (me.y > 0.5 && me.y < 25 && isF(c) && !c.alone) { // two or more standing up at the line: put it behind them
       const wall = X.pp && press < 0.6 ? 0 : O.filter(o => { const l = X.me(o); return l.y > me.y - 1 && l.y < me.y + 34 && Math.abs(l.x - me.x) < 22; }).length;
-      if (c.dumpT !== c.gotT) { c.dumpT = c.gotT; c.dumpQ = M.rand(); } const want = wall >= 3 ? 0.62 : wall === 2 ? 0.36 : X.pp ? 0 : 0.1; // with forwards coming back in their lanes there is nearly always somebody ahead
-      if (c.dumpQ < want && (me.y > 11 || press > 0.3) && !T.sk.some(p => p !== c && X.me(p).y > 26)) best = { k: 'dump', v: 1 };
+      const want = wall >= 3 ? 0.62 : wall === 2 ? 0.36 : X.pp ? 0 : 0.1; // with forwards coming back in their lanes there is nearly always somebody ahead
+      if (c.dumpQ < want && (me.y > 11 || press > 0.3) && !inside) best = { k: 'dump', v: 1 };
     }
-    if (me.y < -30 && press > 0.6 && ahead >= 1) { const v = -0.012 + noise(); if (v > best.v) best = { k: 'clear', v, pt: [sgn(me.x || 1) * 41, -4 + M.rand() * 16] }; }
+    // a man on him and nobody to give it to further up: he does not wait to lose it, but puts it in deep, or before centre off the boards to where a forward gets to it
+    if (mid && !few && best.k === 'carry' && press > (me.y > 0.5 ? 0.45 : 0.68) && ahead > 0 && held > 0.35 && !c.alone && !inside && c.dumpQ < (X.pp ? 0.3 : 0.7)) best = { k: 'dump', v: 1, soft: true };
+    if (me.y < -30 && press > 0.6 && ahead >= 1) { const v = -0.012 + noise(); if (v > best.v) best = { k: 'clear', v }; }
+    if (me.y < -30 && me.y > -84 && press > 0.5 && ahead > 0 && best.k === 'pass' && best.on < -6 && c.dumpQ < 0.6) best = { k: 'clear', v: 0 }; // rather out than further back with a man on him
     // hemmed in on tired legs, or hanging on to a lead late: any way out will do, even all the way down
     if (me.y < -45 && press > 0.45 && X.up >= 0 && !X.O.out) { const lead = T.score - X.O.score, late = M.period === 3 && M.clock < M.periodLen * 0.25 && lead > 0, tired = clamp((T.lineT - 26) / 20, 0, 1); if (best.k !== 'shoot' && M.rand() < (late ? 0.3 : 0.05) + tired * 0.18) { M.dumpIn(c, true); return; } }
     if (best.k === 'shoot') M.shoot(c, 0);
     else if (best.k === 'pass') { pk.lastPasser = c; M.pass(c, best.m); }
-    else if (best.k === 'dump' || best.k === 'ice' || best.k === 'clear') { if (best.k !== 'dump' && X.up < 0 && !M.crowded(c, 10)) M.hurl(c); else { const at = best.k === 'dump' || me.y > -25 ? null : this.gap(X, c); if (at) M.aimed(c, at); else M.dumpIn(c); } } // with room a slap shot, when it cannot be icing or the net is empty
+    else if (best.k === 'dump' || best.k === 'ice' || best.k === 'clear') { if (best.k !== 'dump' && X.up < 0 && !M.crowded(c, 10)) M.hurl(c); else { const at = best.k === 'dump' || me.y > -25 ? null : this.gap(X, c); if (at) M.aimed(c, at); else M.dumpIn(c, false, best.soft); } } // with room a slap shot, when it cannot be icing or the net is empty
   }
 };
 

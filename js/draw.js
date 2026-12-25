@@ -19,6 +19,8 @@ class Draw {
   paint(M, D, W, H) {
     const g = this.g, me = M.user, k = H / 170, cx = W / 2, cy = H * 0.53, [A, B] = [M.teams[me], M.teams[1 - me]], fell = D.down ? M.t - D.down : -1, q = D.q[me], foe = D.q[1 - me], won = D.won, since = won >= 0 ? M.t - D.over : -1;
     g.fillStyle = '#eef4f8'; g.fillRect(0, 0, W, H); g.lineCap = 'round';
+    // decided: the ice turns a little green if it is ours, a little red if it is theirs. No words
+    if (won >= 0) { const c = won === me ? '24,160,84' : '214,40,52', a = smooth(since / 0.12), w = g.createRadialGradient(cx, cy, 20 * k, cx, cy, W * 0.62); w.addColorStop(0, `rgba(${c},${0.1 * a})`); w.addColorStop(1, `rgba(${c},${0.42 * a})`); g.fillStyle = w; g.fillRect(0, 0, W, H); }
     g.strokeStyle = 'rgba(120,150,170,.28)'; g.lineWidth = 0.8; for (let i = 0; i < 9; i++) { const x = (i * 67 % 100) / 100 * W, y = (i * 41 % 100) / 100 * H; g.beginPath(); g.arc(x, y + 60 * k, 70 * k + i * 9, 4.2 + i * 0.13, 5.0 + i * 0.13); g.stroke(); }
     g.strokeStyle = '#c8323c'; g.lineWidth = 3.4 * k; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.moveTo(cx + x * 50 * k, cy + y * 66 * k); g.lineTo(cx + x * 50 * k, cy + y * 30 * k); g.lineTo(cx + x * 96 * k, cy + y * 30 * k); g.stroke(); }
     g.fillStyle = '#c8323c'; g.beginPath(); g.arc(cx, cy, 25 * k, 0, TAU); g.fill(); g.fillStyle = '#eef4f8'; g.beginPath(); g.arc(cx, cy, 20 * k, 0, TAU); g.fill(); g.fillStyle = '#c8323c'; g.beginPath(); g.arc(cx, cy, 16 * k, 0, TAU); g.fill();
@@ -39,9 +41,9 @@ class Draw {
     const off = won >= 0 ? null : 0; stick(B, 1, won === 1 - me ? dir : null, won >= 0 ? 1 : fell - (foe && foe.a !== null ? foe.r : 0.3), won >= 0 ? won : undefined); stick(A, 0, q && q.a !== null ? q.a : won === me ? dir : null, q && q.a !== null ? fell - q.r : won >= 0 ? 1 : -1, off === null ? won : undefined);
     g.fillStyle = `rgba(20,30,40,${s > 1 ? 0.2 : 0.3})`; g.beginPath(); g.ellipse(x + 9 * (s - 0.8), y + 11 * (s - 0.8), 12 * k * s, 12 * k * s, 0, 0, TAU); g.fill(); g.fillStyle = '#0d1014'; g.beginPath(); g.arc(x, y, 12 * k * s, 0, TAU); g.fill(); g.strokeStyle = '#3a4048'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 9.6 * k * s, 0, TAU); g.stroke();
     if (hand > 0) { const hx = lerp(W + 40, cx + 27 * k + sway, hand), hy = cy - 7 * k; g.fillStyle = '#f4f6f7'; g.fillRect(hx + 26 * k, hy - 13 * k, W, 27 * k); g.fillStyle = '#16191d'; for (let i = 0; i < 9; i++) g.fillRect(hx + (30 + i * 17) * k, hy - 13 * k, 8 * k, 27 * k); g.fillStyle = '#d9a98a'; g.strokeStyle = 'rgba(70,40,25,.55)'; g.lineWidth = 1.3; g.beginPath(); g.ellipse(hx + 17 * k, hy, 17 * k, 12 * k, 0, 0, TAU); g.fill(); g.stroke(); for (const o of [-7, 0, 7]) { g.beginPath(); g.ellipse(hx - 4 * k, hy + o * k, 13 * k, 4.3 * k, 0.1, 0, TAU); g.fill(); g.stroke(); } }
-    // words
-    const say = won >= 0 ? q && q.a === null || q && q.soon && won !== me ? 'Too early' : won === me ? q && q.r < 0.3 ? 'Quick! You win it' : 'You win it' : 'They win it' : q && q.soon && q.a === null ? 'Too early' : q ? '' : this.told < 4 ? fell >= 0 ? 'Now!' : W < 260 ? 'Flick when it drops' : 'Flick to a teammate when the puck drops' : 'Faceoff';
-    if (say) { let px = 21; do g.font = `800 ${px}px ` + FONT; while (g.measureText(say).width > W - 34 && --px > 11); g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(say).width + 20; g.fillStyle = won >= 0 ? M.teams[won].def.color : '#12161be6'; if (won < 0 && q) g.fillStyle = '#8a1738'; g.fillRect(cx - w / 2, 6, w, 26); g.fillStyle = '#fff'; g.fillText(say, cx, 20); }
+    // words, only until it is decided
+    const say = won >= 0 ? '' : q && q.soon && q.a === null ? 'Too early' : q ? '' : this.told < 4 ? fell >= 0 ? 'Now!' : W < 260 ? 'Flick when it drops' : 'Flick to a teammate when the puck drops' : 'Faceoff';
+    if (say) { let px = 21; do g.font = `800 ${px}px ` + FONT; while (g.measureText(say).width > W - 34 && --px > 11); g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(say).width + 20; g.fillStyle = q ? '#8a1738' : '#12161be6'; g.fillRect(cx - w / 2, 6, w, 26); g.fillStyle = '#fff'; g.fillText(say, cx, 20); }
   }
 }
 root.HockeyDraw = Draw;
