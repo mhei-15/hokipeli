@@ -237,5 +237,5 @@ function rollover(S, R) {
   stock(S, R); for (const c of S.clubs) for (const k of Object.keys(c.fam)) if (k.split('-').some(i => !by(c, +i))) delete c.fam[k]; S.year++; S.rev++; newSeason(S); rest(S, R);
 }
 
-root.HockeyLeague = { CLUBS, WINS, create, newSeason, rollover, auto, chem, strength, overall, def, table, next, advance, by, sim, mend, sign, wage, bill, group, pack, unpack, goalie, known, YOUNG, awards, halves, career, find, rename, everyone, avg };
+root.HockeyLeague = { kit, white, rng, NAMES, FEEL, CLUBS, WINS, create, newSeason, rollover, auto, chem, strength, overall, def, table, next, advance, by, sim, mend, sign, wage, bill, group, pack, unpack, goalie, known, YOUNG, awards, halves, career, find, rename, everyone, avg };
 })(typeof window !== 'undefined' ? window : globalThis);
