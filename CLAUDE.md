@@ -121,7 +121,12 @@ After a medium to big feature update, start an independent subagent to review th
 - The shootout's scoring on Normal and its yellow ring are settled: keep those numbers when changing `solo.js`. Approaches are wide, shootout goals get replays, and breakaways in real games use the same camera, gliding in and out.
 - Breakaways use the Shot Cam both ways, about one a game for the person and two against. Their goalie is a little sharper there than in the shootout (`level(n, true)`), or goals would go up by one a game. It can be switched off in the pause screen.
 - A game level after one overtime goes to a shootout, except in the playoffs, which play on.
-- Holding Clear or Dump with nobody within 6.5 ft is a slap shot up the ice (`toss()`, `flung()`, `blast()`). From the middle it is a hard dump-in, 80-110 ft/s, that has to stay deep in their end: each way of sending it is followed for six seconds, until the puck has nearly stopped, and one that comes round the boards and out again is no good. Nor is one their goalie can stop. From the own half it goes as deep as it can without icing. Nobody of his own can catch it on the way in (`pass.hard`). On 25 Dec 2026, of 300 held dumps 96% went deep, none came out, their goalie had 9% (a third of the tapped ones). A tap still goes as soon as the finger lifts.
+- Getting the puck out must not be easy, least of all a man short. Three ways out of the own zone, with what they gave a man down on 25 Dec 2026 (`test/clear.js`):
+  - the button tapped: up the nearest boards without looking (`panic()`), 37-46 ft/s, wilder with a man on top of him, and their defenceman there can keep it in. Out about 47%
+  - a tap on the ice, a clear to that spot (`aimed()`), as firm as it can be without icing; through a gap it gets out. About 70%. The computer looks for a gap too (`HockeyAI.gap()`), or power plays score twice as often
+  - the button held: a slap shot (`toss()`, `flung()`, `hurl()`, `blast()`), about 106 ft/s, 3 ft off the ice and within a few degrees of straight, for the biggest gap. Only a body in the way stops it (`pass.hard` in `pickups()`). It needs 8 ft of room (`ROOM`) and over half a second; with a man on him holding is a tap. Out about 80%. At even strength it is nearly always icing, and is meant to be
+- Dumps: tapped, the way his forwards reach first (`way()`). Held past centre, the same slap shot into the corner, over the sticks, wide of their goalie, off boards that take most of its speed (`pk.dump` 2). It does not come back out. Their goalie still gets 40% of them, a quarter of the tapped ones.
+- With the other goalie out, a held Clear or Dump goes for the empty net from anywhere, and misses the more often the further away he is: with nobody in the way about 60% go in from centre, 40% from the own end (`test/emptynet.js`). A miss from the own half is icing.
 - Shots on goal are always on screen, under the score. The strip below it says "Delayed icing"; that the offending team cannot change is not mentioned.
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
@@ -190,6 +195,8 @@ Node only:
 - `test/roam.js <seconds> <first seed>`: goalies out of their nets. On 25 Dec 2026 about 9 trips a game, 9 in 10 get the puck (13 and one in two before)
 - `test/hits.js <seconds> <first seed> [level]`: hits and knockdowns, where, who has the puck afterwards, penalties. Without a level between two computers
 - `test/fling.js <seconds> <first seed>`: clears and dumps tapped and held in the same situations: speed, how far, icings, who has it next. `ONLY=dump` in front: those from the middle only
+- `test/clear.js <first seed> [pk]`: clears from the own zone, aimed, tapped and held, by how much room there is; `pk`: a man down
+- `test/emptynet.js <tries> <first seed>`: held clears and dumps at an empty net, from four places
 - `test/drawplay.js <draws> <first seed> [level]`: quick plays off a won faceoff, and how often they end in a breakaway. On 25 Dec 2026 at most 9%. `ONLY='centre'` (or `'own dot'`, `'neutral dot'`, `'their dot'`) in front for one spot
 - `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still

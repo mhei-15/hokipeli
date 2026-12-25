@@ -530,6 +530,11 @@ const AI = {
     if (O.has && (M.puck.c || M.puck.pass && M.puck.pass.to)) this.behind(X, D.filter(p => p.role !== 'pinch'));
   },
 
+  // The way out of the own zone with the most room, for a clear: a spot between the lines that nobody of his own is near, or null if there is no real gap
+  gap(X, c) {
+    const { M, T, d } = X, pk = M.puck, me = X.me(c); let at = null, bv = 0.5; for (let x = -36; x <= 36; x += 8) for (const y of [-20, -8]) { if (y < me.y + 14 || T.sk.some(p => p !== c && hyp(X.me(p).x - x, X.me(p).y - y) < 10)) continue; const v = lane(M, T, pk.x, pk.y, x * d, y * d, 58) + (Math.abs(x) > 24 ? 0.05 : 0); if (v > bv) { bv = v; at = [x * d, y * d]; } } return at;
+  },
+
   // ================= decisions (for the computer's carrier) =================
   // The goalie: a short, safe one to a free man, a defenceman if he can. With nobody open he holds on to it.
   keeper(M, g) {
@@ -580,8 +585,7 @@ const AI = {
     if (me.y < -45 && press > 0.45 && X.up >= 0 && !X.O.out) { const lead = T.score - X.O.score, late = M.period === 3 && M.clock < M.periodLen * 0.25 && lead > 0, tired = clamp((T.lineT - 26) / 20, 0, 1); if (best.k !== 'shoot' && M.rand() < (late ? 0.3 : 0.05) + tired * 0.18) { M.dumpIn(c, true); return; } }
     if (best.k === 'shoot') M.shoot(c, 0);
     else if (best.k === 'pass') { pk.lastPasser = c; M.pass(c, best.m); }
-    else if (best.k === 'dump' || best.k === 'ice') M.dumpIn(c);
-    else if (best.k === 'clear') M.dumpIn(c);
+    else if (best.k === 'dump' || best.k === 'ice' || best.k === 'clear') { if (best.k !== 'dump' && (X.up < 0 || X.O.out) && !M.crowded(c, 10)) M.hurl(c); else { const at = best.k === 'dump' || me.y > -25 ? null : this.gap(X, c); if (at) M.aimed(c, at); else M.dumpIn(c); } } // with room a slap shot, when it cannot be icing or the net is empty
   }
 };
 
