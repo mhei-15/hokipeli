@@ -233,6 +233,7 @@ Node only:
 - `test/same.js <first seed> <games>`: the same taps give the same game in Chrome's engine (Node), in Safari's (Bun, left out if not installed) and in one whose own maths is a hair off. Run it after every change to the engine or the AI
 - `test/friend.js <seconds> <first seed> [good|mobile|bad|broken]`: two people over a made-up line: the same match on both, how long they wait (hardly ever), how late a tap counts. On 24 Dec 2026 about 125 ms on a good line, 220 on a mobile one, 500 on a bad one
 - `bun test/relay.js`: the relay and the line to it over real sockets, with `test/relay-local.js` standing in for Cloudflare. `SLEEPY=0` in front leaves out its naps and tries the speed limit. Needs `NO_PROXY=localhost` in the cloud
+- `test/hips.js [folder] [first seed]`: do the hips drop or bob in real play. Run it after any change to legs or hips: `stride.js` skates dead straight and shows none of that
 - `test/copy.js <first> <games>`: replays identical to the live game
 - `test/note.js`: moments kept for notes play again the same. `test/note.js page [3d]` (Playwright): the note screen. `test/note.js <file>`: shows the notes in a text somebody has copied out, as strips of pictures
 - `test/trial.js <folder>`: puts the game into a folder, to be published as "Kaukalo trial"
