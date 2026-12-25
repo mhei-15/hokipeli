@@ -104,7 +104,7 @@ class Climber {
     const S = this.S, open = () => this.hooks.open(); if (!S) return { say: 'From beer league to the champions of the NHL.', html: `<div class="rack">${C.KITS.slice(0, 5).map(K => Look.sweater(K, '')).join('')}</div>`, label: 'Start a career', go: open };
     this.ready(); const at = `${ord(C.place(S))} of 25, ${euro(S.money)}.`; if (this.report && S.last) return { say: `${at} Your last game is over.`, html: this.meet(S.last.i), label: 'See what came of it', go: open };
     if (S.game) return { say: `${at} This game was not finished.`, html: this.meet(S.game.i), label: 'Play', go: () => this.act('again') };
-    if (C.final(S) && C.can(S, 2)) return { say: `${at} The champions wait. Their trip costs ${euro(C.TIERS[2].trip)}.`, html: this.meet(C.CHAMPS), label: 'Play for the title', go: () => this.act('title') };
+    if (C.final(S) && C.can(S, 2)) return { say: `The champions wait. Their trip costs ${euro(C.TIERS[2].trip)}.`, html: this.meet(C.CHAMPS), label: 'Play for the title', go: () => this.act('title') };
     this.fresh = [0, 0, 0].fill(performance.now()); return { say: `${at} Who do you play?`, html: `<div class="asks">${[0, 1, 2].map(t => { const i = C.asks(S, t), T = C.TIERS[t]; if (i < 0) return `<div class="off"><b>${T.name}</b><span>Booked up until your next game</span></div>`; const o = C.teams()[i], ok = C.can(S, t); return `<button data-t="${t}" ${ok ? '' : 'disabled'}>${Look.sweater(o.kit, o.short)}<b>${esc(o.name)}</b><span>Rated ${C.show(C.theirs(i))}</span><span>${T.trip ? `Trip ${euro(T.trip)}` : 'No trip to pay'}</span><i>${ok ? 'Play' : 'Too dear'}</i></button>`; }).join('')}</div>` };
   }
   ready() { if (!this.S.game && C.rescue(this.S)) { this.line(); this.soon(); } } // there is always a game
