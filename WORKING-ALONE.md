@@ -1,17 +1,23 @@
 # Working alone
 
-DRAFT: not in force until it has been agreed. Rules for sessions that start on a schedule, with nobody there to answer. Everything in `CLAUDE.md` holds as well. Where the two differ, for example on when to merge, this file wins, but only for those sessions.
+Rules for the session that works through `BACKLOG.md` by itself, with nobody there to answer. Everything in `CLAUDE.md` holds as well. Where the two differ, for example on when to merge, this file wins, but only for that session.
 
-## One night
+It works without a break, one round after another, until the usage limit stops it. A scheduled task wakes it every hour, so it carries on once there is allowance again. Only one session works this way at a time.
 
-1. Read this file, `BACKLOG.md` and `CLAUDE.md`. Look at the branches: if somebody has pushed work on the engine or the AI in the last three hours, leave gameplay alone tonight.
-2. Take the top item of "Next" that may be started. One item a night. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
+## One round
+
+1. Read this file, `BACKLOG.md` and `CLAUDE.md`. Look at the branches: if somebody has pushed work on the engine or the AI in the last three hours, leave gameplay alone this round.
+2. Take the top item of "Next" that may be started. One item a round. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
 3. Measure or photograph how it is now, before changing anything.
 4. Build it, run the tests it touches, and look at the pictures.
 5. Have it reviewed, as `CLAUDE.md` says.
-6. Put it where it belongs (next section), bring the backlog up to date, and write the report.
+6. Put it where it belongs (next section), bring the backlog up to date, and write the report. Then start the next round.
 
-Stop and report, without releasing anything, when a test fails and two tries have not fixed it, when an item turns out to need a decision, or when nothing on the list may be started. A night with nothing done is fine. Never make up work to fill one.
+Commit and push unfinished work often, to the session's own branch: a usage limit can stop a round anywhere, and the container may be gone afterwards. A round that was cut off is finished before a new one starts.
+
+Leave an item, release nothing of it and go on to the next one when a test fails and two tries have not fixed it, or when it turns out to need a decision. Say so in the report and in the backlog.
+
+When "Next" is empty, the critic (below) looks for more. If two critic rounds running find nothing worth doing, switch the scheduled task off and say so. Never make up work to fill the time.
 
 ## Who decides what
 
@@ -29,7 +35,8 @@ Stop and report, without releasing anything, when a test fails and two tries hav
 
 - `next` is `main` plus everything waiting to be tried. After every release, merge `main` into it.
 - It is published as a page of its own, "Kaukalo trial", with its own saves, so it cannot touch a real season. "Play a friend" does not work there, as the relay only takes the real page.
-- At most three items wait at once. When three are waiting, only level A work is done until something has been tried.
+- Any number of items may wait, but only one that changes gameplay (`engine.js`, `ai.js`): with two, nobody could say which of them moved the scoring. The next one has to wait until the first has been tried.
+- Each item goes into `next` as one merge, so that it can be taken out again without the others. With several waiting, take items that touch other parts of the game first.
 - "Ship" for an item: merge it into `main`, run the tests on the result, take it off the list. "No": take it out of `next`, and write the reason into `CLAUDE.md` as a design rule, so that it is not tried again.
 
 ## The report
@@ -42,9 +49,9 @@ Short enough to read on a phone in a minute:
 - questions, three at most, each with a recommendation and what happens without an answer
 - what could not be checked
 
-## Once a week: a critic
+## Every fifth round: a critic
 
-One session a week builds nothing. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with real hockey and with `CLAUDE.md`. It adds at most five findings to "Found by the critic", worst first, each with a picture or a number. Level A findings may be taken from there. The others wait until they have been moved to "Next".
+Every fifth round, and whenever "Next" is empty, builds nothing. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with real hockey and with `CLAUDE.md`. It adds at most five findings to "Found by the critic", worst first, each with a picture or a number. Findings of level A and B may be taken from there once "Next" is empty, and A at any time. C findings go to "Needs a decision".
 
 ## What a session cannot judge
 
