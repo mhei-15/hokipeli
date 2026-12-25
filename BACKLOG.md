@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 15: a critic's round, which looks for what stands in the way of the vision and builds nothing. Branch `claude/round-15`, since 25 Dec 2026, 22:16 UTC.
+Nobody. Last round: 15.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
@@ -117,7 +117,7 @@ Round 15 found two more, 7 and 8. They have the last numbers only so that the ot
    - Lesser, but the same matter: with the puck in the middle a teammate lies under the Shoot button about 5% of the time, where a tap on him is a dump.
    - Done when: at most one pass in thirty goes to somebody unseen in any zone, a man is not noticeably smaller, taps still find their man (`test/play3d.js taps`), and the camera moves so slowly that nobody notices.
 8. **The defencemen never shoot (B, gameplay).** The vision wants the puck round the outside until a shooting lane opens. When one opens at the point, nothing comes of it: of 1153 shots by computers 23 were by defencemen, 2%, and of 208 goals they scored 4 (`test/habits.js`, 30 games between two computers, 50 on Normal). In real hockey it is roughly a quarter of the shots and a good tenth of the goals (from memory, not looked up). The chance is there: a team's defencemen have the puck in their zone for 1 to 1.7 s a game with nobody within 9 ft and nobody in the lane. So little is tipped in front of the net either, once in three games, and only one goal in six to ten comes off a rebound. Long shots do happen, about two a game from over 45 ft, but by forwards on their way in, who had better go on.
-   - The place to look is `decide()`. With room and an open lane at the point a shot is worth about 0.035 there, 0.07 with a man in front of the net, but carrying on 0.08 to 0.09 and the best choice 0.11 (374 such moments, two of them shots). Merely having the puck in their zone counts for a lot, shots from beyond about 37 ft of the goal line get a deduction on purpose, and a rebound counts for nothing. And a man is in front of the net only about one time in ten, so that comes first: without him a shot from the point is seldom a good idea.
+   - The place to look is `decide()`. With room and an open lane at the point a shot is worth about 0.035 there, 0.07 with a man in front of the net, but carrying on 0.08 to 0.09 and the best choice 0.11 (374 such moments, two of them shots). Merely having the puck in their zone counts for a lot, shots from beyond about 37 ft of the goal line get a deduction on purpose unless the lane is open and a man is in front, and a rebound counts for nothing. And a man is in front of the net only about one time in ten, so that comes first: without him a shot from the point is seldom a good idea.
    - It changes the same choices as "Passes as good as the passer's position" and 1 here, and helps power plays along: best right after them, or together with 1.
    - Done when: defencemen take about one shot in six to one in four, mostly with a lane and somebody at the net, tips and rebounds are seen now and then, forwards shoot less from the blue line, and goals for and against on Normal and Hard are within 0.2 of what they were.
 
