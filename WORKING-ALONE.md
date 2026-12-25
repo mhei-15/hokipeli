@@ -8,7 +8,7 @@ It uses what the plan includes and nothing beyond: at the start of each round it
 
 ## One round
 
-1. Read this file, `BACKLOG.md` and `CLAUDE.md`. Look at the branches: if somebody has pushed work on the engine or the AI in the last three hours, leave gameplay alone this round. Then look for new notes from play: in the collection `notes` of the trial page, and in what has been pasted into the session. What they point out goes into the backlog, broken things to the top.
+1. Read this file, `VISION.md`, `BACKLOG.md` and `CLAUDE.md`. Look at the branches: if somebody has pushed work on the engine or the AI in the last three hours, leave gameplay alone this round. Then look for new notes from play: in the collection `notes` of the trial page, and in what has been pasted into the session. What they point out goes into the backlog, broken things to the top.
 2. Take the top item of "Next" that may be started. One item a round. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
 3. Measure or photograph how it is now, before changing anything.
 4. Build it, run the tests it touches, and look at the pictures.
@@ -31,7 +31,8 @@ When "Next" is empty, the critic (below) looks for more. If two critic rounds ru
 
 - In doubt between two levels, take the more careful one.
 - A bug fix that moves goals for or against by more than 0.2 a game is B, not A. Measure over 100 games or more.
-- Small choices inside an item are made, not asked. The report lists those a player would notice.
+- Small choices inside an item are made, not asked, the way `VISION.md` points. The report lists those a player would notice.
+- Where `VISION.md` and a decision in `CLAUDE.md` contradict each other, the decision holds and the contradiction goes into the report as a question.
 
 ## The trial version
 
@@ -53,7 +54,7 @@ Short enough to read on a phone in a minute:
 
 ## Every fifth round: a critic
 
-Every fifth round, and whenever "Next" is empty, builds nothing. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with real hockey and with `CLAUDE.md`. It adds at most five findings to "Found by the critic", worst first, each with a picture or a number. Findings of level A and B may be taken from there once "Next" is empty, and A at any time. C findings go to "Needs a decision".
+Every fifth round, and whenever "Next" is empty, builds nothing. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with `VISION.md` first, then with real hockey and `CLAUDE.md`. It adds at most five findings to "Found by the critic", those that stand most in the way of the vision first, each with a picture or a number. Findings of level A and B may be taken from there once "Next" is empty, and A at any time. C findings go to "Needs a decision".
 
 ## What a session cannot judge
 
