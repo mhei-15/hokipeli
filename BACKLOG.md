@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 10: the critic, on the branch `claude/round-10`. Entered 25 Dec 2026, 18:26 UTC.
+Nobody. Last round: 10.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
@@ -55,6 +55,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 ## Needs a decision (C)
 
 - **The front page (rest of issue #6).** All screens have their new look since round 9, but the front page still has two settings and eight buttons, and the game behind it shows only in the top fifth of an upright phone. Three layouts are in `lab/front-page.jpg`, beside the page as it is now: **A** Season and Quick game large, the rest behind "More ways to play"; **B** the next game of the season with both sweaters and Play at once, the other games in a row below; **C** everything still one tap away, smaller, with the settings folded into one line. Suggested: B, as it starts a season game with one tap instead of two; for somebody without a season it would open on Quick game.
+- **A penalty shot (from the critic, round 10).** The vision asks for more small games inside the game. This one is real hockey and nearly all there: somebody alone with the goalie who is brought down from behind gets a penalty shot, played like an attempt in the shootout, by the person as shooter or as goalie, instead of a power play. No new control, about ten seconds long, and rare: once in several games. What is new are the foul from behind on a breakaway, the referee pointing to centre ice, and the way back into the game. Suggested: yes, after the career. Left out at first in games against a friend, where nobody plays the goalie.
 - **Classic graphics out for good (issue #5).** Second step, after 3D for everybody (released in round 7, 25 Dec 2026) has been played for a while: take the classic drawing out of the code, and tell phones where 3D fails that they cannot play. 3D borrows from it (`View`, `HockeySide`, `HockeyShotCam`, the marks on the ice), so find out first what can go. To be asked again then, as it shuts those phones out.
 - **Real recordings of saves and body checks.** They are still synthesised. Sessions can neither fetch nor judge them: recordings have to be supplied and picked by ear.
 - **Trades between clubs.** Suggested: later. It is a large feature for the season, while the game on the ice still gains more from the same time.
@@ -67,7 +68,9 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 
 ## Found by the critic
 
-Round 5, on 25 Dec 2026, with the new shots and stride. Most in the way of the vision first. `test/critic.js` lays a game beside `VISION.md` in numbers, `test/crowd.js` counts men who stand in each other.
+Rounds 5 and 10, on 25 Dec 2026. Most in the way of the vision first. `test/critic.js` and `test/habits.js` lay a game beside `VISION.md` in numbers, `test/goalseen.js` shows what is seen of a celebration.
+
+Round 10 measured 1 and 2 again, with fewer games (32 on Normal, 12 between two computers), and both are still there: with a man more 1.9 to 2.4 s at a time in their zone, about 2 passes there in a whole game, one through the seam every five or six games; and alone with the goalie a pass back about once in 5 or 6 games. 3 was not measured again. 4 to 6 are new, and so is the penalty shot under "Needs a decision".
 
 1. **Power plays never get going (B, gameplay).** The vision wants the puck moved until a pass through the seam, to the back door or into the slot is there. The computer keeps it in their zone for 1.4 to 1.9 s at a time (median) with a man more, makes about 1.7 passes in there in a whole game, and about one through the seam every five to ten games. Half of these stays end with a pass that is lost, most of the others with a shot. At even strength it is little better: 2.4 s at a time, one pass, and a stay over 8 s once in two to five games (`test/critic.js`, 42 games on Normal, 14 between two computers).
    - Best after "Passes as good as the passer's position", which changes the same choices.
@@ -77,6 +80,15 @@ Round 5, on 25 Dec 2026, with the new shots and stride. Most in the way of the v
 3. **An attack uses a fifth of the screen (B).** In 3D on an upright phone, with the puck deep in their zone, all ten skaters stand between 33% and 54% of the way down the screen. The lower 40% holds 4% of them: it is empty ice (6 games, usual camera). There the passing is hardest to see and to tap, though it is the best part of the game.
    - Moving in is no way out, as teammates at the sides leave the screen. To be tried: the camera looks down more steeply while the puck is in there, which spreads the zone out over the height, and sets the net lower. Pictures of two or three angles first.
    - Done when: an attack takes up at least a third of the height, no more teammates are off the screen than now, taps still find their man (`test/play3d.js taps`), and the camera moves so slowly that nobody notices.
+
+4. **The goal nobody sees (B).** Scoring is the best feeling the vision knows, but the celebration cannot be seen. The banner covers the middle 33% to 40% of an upright phone, below it is empty ice, and the players are left with a narrow strip above it, where a man is about 5% of the height of the screen. The scorer and those who skate to him end up right on the upper edge of the banner: over the first three seconds 2.3 of the five are seen whole, and after three seconds one, the others cut off or gone (`test/goalseen.js`, 5 goals; picture in `lab/goal.jpg`).
+   - To be tried: after a goal the camera glides in on the scorer and the men around him, while the banner is low and lies at the bottom, over the ice nobody is on. When the other team scores it can stay as it is. No slow motion, as live play has none, and the replay comes when it does now.
+   - Done when: the scorer is seen whole from one second after the goal until the replay, at least twice as tall as now, with most of his mates; goals, assists and where it went in can still be read; and it holds upright and sideways, on breakaways and in the shootout.
+5. **Dump it in, and nobody gets there (B, gameplay).** The vision says dump it into the corner and chase it. One in six comes back to the team that dumped it (17%, for the computer on Normal and between two computers), nearly half go straight to a skater of the other team, the rest to their goalie. A second and a half after the dump the nearest forward is 52 ft from the puck, the nearest opponent 42 ft, and when their man has it the nearest checker is typically 9 to 11 ft away, so he turns and passes in peace (`test/habits.js`, 70 games). `test/dump.js`, which counts a little differently, says 21%; it was over a quarter once.
+   - The forwards do go: two or three of them are over the line or on their way. They start too late, or the puck goes where they are not. Find out which first.
+   - Done when: about one in three is won back, their man has somebody on him within a second when he gets it first, icings stay about 3 a game (`test/ice.js`), a held dump still does not come back out, and goals for and against on Normal and Hard are within 0.2 of what they were.
+6. **Penalty killers are never relieved (B, gameplay).** Win the puck, clear it, change, says the vision. In play nobody of either team changes while somebody is in the box (`even` in `change()`, `engine.js`): in 96 games not one change. Killers clear the puck about once a game and then stay out there. The same four do the whole penalty, and as it lasts only 25 s that is often all right: their shift is typically 25 to 28 s at its end. But one in ten has been out for 42 to 53 s by then (`test/habits.js`).
+   - Done when: after a clear that goes all the way down, killers who have been out for long change, one or two at a time as at even strength; no goal comes of a change that was caught halfway; and power plays still score about 20% to 25% (`test/pp.js`).
 
 ## Waiting to be tried
 
