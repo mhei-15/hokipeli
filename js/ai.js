@@ -120,13 +120,13 @@ const AI = {
 
   // Teammates keep out of each other's way. Spots that lie too close together move apart, and whoever is about to skate into one of his own gives way in time: p.gx, p.gy is how
   // fast and which way he steps aside, for move() in the engine. The man with the puck, the one a pass is going to and whoever is shooting do not give way at all, and those
-  // who go for a loose puck or for a man only a little: the others clear out, also round somebody who is down
+  // who go for a loose puck or for a man only a little: the others clear out. Somebody who is down is skated round, but not by them: the puck may lie at his feet
   apart(X) {
     const { M, T, d } = X, S = T.sk, pk = M.puck, to = pk.pass && pk.pass.to, B = T.body && T.body.p; for (const p of S) p.gx = p.gy = 0;
     const own = p => p.fell || p === pk.c || p === to || p.one || p.wind > 0 || M.solo && M.solo.p === p ? 0 : p === B || !pk.c && p === T.chaser || T.press === p && !T.has ? 0.35 : 1; // how much of it is up to him
     const shift = (p, dx, dy) => { p.tx += dx; p.ty = offNet(p.tx * d, (p.ty + dy) * d) * d; };
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
-      const a = S[i], b = S[j], oa = own(a), ob = own(b); if (!(oa + ob)) continue; const wa = oa / (oa + ob), wb = 1 - wa;
+      const a = S[i], b = S[j], oa = own(a), ob = own(b); if (!(oa + ob) || (a.fell || b.fell) && oa + ob < 1) continue; const wa = oa / (oa + ob), wb = 1 - wa;
       if (oa && ob && !a.sub && !b.sub) { // the spots; whoever goes for the puck or a man keeps his
         const dx = b.tx - a.tx, dy = b.ty - a.ty, l = hyp(dx, dy), n = (oa === 1) + (ob === 1); if (n && l < WIDE && l > 0.01) { const k = (WIDE - l) / l * 0.6 / n; if (oa === 1) shift(a, -dx * k, -dy * k); if (ob === 1) shift(b, dx * k, dy * k); }
       }
