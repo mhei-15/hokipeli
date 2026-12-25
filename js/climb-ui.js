@@ -7,12 +7,12 @@ const CROSS = '<button data-do="exit" class="x" aria-label="Back to menu"><svg w
 const TABS = [['next', 'Game'], ['team', 'Team'], ['shop', 'Shop'], ['ladder', 'Ladder']], CALM = 450; // CALM: ms in which a new opponent cannot be tapped yet, as the finger was on its way to the one before
 
 class Climber {
-  // hooks: play(game), theme(team), exit(), playing(), changed()
+  // hooks: play(game), theme(team), open() shows these screens, exit(), playing(), changed() when another save has come from the store
   constructor(el, hooks) {
     this.el = el; this.hooks = hooks; this.S = null; this.doc = null; this.fresh = [0, 0, 0]; this.wait = [0, 0, 0]; this.stay = []; this.clean(); this.kit = 0; this.called = '';
     try { const t = localStorage.getItem(KEY); if (t) { try { this.S = C.open(JSON.parse(t)); } catch (e) { } if (!this.S) localStorage.setItem(KEY + '.odd', t); } } catch (e) { } // a save that cannot be read is put by, not written over
     if (this.S && this.S.game && this.S.game.now) { this.report = C.sofar(this.S); this.S.at = Date.now(); this.local(); } // closed in the middle of a game
-    el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) this.act(b.dataset.do, b.dataset); });
+    el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !(b.dataset.do === 'on' && performance.now() - this.told < CALM)) this.act(b.dataset.do, b.dataset); }); // nor may the second of two quick taps put away what came of a game before it has been seen
     el.addEventListener('change', e => { const i = e.target.closest('input[data-name]'); if (i) this.rename(i.dataset.name, i.value); });
     this.at = 0; setInterval(() => this.tick(), 200); this.line(); this.connect();
   }
@@ -27,7 +27,7 @@ class Climber {
       const kept = snap.exists ? snap.data() : {}, raw = kept.json ? JSON.parse(kept.json) : null, got = C.open(raw); if (raw && !got) return; // saved by a newer version of the game: leave it alone
       while (this.hooks.playing()) await new Promise(r => setTimeout(r, 1000)); // never swap the career under a running game
       this.doc = doc; const gone = Math.max(this.gone(), +kept.gone || 0); if (this.S && this.S.born === this.begun && this.begun <= gone) this.S.born = this.begun = gone + 1; const far = got && got.born > gone ? got : null, own = this.S && this.S.born > gone ? this.S : null, d = !far ? -1 : !own ? 1 : ahead(far) - ahead(own) || far.at - own.at; this.gone(gone);
-      if (d > 0 || this.S && !own) { if (far && far.game) delete far.game.now; /* how it stood on the other phone means nothing here */ this.S = far; this.clean(); this.line(); this.local(); if (!this.el.hidden) { if (far) this.hooks.theme(C.team(far)); this.show(); } }
+      if (d > 0 || this.S && !own) { if (far && far.game) delete far.game.now; /* how it stood on the other phone means nothing here */ this.S = far; this.clean(); this.line(); this.local(); if (!this.el.hidden) { if (far) this.hooks.theme(C.team(far)); this.show(); } this.hooks.changed(); }
       if (d < 0 && (own || got)) this.push(); // (own || got): this one is newer, or the one there has been thrown away here
     } catch (e) { }
   }
@@ -98,11 +98,22 @@ class Climber {
   }
   rename(what, v) { v = v.trim().slice(0, 18); const S = this.S; if (!S) return; if (v) { if (what === 'team') { S.name = v; S.short = C.three(v); this.hooks.theme(C.team(S)); } else { const p = S.ros.find(p => p.id === +what); if (p) p.name = v; } this.save(); this.el.querySelector('h2').textContent = S.name; } else this.show(); } // the page stays as it is, or the finger that is on its way to the next name would miss it
 
+  // ---------- on the front page (front.js) ----------
+  // As front() in office.js. Those who ask for a game stand there themselves, and a tap on one starts it. Their clock stands still here, as on the other pages of the career
+  front() {
+    const S = this.S, open = () => this.hooks.open(); if (!S) return { say: 'From beer league to the champions of the NHL.', html: `<div class="rack">${C.KITS.slice(0, 5).map(K => Look.sweater(K, '')).join('')}</div>`, label: 'Start a career', go: open };
+    this.ready(); if (this.report && S.last) return { say: 'Your last game is over.', html: this.meet(S.last.i), label: 'See what came of it', go: open };
+    if (S.game) return { say: 'This game was not finished.', html: this.meet(S.game.i), label: 'Play', go: () => this.act('again') };
+    if (C.final(S) && C.can(S, 2)) return { say: `The champions wait. Their trip: ${euro(C.TIERS[2].trip)}.`, html: this.meet(C.CHAMPS), label: 'Play for the title', go: () => this.act('title') };
+    this.fresh = [0, 0, 0].fill(performance.now()); return { say: `${ord(C.place(S))} of 25, ${euro(S.money)}. Who do you play?`, html: `<div class="asks">${[0, 1, 2].map(t => { const i = C.asks(S, t), T = C.TIERS[t]; if (i < 0) return `<div class="off"><b>${T.name}</b><span>Booked up until your next game</span></div>`; const o = C.teams()[i], ok = C.can(S, t); return `<button data-t="${t}" ${ok ? '' : 'disabled'}>${Look.sweater(o.kit, o.short)}<b>${esc(o.name)}</b><span>Rated ${C.show(C.theirs(i))}</span><span>${T.trip ? `Trip ${euro(T.trip)}` : 'No trip to pay'}</span><i>${ok ? 'Play' : 'Too dear'}</i></button>`; }).join('')}</div>` };
+  }
+  ready() { if (!this.S.game && C.rescue(this.S)) { this.line(); this.soon(); } } // there is always a game
+
   // ---------- screens ----------
   // way: a new page comes in, from the right (1) or from the left (-1); 0: the same page again
   show(way = 0) {
     this.el.hidden = false; const S = this.S; if (!S) { this.el.innerHTML = this.begin(); return; }
-    if (!S.game && C.rescue(S)) { this.line(); this.soon(); }
+    this.ready();
     this.el.innerHTML = `<header><div><h2>${esc(S.name)}</h2><p>${ord(C.place(S))} of 25, ${euro(S.money)}</p></div>${CROSS}</header>
 <nav>${TABS.map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${this.tab === k}">${n}</button>`).join('')}</nav><main${way ? ` class="new" style="--way:${way > 0 ? 12 : -12}px"` : ''}>${this[this.tab]()}</main>`; this.at = performance.now();
   }
@@ -123,6 +134,7 @@ class Climber {
   }
   // what came of the last game
   story(r) {
+    if (this.tale !== r) { this.tale = r; this.told = performance.now(); }
     const S = this.S, o = C.teams()[r.i], won = r.us > r.them, sum = r.prize + r.gate - r.trip, row = (n, v) => `<li><span>${n}</span><b>${v}</b></li>`, up = r.was - r.now, crowd = r.next - r.crowd;
     const say = r.title && won ? `${esc(S.name)} are the best team in the world.` : r.how === 3 ? `You gave up against ${esc(o.name)}.` : r.how === 4 ? `The game against ${esc(o.name)} was closed while you were behind.` : `${won ? 'You beat' : 'You lost to'} ${esc(o.name)}${r.how === 2 ? ' after a shootout' : r.how ? ' in overtime' : ''}.`;
     return `<div class="card hero"><h3>${r.title && won ? 'Champions!' : r.how === 3 ? 'Lost' : (won ? 'Won ' : 'Lost ') + Math.max(r.us, r.them) + '–' + Math.min(r.us, r.them)}</h3><p>${say}</p><ul class="pay">${row('Prize money', euro(r.prize))}${row(`${won ? 'Tickets' : 'Tickets go to them'}, ${many(r.crowd, 'spectator')}`, euro(r.gate))}${r.trip ? row('Their trip, paid before', '−' + euro(r.trip)) : ''}${row('In all', (sum < 0 ? '−' : '') + euro(Math.abs(sum)))}</ul><p>${won ? `${many(r.pts, 'point')}. ` : ''}${up > 0 ? `Up ${many(up, 'place')}, to ${ord(r.now)}.` : up < 0 ? `Down ${many(-up, 'place')}, to ${ord(r.now)}.` : `Still ${ord(r.now)}.`} ${crowd > 0 ? `Word gets round: ${num(r.next)} want to see the next game.` : crowd < 0 ? `Only ${num(r.next)} want to see the next game.` : r.next >= C.seats(S) ? 'Every seat is sold for the next game too.' : `As many will come to the next game.`}</p><button class="big" data-do="on">${r.title && won ? 'Play on' : 'Next game'}</button></div>`;
