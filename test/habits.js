@@ -1,17 +1,19 @@
-// Habits VISION.md asks for that test/critic.js does not look at: shifts of penalty killers, who goes after a dumped puck, shots with the back to the net, the puck shielded and on the forehand, how long a game takes.
+// Habits VISION.md asks for that test/critic.js does not look at: shifts of penalty killers, who goes after a dumped puck, shots with the back to the net, the puck shielded and on the forehand, shots and goals by defencemen, how passes come out by where the passer is facing, how long a game takes.
 // node test/habits.js <games> <first seed> [level|ai]. ai: two computers at full strength, both counted. With a level an ordinary person's bot is team 0 and only the computer is counted. SHOW=1: when a shot leaves more than 100 degrees off his chest
 for (const f of ['engine','spots','ai','teams','solo']) require('../'+(process.env.D||'js')+'/'+f+'.js');
 const H=Hockey, hyp=Math.hypot, N=+process.argv[2]||12, S0=+(process.argv[3]||1), AI=(process.argv[4]||'ai')==='ai', R={}, A={}, add=(k,v=1)=>R[k]=(R[k]||0)+v, put=(k,v)=>(A[k]=A[k]||[]).push(v), F=p=>p.pos==='LW'||p.pos==='C'||p.pos==='RW'||p.pos==='XF';
 let sd=S0*7919; const rnd=()=>{sd=(sd*1103515245+12345)%2147483648;return sd/2147483648;};
 for(let g=0;g<N;g++){
-  const M=new H.Match({teams:HockeyTeams,seed:S0+g,user:AI?-1:0,level:AI?undefined:+process.argv[4],auto:true}), counted=T=>AI||T.id===1; let who=null,nx=0,n=0,dumps=[],kill=[null,null];
+  const M=new H.Match({teams:HockeyTeams,seed:S0+g,user:AI?-1:0,level:AI?undefined:+process.argv[4],auto:true}), counted=T=>AI||T.id===1; let who=null,nx=0,n=0,dumps=[],kill=[null,null],P=null;
   while(M.state!=='over'&&M.period<4){
     M.step(1/120); n++; const pk=M.puck,c=pk.c;
     for(const e of M.ev){ const T=e.p&&e.p.T;
       if(e.k==='change'){ const Q=M.teams[e.team]; if(counted(Q)&&(M.teams[0].box.length||M.teams[1].box.length))add('changes in play while somebody is in the box'); }
+      if(P&&(e.k==='whistle'||e.k==='shot'&&T===P.T)){ if(e.k==='shot')add(P.k+', arrived'); P=null; } if(e.k==='pass'&&e.p.pos!=='G'&&counted(T)&&pk.pass&&pk.pass.to){ const o=Math.abs(H.angDiff(Math.atan2(pk.vy,pk.vx),e.p.face))*57.3; P={T,p:e.p,k:'passes '+(o<60?'to the front':o<120?'to the side':'behind his back')}; add(P.k); put('degrees between his front and his pass',o); }
+      if(e.k==='goal'&&counted(M.teams[e.team])){ add('goals'); const w=M.teams[e.team].all.find(p=>p.a===e.g.who); if(w&&w.pos[1]==='D')add('goals by defencemen'); } if(e.k==='shot'&&counted(T)&&T&&e.p.pos[1]==='D'&&e.p.y*T.dir>25)add('shots by defencemen');
       if(e.k==='dump'&&counted(T)&&e.p.y*T.dir>0)dumps.push({t:M.t,T,x:e.p.x,slap:e.slap});
       if(e.k==='shot'&&counted(T)&&e.p.y*T.dir>25&&!M.solo){ const p=e.p,a=Math.atan2(89*T.dir-p.y,-p.x),o=Math.abs(H.angDiff(a,p.face))*57.3; add('shots'); put('degrees between his front and the net, at the shot',o); if(o>100){add('shots with his back to the net');if(process.env.SHOW)console.log('back',S0+g,M.t.toFixed(2),p.pos,o.toFixed(0),(p.y*T.dir).toFixed(0),e.one?'one-timer':'');} } }
-    M.ev.length=0;
+    M.ev.length=0; if(P&&c&&c!==P.p){ if(c.T===P.T)add(P.k+', arrived'); P=null; } if(P&&c)P=null; if(M.state==='play'&&c&&c.pos[1]==='D'&&counted(c.T)&&c.y*c.T.dir>27&&n%12===0){ const d=c.T.dir,O=M.teams[1-c.team].sk; if(Math.min(...O.map(o=>hyp(o.x-c.x,o.y-c.y)))>9&&!O.some(o=>{const q=H.segNear(c.x,c.y,0,89*d,o.x,o.y);return q[0]>.04&&q[0]<.9&&q[1]<2.2;}))add('t a defenceman with the puck in their zone, nobody near and nobody in the lane'); }
     if(!AI&&M.state==='play'&&c&&c.team===0&&c.wind<=0){ const T=M.teams[0]; if(who!==c){who=c;nx=M.t+.45+rnd()*.5;} if(M.t>=nx){ nx=M.t+.3; const d=hyp(c.x,89-c.y); let best=null,bv=-9; for(const m of T.sk)if(m!==c){const v=HockeyAI.lane(M,T,pk.x,pk.y,m.x,m.y,65)*1.2+(m.y-c.y)*.022+rnd()*.5-(c.y>25&&m.y<27?1:0); if(v>bv){bv=v;best=m;}} if(c.y>30&&c.y<86&&d<42&&rnd()<(d<30?.65:.3))M.tapShoot(0); else if(rnd()<.6)M.tapPass(best.x,best.y); } } else if(!c||c.team!==0)who=null;
     if(n%12)continue; const live=M.state==='play';
     for(const T of M.teams){ if(!counted(T))continue; const short=live&&M.up(T)<0;
@@ -25,4 +27,4 @@ for(let g=0;g<N;g++){
   }
   put('a game on the clock and off it, s',M.t);
 }
-const S=AI?2*N:N; console.log(`${N} games, a team a game${AI?'':', the computer only'} (t: tenths of a second)`); for(const k of Object.keys(R).sort((a,b)=>a.trim()<b.trim()&&0))console.log('  '+k.padEnd(48)+(R[k]/S).toFixed(2)); const q=(a,p)=>a[Math.floor(a.length*p)].toFixed(1); for(const k in A){const a=A[k].sort((x,y)=>x-y);console.log('  '+k.padEnd(56)+`${a.length}: ${q(a,.1)} / ${q(a,.5)} / ${q(a,.9)}`);}
+const S=AI?2*N:N; console.log(`${N} games, a team a game${AI?'':', the computer only'} (t: tenths of a second)`); for(const k of Object.keys(R).sort((a,b)=>a.trim()<b.trim()&&0))console.log('  '+k.padEnd(86)+(R[k]/S).toFixed(2)); const q=(a,p)=>a[Math.floor(a.length*p)].toFixed(1); for(const k in A){const a=A[k].sort((x,y)=>x-y);console.log('  '+k.padEnd(56)+`${a.length}: ${q(a,.1)} / ${q(a,.5)} / ${q(a,.9)}`);}
