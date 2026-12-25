@@ -154,7 +154,7 @@ All of it is in the one block of styles in `index.html`, with its few colours at
 - A club's own colours are never the ground behind a screen: darkened for white words, those of yellow and black clubs were brown. They are cloth: sweaters (`HockeyLook.sweater()`), the stripes along the top of a sheet, the head of the season, the goal banner, the cells of the scoreboard. `HockeyLook.wear()` sets them as `--club` and `--foe`, each with `-ink` for words and `2` for the stripe, and takes the darker shade where the number on the sweater could not be read. The other team wears white, as on the ice.
 - Titles and large buttons are in the heavy slanted cut of the condensed font, numbers and text upright.
 - A new screen rises a little and one wet gleam runs across it, as behind the ice machine. Whatever moves is over in half a second and never lies between a finger and a button: taps count from the first moment.
-- One exception: the report after a game of the career moves for up to three seconds, one thing after the other. The first tap anywhere only brings it to its end, the next one does what it says. It is laid out whole from the start, so nothing jumps, and stands still when the phone asks for less motion.
+- One exception: the report after a game of the career moves for up to three seconds, one thing after the other. The first tap anywhere only brings it to its end, the next one does what it says. It is laid out whole from the start, so nothing jumps, and stands still when the phone asks for less motion. On a low screen the page scrolls along with the count, so that the button never lies over what is being told, but leaves whoever scrolls himself alone.
 
 ## Decisions already made
 
