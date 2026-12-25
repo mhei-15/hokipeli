@@ -25,11 +25,11 @@ srv.listen(0, async () => {
   // the 3D look comes along: its files are kept too
   await a.addInitScript(() => { new MutationObserver((_, o) => { const h = document.documentElement; if (h) { o.disconnect(); delete h.dataset.gfx; } }).observe(document, { childList: true }); }); down = true; await a.reload(); await a.waitForTimeout(500); ok('3D opens with no connection', await a.evaluate(() => document.body.classList.contains('d3') && !!__k.view.scene)); down = false;
 
-  await a.tap('#season'); await a.tap('.clubs button:nth-child(3)'); for (let i = 0; i < 4; i++) await a.tap('[data-do=sim]'); await a.screenshot({ path: 'test/app_season.png', fullPage: true });
+  await a.tap('[data-v=season]'); await a.tap('#play'); await a.tap('.clubs button:nth-child(3)'); for (let i = 0; i < 4; i++) await a.tap('[data-do=sim]'); await a.screenshot({ path: 'test/app_season.png', fullPage: true });
   await a.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.CLIP = t; } }, configurable: true }); }); await a.tap('[data-do=move]'); await a.locator('[data-do=load]').scrollIntoViewIfNeeded(); await a.screenshot({ path: 'test/app_move.png' });
   await a.tap('[data-do=copy]'); const text = await a.evaluate(() => window.CLIP); ok(`season copied (${text.length} characters)`, text.length > 5000 && /Copied/.test(await a.textContent('#office')));
   await a.evaluate(() => { navigator.clipboard.writeText = async () => { throw 0; }; }); await a.tap('[data-do=copy]'); ok('text to copy by hand when the button is blocked', await a.inputValue('#out') === text);
-  const c = await open(); await c.tap('#season'); await c.tap('[data-do=move]'); await c.locator('#paste').scrollIntoViewIfNeeded(); await c.screenshot({ path: 'test/app_bring.png' });
+  const c = await open(); await c.tap('[data-v=season]'); await c.tap('#play'); await c.tap('[data-do=move]'); await c.locator('#paste').scrollIntoViewIfNeeded(); await c.screenshot({ path: 'test/app_bring.png' });
   for (const t of ['', 'hello', '{"v":2}', text.slice(0, 900), text.replace('"my":', '"my":9')]) { await c.fill('#paste', t); await c.tap('[data-do=load]'); if (await day(c) !== 'none' || !/not a whole/.test(await c.textContent('#office'))) ok('broken text refused: ' + t.slice(0, 20), false); }
   await c.fill('#paste', '  ' + text + '\n'); await c.tap('[data-do=load]'); ok('season arrives: ' + await day(c), await day(c) === await day(a)); await c.reload(); await c.waitForTimeout(500); ok('and is saved there', await day(c) === await day(a));
   ok('the same down to the last player', await c.evaluate(t => JSON.stringify(Object.assign(HockeyLeague.pack(__k.office.S), { at: 0 })) === JSON.stringify(Object.assign(JSON.parse(t), { at: 0 })), text));
