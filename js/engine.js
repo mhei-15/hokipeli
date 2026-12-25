@@ -915,7 +915,7 @@ class Match {
     const ce = sgn(pk.y), ci = pk.y * ce; if (Math.abs(pk.x) < 3 && ci > 89 && ci < 92.9) { pk.y = 88.6 * ce; pk.vx = pk.vy = 0; } // squeezed in under the side of the net without crossing the line in front: nobody could reach it there
     // goalie smothers or stops slow pucks at the crease
     for (const T of this.teams) {
-      const g = T.g; if (T.out || this.t < (g.reb || 0) || pk.pass && (pk.pass.by === g || pk.pass.by.team === T.id && !pk.pass.to && this.t - pk.pass.t0 < 0.35)) continue; /* a clear of his own men past him is none of his business */ const d = hyp(g.x - pk.x, g.y - pk.y);
+      const g = T.g; if (T.out || this.t < (g.reb || 0) || pk.pass && (pk.pass.by === g || pk.pass.hard && pk.pass.by.team === T.id && pk.vy * T.dir > 0)) continue; /* a slap shot of his own men up the ice is none of his business */ const d = hyp(g.x - pk.x, g.y - pk.y);
       if (d < 2 && (v < 62 || !(pk.pass && pk.pass.to)) && !caged(g.x, g.y, pk.x, pk.y)) {
         const press = this.rushed(g); // in a scramble he does not always get on top of it
         if (press ? this.rand() < 0.7 : v < 30) { this.take(g, press ? 'cover' : 'stick'); return; } if (press) g.reb = this.t + 0.4;
@@ -1096,7 +1096,9 @@ class Match {
   // Out of the own zone with the button: up the nearest boards, without looking. A man on top of him spoils it, and whoever of theirs stands at the line there can keep it in
   panic(c, far) {
     const pk = this.puck, d = c.T.dir, x = pk.x * d, y = pk.y * d, sd = Math.abs(x) > 5 ? sgn(x) : sgn(c.vx * d || x || 1); if (far) return { at: [sd * (16 + this.rand() * 25), 62], v: 80 + this.rand() * 12, clear: true };
-    let ay = y + 30 + this.rand() * 26; if (caged(pk.x, pk.y, sd * 42 * d, ay * d)) ay = y + 6; const dx = sd * 42 - x, dy = ay - y, a = this.gauss() * (0.05 + 0.22 * this.hurried(c)) * (2.05 - c.a.pass), n = cos(a), o = sin(a);
+    let ay = y + 30 + this.rand() * 26, to = sd; const net = (s, l) => [0, 0.6].some(m => caged(pk.x, (y + m) * d, s * 42 * d, (l + m) * d)) || Math.abs(x) < 4 && y > -93.4 && y < -88 && s !== sgn(x);
+    if (net(to, ay)) [to, ay] = [[sd, y + 6], [-sd, ay], [-sd, y + 6], [sd, y - 1], [-sd, y - 1]].find(q => !net(q[0], q[1])) || [sgn(x || 1), y - 1]; // round his own net, not into it
+    const dx = to * 42 - x, dy = ay - y, a = this.gauss() * (0.05 + 0.22 * this.hurried(c)) * (2.05 - c.a.pass), n = cos(a), o = sin(a);
     return { at: [x + dx * n - dy * o, y + dx * o + dy * n], v: 37 + this.rand() * 9, clear: true, plain: true };
   }
   hurried(c) { let near = 99; for (const q of this.teams[1 - c.team].sk) if (!q.fell) near = Math.min(near, hyp(q.x - c.x, q.y - c.y)); return clamp(1.3 - near / 9, 0, 1); } // 0 with time, 1 with a man on top of him

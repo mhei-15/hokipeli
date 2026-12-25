@@ -563,7 +563,7 @@ const AI = {
     if (X.O.out && me.y > -20) { let clear = 1; for (const o of O) { const n = segNear(pk.x, pk.y, 0, 89 * d, o.x, o.y); if (n[0] > 0.02 && n[1] < 3.5) clear = 0; } if (clear || me.y > 40) best = { k: 'shoot', v: 0.5 }; }
     if (X.up < 0 && me.y < 24 && !c.alone && (held > 0.25 || press > 0.2) && near < 26) best = { k: 'ice', v: 1 }; // man down: get it out, all the way
     // their net is empty: with room he goes for it, from his own half only when he has to, as a miss is icing
-    if (X.O.out && me.y < 25 && me.y > -86 && held > 0.25 && !M.crowded(c, 9) && (me.y > 0.5 || press > 0.25 || M.rand() < 0.05)) { M.hurl(c); return; }
+    if (X.O.out && best.k !== 'shoot' && me.y < 25 && me.y > -86 && held > 0.25 && !M.crowded(c, 9) && (me.y > 0.5 || press > 0.25 || M.rand() < 0.05)) { M.hurl(c); return; }
     // pass
     for (const m of T.sk) {
       if (m === c || m.stun > 0) continue; const l = X.me(m), [tx, ty] = M.lead(c, m, 65), lx = tx * d, ly = ty * d, L = hyp(tx - pk.x, ty - pk.y);

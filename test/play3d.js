@@ -16,7 +16,7 @@ const { chromium } = require('playwright'), path = require('path'), part = proce
           const c = M.puck.c; if (!c || c.team !== 0) continue; for (const m of T.sk) { if (m === c) continue; res.mate++; const s = v.toScreen(m.x, m.y, 3.5); if (s[0] < 4 || s[0] > v.w - 4 || s[1] < 50 || s[1] > v.h - 4) continue; res.seen++; const w = v.toWorld(s[0], s[1]); if (Math.hypot(w[0] - m.x, w[1] - m.y) < 0.01) res.right++; }
           if (M.puck.y > 30) for (const [x, z, a, h] of [[-2.4, 3.4, -1, 1], [2.4, 3.4, 1, 1], [-2.4, 0.4, -1, -1], [2.4, 0.4, 1, -1], [0, 0.4, 0, -1], [0, 3.6, 0, 1]]) { res.net++; const s = v.toScreen(x, 89, z * 1.2), w = v.toWorld(s[0], s[1]), ly = w[1], A = w[0] > 1.5 ? 1 : w[0] < -1.5 ? -1 : 0, H = ly > 91 ? 1 : ly < 88.4 ? -1 : 0; if (ly > 85 && A === a && H === h) res.aim++; } }
         return res; };
-      out.a = {}; for (const a of [32, 40, 60, 80]) for (let k = 1; k < 9; k++) out.a[a] = sit(a, out.a[a], k); return out; });
+      out.a = {}; for (const a of [32, 40, 60, 80]) for (let k = 1; k < (a === 40 ? 33 : 9); k++) out.a[a] = sit(a, out.a[a], k); return out; });
     ok('a spot on the ice comes back from the screen', r.round < 0.01); ok('taps and picture use the same camera', r.proj < 0.01);
     for (const [a, q] of Object.entries(r.a)) { const pc = (x, y) => Math.round(x / y * 100); console.log(`     ${a} degrees: teammates on the screen ${pc(q.seen, q.mate)}%, a tap on one finds him ${pc(q.right, q.seen)}%, aim at the net understood ${pc(q.aim, q.net)}%`); ok(a + ' degrees', q.right / q.seen > 0.94 && q.seen / q.mate > (+a === 40 ? 0.96 : 0.9) && q.aim / q.net > (a < 35 ? 0.7 : 0.88)); }
   }
