@@ -4,16 +4,13 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Next
 
-1. **No contortions in shots (B).** `test/limbs.js` finds the trunk turned more than 60 degrees on the hips in 3.7% of all frames of a shot, 122 at worst, and elbows or hands too fast in 12%.
-   - First find out which of these can be seen and which are only the measurement.
-   - Done when: what can be seen is gone, shots still look like the film they were keyed from, and scoring has not moved.
-2. **The 3D goalie as good as the skaters (B).** Close up his shoulders and chest are one smooth dome, his arms are tubes without folds, and he looks stiff beside the skaters. While an attack comes at him he does not move at all for half a second and more (`test/film3d.js save goalie`): a real one shifts, follows the puck with his head and settles deeper as it comes near.
+1. **The 3D goalie as good as the skaters (B).** Close up his shoulders and chest are one smooth dome, his arms are tubes without folds, and he looks stiff beside the skaters. While an attack comes at him he does not move at all for half a second and more (`test/film3d.js save goalie`): a real one shifts, follows the puck with his head and settles deeper as it comes near.
    - Done when: he stands up to photographs as the skaters do (`test/looks.js close`), at the size `cover()` takes him to be (`test/solo3d.js goalie`).
-3. **Somebody on the man in the slot (B).** The rule is that the nearest defender steps out to him. With the puck there and the defence at home, nobody is within 8 ft of him 32% of the time, and the nearest checker is typically 6.5 ft away (`test/shape.js`, 20 games).
+2. **Somebody on the man in the slot (B).** The rule is that the nearest defender steps out to him. With the puck there and the defence at home, nobody is within 8 ft of him 32% of the time, and the nearest checker is typically 6.5 ft away (`test/shape.js`, 20 games).
    - Done when: that is clearly rarer, and goals for and against on Normal and Hard are within 0.2 of what they were.
-4. **Different faces (B).** Every skater in 3D has the same one. A handful of faces, with beards and skin tones, fixed for each player.
-5. **Jerseys that move (B).** Cloth that swings a little with turns, stops and hits, if it costs no more than about a twentieth of a frame.
-6. **A replay from behind the net (B).** Now and then, for goals where that angle shows more than the side.
+3. **Different faces (B).** Every skater in 3D has the same one. A handful of faces, with beards and skin tones, fixed for each player.
+4. **Jerseys that move (B).** Cloth that swings a little with turns, stops and hits, if it costs no more than about a twentieth of a frame.
+5. **A replay from behind the net (B).** Now and then, for goals where that angle shows more than the side.
 
 ## To be checked, then fixed if real (A)
 
@@ -39,3 +36,5 @@ Nothing yet.
 
 - **Notes from play.** Pause, "Write a note". The last seconds of play are kept with the words. On the trial page notes are sent by themselves, elsewhere "Copy notes" puts them on the clipboard.
    - To try: is the keyboard of an iPhone in the way of "Keep note"? Is the button easy to find?
+- **Shots without contortions.** The stick stays on the puck in the wind-up instead of jumping, one-timers no longer skip when the pass comes early, and no elbow points up beside the head.
+   - To try: do shots and one-timers look right in the goal replays?

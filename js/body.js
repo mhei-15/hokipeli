@@ -81,7 +81,9 @@ function lie(q, p, M) {
 function pose(v, p, M, dt) {
   const hs = p.a.left ? 1 : -1, pk = M.puck, mine = pk.c === p, sp = hyp(p.vx, p.vy), ref = p.pos === 'O'; let q = v.rigs.get(p); if (q && !(dt > 0)) return q;
   const fresh = !q; if (fresh) v.rigs.set(p, q = { sp: {}, ft: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], hs, one: 0, solo: 0, soloT: 0, z: 0, yay: 0, kn: 0, kx: [0, 0], fx: [0, 0], bx: 0, by: 0 });
-  const D = fresh ? 1 : Math.min(dt, 0.1), E = (k, to, w, most) => ease(q, k, to, w, D, most), G = (k, to, w, most) => chase(q, k, to, w, most, D), c = p.clip, C = c && CLIPS[c.k], ct = c ? M.t - c.t0 : 0, wind = p.wind > 0; q.hs = hs;
+  const D = fresh ? 1 : Math.min(dt, 0.1), E = (k, to, w, most) => ease(q, k, to, w, D, most), G = (k, to, w, most) => chase(q, k, to, w, most, D), c = p.clip, C = c && CLIPS[c.k], wind = p.wind > 0, held = q.sp.bl && q.sp.bl[0]; let ct = c ? M.t - c.t0 : 0; q.hs = hs; // held: where the blade was
+  // A pass that gets there sooner or later than expected moves the clock of a one-timer. He catches up within a tenth of a second instead of skipping what lies between
+  { const e = ct - q.raw - D; q.late = !C || q.was !== c.k || e < -0.2 || e > 0.45 ? 0 : ((q.late || 0) + (Math.abs(e) > 0.012 ? e : 0)) * Math.exp(-22 * D); q.raw = ct; q.was = C ? c.k : null; ct -= q.late; }
   // a shot: the blade has to be with the puck at once (w), feet and trunk follow over the whole wind-up and settle slowly afterwards (wf)
   let w = 0, wf = 0, K = null; if (C && ct > -C.pre && ct < C.post) { if (q.clip !== c.k) { q.clip = c.k; q.clipT = M.t; } const on = M.t - q.clipT; K = clipAt(C, ct); w = Math.min(smooth(on / 0.12), smooth((C.post - ct) / 0.3)); wf = Math.min(smooth(on / Math.min(0.26, C.pre)), smooth((C.post - ct) / 0.4)); } else q.clip = null; // one that starts in the middle still has to be got into
   const A = c && c.a !== undefined ? c.a : 0, kn = K ? K[AT.knee + 2] * w : 0, at3 = (k, i) => K[AT[k] + i];
@@ -138,7 +140,7 @@ function pose(v, p, M, dt) {
   for (let i = 0; i < 2; i++) { const up = q.ft[i][3]; if (up > 0.4) continue; const j = rot(py, 0, i ? -0.3 : 0.3), r = hyp(Hw[0] + j[0] - q.ft[i][5], Hw[1] + j[1] - q.ft[i][6]); hz = Math.min(hz, ANKLE + up + Math.max(0, up - 0.05) * 6 + Math.sqrt(Math.max(1.2, (LEG * 0.995) ** 2 - r * r))); } // no higher than the leg on the ice reaches. It lets go of him bit by bit as the skate lifts, or he would jump
   if (q.hz !== undefined) hz = Math.min(hz, q.hz + (K ? 9 : 5) * D); q.hz = hz;
   const hip = q.hip = [Hw[0], Hw[1], hz], lh = F + tw * 0.6, u = q.u = unit([Math.cos(lh) * Math.sin(lean) + lx * 0.7 + Math.cos(tipA) * tip - Math.sin(F) * bank * 0.22, Math.sin(lh) * Math.sin(lean) + ly * 0.7 + Math.sin(tipA) * tip + Math.cos(F) * bank * 0.22, Math.cos(lean)]); let s = [-Math.sin(T), Math.cos(T), 0]; s = unit(add(s, u, -dot(s, u)));
-  const roll = E('roll', ref ? 0 : hs * (K ? 0.14 + 0.12 * w : 0.1) + (act ? act.fs * 0.12 * wp : 0), 12); s = q.s = unit(add(s, u, -roll - clamp(ab * 1.4, 0, 0.75) * s[2] / Math.max(0.4, u[2]))); q.f = cross(s, u); q.neck = add(hip, u, SPINE); q.kn = clamp(E('kn', kn, 16), 0, 1); if (q.kn < 0.02) q.kn = 0; if (K) q.kx = rot(A, at3('knee', 0) * S, at3('knee', 1) * S * hs); q.ux = Hw[0] * S; q.uy = Hw[1] * S;
+  const roll = E('roll', ref ? 0 : hs * (K ? 0.14 + 0.12 * w : 0.1) + (act ? act.fs * 0.12 * wp : 0), 12); s = q.s = unit(add(s, u, -roll - clamp(ab * 1.4, 0, 0.75) * s[2] / Math.max(0.4, u[2]))); q.f = cross(s, u); q.neck = add(hip, u, SPINE); q.kn = clamp(E('kn', kn, 16), 0, 1); if (q.kn < 0.02) { q.kn = 0; delete q.sp.kx; } if (K) { const v = rot(A, at3('knee', 0) * S, at3('knee', 1) * S * hs); q.kx = q.kn ? G('kx', v, 24, 14 * S) : v; } q.ux = Hw[0] * S; q.uy = Hw[1] * S;
   const wantH = K && ct > -0.05 ? A : act && at < 0.4 ? act.a : Math.atan2(dy, dx); q.head = T + E('look', clamp(angDiff(mine && !K ? (sp > 3 ? Math.atan2(p.vy, p.vx) : T) : wantH, T), -1.1, 1.1), 8); q.nod = E('nod', fo ? 0.5 : mine && sp < 8 ? 0.28 : 0.1, 7);
 
   // ---- the blade: in feet of his own from the point under him, in the frame of the hips
@@ -161,7 +163,12 @@ function pose(v, p, M, dt) {
   let bl; if (mine && !wind) { // on the puck: whatever is missing when he gets it is made up within a tenth of a second. It sits behind it, and hops over when the direction changes
     const l = puck[1], dl = (l - (q.lat === undefined ? l : q.lat)) * S / Math.max(D, 0.008); q.lat = l; q.dl = E('dl', clamp(dl, -30, 30), 16); const g = [puck[0] - 0.1, puck[1] - clamp(q.dl * 0.05, -1, 1) * 0.3], h = q.sp.bl ? q.sp.bl[0] : g, miss = hyp(h[0] - g[0], h[1] - g[1]), e = Math.max(Math.exp(-D * 20), 1 - 24 * D / (miss || 1)); bl = [g[0] + (h[0] - g[0]) * e, g[1] + (h[1] - g[1]) * e]; q.sp.bl = [bl, [0, 0]]; if (Math.abs(q.dl) < 5 && p.rush < 0.4) z = 0.1;
   } else { q.lat = undefined; bl = G('bl', yay > 0.05 || fo ? tb : natural(tb, act ? 4.1 : 3.5), rate, top); }
-  if (K) { const V = aim(at3('blade', 0), at3('blade', 1)), e = Math.max(w, wind && c.k !== 'slap' ? smooth((M.t - q.clipT) / 0.07) : 0); bl = mixed(bl, V, e); q.sp.bl = [bl, [0, 0]]; z = lerp(z, at3('blade', 2), w); }
+  if (K) { // A shot. While the puck is drawn back the blade stays on it, as it finds its own way to where the shot begins; through the shot itself, and without the puck, the blade goes by the clip. Whatever is missing at the start is made up smoothly.
+    // Into a backswing it goes round him on his forehand side: round() is where a point is from his hips, how far round and how far out, counted from behind his back on the other side
+    const load = mine && wind && c.k !== 'slap', clip = aim(at3('blade', 0), at3('blade', 1)), V = load ? mixed(add2(puck, aim(-0.22, 0)), clip, smooth((ct + 0.1) / 0.08)) : clip, round = v => { const x = v[0] - H[0], y = (v[1] - H[1]) * hs, a = Math.atan2(y, x); return [a < -1.6 ? a + TAU : a, hyp(x, y)]; };
+    if (q.clipT === M.t) { q.swing = !load && !!held; const a = q.swing && round(held), b = q.swing && round(V); q.b0 = q.swing ? [a[0] - b[0], a[1] - b[1]] : held ? [held[0] - V[0], held[1] - V[1]] : [0, 0]; q.bt = M.t; q.bd = load ? clamp(hyp(q.b0[0], q.b0[1]) / 26, 0.06, 0.13) : clamp(-ct * 0.85, 0.08, 0.28); }
+    const off = 1 - smooth((M.t - q.bt) / q.bd); let at = V; if (off > 0) { if (q.swing) { const b = round(V), a = b[0] + q.b0[0] * off, r = b[1] + q.b0[1] * off; at = [H[0] + Math.cos(a) * r, H[1] + Math.sin(a) * r * hs]; } else at = [V[0] + q.b0[0] * off, V[1] + q.b0[1] * off]; }
+    bl = mixed(bl, at, smooth((C.post - ct) / 0.3)); q.sp.bl = [bl, [0, 0]]; z = lerp(z, at3('blade', 2), w); }
   { const v = out(bl); q.bx = v[0] * S; q.by = v[1] * S; } q.z = E('z', z, K ? 40 : 18); { const f = K ? w * at3('shaft', 1) : act ? wp * 0.2 * Math.exp(-(((at - 0.09) / 0.06) ** 2)) : 0, a = act ? act.a : A; q.fx = [Math.cos(a) * f, Math.sin(a) * f]; } // the shaft bows towards the target as he leans on it
 
   // ---- hands, from the chest and in the frame of the shoulders. The lower one is on the stick or off it, never in between for long: off only for a hard race or going backwards
@@ -182,17 +189,17 @@ function pose(v, p, M, dt) {
   q.lie = 0; if (p.fell) lie(q, p, M);
   return q;
 }
-const mixed = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], blend = mix, u0 = (u, F) => rot(-F, u[0], u[1]);
+const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]], mixed = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], blend = mix, u0 = (u, F) => rot(-F, u[0], u[1]);
 
 // The joints for a camera that draws him cs times life size, so that both hands hold the stick and the blade is at the puck. An arm that is too short for its
 // place on the shaft slides up it instead of letting go. Elbows point back when the arm hangs, down when it
-// reaches forward, forward when it is overhead, and always a little out: a rule with an answer for every place a hand can be
+// reaches forward, forward when it is overhead, out to the side when it reaches back (never up beside the head), and always a little out: a rule with an answer for every place a hand can be
 function solve(q, cs, loose) {
   const { hip, u, s, hs, T } = q, R = UPPER + FORE - 0.04, sho = sd => add(add(hip, u, 1.27), s, sd * 0.63), reach = (a, h) => { const d = away(a, h); return d > R ? mix(a, h, R / d) : h; }, at = [q.bx / cs, q.by / cs, 0.05 + Math.max(0, q.z) ** 2 * 3.5]; let bl = at;
   let hand = reach(sho(-hs), q.hand); if (!loose && q.yay < 0.3) { // the stick has its length: on the ice the hand gives way, in the air the blade, as nothing ties it to a place there
     const air = clamp((q.z - 0.1) / 0.3, 0, 1), d = away(hand, at), far = Math.max(d, 3.5); bl = mix(at, mix(hand, at, far / d), air); const e = away(hand, bl), m = clamp(e, lerp(2.85, 0, air), 4.75); if (e !== m) hand = reach(sho(-hs), mix(bl, hand, m / e)); }
   const l = away(hand, bl), a = sho(hs), on = t => mix(hand, bl, t / l); let t = Math.min(q.grip, l * 0.6); if (away(a, on(t)) > R) { let lo = 0.32, hi = t; if (away(a, on(lo)) < R) { for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (away(a, on(m)) > R) hi = m; else lo = m; } } t = lo; } const low = reach(a, mix(on(t), q.free, q.one));
-  const hang = (sd, h) => { const a = sho(sd), d = unit([h[0] - a[0], h[1] - a[1], h[2] - a[2]]), c = Math.cos(T), n = Math.sin(T), on = d[0] * c + d[1] * n; return add([c * d[2], n * d[2], -on - 0.25], s, sd * 0.35); }, elbow = (sd, h) => bend(sho(sd), h, UPPER, FORE, q.poles ? q.poles[sd === hs ? 1 : 0] : hang(sd, h)), wide = rot(q.py, 0, 1), legs = [0, 1].map(i => {
+  const hang = (sd, h) => { const a = sho(sd), d = unit([h[0] - a[0], h[1] - a[1], h[2] - a[2]]), c = Math.cos(T), n = Math.sin(T), on = d[0] * c + d[1] * n; return add([c * d[2], n * d[2], Math.min(-on - 0.25, 0.05)], s, sd * 0.35); }, elbow = (sd, h) => bend(sho(sd), h, UPPER, FORE, q.poles ? q.poles[sd === hs ? 1 : 0] : hang(sd, h)), wide = rot(q.py, 0, 1), legs = [0, 1].map(i => {
     const sd = i ? -1 : 1, F = q.ft[i], n = Math.cos(F[2]), o = Math.sin(F[2]), an = [F[5] - n * 0.14 - n * Math.sin(F[4]) * 0.32, F[6] - o * 0.14 - o * Math.sin(F[4]) * 0.32, F[3] + ANKLE + 0.12 + Math.sin(F[4]) * 0.3], h = [hip[0] + wide[0] * 0.31 * sd, hip[1] + wide[1] * 0.31 * sd, hip[2] - 0.02], w = rot(q.py + clamp(angDiff(F[2], q.py), -0.8, 0.8) * 0.45, 1, sd * 0.16);
     let kn = bend(h, an, THIGH, SHIN, q.lie ? mix([w[0], w[1], 0.12], [q.f[0] + Math.cos(q.py) * 0.35, q.f[1] + Math.sin(q.py) * 0.35, q.f[2]], q.lie) : [w[0], w[1], 0.12]); if (q.lie) kn = [kn[0], kn[1], Math.max(kn[2], 0.3 * q.lie)]; if (q.kn > 0 && sd === hs) kn = mix(kn, [q.kx[0] / S, q.kx[1] / S, 0.26], q.kn); return { sd, h, kn, an, F }; });
   return { bl, hand, low, t, sho, hang, top: elbow(-hs, hand), under: elbow(hs, low), legs, on: away(low, on(t)) < 0.05 };
