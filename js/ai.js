@@ -562,6 +562,8 @@ const AI = {
     const cyc = me.y > 38 && Math.abs(me.x) > 18 && held > 0.3 && T.cyc; // the low man is right behind him on the wall
     if (X.O.out && me.y > -20) { let clear = 1; for (const o of O) { const n = segNear(pk.x, pk.y, 0, 89 * d, o.x, o.y); if (n[0] > 0.02 && n[1] < 3.5) clear = 0; } if (clear || me.y > 40) best = { k: 'shoot', v: 0.5 }; }
     if (X.up < 0 && me.y < 24 && !c.alone && (held > 0.25 || press > 0.2) && near < 26) best = { k: 'ice', v: 1 }; // man down: get it out, all the way
+    // their net is empty: with room he goes for it, from his own half only when he has to, as a miss is icing
+    if (X.O.out && me.y < 25 && me.y > -86 && held > 0.25 && !M.crowded(c, 9) && (me.y > 0.5 || press > 0.25 || M.rand() < 0.05)) { M.hurl(c); return; }
     // pass
     for (const m of T.sk) {
       if (m === c || m.stun > 0) continue; const l = X.me(m), [tx, ty] = M.lead(c, m, 65), lx = tx * d, ly = ty * d, L = hyp(tx - pk.x, ty - pk.y);
@@ -585,7 +587,7 @@ const AI = {
     if (me.y < -45 && press > 0.45 && X.up >= 0 && !X.O.out) { const lead = T.score - X.O.score, late = M.period === 3 && M.clock < M.periodLen * 0.25 && lead > 0, tired = clamp((T.lineT - 26) / 20, 0, 1); if (best.k !== 'shoot' && M.rand() < (late ? 0.3 : 0.05) + tired * 0.18) { M.dumpIn(c, true); return; } }
     if (best.k === 'shoot') M.shoot(c, 0);
     else if (best.k === 'pass') { pk.lastPasser = c; M.pass(c, best.m); }
-    else if (best.k === 'dump' || best.k === 'ice' || best.k === 'clear') { if (best.k !== 'dump' && (X.up < 0 || X.O.out) && !M.crowded(c, 10)) M.hurl(c); else { const at = best.k === 'dump' || me.y > -25 ? null : this.gap(X, c); if (at) M.aimed(c, at); else M.dumpIn(c); } } // with room a slap shot, when it cannot be icing or the net is empty
+    else if (best.k === 'dump' || best.k === 'ice' || best.k === 'clear') { if (best.k !== 'dump' && X.up < 0 && !M.crowded(c, 10)) M.hurl(c); else { const at = best.k === 'dump' || me.y > -25 ? null : this.gap(X, c); if (at) M.aimed(c, at); else M.dumpIn(c); } } // with room a slap shot, when it cannot be icing or the net is empty
   }
 };
 
