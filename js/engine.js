@@ -829,7 +829,7 @@ class Match {
         const t = this.t - S.t0, react = 0.13 + S.delay + (S.one ? 0.03 : 0);
         // what he covers standing there, plus what he can reach in the time he has: close or screened shots beat him to the corners.
         // A wrist shot from the point gives him time to get all the way across, a slap shot does not
-        let reach = Math.min(2.14 + Math.max(0, t - react) * 3.9, 2.62) + clamp(t - 0.34 - S.delay, 0, 0.25) * 3 + this.gauss() * 0.3; reach = reach * (0.8 + 0.2 * g.a.def) + D.reach + (this.up(D) ? 0 : D.post === 0 ? 0.13 : D.post === 2 ? -0.16 : 0); // with everybody back they only get to shoot from bad places; behind a team that presses he is on his own
+        let reach = Math.min(2.14 + Math.max(0, t - react) * 3.9, 2.62) + clamp(t - 0.34 - S.delay, 0, 0.25) * 3 + this.gauss() * 0.3; reach = reach * (0.8 + 0.2 * g.a.def) + D.reach + (this.up(D) ? 0 : D.post === 0 ? 0.13 : D.post === 2 ? -0.19 : 0); // with everybody back they only get to shoot from bad places; behind a team that presses he is on his own
         if (S.d < 15) reach -= (15 - S.d) * 0.045; // in tight there is no time and no angle left to cut
         if (off * moving > 0 && Math.abs(moving) > 4) reach -= 0.55; // sliding the wrong way
         // a hand has further to go to the top corners than a pad along the ice. Between his legs he is open until he is down, and longer on the move
@@ -961,7 +961,7 @@ class Match {
   }
 
   // In their own end, men with a lead to protect all stay on the right side of the puck and get their sticks in; a team that presses is caught up the ice and has fewer there
-  tight(T) { return this.puck.y * T.dir < -25 && this.up(T) === 0 ? T.post === 0 ? 1.35 : T.post === 2 ? 0.68 : 1 : 1; }
+  tight(T) { return this.puck.y * T.dir < -25 && this.up(T) === 0 ? T.post === 0 ? 1.35 : T.post === 2 ? 0.65 : 1 : 1; }
 
   // stick checks on the carrier
   checks(dt) {
