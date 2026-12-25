@@ -429,8 +429,8 @@ class Match {
     const ox = p.vx, oy = p.vy; p.vx += al * hx - at * hy; p.vy += al * hy + at * hx; p.x += p.vx * dt; p.y += p.vy * dt;
     const ka = 1 - exp(-dt / 0.1); p.ax += ((p.vx - ox) / dt - p.ax) * ka; p.ay += ((p.vy - oy) / dt - p.ay) * ka;
 
-    // strides: push while there is speed to gain, then glide for a moment once up to pace
-    let eff = p.rest || p.brake > 0.15 || p.kneel > 0 || p.one || p.wind > 0 || p.clip && ct < 0.4 && p.clip.k !== 'poke' || dsp < 4 || dsp < s - 2.5 ? 0 : clamp(0.4 + dsp / max * 0.6, 0, 1);
+    // strides: push while there is speed to gain, then glide for a moment once up to pace. In his spot he stands, unless he is getting out of somebody's way
+    let eff = p.rest && hyp(p.gx, p.gy) < 3 || p.brake > 0.15 || p.kneel > 0 || p.one || p.wind > 0 || p.clip && ct < 0.4 && p.clip.k !== 'poke' || dsp < 4 || dsp < s - 2.5 ? 0 : clamp(0.4 + dsp / max * 0.6, 0, 1);
     if (eff && p.urg < 0.97 && s > dsp - 1.5 && sin(this.t * 1.9 + p.seed) > 0.05) eff = 0;
     p.pushing += (eff - p.pushing) * (1 - exp(-dt / (eff > p.pushing ? 0.12 : 0.2)));
     const ns = hyp(p.vx, p.vy), old = Math.floor(p.stride / Math.PI);

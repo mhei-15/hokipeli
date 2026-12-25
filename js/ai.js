@@ -72,6 +72,7 @@ function spots(state, phase, byF, px, py, s) {
   return [z.slice(0, nf), z.slice(nf)];
 }
 const pad = (z, n, s, py) => { z = z.slice(0, Math.max(n, 0)); while (z.length < n) z.push([-s * (14 + z.length * 3), clamp(py - 22, -70, 46), 'extra']); return z; };
+const offNet = (x, y) => Math.abs(x) >= 4.4 ? y : y > 87.5 && y < 94 ? (y < 90.5 ? 87.2 : 94.6) : y < -86.5 && y > -94 ? (y > -90.5 ? -85.8 : -94.6) : y; // a spot in a net goes in front of it or behind it, as seen by the team
 const isF = p => p.pos === 'LW' || p.pos === 'C' || p.pos === 'RW' || p.pos === 'XF';
 const side = p => p.pos === 'LW' || p.pos === 'LD' ? -1 : p.pos === 'RW' || p.pos === 'RD' ? 1 : 0;
 
@@ -118,13 +119,17 @@ const AI = {
   },
 
   // Teammates keep out of each other's way. Spots that lie too close together move apart, and whoever is about to skate into one of his own gives way in time: p.gx, p.gy is how
-  // fast and which way he steps aside, for move() in the engine. The man with the puck, the one a pass is going to and the first man to a loose puck go where they go: the others clear out
+  // fast and which way he steps aside, for move() in the engine. The man with the puck, the one a pass is going to and whoever is shooting do not give way at all, and those
+  // who go for a loose puck or for a man only a little: the others clear out, also round somebody who is down
   apart(X) {
-    const { M, T } = X, S = T.sk, pk = M.puck, to = pk.pass && pk.pass.to, B = T.body && T.body.p; for (const p of S) p.gx = p.gy = 0;
-    const own = p => p === pk.c || p === to || p.one || p.wind > 0 || M.solo && M.solo.p === p ? 0 : p === B || !pk.c && p === T.chaser || T.press === p && !T.has ? 0.35 : 1; // how much of it is up to him
+    const { M, T, d } = X, S = T.sk, pk = M.puck, to = pk.pass && pk.pass.to, B = T.body && T.body.p; for (const p of S) p.gx = p.gy = 0;
+    const own = p => p.fell || p === pk.c || p === to || p.one || p.wind > 0 || M.solo && M.solo.p === p ? 0 : p === B || !pk.c && p === T.chaser || T.press === p && !T.has ? 0.35 : 1; // how much of it is up to him
+    const shift = (p, dx, dy) => { p.tx += dx; p.ty = offNet(p.tx * d, (p.ty + dy) * d) * d; };
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
-      const a = S[i], b = S[j], oa = own(a), ob = own(b); if (a.fell || b.fell || !(oa + ob)) continue; const wa = oa / (oa + ob), wb = 1 - wa;
-      if (oa && ob && !a.sub && !b.sub) { const dx = b.tx - a.tx, dy = b.ty - a.ty, d = hyp(dx, dy); if (d < WIDE && d > 0.01) { const k = (WIDE - d) / d * 0.6; a.tx -= dx * k * wa; a.ty -= dy * k * wa; b.tx += dx * k * wb; b.ty += dy * k * wb; } }
+      const a = S[i], b = S[j], oa = own(a), ob = own(b); if (!(oa + ob)) continue; const wa = oa / (oa + ob), wb = 1 - wa;
+      if (oa && ob && !a.sub && !b.sub) { // the spots; whoever goes for the puck or a man keeps his
+        const dx = b.tx - a.tx, dy = b.ty - a.ty, l = hyp(dx, dy), n = (oa === 1) + (ob === 1); if (n && l < WIDE && l > 0.01) { const k = (WIDE - l) / l * 0.6 / n; if (oa === 1) shift(a, -dx * k, -dy * k); if (ob === 1) shift(b, dx * k, dy * k); }
+      }
       const x = b.x - a.x, y = b.y - a.y; if (x * x + y * y > 900) continue; const vx = b.vx - a.vx, vy = b.vy - a.vy, vv = vx * vx + vy * vy, t = vv > 1 ? clamp(-(x * vx + y * vy) / vv, 0, AWARE) : 0;
       let mx = x + vx * t, my = y + vy * t, m = hyp(mx, my); if (m >= WIDE) continue; const k = GIVE * (1 - m / WIDE) * (1 - 0.6 * t / AWARE);
       if (m < 0.6) { const v = Math.sqrt(vv) || 1, c = x * vy - y * vx < 0 ? -1 : 1; mx = c * vy / v; my = -c * vx / v; if (vv <= 1) { mx = 1; my = 0; } m = 1; } // straight at each other: past on the side that is nearer
@@ -138,8 +143,7 @@ const AI = {
     const { T, d, py } = X;
     if (!(X.M.puck.c === p)) { if (T.offs) y = Math.min(y, 22); else if (py < 25.3) y = Math.min(y, 23.8); }
     const b = board(x, y); if (b.d < 2) { x += b.nx * (2 - b.d); y += b.ny * (2 - b.d); }
-    if (Math.abs(x) < 4.4 && y > 87.5 && y < 94) y = y < 90.5 ? 87.2 : 94.6;
-    if (Math.abs(x) < 4.4 && y < -86.5 && y > -94) y = y > -90.5 ? -85.8 : -94.6;
+    y = offNet(x, y);
     if (!(X.M.puck.c === p) && X.me(p).y > 24.5 && (T.offs || py < 25.3) && T.has) { x = X.me(p).x; y = 20; urg = 1; p.rest = false; } // caught inside: straight out before anyone can go back in
     const k = p.slot === role && urg < 1 ? 0.4 : 1; p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
   },
