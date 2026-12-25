@@ -280,7 +280,7 @@ function here() {
   return { line: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}, ${kind}, ${opts.gfx ? '3D' : 'classic'}, ${$('per').textContent} ${$('clk').textContent}, ${a.def.short} ${$('s0').textContent}-${$('s1').textContent} ${b.def.short}`, what: { v: 1, kind, user: u, home, gfx: opts.gfx, lvl: opts.lvl, moments: m } };
 }
 const begun = () => { if (!seen || !$('nt').value.trim()) seen = here(); }; $('nt').addEventListener('input', begun);
-function note() { version(); begun(); $('nsaid').textContent = ''; noted(); screen('note'); }
+function note() { version(); begun(); kth++; /* what is still being sent has no more to say here */ $('nsaid').textContent = ''; noted(); screen('note'); }
 function noted() { const k = book.load().length; $('nrow').hidden = !k; $('ncopy').textContent = 'Copy ' + many(k); sure = false; $('nwipe').textContent = 'Delete ' + many(k); $('nout').hidden = true; }
 async function keepNote() {
   const t = $('nt').value.trim(), s = seen, me = ++kth; if (!t || !s || $('nkeep').disabled) return; $('nkeep').disabled = true; $('nsaid').textContent = 'Keeping it'; let got = null, sent = false;
