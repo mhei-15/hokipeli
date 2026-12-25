@@ -11,9 +11,9 @@ const kit = L.kit;
 // rest: what a win brings the others when they play each other, less, so that the ladder can be climbed. from, step: the points the weakest of its eight starts with, and how many more each better one has. low, high: how strong they are, 1 being an average Liiga player
 // draws, stay: how many opponents ask for a game before the league is booked up, and for how many seconds each
 const TIERS = [
-  { name: 'Beer league', word: 'Easy', win: 500, lose: 100, trip: 0, seat: 5, pts: 2, rest: 1, from: 2, step: 2, low: 0.77, high: 0.9, draws: 4, stay: [11, 16] },
-  { name: 'Liiga', word: 'Medium', win: 7000, lose: 0, trip: 2000, seat: 9, pts: 6, rest: 2, from: 21, step: 5, low: 0.92, high: 1.05, draws: 5, stay: [9, 14] },
-  { name: 'NHL', word: 'Hard', win: 60000, lose: 0, trip: 20000, seat: 15, pts: 12, rest: 4, from: 62, step: 12, low: 1.04, high: 1.15, draws: 6, stay: [7, 12] }
+  { name: 'Beer league', win: 500, lose: 100, trip: 0, seat: 5, pts: 2, rest: 1, from: 2, step: 2, low: 0.77, high: 0.9, draws: 4, stay: [11, 16] },
+  { name: 'Liiga', win: 7000, lose: 0, trip: 2000, seat: 9, pts: 6, rest: 2, from: 21, step: 5, low: 0.92, high: 1.05, draws: 5, stay: [9, 14] },
+  { name: 'NHL', win: 60000, lose: 0, trip: 20000, seat: 15, pts: 12, rest: 4, from: 62, step: 12, low: 1.04, high: 1.15, draws: 6, stay: [7, 12] }
 ];
 // What money buys, one step after the other. [name, price]; the first is what the team starts with
 const GEAR = {
@@ -31,7 +31,9 @@ const mood = (won, e) => won ? 0.04 + 0.2 * (1 - e) : -0.01 - 0.26 * e, FEW = 0.
 const STARS = { best: 3, ask: [0, 0.15, 0.15], more: 0.6, pay: 400, steep: 18 };
 // The wages cannot be paid: a sausage company does it, once. Until that is paid back the team plays in its pink, and share of all that is earned goes there. Each game in pink is an advert, worth one part of the debt, so it never lasts longer than parts games. If the wages cannot be paid in pink either, the dearest stars go home
 const DEBT = { share: 0.5, parts: 6 }, SAUSAGE = 'Wobbly Sausages', PINK = kit('#ff9ac6', '#e2548f', '#8a3a1c', '#8a3a1c', { num: '#4d0f2b', light: '#4d0f2b', helmet: '#e2548f', deep: '#4d0f2b', ui: '#ff9ac6' });
-const BENCH = 0.82, K = 12; // how good the person's men are in the gear they start with; how much a difference in strength decides
+const BENCH = 0.82, K = 12, EVEN = 1.15; // how good the person's men are in the gear they start with; how much a difference in strength decides; and what a person is worth on top of it: an ordinary one beats an equal three times in four (test/climb-bot.js)
+// How hard an opponent is for the team as it is now, by how often an ordinary person beats him: [what it is called, at least so often]. An equal is just about easy
+const STEPS = [['Easy', 0.75], ['Medium', 0.55], ['Hard', 0.35], ['Very hard', 0]];
 
 // ---------- the 24 others, strongest first in each league ----------
 const YELLOW = { num: '#15130c', light: '#15130c', helmet: '#15130c', deep: '#0d0c08' };
@@ -106,8 +108,18 @@ function open(X) {
     S.log = X.log.map(r => [int(r[0], 0, 23), int(r[1], 0, 99), int(r[2], 0, 99), int(r[3], 0, 4)]); S.last = null; S.game = null;
     S.stars = old ? [] : list(X.stars).map(p => { const q = { id: int(p.at, 1, 11) + 100, at: p.at, i: int(p.i, 8, 23), num: int(p.num, 1, 99), name: text(p.name), first: p.first === '' ? '' : text(p.first), pos: ['C', 'W', 'D', 'G'].includes(p.pos) && group(p) === group(S.ros.find(o => o.id === p.at)) ? p.pos : no(), style: p.pos === 'G' ? 'Goalie' : typeof p.style === 'string' && Object.hasOwn(L.FEEL, p.style) ? p.style : no(), left: !!p.left, g: int(p.g, 0, MANY), a: int(p.a, 0, MANY) }; for (const a of ATTR) q[a] = real(p[a], 0.4, 1.6); return q; }); if (new Set(S.stars.map(p => p.at)).size < S.stars.length || new Set(S.stars.map(p => p.i + full(p))).size < S.stars.length) no();
     S.debt = old ? 0 : int(X.debt, 0, MANY); S.part = old ? 0 : Math.max(int(X.part, 0, MANY), Math.ceil(S.debt / DEBT.parts)); S.offer = null; if (!old && X.offer && wanted(S, int(X.offer.i, 8, 23)).some(p => full(p) === X.offer.who)) S.offer = { i: X.offer.i, who: X.offer.who }; // somebody who is no star any more no longer asks
+    if (!old && X.last && !X.game) S.last = again(S, X.last, int); // the last game, whose report nobody has put away yet
     if (X.game) { const i = int(X.game.i, 0, 23), g = S.game = { i, trip: TIERS[TIER(i)].trip, title: X.game.title === true && i === CHAMPS }; if (X.game.again) g.again = 1; if (X.game.now) { const n = X.game.now; g.now = { us: int(n.us, 0, 99), them: int(n.them, 0, 99), period: int(n.period, 1, 999), how: n.how === null ? null : int(n.how, 0, 2), goals: list(n.goals).map(o => ({ who: int(o.who, 1, 111), as: list(o.as).map(v => int(v, 1, 111)) })) }; } }
     return S;
+  } catch (e) { return null; }
+}
+
+// What came of the last game, from a save: only if it fits the rest of the career, as the report shows how it got there. Without it nothing is missing but the report
+function again(S, r, int) {
+  try {
+    const n = k => int(r[k], 0, 1e12), i = int(r.i, 0, 23), T = teams(), q = { i, us: int(r.us, 0, 99), them: int(r.them, 0, 99), how: int(r.how, 0, 4), title: r.title === true && i === CHAMPS }; for (const k of ['trip', 'prize', 'gate', 'crowd', 'next', 'was', 'now', 'pts', 'back', 'owed', 'wages', 'money']) q[k] = n(k);
+    q.gone = r.gone.slice(0, 11).map(w => { if (!T.some(t => t.stars.some(p => full(p) === w))) throw 0; return w; }); q.clear = r.clear === true; q.star = S.offer && S.offer.who; q.gain = r.gain.slice(0, 24).map(([k, v]) => [int(k, 0, 23), int(v, 1, S.others[k])]);
+    const l = S.log[S.log.length - 1], at = r => ladder(S, r).findIndex(x => x.me) + 1; return l && [i, q.us, q.them, q.how].every((v, k) => v === l[k]) && q.money === S.money && q.pts <= S.pts && q.now === at() && q.was === at(q) && q.money - q.prize - q.gate + q.trip + q.back + q.wages - q.owed >= 0 ? q : null;
   } catch (e) { return null; }
 }
 
@@ -120,8 +132,10 @@ const men = S => S.stars && S.stars.length ? S.ros.map(p => S.stars.find(q => q.
 const full = p => p.first && !p.name.startsWith(p.first) ? p.first + ' ' + p.name : p.name, hired = (S, i, p) => !!S && S.stars.some(q => q.i === i && full(q) === full(p)); // full: as people say his name
 const squadOf = (i, S) => { const t = teams()[i]; return S && S.stars.length ? t.ros.map(p => { const k = t.stars.indexOf(p); return k >= 0 && hired(S, i, p) ? t.subs[k] : p; }) : t.ros; }; // team i without those who have left it for the person's
 const mine = S => strong(men(S).map(p => geared(S, p))), theirs = (i, S) => strong(squadOf(i, S)), chance = (S, i) => 1 / (1 + Math.exp((theirs(i, S) - mine(S)) * K));
+const odds = (S, i) => 1 / (1 + Math.exp((theirs(i, S) - mine(S)) * K - EVEN)), hard = (S, i) => { const p = odds(S, i); return STEPS.findIndex(s => p >= s[1]); }; // chance is without the person: what people expect of the team
 const place = S => 1 + S.others.filter(p => p >= S.pts).length;
-function ladder(S) { return [...S.others.map((pts, i) => ({ i, name: teams()[i].name, short: teams()[i].short, pts, tier: TIER(i) })), { i: -1, name: S.name, short: S.short, pts: S.pts, me: true }].sort((a, b) => b.pts - a.pts || (a.me ? 1 : 0) - (b.me ? 1 : 0) || b.i - a.i); }
+// r: a last game, as settle() gives it: the ladder as it was before that one
+function ladder(S, r) { const less = i => r ? (r.gain.find(g => g[0] === i) || [0, 0])[1] : 0; return [...S.others.map((pts, i) => ({ i, name: teams()[i].name, short: teams()[i].short, pts: pts - less(i), tier: TIER(i) })), { i: -1, name: S.name, short: S.short, pts: S.pts - (r ? r.pts : 0), me: true }].sort((a, b) => b.pts - a.pts || (a.me ? 1 : 0) - (b.me ? 1 : 0) || b.i - a.i); }
 
 // ---------- who wants to play ----------
 // One queue for each league: q the opponents in the order they ask, s how long each of them waits, n which one is asking now (q.length: booked up)
@@ -163,13 +177,13 @@ function accept(S, t) { const title = t === 'title', i = title ? CHAMPS : asks(S
 // starts over once. sofar() is asked when the game is opened, and says so with true if it settled the matter
 const stands = (S, us, them, period, how, goals) => { if (S.game) S.game.now = { us, them, period, how, goals }; };
 function sofar(S) { const g = S.game, n = g && g.now; if (!n) return false; delete g.now; if (n.how !== null) { settle(S, n.us, n.them, n.how, n.goals); return true; } if (n.them <= n.us) return false; if (n.period > 2 || g.again) { settle(S, n.us, n.them, 4, n.goals); return true; } g.again = 1; return false; }
-// It is over. us, them: goals; how: 0 in regulation, 1 overtime, 2 shootout, 3 given up, 4 closed while behind. goals: [{ who, as }] of the person's men. Returns what came of it, kept as S.last
+// It is over. us, them: goals; how: 0 in regulation, 1 overtime, 2 shootout, 3 given up, 4 closed while behind. goals: [{ who, as }] of the person's men. Returns what came of it, kept as S.last until the person has seen it. money: what there is after it, gain: [who, points] of the others
 function settle(S, us, them, how, goals) {
-  const { i, trip, title } = S.game, t = TIER(i), T = TIERS[t], won = us > them, e = chance(S, i), crowd = came(S), was = place(S), prize = won ? T.win : how > 2 ? 0 : T.lose, gate = won ? crowd * T.seat : 0, left = how > 2, team = men(S), by = id => team.find(p => p.id === id);
+  const { i, trip, title } = S.game, t = TIER(i), T = TIERS[t], won = us > them, e = chance(S, i), crowd = came(S), was = place(S), prize = won ? T.win : how > 2 ? 0 : T.lose, gate = won ? crowd * T.seat : 0, left = how > 2, team = men(S), by = id => team.find(p => p.id === id), had = S.others.slice();
   for (const g of goals || []) { const p = by(g.who); if (p) p.g++; for (const a of g.as) { const q = by(a); if (q) q.a++; } }
   S.money += prize + gate; S.fans = r3(clamp(S.fans + mood(won, e) - (left ? SULK : 0), FEW, 1)); if (won) S.pts += T.pts; else S.others[i] += T.rest; others(S, i);
   S.log.push([i, us, them, how]); if (title && won) S.won = S.log.length; S.game = null; const pay = payday(S, prize + gate); draw(S); if (won) ask(S, i, e); else S.offer = null;
-  return S.last = { i, us, them, how, title: !!title, trip, prize, gate, crowd, next: came(S), was, now: place(S), pts: won ? T.pts : 0, ...pay, star: S.offer && S.offer.who };
+  return S.last = { i, us, them, how, title: !!title, trip, prize, gate, crowd, next: came(S), was, now: place(S), pts: won ? T.pts : 0, ...pay, star: S.offer && S.offer.who, money: S.money, gain: S.others.map((p, k) => [k, p - had[k]]).filter(g => g[1]) };
 }
 // Meanwhile one game is played in each league, by two who are not here
 function others(S, busy) { for (let t = 0; t < 3; t++) { const [a, b] = mix(() => roll(S), [0, 1, 2, 3, 4, 5, 6, 7].map(j => t * 8 + j).filter(i => i !== busy)), p = 1 / (1 + Math.exp((POWER(b) - POWER(a)) * K)); S.others[roll(S) < p ? a : b] += TIERS[t].rest; } }
@@ -182,5 +196,5 @@ function swap(S, a, b) { a %= 100; b %= 100; /* a star has the place of an origi
 function def(name, short, K, R) { const P = R.map(p => { const { job, at, i, first, ...q } = p; return Object.assign({ ini: '', age: 25, g: 0, a: 0, chem: 0.5 }, q); }); return { name, short, tac: 1, kit: K, color: K.ui, dark: K.deep, trim: K.accent || K.trim, lines: [P.slice(0, 3), P.slice(3, 6)], pairs: [P.slice(6, 8), P.slice(8, 10)], goalie: P[10] }; }
 const wear = S => S.debt ? PINK : KITS[S.kit], team = S => def(S.name, S.short, wear(S), men(S).map(p => geared(S, p))), other = (i, S) => { const t = teams()[i]; return def(t.name, t.short, L.white(t.kit), squadOf(i, S)); };
 
-root.HockeyClimb = { TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, FEW, create, open, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other, STARS, DEBT, SAUSAGE, men, full, wage, bill, asking, rooms, having, sign, refuse, release, wear, squadOf };
+root.HockeyClimb = { TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, FEW, STEPS, odds, hard, create, open, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other, STARS, DEBT, SAUSAGE, men, full, wage, bill, asking, rooms, having, sign, refuse, release, wear, squadOf };
 })(typeof window !== 'undefined' ? window : globalThis);
