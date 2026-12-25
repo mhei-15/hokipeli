@@ -254,6 +254,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `limbs.js`: joints through real play: how often and in what situation one goes where none can, or too fast. `film.js <what> <seed>`: strips of real play following one man (pass, receive, shot, turn, stop, back). Look at these and not only at `moves.js`: flailing limbs in real play did not show in posed scenes
 - `gems.js [seed]`: replays of big saves
 - `tape.js`: the seven tape jobs close up in 3D. `pants.js`: the legs through a stride, from four sides
+- `film3d.js <what> <seed>`: the same strips in 3D, as the person sees them and from close beside the man; also for a save, a goalie, hits (`save`, `goalie`, `hitter`, `down`). The first thing to look at when judging how somebody moves
 - `falls.js [yaw] [pitch] [kinds]`: each way of falling moment by moment in 3D. `hits3d.js [how many] [seed] [all]`: strips of real hits as the person sees them
 - `moves.js <names>`: every motion step by step from both cameras (stride, start, turn, stop, back, pass, backhand, carry, snap, quick, drive, slap, held, idle). `glide.js`: sideways slip of planted skates (about 0.8 ft/s) and how smoothly hips move
 - `wrist.js`: the wrist shot step by step, from above and from the side
