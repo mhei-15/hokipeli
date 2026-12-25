@@ -234,6 +234,8 @@ Node only:
 - `test/note.js`: moments kept for notes play again the same. `test/note.js page [3d]` (Playwright): the note screen. `test/note.js <file>`: shows the notes in a text somebody has copied out, as strips of pictures
 - `test/trial.js <folder>`: puts the game into a folder, to be published as "Kaukalo trial"
 - `test/carry.js <games> <first seed> <level>`: what the person's carriers do by themselves. On 23 Dec 2026, per game: turned back with open ice ahead about 2 times (5 before `plan()`), lost the puck about 6 times (10 before)
+- `test/critic.js <games> <first seed> [level|ai]`: the game beside `VISION.md`: how goals come about, stays and passes in their zone, power plays, penalty killing, changes, positions, the last 30 s. `RAW=1` in front and `test/critic.js sum <files>` add up runs made side by side. The numbers of 25 Dec 2026 are in `BACKLOG.md`, "Found by the critic"
+- `test/crowd.js <games> <first seed> [feet]`: men who stand in each other, as wide as the 3D view draws them: how often, how long, in which roles
 - `test/pp.js`, `tac.js`, `change.js`, `savemix.js`, `point.js`, `range.js`, `breakaway.js`, `sense.js`, `jerk.js`, `human.js`, `chem.js`, `queue.js`: power plays, tactics, line changes, saves, point shots, scoring by distance, breakaways, senseless choices, smoothness, a slow player, chemistry, queued taps
 - `test/league.js`, `market.js`: season rules and twenty years of clubs
 - `test/career.js <leagues> <years>`: awards, careers and records add up, old saves come along, how big a save gets
