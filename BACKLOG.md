@@ -60,7 +60,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 
 ## Found by the critic
 
-Round 5, on 25 Dec 2026, on the version waiting to be tried. Most in the way of the vision first. `test/critic.js` lays a game beside `VISION.md` in numbers, `test/crowd.js` counts men who stand in each other.
+Round 5, on 25 Dec 2026, with the new shots and stride. Most in the way of the vision first. `test/critic.js` lays a game beside `VISION.md` in numbers, `test/crowd.js` counts men who stand in each other.
 
 1. **Men skate inside each other (B, gameplay).** The engine keeps two men 2.7 ft apart (`collide()`), but in 3D play they are drawn 1.75 times life size, about 3.5 ft across the shoulders. So whoever touches is drawn inside the other: teammates 40 s a game, about 30 times for half a second or longer, 6 times for over a second. With opponents counted too, somewhere on the ice 41% of the time (`test/crowd.js`, 20 games). To see it: `test/film3d.js shot 11`, two teammates as one body with two heads for over a second. Among teammates it is mostly the carrier with the forward who should be beside him, and two men coming back in the same lane.
    - Opponents belong close together at the puck, so teammates first: they steer clear of each other in time, rather than being pushed apart.
