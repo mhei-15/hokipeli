@@ -191,7 +191,7 @@ const AI = {
     const Z = G ? null : spots('with', py < 25.3 ? 'mid' : T.entryT < 2.3 ? 'go' : 'set', lf, px, py, s);
     if (Z && Z[0].length === F.length && Z[1].length === D.length) { [fs, ds] = Z; if (py >= 25.3) loose = Math.min(loose, 5); else fs = fs.map(([x, y, r]) => [x, Math.max(y + 9, Math.min(py + 6, y + 18)), r]); } // a little further ahead than real forwards: passing up ice is all the player can do
     // with a lead to protect one forward stays high and the defencemen stay back; pressing, the far defenceman comes in from the line
-    if (X.push === 0 && T.post === 0 && !G) { if (py < 25.3) ds = ds.map(([x, y, r]) => [x, y - 9, r]); else if (fs.length > 1) { const i = fs.reduce((m, z, i) => z[1] < fs[m][1] ? i : m, 0); fs = fs.map(([x, y, r]) => [x, Math.min(y, 70), r]); fs[i] = [-s * 7, 38, 'high F']; } }
+    if (X.push === 0 && T.post === 0 && !G) { if (py < 25.3) ds = ds.map(([x, y, r]) => [x, y - 9, r]); else if (fs.length > 1) { const i = fs.reduce((m, z, i) => z[1] < fs[m][1] ? i : m, 0); fs = fs.map(([x, y, r]) => [x, Math.min(y, 62), r]); fs[i] = [-s * 7, 34, 'high F']; } }
     else if (T.post === 2 && X.up === 0 && py > 58 && ds.length > 1) { ds = ds.slice(); const i = Math.abs(ds[0][0] - px) > Math.abs(ds[1][0] - px) ? 0 : 1; ds[i] = [-s * 12, 48, 'D activates']; }
     if (py > 25.3) ds = ds.map(([x, y, r]) => [x, Math.max(y, py > 40 ? 30 : 27.5), r]); // once it is in, the defencemen hold the line from the inside: outside it nobody can pass to them
     // The cycle: while the puck is on the wall, one forward works low behind the carrier on the same side and one goes to the net

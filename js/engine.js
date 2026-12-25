@@ -618,7 +618,8 @@ class Match {
     if (h.vx * dx + h.vy * dy < (go ? 4.5 : 6.5)) return; // the hitter has to be the one driving in
     h.hitCool = 2.2; T.st.hits++; T.body = null; const had = c === v, bd = board(v.x, v.y), into = -(bd.nx * dx + bd.ny * dy), slam = bd.d < 7 && into > 0.3, a0 = atan2(dy, dx), rel = Math.abs(angDiff(v.face, a0)); // rel: 0 hit from behind, a half turn from in front
     const power = rv + (h.a.def - v.a.def) * 9 + (slam ? 3 : 0) + (go ? 2 : 0) + this.gauss() * 3, behind = rel < 0.7, big = power > 15 && this.rand() < clamp((power - 13.5) / 17, 0.08, 0.7);
-    const push = big ? 0.85 : 0.6; if (!big && !(v.wind > 0) && !v.one) v.clip = { k: 'stagger', t0: this.t, a: a0 }; // a man who is shooting gets his shot away, if he keeps the puck v.vx += dx * rv * push; v.vy += dy * rv * push; v.ax += dx * 50; v.ay += dy * 50; h.vx -= dx * rv * 0.25; h.vy -= dy * rv * 0.25; h.noTouch = Math.max(h.noTouch, 0.18); if (!(h.wind > 0)) h.clip = { k: 'check', t0: this.t, a: a0 };
+    const push = big ? 0.85 : 0.6; if (!big && !(v.wind > 0) && !v.one) v.clip = { k: 'stagger', t0: this.t, a: a0 }; // a man who is shooting gets his shot away, if he keeps the puck
+    v.vx += dx * rv * push; v.vy += dy * rv * push; v.ax += dx * 50; v.ay += dy * 50; h.vx -= dx * rv * 0.25; h.vy -= dy * rv * 0.25; h.noTouch = Math.max(h.noTouch, 0.18); if (!(h.wind > 0)) h.clip = { k: 'check', t0: this.t, a: a0 };
     this.emit('hit', { x: v.x, y: v.y, v: rv, boards: slam, big, by: h, p: v, a: a0 });
     if (this.rand() < (slam && behind ? 0.05 : had ? 0.012 : 0.02) * this.foulRate) { this.foul(h, slam && behind ? 'Boarding' : !had ? 'Interference' : this.rand() < 0.5 ? 'Roughing' : 'Charging'); if (this.state !== 'play') { if (big) this.fall(v, a0, rel, slam, bd); return; } }
     if (big) this.fall(v, a0, rel, slam, bd);
@@ -828,7 +829,7 @@ class Match {
         const t = this.t - S.t0, react = 0.13 + S.delay + (S.one ? 0.03 : 0);
         // what he covers standing there, plus what he can reach in the time he has: close or screened shots beat him to the corners.
         // A wrist shot from the point gives him time to get all the way across, a slap shot does not
-        let reach = Math.min(2.14 + Math.max(0, t - react) * 3.9, 2.62) + clamp(t - 0.34 - S.delay, 0, 0.25) * 3 + this.gauss() * 0.3; reach = reach * (0.8 + 0.2 * g.a.def) + D.reach + (this.up(D) ? 0 : D.post === 0 ? 0.2 : D.post === 2 ? -0.22 : 0); // with everybody back they only get to shoot from bad places; behind a team that presses he is on his own
+        let reach = Math.min(2.14 + Math.max(0, t - react) * 3.9, 2.62) + clamp(t - 0.34 - S.delay, 0, 0.25) * 3 + this.gauss() * 0.3; reach = reach * (0.8 + 0.2 * g.a.def) + D.reach + (this.up(D) ? 0 : D.post === 0 ? 0.13 : D.post === 2 ? -0.16 : 0); // with everybody back they only get to shoot from bad places; behind a team that presses he is on his own
         if (S.d < 15) reach -= (15 - S.d) * 0.045; // in tight there is no time and no angle left to cut
         if (off * moving > 0 && Math.abs(moving) > 4) reach -= 0.55; // sliding the wrong way
         // a hand has further to go to the top corners than a pad along the ice. Between his legs he is open until he is down, and longer on the move
@@ -960,7 +961,7 @@ class Match {
   }
 
   // In their own end, men with a lead to protect all stay on the right side of the puck and get their sticks in; a team that presses is caught up the ice and has fewer there
-  tight(T) { return this.puck.y * T.dir < -25 && this.up(T) === 0 ? T.post === 0 ? 1.6 : T.post === 2 ? 0.62 : 1 : 1; }
+  tight(T) { return this.puck.y * T.dir < -25 && this.up(T) === 0 ? T.post === 0 ? 1.35 : T.post === 2 ? 0.68 : 1 : 1; }
 
   // stick checks on the carrier
   checks(dt) {
