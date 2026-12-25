@@ -1,10 +1,10 @@
 // The career. Careers played by the thousand, with games decided by what real ones taught (test/climb-bot.js), and the rules.
 // node test/climb.js [careers of each kind]: everybody has to finish, in 30 to 60 games or so, and nobody gets stuck. TABLE=1 in front shows one career game by game
 // node test/climb.js fit <files of climb-bot.js>: how much each kind of gear, and the opponent, count for a win
-for (const f of ['liiga', 'league', 'climb']) require('../js/' + f + '.js');
+for (const f of ['liiga', 'league', 'nhl', 'climb']) require('../js/' + f + '.js');
 const C = HockeyClimb; let bad = 0; const ok = (n, v, x) => { if (!v) bad++; if (!v || x !== undefined) console.log((v ? 'ok   ' : 'BAD  ') + n, x === undefined ? '' : JSON.stringify(x)); }, lcg = a => () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
 // An ordinary person's chance of a win, for a given lead in strength (measured: 76% against an equal, 32% against one 0.16 better). skill: somebody better or worse
-const EVEN = 1.15, SLOPE = 12, wins = (S, i, skill) => 1 / (1 + Math.exp(-(EVEN + skill + SLOPE * (C.mine(S) - C.theirs(i)))));
+const EVEN = 1.15, SLOPE = 12, wins = (S, i, skill) => 1 / (1 + Math.exp(-(EVEN + skill + SLOPE * (C.mine(S) - C.theirs(i, S)))));
 if (process.argv[2] === 'fit') { fit(process.argv.slice(3)); process.exit(); }
 
 // How people play: take(S, options, stuck, R) picks one of [{ t, i, p }] or waits for others to call; buy(S, R) names what to buy next or nothing
@@ -18,9 +18,12 @@ const KINDS = {
   builder: { take: (S, O, stuck) => KINDS.careful.take(S, O, stuck), buy: S => S.gear.rink < 5 ? cheap(S, ['rink'], 0) : cheap(S, C.KINDS, trip(S)) }, // the rink first
   timid: { take: (S, O) => S.gear.skates < 3 ? O.find(o => !o.t) || O[0] : KINDS.careful.take(S, O, true), buy: S => cheap(S, C.KINDS, 0) } // stays in beer league for long
 };
+// Who signs a star that asks: hire(S, what he costs, what a game has brought lately). Nobody ever does with STARS=0 in front, as in the first version of the career
+const LATELY = 5, HIRE = { careful: (S, w, in_) => C.bill(S) + w <= in_ * 0.6 && S.money > w * 2, gambler: (S, w) => S.money > w, reckless: () => true, wasteful: () => true, builder: (S, w, in_) => HIRE.careful(S, w, in_), timid: () => false };
 function live(kind, skill, seed, most, tell) {
-  const S = C.create('Kellarin Kiekko', 0, seed), R = lcg(seed * 7 + 3), out = { n: 0, broke: 0, rescued: 0, tier: [0, 0, 0], won: 0, first: [0, 0], title: 0, full: 0, top: 0 };
+  const S = C.create('Kellarin Kiekko', 0, seed), R = lcg(seed * 7 + 3), out = { n: 0, broke: 0, rescued: 0, tier: [0, 0, 0], won: 0, first: [0, 0], title: 0, full: 0, top: 0, stars: 0, pink: 0, pinks: 0, unpaid: 0, best: 0 }, came = [];
   while (!S.won && S.log.length < most) {
+    { const p = C.asking(S), at = p && C.rooms(S, p)[0].at; if (p) { out.asked = (out.asked || 0) + 1; if (process.env.STARS !== '0' && HIRE[kind](S, C.wage(p), came.slice(-LATELY).reduce((a, b) => a + b, 0) / LATELY)) { if (!C.sign(S, at)) ok('a star who asks can sign', false, [kind, seed, p.name]); out.stars++; } else C.refuse(S); } }
     for (let k; (k = KINDS[kind].buy(S, R)) && C.buy(S, k);); if (C.rescue(S)) out.rescued++; if (!out.full && C.KINDS.every(k => S.gear[k] === 5)) out.full = S.log.length;
     let pick = null; const w = S.slots.map(q => q.s[0]), left = S.slots.map(q => q.s[q.n] || 1e9);
     if (C.final(S) && C.can(S, 2) && (kind !== 'careful' || wins(S, C.CHAMPS, skill) > 0.45)) { pick = { t: 'title', p: wins(S, C.CHAMPS, skill) }; out.title++; }
@@ -29,8 +32,8 @@ function live(kind, skill, seed, most, tell) {
       const t = left.indexOf(Math.min(...left)), dt = left[t]; for (let j = 0; j < 3; j++) if (left[j] < 1e8) left[j] -= dt; left[t] = C.leave(S, t) ? S.slots[t].s[S.slots[t].n] || 1e9 : 1e9;
     }
     const t = pick.t; if (!C.accept(S, t)) { ok('a game that was offered can be played', false, [kind, seed, t]); return out; } if (S.money < 0) ok('no debt', false, S.money); if (R() < 0.5) Object.assign(S, JSON.parse(JSON.stringify(S))); // closed and opened again
-    const won = R() < pick.p, tt = t === 'title' ? 2 : t; out.tier[tt]++; if (won) out.won++; if (won && tt && !out.first[tt - 1]) out.first[tt - 1] = S.log.length + 1; const r = C.settle(S, won ? 3 : 1, won ? 1 : 3, 0, []); if (S.money < 100) out.broke++; out.top = Math.max(out.top, S.money);
-    if (tell) console.log(String(S.log.length).padStart(3), ['easy  ', 'medium', 'hard  '][tt], C.teams()[r.i].short, won ? 'won ' : 'lost', 'chance', pick.p.toFixed(2), '| prize', r.prize, 'gate', r.gate, 'trip', r.trip, '| money', S.money, '| place', r.now, 'points', S.pts, '| rated', C.show(C.mine(S)), 'gear', Object.values(S.gear).join(''), 'full', Math.round(S.fans * 100) + '%');
+    const won = R() < pick.p, tt = t === 'title' ? 2 : t; out.tier[tt]++; if (won) out.won++; if (won && tt && !out.first[tt - 1]) out.first[tt - 1] = S.log.length + 1; const pink = S.debt, r = C.settle(S, won ? 3 : 1, won ? 1 : 3, 0, []); came.push(r.prize + r.gate - r.trip); if (pink) { out.pink++; out.row = (out.row || 0) + 1; if (out.row > C.DEBT.parts) ok('never more than so many games in pink', false, [kind, seed]); } if (r.owed) { out.pinks++; out.row = 0; } out.unpaid += r.gone.length; out.best = Math.max(out.best, S.stars.length); if (S.money < 0 || !(S.money % 1 === 0) || !(S.debt % 1 === 0)) ok('whole money, never below nothing', false, [S.money, S.debt]); if (S.money < 100) out.broke++; out.top = Math.max(out.top, S.money);
+    if (tell) console.log(String(S.log.length).padStart(3), ['easy  ', 'medium', 'hard  '][tt], C.teams()[r.i].short, won ? 'won ' : 'lost', 'chance', pick.p.toFixed(2), '| prize', r.prize, 'gate', r.gate, 'trip', r.trip, '| money', S.money, '| place', r.now, 'points', S.pts, '| rated', C.show(C.mine(S)), 'gear', Object.values(S.gear).join(''), 'full', Math.round(S.fans * 100) + '%', '| stars', S.stars.length, 'wages', r.wages, S.debt ? 'PINK, owes ' + S.debt : '', r.gone.length ? 'gone ' + r.gone : '', r.star || '');
   }
   out.n = S.log.length; out.done = S.won > 0; return out;
 }
@@ -53,10 +56,10 @@ if (process.env.TABLE) { live(process.argv[2] || 'careful', +process.argv[3] || 
   const evil = '"><img src=x onerror=alert(1)>', paths = (o, at = []) => o && typeof o === 'object' ? Object.keys(o).flatMap(k => [[...at, k], ...paths(o[k], [...at, k])]) : [], all = paths(S); let opened = 0; for (const w of [null, evil, -1, 1e99, 77, 'length', [], {}, undefined]) for (const at of all) { const X = copy(S); let o = X; for (const k of at.slice(0, -1)) o = o[k]; o[at[at.length - 1]] = w; const Y = C.open(X); if (!Y) continue; opened++; try { C.team(Y); C.ladder(Y); C.last(Y); for (const t of [0, 1, 2]) { C.asks(Y, t); C.leave(Y, t); } const rest = copy(Y); delete rest.name; for (const p of rest.ros) { delete p.name; delete p.job; } if (JSON.stringify(rest).includes('<')) ok('nothing but names can hold a <', false, at); if (!(Y.money >= 0) || !C.KITS[Y.kit]) ok('sense', false, at); if (!C.sofar(Y)) { if (!Y.game) C.accept(Y, 0); C.settle(Y, 1, 0, 0, []); } } catch (e) { ok('an opened save works', false, [at.join('.'), String(w), e.message]); } } ok('spoilt at ' + all.length + ' places in nine ways', opened > 0); for (const w of [null, 7, 'x', [], {}, { v: 1 }]) ok('not a save', C.open(w) === null);
 }
 const N = +process.argv[2] || 300, q = (A, x) => A.slice().sort((a, b) => a - b)[Math.min(A.length - 1, Math.floor(A.length * x))], avg = A => A.reduce((a, b) => a + b, 0) / A.length;
-console.log('games to the title, ' + N + ' careers each       10%  half  90%  never | won, games in each league, first win in Liiga and NHL, all bought after, tries at the title');
+console.log('games to the title, ' + N + ' careers each       10%  half  90%  never | won, games in each league, first win in Liiga and NHL, all bought after, tries at the title | stars who asked, signed, most at once, left unpaid, games in pink');
 for (const [word, skill] of [['ordinary', 0], ['weak', -0.7], ['good', 0.7]]) for (const kind in KINDS) {
   const A = Array.from({ length: N }, (_, k) => live(kind, skill, 1 + k, 400)), n = A.map(a => a.n), f = x => String(Math.round(x)).padStart(4), never = A.filter(a => !a.done).length;
-  console.log('  ', word.padEnd(9), kind.padEnd(9), '                    ', f(q(n, 0.1)), f(q(n, 0.5)), f(q(n, 0.9)), f(never), ' |', (avg(A.map(a => a.won / a.n)) * 100).toFixed(0) + '%', [0, 1, 2].map(t => avg(A.map(a => a.tier[t])).toFixed(0)).join('/'), ' ', [0, 1].map(t => q(A.map(a => a.first[t] || 400), 0.5)).join(' '), ' ', q(A.map(a => a.full || 400), 0.5), ' ', avg(A.map(a => a.title)).toFixed(1)); ok(word + ' ' + kind + ': everybody finishes', !never, never || undefined); if (N >= 50 && !skill) ok(kind + ': in 30 to 60 games', q(n, 0.5) >= 30 && q(n, 0.5) <= 60, undefined);
+  console.log('  ', word.padEnd(9), kind.padEnd(9), '                    ', f(q(n, 0.1)), f(q(n, 0.5)), f(q(n, 0.9)), f(never), ' |', (avg(A.map(a => a.won / a.n)) * 100).toFixed(0) + '%', [0, 1, 2].map(t => avg(A.map(a => a.tier[t])).toFixed(0)).join('/'), ' ', [0, 1].map(t => q(A.map(a => a.first[t] || 400), 0.5)).join(' '), ' ', q(A.map(a => a.full || 400), 0.5), ' ', avg(A.map(a => a.title)).toFixed(1), '|', ['asked', 'stars', 'best', 'unpaid', 'pink'].map(k => avg(A.map(a => a[k] || 0)).toFixed(1)).join(' ')); ok(word + ' ' + kind + ': everybody finishes', !never, never || undefined); if (N >= 50 && !skill) ok(kind + ': in 30 to 60 games', q(n, 0.5) >= 30 && q(n, 0.5) <= 60, undefined);
 }
 
 // Logistic regression by Newton's method: chance of a win from the four kinds of gear (in steps) and the strength of the opponent
