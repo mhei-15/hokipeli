@@ -1,6 +1,6 @@
 // Breakaways in a real game: the camera's way down and back, the taps, a goal with its replay, and a game that is level after overtime going to a shootout.
 // Pictures brk_*.png, one strip for each trip. Usage: brk.js [upright|sideways]
-const { chromium } = require('playwright'), path = require('path'), url = require('url').pathToFileURL(path.join(__dirname, '../index.html')).href; let bad = 0;
+const { chromium } = require('./classic'), path = require('path'), url = require('url').pathToFileURL(path.join(__dirname, '../index.html')).href; let bad = 0;
 const run = async (b, name, viewport) => {
   const c = await b.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), p = await c.newPage(), errs = [], ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'BAD  ') + name + ': ' + n, x === undefined ? '' : JSON.stringify(x)); }; p.on('pageerror', e => errs.push(e.message + (e.stack || '').split('\n')[1]));
   await p.addInitScript(() => { let s = 77; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; window.__q = []; window.requestAnimationFrame = f => { window.__q.push(f); return 1; }; window.__now = 1000; window.__tick = n => { for (let i = 0; i < n; i++) { window.__now += 1000 / 60; const q = window.__q; window.__q = []; for (const f of q) f(window.__now); } };

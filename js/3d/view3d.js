@@ -1,5 +1,5 @@
 // The game in 3D: the same three things js/main.js draws with in the classic look, a view, a TV camera and a camera for one against one. js/main.js makes them
-// when somebody chooses 3D, not before; until then nothing here touches the graphics chip. The picture is on a canvas of its own underneath (#ice3d). The game's
+// when the game opens. If that fails, main.js falls back to the classic look (plain()). The picture is on a canvas of its own underneath (#ice3d). The game's
 // canvas (#rink) is see-through on top of it: it takes the taps, and shows what lies over the picture. How things are drawn is in scene.js and gl.js.
 (function (root) {
 'use strict';
@@ -18,7 +18,7 @@ class View extends Flat {
     this.look = { angle: store.get('angle', LOOK.angle), wide: store.get('wide', LOOK.wide) }; this.cv3 = $('ice3d'); this.f = { x: 0, y: 0 }; this.gov = new Governor(() => this.sharpen()); this.idle = 0; this.stale = true;
     const beat = t => { this.beat = t; requestAnimationFrame(beat); }; this.beat = 0; requestAnimationFrame(beat); // when the screen shows the frames, however long the game takes over each
     this.set(); const on = () => document.body.classList.contains('d3'); watch(this.cv3, () => { // nobody can play without a picture. If the phone does not give the graphics back, say what helps
-      this.scene = null; $('part').style.width = '0'; $('wait').hidden = false; if (!on()) return; if (!$('pause').hidden) $('pause').click(); let left = 6; clearInterval(this.hope); this.hope = setInterval(() => { if (on() && !$('pause').hidden) $('pause').click(); /* a replay has no pause button: then as soon as it is over */ if (!document.hidden && --left <= 0) { clearInterval(this.hope); $('wait').firstChild.textContent = 'The 3D picture was lost. Choose Classic, or reload the page'; } }, 1000); }, () => { this.set(); if (!this.scene && on() && this.fail) this.fail(true); });
+      this.scene = null; $('part').style.width = '0'; $('wait').hidden = false; if (!on()) return; if (!$('pause').hidden) $('pause').click(); let left = 6; clearInterval(this.hope); this.hope = setInterval(() => { if (on() && !$('pause').hidden) $('pause').click(); /* a replay has no pause button: then as soon as it is over */ if (!document.hidden && --left <= 0) { clearInterval(this.hope); if (this.fail) this.fail(true); } }, 1000); }, () => { this.set(); if (!this.scene && on() && this.fail) this.fail(true); });
     for (const [o, k] of [[document, 'visibilitychange'], [root, 'pageshow']]) o.addEventListener(k, () => { this.idle = 0; }); // a paused picture may be gone after a while in the background
   }
   set() { clearInterval(this.hope); $('wait').hidden = false; $('wait').firstChild.textContent = 'Building the players'; try { this.scene = new Scene(this.cv3, this); this.make = this.scene.make(); this.stale = true; this.idle = 0; } catch (e) { this.scene = null; $('wait').hidden = false; $('wait').firstChild.textContent = 'This phone could not start the 3D drawing: ' + e.message; } }
@@ -60,11 +60,15 @@ class View extends Flat {
   }
   show(M, dt, fr, cam, o) {
     this.M = M; this.wipe(); if (!this.scene) return; if (!$('office').hidden) { this.gov.before = 0; return; } // the season's screens cover everything
-    if (!this.scene.ready) { let s; try { s = this.make.next(); } catch (e) { this.scene = null; if (this.fail) this.fail(); return; } $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (s.done) $('wait').hidden = true; return; }
+    if (!this.scene.ready) { let s; try { s = this.make.next(); } catch (e) { this.scene = null; if (this.fail) this.fail(); return; } $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (this.scene.ready || s.done) $('wait').hidden = true; return; }
+    if (!this.scene.whole) this.finer(M, dt);
     if (this.stale) { this.stale = false; this.scene.dress(this.crest); this.idle = 0; } { const kind = o.near ? 1 : cam.at[2] ? 2 : 3; if (kind !== this.kind) { this.kind = kind; this.idle = 0; } } if (dt === 0 && this.idle++ > 1) return; if (dt > 0) this.idle = 0; // a still picture need not be drawn again: the phone can cool down while the game is paused
     this.time = (this.time || 0) + dt; this.shake = Math.max(0, this.shake - dt * 5); for (let i = 0; i < 2; i++) { this.bulge[i] = Math.max(0, this.bulge[i] - dt * 1.6); this.lamp[i] = Math.max(0, this.lamp[i] - dt); } if (this.padB > 100) this.gov.before = 0; else if (dt > 0 && this.gov.count(this.beat)) figures(this); // the menu leaves out frames itself
-    this.scene.paint(M, o.not ? this.men(M, dt).filter(p => p !== o.not) : this.men(M, dt), dt, fr, cam, Object.assign({ cs: SIZE, puck: 3.4, high: true }, o)); if (this.well && (this.shown = (this.shown || 0) + 1) > 90) { this.well(); this.well = null; }
+    this.scene.paint(M, o.not ? this.men(M, dt).filter(p => p !== o.not) : this.men(M, dt), dt, fr, cam, Object.assign({ cs: SIZE, puck: 3.4, high: true }, o)); if (this.well && this.scene.whole && (this.shown = (this.shown || 0) + 1) > 90) { this.well(); this.well = null; }
   }
+  // The finer models, one now and then. Each holds the picture up for a moment, so never while the puck is in play or a faceoff is on: behind the menu, at a pause or
+  // a whistle, between two turns of a shootout. Without them the game goes on with the rougher ones
+  finer(M, dt) { if (!(this.padB > 100 || dt === 0 || M.state === 'dead' || M.state === 'break' || M.phase === 'ready' || M.phase === 'after') || (this.rest = (this.rest || 0) + 1) < 8) return; this.rest = 0; try { this.make.next(); } catch (e) { this.scene.whole = true; } this.idle = 0; }
   marksOf(M) {
     const L = [], u = M.user, T = M.teams[u], c = M.puck.c, live = M.state === 'play'; if (!T) return L; const C = this.col && this.col[0] === T.def.color ? this.col[1] : (this.col = [T.def.color, rgb(T.def.color).map(v => Math.pow(v, 1 / 2.2))])[1], INK = [0.07, 0.09, 0.12];
     if (live) for (const p of T.sk) { const on = p === c; L.push({ x: p.x, y: p.y, r: on ? 3.2 + Math.sin(this.time * 7) * 0.1 : 2.8, w: on ? 0.55 : 0.22, c: C, a: on ? 0.95 : T.has ? 0.6 : 0.3 }); }

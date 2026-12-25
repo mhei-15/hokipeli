@@ -5,16 +5,18 @@
 const { BODY } = root.Hockey, { Stage, rgb } = root.Stage3D, { build, skin, joints, keeper, BONES } = root.Skater3D, UP = root.HockeySolo.TALL, { pose, solve } = root.HockeyBody, lerp = (a, b, t) => a + (b - a) * t;
 const dark = c => { const [r, g, b] = rgb(c); return r * 0.3 + g * 0.6 + b * 0.1 < 0.35; }, SKINS = ['#e2b093', '#d9a385', '#c98f6e', '#e8bca2', '#8a5a3e'];
 // models from fine to rough: [size of a triangle in feet, for whoever stands at least this many pixels tall]
-const FINE = [[0.05, 640], [0.08, 300], [0.11, 210], [0.16, 0]], ROUGH = 0.24;
+const FINE = [[0.05, 640], [0.08, 300], [0.11, 210], [0.16, 0]], ROUGH = 0.24, FIRST = FINE.length - 1;
 const SNOW = new Float32Array(520 * 4);
 const MADE = new Map(); // the models, kept: if the phone takes the graphics away, they only have to be handed over again
 const model = (h, K) => { const k = h + ' ' + K; if (!MADE.has(k)) MADE.set(k, build(h, K)); return MADE.get(k); };
 // lost: they are gone, and until back() everything drawn goes nowhere. After that a new Scene has to be made on the same canvas
 function watch(cv, lost, back) { cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost(); }); cv.addEventListener('webglcontextrestored', back); }
 class Scene {
-  constructor(cv, view) { this.cv = cv; this.view = view; this.stage = new Stage(cv); this.arena = root.Arena3D(this.stage); this.hall = new root.Hall3D(this.stage); this.meshes = []; this.masks = []; this.tags = new Map(); this.looks = new Map(); this.bones = new Map(); this.S = {}; this.ready = false; }
-  // the models take a few seconds to make: one a step, so that a page can show how far it is
-  *make() { const L = [...FINE.map(f => f[0]), ROUGH], n = L.length * 2; let i = 0; for (const K of [false, true]) for (const h of L) { (K ? this.masks : this.meshes).push(this.stage.mesh(model(h, K))); yield ++i / n; } this.ready = true; }
+  constructor(cv, view) { this.cv = cv; this.view = view; this.stage = new Stage(cv); this.arena = root.Arena3D(this.stage); this.hall = new root.Hall3D(this.stage); this.meshes = []; this.masks = []; this.tags = new Map(); this.looks = new Map(); this.bones = new Map(); this.S = {}; this.ready = this.whole = false; }
+  // The models take a few seconds to make, nearly all of it for the fine ones. So the rough ones come first, one a step: with those of FIRST there is a picture
+  // (ready), and the finer ones can follow when nobody minds (whole). Until then pick() takes the next rougher one
+  *make() { const L = [...FINE.map(f => f[0]), ROUGH], n = L.length - FIRST; for (let j = L.length - 1; j >= 0; j--) { for (const K of [false, true]) { (K ? this.masks : this.meshes)[j] = this.stage.mesh(model(L[j], K)); yield Math.min(1, (L.length - 1 - j + (K ? 1 : 0.5)) / n); } if (j === FIRST) this.ready = true; } this.whole = true; }
+  pick(L, i) { while (!L[i]) i++; return L[i]; }
   // a new pair of teams, and the ice painted for them
   dress(home) {
     const g0 = this.stage.g, S = this.S; for (const t of [...this.tags.values(), S.iceT, S.word]) if (t) g0.deleteTexture(t); this.tags.clear(); this.looks.clear(); this.bones.clear(); this.todo = null;
@@ -36,7 +38,7 @@ class Scene {
       let b = bones.get(p), J, turned = false; if (!b) bones.set(p, b = new Float32Array(BONES * 16)); const G = p.pos === 'G';
       if (G) { J = keeper(p, M, view.guard(p, M), cs * 0.9, UP); turned = !p.a.left; } else { const q = pose(view, p, M, dt); if (dt > 0) view.skates(p, dt); J = joints(q, cs, solve, !!p.T.def.kit.zebra); p.hand3 = q.hs; }
       skin(J, p.x + p.vx * acc, p.y + p.vy * acc, G ? cs * 0.9 : cs, b); const px = tall.get(p), n = rank.get(p), L = G ? this.masks : this.meshes; let i = 0; while (i < FINE.length - 1 && px < FINE[i][1]) i++; if (!o.high) i = Math.min(i + 1, FINE.length - 1); if (i === 0 && n > 0) i = 1; if (i === 1 && n > 3) i = 2; const fine = i < 2 && S.fine;
-      men.push({ at: [p.x, p.y], fade: o.fade ? o.fade(p) : 1, bare: !!p.T.def.kit.zebra, mesh: L[i], lite: L[px > 520 ? 2 : FINE.length], bones: b, look: this.look(p), tag: this.tag(p), hand: G ? p.a.left ? 0.4 : -0.4 : p.hand3, fine, turned }); }
+      men.push({ at: [p.x, p.y], fade: o.fade ? o.fade(p) : 1, bare: !!p.T.def.kit.zebra, mesh: this.pick(L, i), lite: this.pick(L, px > 520 ? 2 : FINE.length), bones: b, look: this.look(p), tag: this.tag(p), hand: G ? p.a.left ? 0.4 : -0.4 : p.hand3, fine, turned }); }
     if (!pk.hidden) { let b = bones.get('puck'); if (!b) bones.set('puck', b = new Float32Array(BONES * 16)); const s = o.puck, a = pk.spin * 0.6, w = pk.wob * 0.5 * Math.sin(pk.spin * 2 + performance.now() * 0.02), c = pk.c ? 0 : acc; b.fill(0); b.set([s * Math.cos(a), s * Math.sin(a), 0, 0, -s * Math.sin(a), s * Math.cos(a), 0, 0, s * w, 0, s, 0, pk.x + pk.vx * c, pk.y + pk.vy * c, pk.z * UP + 0.01, 1]); men.push({ mesh: this.arena.puck, lite: this.arena.puck, bones: b, look: [], tag: men[0].tag, hand: 0 }); }
     if (!this.todo) this.todo = M.teams.flatMap(T => [...T.def.lines.flat(), ...T.def.pairs.flat()].map(a => ({ T, a }))); if (this.todo.length) this.tag(this.todo.pop()); // the shirts of the men on the bench, one a frame, or a line change makes the picture stick
     let n = 0; view.drift(dt, q => { if (n > 519) return; const u = q.t / q.l; SNOW[n * 4] = q.x; SNOW[n * 4 + 1] = q.y; SNOW[n * 4 + 2] = 4 * u * (1 - u) * (q.h || 0.15 + (q.x * 7.3 + q.y * 3.1 - Math.floor(q.x * 7.3 + q.y * 3.1)) * 1.1); SNOW[n * 4 + 3] = q.big ? 2 + (1 - u) * 0.55 : (1 - u) * 0.6; n++; });

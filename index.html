@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-gfx="0">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Kaukalo hockey</title>
@@ -26,9 +26,8 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 <style>
 #ice3d{position:fixed;inset:0;width:100%;height:100%;display:none}.d3 #ice3d{display:block}
 .d3 .sheet{opacity:.999} /* fully opaque, Chromium leaves out the 3D picture behind it */
-.d3 .opt.flat{display:none}@media(max-height:680px){body:not(.gfx) .opt.tall{display:none}} /* on a short phone classic players find it in the pause screen */
+.d3 .opt.flat{display:none}
 @media(max-height:620px){#paused .opt{margin-bottom:5px}#paused h2{font-size:34px;margin-bottom:5px}#paused{padding-top:12px;padding-bottom:12px}#paused .big{min-height:48px}#paused .row{margin-top:7px}}
-.no3d{display:block;font-size:13px;font-weight:400}
 #look-b{position:fixed;top:54px;right:max(6px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:#12161bcc;display:grid;place-items:center}
 #look{position:fixed;top:104px;right:max(6px,env(safe-area-inset-right));width:min(280px,calc(100% - 12px));background:#12161bf2;border-radius:6px;padding:12px 14px}
 #look label{display:grid;grid-template-columns:1fr auto;font-weight:700}#look input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--sky);touch-action:none}#look p{margin:0 0 10px;font-size:14px}#look div{display:flex;gap:8px}#look button{flex:1;min-height:44px;border-radius:5px;background:#ffffff24;font-weight:700}
@@ -110,7 +109,6 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <p><b>Tap a teammate</b> to pass, <b>the net</b> to shoot.</p>
 <div class="opt"><span>Opponent</span><div class="seg" id="lvl"><button data-v="0">Easy</button><button data-v="1">Normal</button><button data-v="2">Hard</button></div></div>
 <div class="opt"><span>Periods</span><div class="seg" id="len"><button data-v="60">1 min</button><button data-v="120">2 min</button><button data-v="240">4 min</button></div></div>
-<div class="opt tall"><span>Graphics<small class="no3d" hidden>3D doesn’t work on this phone</small></span><div class="seg" id="gfx"><button data-v="0">Classic</button><button data-v="1">3D</button></div></div>
 <button class="big" id="season">Season</button>
 <div class="row"><button id="play">Quick game</button><button id="duel">Shootout</button></div>
 <div class="row"><button id="pp4">5 on 4 power play</button><button id="pp3">5 on 3 power play</button></div>
@@ -134,8 +132,8 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <div class="opt"><span>Shoot button</span><div class="seg" id="hand"><button data-v="1">Left</button><button data-v="0">Right</button></div></div>
 <div class="opt"><span>Goal replays</span><div class="seg" id="rep-seg"><button data-v="1">Side</button><button data-v="2">Above</button><button data-v="0">Off</button></div></div>
 <div class="opt"><span>Breakaway camera</span><div class="seg" id="brk"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
-<div class="opt"><span>Graphics<small class="no3d" hidden>3D doesn’t work on this phone</small></span><div class="seg" id="gfx2"><button data-v="0">Classic</button><button data-v="1">3D</button></div></div>
 <div class="opt flat"><span>Show roles and skating targets</span><div class="seg" id="tac"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+<p id="no3d" hidden></p>
 <button class="big" id="resume">Back to the game</button>
 <div class="row"><button id="note-b">Write a note</button><button class="help">How to play</button></div>
 <div class="row"><button id="quit">Quit to menu</button></div>
