@@ -99,7 +99,7 @@ function duelFrame(dt) {
   }
   cam.follow(M.solo, dt); cam.frame(M, M.solo, dt, acc);
 }
-function said(e) { const g = e.res === 'goal' && M.goals[M.goals.length - 1]; call(g ? 'Goal' + (g.spot ? ', ' + g.spot.toLowerCase().split(',')[0] : '') : { save: duel.how, post: 'Off the iron', miss: 'Wide', poke: 'Poked away' }[e.res], 2.4); $('tip').replaceChildren(); marks(); }
+function said(e) { if (duel.base && game && game.career) climber.stands(duel.base, M.marks); const g = e.res === 'goal' && M.goals[M.goals.length - 1]; call(g ? 'Goal' + (g.spot ? ', ' + g.spot.toLowerCase().split(',')[0] : '') : { save: duel.how, post: 'Off the iron', miss: 'Wide', poke: 'Poked away' }[e.res], 2.4); $('tip').replaceChildren(); marks(); }
 function after() {
   if (M.win < 0) past.edge(M); if (M.another()) { for (const e of M.ev) view.event(e, M); M.ev.length = 0; turn(); return; }
   sound.quiet(); $('call').classList.remove('on', 'away'); const [a, b] = M.teams, w = M.teams[M.win];
@@ -188,7 +188,7 @@ function scorers(g) {
 const WHY = { penalty: '', offside: 'Offside', icing: 'Icing', save: 'Save', cover: 'Covered' };
 function events() {
   for (const e of M.ev) {
-    if (mode !== 'menu') sound.event(e, M); view.event(e, M);
+    if (game && game.career && (e.k === 'goal' || e.k === 'period')) climber.stands(M); if (mode !== 'menu') sound.event(e, M); view.event(e, M);
     if (e.k === 'shot') shotN = n; if (e.k === 'setup') { cut(); fade = 1; view.camera(M, 0, true); }
     if (e.k === 'setup') { up(); gem = null; gemT = 0; } if (mode === 'menu') continue; if (e.k === 'save') keepSave(e); if (gem && (e.k === 'whistle' || e.k === 'period')) gemT = Math.max(0.75, (gem.key + 70 - n) / 120); if (e.k === 'goal') gem = null; if (e.k === 'solo') alone(e); if (e.k === 'level') { call('Shootout', 1.6); const m = M; setTimeout(() => tie(m), 1700); } if (drill) drilled(e);
     if (e.k === 'whistle' && WHY[e.why]) call(WHY[e.why]);

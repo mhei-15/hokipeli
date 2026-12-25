@@ -132,7 +132,9 @@ After a medium to big feature update, start an independent subagent to review th
 - Its ratings are wider than those of the season: 1 to 99, 60 an average player in Liiga (1.0). Its teams have two lines, two pairs and one goalie; the engine takes that, also in overtime and with men in the box (`test/climb-bot.js two`).
 - `strong()` says how good a team is by what wins games, weighed after 1900 real ones: speed most, the goalie least. Whoever changes what a step of gear adds, or how the engine uses ratings, measures again with `test/climb-bot.js` and runs `test/climb.js`.
 - The draw of opponents and all other chance in a career come from `S.seed`, so closing the game changes nothing. The clock of those who wait stands still while they are not on the screen. The hardest league the person can pay for never gets booked up (`last()`), and `rescue()` brings somebody back if the money has been spent: there is always a game.
-- A game of the career is entered in the save before it starts (`S.game`). A page that closes in the middle finds the same game waiting, from the beginning and with the trip paid; leaving from the pause screen loses it.
+- A game of the career is entered in the save before it starts (`S.game`), and how it stands at every goal and period (`stands()`). A page that closes in the middle finds the same game waiting, from the beginning and with the trip paid; but closed while behind it starts over only once, and in the third period or later it is lost (`sofar()`). Leaving from the pause screen loses it, and more people stay away.
+- Every save of a career goes through `open()`, which builds it anew from what belongs in one. A new field has to be added there, or it is gone the next time the game is opened. Pasted texts are not to be trusted.
+- Of two saved careers the one that got further is kept, unless it was thrown away: `gone` (on the phone and in the store) says when that last happened, `born` when a career began.
 
 ## The look of the screens
 
@@ -221,7 +223,7 @@ All of it is in the one block of styles in `index.html`, with its few colours at
 - The front page has one line of instructions, so that the game being played behind the menu shows. The rest is in "How to play", on the front page and in the pause screen. Its picture of where to tap the net follows the tap zones in `main.js`.
 - Sounds are not a choice, only on or off. Synthesised sticks and skates remain for when the recordings cannot load.
 - Notes from play are written in the pause screen, never during play. Words that were begun and left keep the moment they were begun at.
-- The career, after the old Death Rally: one ladder of 25, eight teams each from beer league, Liiga and the NHL, and the person's own, made up. Every game in a league pays the same, whoever comes. They all come to the person's rink, and he pays their trip, which is the stake. Points come only from wins, and losing takes none away. On top of the ladder the champions play for the title, a game with no shootout. Nobody can fail for good. The aim is 30 to 60 games to the title.
+- The career, after the old Death Rally: one ladder of 25, eight teams each from beer league, Liiga and the NHL, and the person's own, made up. Every game in a league pays the same, whoever comes. They all come to the person's rink, and he pays their trip, which is the stake. The winner takes the ticket money: with a share for the loser a big rink paid for every trip, and even giving up earned money. Points come only from wins, and losing takes none away. On top of the ladder the champions play for the title, a game with no shootout. Nobody can fail for good. The aim is 30 to 60 games to the title.
 - Real names and colours for Liiga and the NHL, never logos. The players of the NHL teams and of beer league are made up.
 - In the shop the first and the last step of anything are jokes, those between are believable.
 - In the career nothing moves under a finger: all three leagues keep their height when somebody else calls or a league is booked up, and for half a second a new opponent cannot be tapped.
@@ -268,7 +270,7 @@ Node only:
 - `test/crowd.js <games> <first seed> [feet]`: men who stand in each other, as wide as the 3D view draws them: how often, how long, in which roles. On 25 Dec 2026 teammates 9 to 10 s a game, longer than half a second 5 to 6 times (41 s and 34 times before `apart()`), opponents about 145 s
 - `test/pp.js`, `tac.js`, `change.js`, `savemix.js`, `point.js`, `range.js`, `breakaway.js`, `sense.js`, `jerk.js`, `human.js`, `chem.js`, `queue.js`: power plays, tactics, line changes, saves, point shots, scoring by distance, breakaways, senseless choices, smoothness, a slow player, chemistry, queued taps
 - `test/league.js`, `market.js`: season rules and twenty years of clubs
-- `test/climb.js [careers]`: the career: its rules, and six kinds of people playing it to the title by the hundred (careful, gambler, wasteful and so on, each ordinary, weak and good). On 25 Dec 2026 the ordinary ones took 40 to 58 games (middle of each kind), good ones 33 to 53, weak ones 58 to 74, and nobody got stuck. `TABLE=1 node test/climb.js <kind> <skill> <seed>` shows one game by game. `test/climb.js fit <files>`: what each step of gear is worth, from real games
+- `test/climb.js [careers]`: the career: its rules, and six kinds of people playing it to the title by the hundred (careful, gambler, wasteful and so on, each ordinary, weak and good). On 25 Dec 2026 the ordinary ones took 41 to 59 games (middle of each kind), good ones 32 to 50, weak ones 60 to 75, and nobody got stuck. `TABLE=1 node test/climb.js <kind> <skill> <seed>` shows one game by game. `test/climb.js fit <files>`: what each step of gear is worth, from real games
 - `test/climb-bot.js <games> <first seed> [steps] [opponent]`: real games of the career by the ordinary person of `balance.js`, a line each, for `fit`. `two` in front of the numbers: is everybody somebody, and nobody twice, on the ice with two lines
 - `test/career.js <leagues> <years>`: awards, careers and records add up, old saves come along, how big a save gets
 
@@ -279,7 +281,7 @@ With Playwright (pictures go to `test/`, ignored by git). Those without "3D" in 
 - `awards.js`: the Awards tab, a player's career, and that everything fits a small phone
 - `goalseen.js [WxH] [seed ...]`: what is seen of the celebration in 3D while the goal banner is up: how many of the five, how tall, how much the banner covers, with pictures
 - `summary.js`: the scoring summary on the result: ten goals on small phones, overtime, a shootout, a season game, both phones of a game between two people, a real game
-- `climbplay.js [folder]`: the career on the page: closed in the middle, given up, won, a shootout, the title, as text, two devices, and the season left alone
+- `climbplay.js [folder]`: the career on the page: closed in the middle, given up, won, a shootout, the title, as text, two devices, nothing drawn behind it in 3D, and the season left alone
 - `final.js`: pausing or going to the background just after the final whistle shows the result, and a season game counts
 - `tied.js`: a season game decided by a shootout: the table, the save, nobody's goals counted, none in the playoffs
 - `app.js`: over https in a subfolder, as on GitHub Pages: offline, updates, half an update, carrying a season across, and the insets of an iPhone. Needs `openssl`

@@ -6,25 +6,25 @@
 const L = root.HockeyLeague, V = 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
 
 // ---------- everything that can be tuned ----------
-// The three leagues. win, lose: prize money. trip: what it costs to get them here, paid before the game. seat: the price of a ticket. pts: for a win, on the ladder.
+// The three leagues. win, lose: prize money. trip: what it costs to get them here, paid before the game. seat: the price of a ticket: the winner takes what the tickets bring, or a big rink would pay for every trip and nothing would be at stake. pts: for a win, on the ladder.
 // rest: what a win brings the others when they play each other, less, so that the ladder can be climbed. from, step: the points the weakest of its eight starts with, and how many more each better one has. low, high: how strong they are, 1 being an average Liiga player
 // draws, stay: how many opponents ask for a game before the league is booked up, and for how many seconds each
 const TIERS = [
-  { name: 'Beer league', word: 'Easy', win: 400, lose: 80, trip: 0, seat: 4, pts: 2, rest: 1, from: 2, step: 2, low: 0.77, high: 0.9, draws: 4, stay: [11, 16] },
-  { name: 'Liiga', word: 'Medium', win: 6000, lose: 0, trip: 2000, seat: 7, pts: 6, rest: 2, from: 21, step: 5, low: 0.92, high: 1.05, draws: 5, stay: [9, 14] },
-  { name: 'NHL', word: 'Hard', win: 50000, lose: 0, trip: 20000, seat: 12, pts: 12, rest: 4, from: 62, step: 12, low: 1.04, high: 1.15, draws: 6, stay: [7, 12] }
+  { name: 'Beer league', word: 'Easy', win: 500, lose: 100, trip: 0, seat: 5, pts: 2, rest: 1, from: 2, step: 2, low: 0.77, high: 0.9, draws: 4, stay: [11, 16] },
+  { name: 'Liiga', word: 'Medium', win: 7000, lose: 0, trip: 2000, seat: 9, pts: 6, rest: 2, from: 21, step: 5, low: 0.92, high: 1.05, draws: 5, stay: [9, 14] },
+  { name: 'NHL', word: 'Hard', win: 60000, lose: 0, trip: 20000, seat: 15, pts: 12, rest: 4, from: 62, step: 12, low: 1.04, high: 1.15, draws: 6, stay: [7, 12] }
 ];
 // What money buys, one step after the other. [name, price]; the first is what the team starts with
 const GEAR = {
   sticks: { name: 'Sticks', does: 'Shots, passes and puck control', add: ['hand', 'pass', 'shot'], up: [0, 0.056, 0.112, 0.168, 0.224, 0.28], steps: [['Wooden sticks from the attic', 0], ['Wooden sticks from a shop', 500], ['Composite sticks', 2500], ['Made-to-measure composite', 10000], ['Prototype sticks', 35000], ['Alien laser sticks', 80000]] },
   skates: { name: 'Skates', does: 'Speed', add: ['speed'], up: [0, 0.04, 0.08, 0.12, 0.16, 0.2], steps: [['Figure skates', 0], ['Second-hand hockey skates', 500], ['New amateur skates', 2500], ['Carbon pro skates', 10000], ['Prototype skates, heated blades', 40000], ['Rocket skates', 90000]] },
-  helmets: { name: 'Helmets', does: 'Defending', add: ['def'], up: [0, 0.085, 0.17, 0.255, 0.34, 0.425], steps: [['Dad’s old helmets, no visors', 0], ['Helmets with a cage', 400], ['Helmets with a visor', 2000], ['Pro helmets, fitted', 9000], ['Prototype helmets, smart foam', 28000], ['Mind-reading helmets', 70000]] },
+  helmets: { name: 'Helmets', does: 'Defending', add: ['def'], up: [0, 0.085, 0.17, 0.255, 0.34, 0.425], steps: [['Dad’s old helmets, no visors', 0], ['Helmets with a cage', 300], ['Helmets with a visor', 1600], ['Pro helmets, fitted', 7000], ['Prototype helmets, smart foam', 22000], ['Mind-reading helmets', 55000]] },
   pads: { name: 'Goalie gear', does: 'Saves', goalie: true, up: [0, 0.13, 0.26, 0.39, 0.52, 0.65], steps: [['Sofa cushions', 0], ['Pads from the junior team', 400], ['Proper amateur pads', 2000], ['Pro pads', 9000], ['Prototype pads', 28000], ['A force field', 70000]] },
   rink: { name: 'Rink', does: 'Room for more people', seats: [120, 300, 800, 2000, 5000, 12000], steps: [['The pond behind the school', 0], ['The pond, with a stand', 600], ['The municipal ice hall', 3000], ['A real arena', 15000], ['An arena with a roof that opens', 50000], ['The Ice Dome, on the Moon', 120000]] }
 };
 const KINDS = Object.keys(GEAR), START = { money: 200, fans: 0.35 };
 // How the crowd takes a result, by how likely a win was (e): people come back for surprises and stay away after a loss that nobody expected
-const mood = (won, e) => won ? 0.04 + 0.2 * (1 - e) : -0.01 - 0.26 * e, FEW = 0.1, MOVE = 1.35; // FEW: they always come. MOVE: a new rink is worth seeing
+const mood = (won, e) => won ? 0.04 + 0.2 * (1 - e) : -0.01 - 0.26 * e, FEW = 0.1, MOVE = 1.35, SULK = 0.1; // FEW: they always come. MOVE: a new rink is worth seeing. SULK: how many more stay away when their team has walked off
 const BENCH = 0.82, K = 12; // how good the person's men are in the gear they start with; how much a difference in strength decides
 
 // ---------- the 24 others, strongest first in each league ----------
@@ -77,13 +77,26 @@ function teams() {
 const roll = S => { S.seed = (S.seed + 1) >>> 0; return L.rng(S.seed)(); }; // the dice are kept with the career: closing the game does not throw them again
 // three letters of its own: the views keep their pictures by them
 const three = name => { const w = name.toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g, ''), had = new Set(teams().map(t => t.short)), c = w.replace(/^HC/, ''); for (const s of [c.slice(0, 3), c.slice(0, 2) + c.slice(-1), c.slice(0, 1) + c.slice(-2), 'OMA']) if (s.length === 3 && !had.has(s)) return s; };
-function create(name, k, seed) {
+function create(name, k, seed, born) {
   const R = L.rng(seed), names = new Set(teams().slice(0, 8).flatMap(t => t.ros.map(p => p.name))), ros = squad(R, mix(R, L.NAMES.filter(n => !names.has(n))).slice(0, 11), BENCH, 1), jobs = mix(R, JOBS);
   ros.forEach((p, i) => Object.assign(p, { job: jobs[i], g: 0, a: 0 }));
-  const S = { v: V, seed: Math.floor(R() * 4e9), name, short: three(name), kit: k, ros, money: START.money, fans: START.fans, pts: 0, others: teams().map((t, i) => { const T = TIERS[TIER(i)]; return T.from + T.step * (7 - (i & 7)); }), gear: Object.fromEntries(KINDS.map(k => [k, 0])), log: [], game: null, last: null, won: 0 };
+  const S = { v: V, born: born || 0, seed: Math.floor(R() * 4e9), name, short: three(name), kit: k, ros, money: START.money, fans: START.fans, pts: 0, others: teams().map((t, i) => { const T = TIERS[TIER(i)]; return T.from + T.step * (7 - (i & 7)); }), gear: Object.fromEntries(KINDS.map(k => [k, 0])), log: [], game: null, last: null, won: 0 };
   draw(S); return S;
 }
-const known = S => !!S && typeof S === 'object' && S.v === V && Array.isArray(S.ros) && S.ros.length === 11 && Array.isArray(S.others) && S.others.length === 24 && !!S.gear && Array.isArray(S.slots) && !!KITS[S.kit];
+// A career from a save, or from a text somebody has pasted, built anew from what is known to belong in one: whatever is missing, of the wrong kind or out of
+// bounds makes it null, and nothing else comes in. So the rest of the game need not ask what is in a career
+function open(X) {
+  const no = () => { throw 0; }, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : no(), real = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : no(), text = v => typeof v === 'string' && v.trim() ? v.slice(0, 18) : no(), list = (v, n) => Array.isArray(v) && (n === undefined || v.length === n) ? v : no(), MANY = 1e12;
+  try {
+    if (X.v !== V) return null; const name = text(X.name), S = { v: V, born: real(X.born, 0, 1e14), seed: int(X.seed, 0, 4294967295), name, short: three(name), kit: int(X.kit, 0, KITS.length - 1), money: int(X.money, 0, MANY), fans: real(X.fans, FEW, 1), pts: int(X.pts, 0, MANY), won: int(X.won, 0, list(X.log).length), at: real(X.at || 0, 0, 1e14) };
+    S.ros = list(X.ros, 11).map((p, i) => { const q = { id: int(p.id, 1, 11), num: int(p.num, 1, 99), name: text(p.name), pos: WHERE[i], style: p.pos === WHERE[i] && (p.style === 'Goalie' || L.FEEL[p.style]) ? p.style : no(), left: !!p.left, job: text(p.job), g: int(p.g, 0, MANY), a: int(p.a, 0, MANY) }; for (const a of ATTR) q[a] = real(p[a], 0.4, 1.6); return q; }); if (new Set(S.ros.map(p => p.id)).size < 11) no();
+    S.others = list(X.others, 24).map(v => int(v, 0, MANY)); S.gear = Object.fromEntries(KINDS.map(k => [k, int(X.gear[k], 0, GEAR[k].steps.length - 1)]));
+    S.slots = list(X.slots, 3).map((q, t) => { const n = TIERS[t].draws; return { q: list(q.q, n).map(i => int(i, t * 8, t * 8 + 7)), s: list(q.s, n).map(v => real(v, 1, 60)), n: int(q.n, 0, n) }; });
+    S.log = X.log.map(r => [int(r[0], 0, 23), int(r[1], 0, 99), int(r[2], 0, 99), int(r[3], 0, 4)]); S.last = null; S.game = null;
+    if (X.game) { const i = int(X.game.i, 0, 23), g = S.game = { i, trip: TIERS[TIER(i)].trip, title: X.game.title === true && i === CHAMPS }; if (X.game.again) g.again = 1; if (X.game.now) g.now = list(X.game.now, 3).map(v => int(v, 0, 999)); }
+    return S;
+  } catch (e) { return null; }
+}
 
 const step = (S, k) => GEAR[k].steps[S.gear[k]], coming = (S, k) => GEAR[k].steps[S.gear[k] + 1] || null, seats = S => GEAR.rink.seats[S.gear.rink], came = S => Math.round(seats(S) * S.fans);
 // a man in the gear the team has
@@ -106,11 +119,15 @@ function rescue(S) { if (TIERS.some((T, t) => can(S, t) && asks(S, t) >= 0)) ret
 const final = S => !S.won && place(S) === 1; // on top of the ladder: the champions play for the title. Their trip costs as much as any other from the NHL
 // The game is on: the trip is paid. Closing the page does not undo it, the same game is there again. t: which league, or 'title'
 function accept(S, t) { const title = t === 'title', i = title ? CHAMPS : asks(S, t); if (S.game || title && !final(S) || i < 0 || !can(S, title ? 2 : t)) return false; const trip = TIERS[TIER(i)].trip; S.money -= trip; S.game = { i, trip, title }; return true; }
-// It is over. us, them: goals; how: 0 in regulation, 1 overtime, 2 shootout, 3 given up. goals: [{ who, as }] of the person's men. Returns what came of it, kept as S.last
+// How it stands, told at every goal and every new period: for when the page is closed in the middle. A game that was being lost is not simply played again: in the
+// third period or later it is lost, before that it starts over once. sofar() is asked when the game is opened, and says so with true if it settled the matter
+const stands = (S, us, them, period) => { if (S.game) S.game.now = [us, them, period]; };
+function sofar(S) { const g = S.game, n = g && g.now; if (!n) return false; delete g.now; if (n[1] <= n[0]) return false; if (n[2] > 2 || g.again) { settle(S, n[0], n[1], 4, []); return true; } g.again = 1; return false; }
+// It is over. us, them: goals; how: 0 in regulation, 1 overtime, 2 shootout, 3 given up, 4 closed while behind. goals: [{ who, as }] of the person's men. Returns what came of it, kept as S.last
 function settle(S, us, them, how, goals) {
-  const { i, trip, title } = S.game, t = TIER(i), T = TIERS[t], won = us > them, e = chance(S, i), crowd = came(S), was = place(S), prize = won ? T.win : T.lose, gate = crowd * T.seat, by = id => S.ros.find(p => p.id === id);
+  const { i, trip, title } = S.game, t = TIER(i), T = TIERS[t], won = us > them, e = chance(S, i), crowd = came(S), was = place(S), prize = won ? T.win : how > 2 ? 0 : T.lose, gate = won ? crowd * T.seat : 0, left = how > 2, by = id => S.ros.find(p => p.id === id);
   for (const g of goals || []) { const p = by(g.who); if (p) p.g++; for (const a of g.as) { const q = by(a); if (q) q.a++; } }
-  S.money += prize + gate; S.fans = r3(clamp(S.fans + mood(won, e), FEW, 1)); if (won) S.pts += T.pts; else S.others[i] += T.rest; others(S, i);
+  S.money += prize + gate; S.fans = r3(clamp(S.fans + mood(won, e) - (left ? SULK : 0), FEW, 1)); if (won) S.pts += T.pts; else S.others[i] += T.rest; others(S, i);
   S.log.push([i, us, them, how]); if (title && won) S.won = S.log.length; S.game = null; draw(S);
   return S.last = { i, us, them, how, title: !!title, trip, prize, gate, crowd, next: came(S), was, now: place(S), pts: won ? T.pts : 0 };
 }
@@ -125,5 +142,5 @@ function swap(S, a, b) { const i = S.ros.findIndex(p => p.id === a), j = S.ros.f
 function def(name, short, K, R) { const P = R.map(p => { const { job, ...q } = p; return Object.assign({ ini: '', age: 25, g: 0, a: 0, chem: 0.5 }, q); }); return { name, short, tac: 1, kit: K, color: K.ui, dark: K.deep, trim: K.accent || K.trim, lines: [P.slice(0, 3), P.slice(3, 6)], pairs: [P.slice(6, 8), P.slice(8, 10)], goalie: P[10] }; }
 const team = S => def(S.name, S.short, KITS[S.kit], S.ros.map(p => geared(S, p))), other = i => { const t = teams()[i]; return def(t.name, t.short, L.white(t.kit), t.ros); };
 
-root.HockeyClimb = { TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, FEW, create, known, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other };
+root.HockeyClimb = { TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, FEW, create, open, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other };
 })(typeof window !== 'undefined' ? window : globalThis);
