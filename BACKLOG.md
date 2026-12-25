@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 6: "Shots like the best shooters'" (issue #3), as gameplay code was pushed less than three hours before, branch `claude/round-6`, entered 25 Dec 2026, 15:18 UTC. Last round: 5.
+Round 6: "How the goals came, after the game" (issue #4), as gameplay rests this round and no film for issue #3 can be reached, branch `claude/round-6`, entered 25 Dec 2026, 15:18 UTC. Last round: 5.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
@@ -16,7 +16,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - The replay should show the hit.
    - Done when: `test/where.js` counts goals in off the post and off the bar, they are seen now and then but stay special, goals for and against on Normal and Hard are within 0.2 of what they were, and replays and two phones still work out the same (`test/copy.js`, `test/same.js`, `test/two.js`).
 2. **Shots like the best shooters' (B, issue #3).** The models are Patrik Laine, Auston Matthews and Connor Bedard: their wrist shots from the off side and the strong side, their shots in other situations, and above all Laine's one-timers.
-   - Look for references first: film or series of pictures of each. If none can be reached, ask for clips in the report, name the shots that are missing, and go on to the next item. Never key a shot from memory and call it his.
+   - Waits for clips (asked for in the report of round 6): a session can reach neither film nor pictures, only articles, which is not enough to key a shot from. Missing, each from the side and if possible slowed down: the wrist shot from the off side and from the strong side of Laine, Matthews and Bedard, the drag into the release of Matthews and Bedard, and Laine's one-timer from the left circle. Until they are there, go on to the next item. Never key a shot from memory and call it his.
    - Compare with the clips there are (`CLIPS` in `engine.js`, `test/shots.js`) and with "Shots without contortions" below, which touches the same motions: it should have been tried first.
    - Motions only. The columns the engine uses stay as they are, or it becomes a change to gameplay. Whether some players should shoot in a way of their own is a question for the report.
    - Done when: strips of each shot lie beside the reference from the same side and plainly show the same shot, and joints stay within their limits (`test/limbs.js`).
