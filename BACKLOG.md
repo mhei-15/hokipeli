@@ -83,6 +83,4 @@ Round 5, on 25 Dec 2026, with the new shots and stride. Most in the way of the v
 
 ## Waiting to be tried
 
-- **How the goals came, after the game (issue #4).** The result shows each goal with its time, scorer, assists and the score after it, period by period, above the statistics. A shootout is one line. Only the list scrolls, the buttons stay where they are. Nothing in play has changed. The branch is `claude/round-6`.
-   - To try: is it easy to read after a game with many goals, and is it right that the times count up from the start of the period, as on real score sheets, though the clock in play runs down?
-   - Not seen by any test: Safari itself. Does the list scroll well there, and does its lower edge fade while there is more below?
+Nothing.
