@@ -186,7 +186,7 @@ class Side {
     const g = this.g, p = M.puck, v = hyp(p.vx, p.vy), T = this.trail, hot = p.shot && v > 100; if (!p.c && v > 42) { g.lineCap = 'butt'; for (let i = hot ? 1 : 4; i < T.length; i++) { const q = i / T.length; this.line(T[i - 1], T[i], (hot ? 0.62 : 0.45) * q * this.thin, `rgba(24,30,38,${q * (hot ? 0.45 : 0.26)})`); } g.lineCap = 'round'; }
     if (this.pz > 0.15) { const s = this.P(p.x, p.y, 0); g.fillStyle = 'rgba(22,42,62,.36)'; g.beginPath(); g.ellipse(s[0], s[1], 0.42 * s[2], 0.42 * s[2] * this.sp, 0, 0, TAU); g.fill(); } this.disc(p.x, p.y, this.pz);
   }
-  snow(dt, L) { const g = this.g; this.v.drift(dt, q => { const u = q.t / q.l, p = this.P(q.x, q.y, 4 * u * (1 - u) * (0.3 + q.r * 3)), r = q.r * (0.7 + u * 1.3) * p[2]; L.push({ w: p[3], f: () => { g.fillStyle = `rgba(150,178,200,${(1 - u) * 0.22})`; g.beginPath(); g.arc(p[0] + r * 0.15, p[1] + r * 0.25, r * 0.75, 0, TAU); g.fill(); g.fillStyle = `rgba(255,255,255,${(1 - u) * 0.7})`; g.beginPath(); g.arc(p[0], p[1], r * 0.66, 0, TAU); g.fill(); } }); }); }
+  snow(dt, L) { const g = this.g; this.v.drift(dt, q => { const u = q.t / q.l, p = this.P(q.x, q.y, 4 * u * (1 - u) * (q.h || 0.3 + q.r * 3)), r = q.r * (0.7 + u * 1.3) * p[2]; L.push({ w: p[3], f: () => { g.fillStyle = `rgba(150,178,200,${(1 - u) * 0.22})`; g.beginPath(); g.arc(p[0] + r * 0.15, p[1] + r * 0.25, r * 0.75, 0, TAU); g.fill(); g.fillStyle = `rgba(255,255,255,${(1 - u) * 0.7})`; g.beginPath(); g.arc(p[0], p[1], r * 0.66, 0, TAU); g.fill(); } }); }); }
 
   // ---------- the net ----------
   // the same cage as from above (View.cage), with its height
