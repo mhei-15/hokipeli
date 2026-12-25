@@ -282,7 +282,7 @@ Classic is the way back when 3D fails (`plain()`), with a line about it in the p
 - graphics taken away and not given back within about six seconds: classic, and 3D again at the next menu, never in the middle of a game (`retry()`)
 - three starts that came to nothing (`tries`, for a phone that gives up on the page): classic for a week, then one more try (`no3d` in the store is when)
 
-`data-gfx="0"` on `<html>` asks for classic from outside, and then nothing touches the graphics chip. Tests of the classic look take `chromium` from `test/classic.js`, which sets it, or 3D with `GFX=1` in front.
+`data-gfx="0"` on `<html>` asks for classic from outside, and then nothing touches the graphics chip. Tests of the classic look take `chromium` from `test/classic.js`, which sets it, or 3D with `GFX=1` in front. Drawn in software that is slow: tests that go by real time (`final.js`, `summary.js`) can fail there with nothing wrong.
 
 The models: the rough ones first, and with them there is a picture (`scene.ready`). The finer ones take most of the time and hold the picture up while they are made, so `finer()` makes them behind the menu, at a pause, at a whistle or between turns of a shootout, never with the puck in play or at a faceoff, and the two finest never at a whistle, as they take the longest; until `scene.whole` the next rougher one stands in (`pick()`). A test that looks at somebody close up has to wait for `whole`.
 
