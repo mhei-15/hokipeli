@@ -183,7 +183,7 @@ After a medium to big feature update, start an independent subagent to review th
 Run from the project folder. The slow ones take a first seed, so run them in parts side by side. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line`, `copy` and `same`.
 
 Node only:
-- `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, and the smarter carrier, Normal was about 2.4 goals for and 1.2 against (272 games), Hard about 1.6 and 1.7 (68 games). On 25 Dec 2026, with hits, postures and the rest, Normal about 2.4 and 1.35 (194 games), Hard about 1.3 and 1.4 (30 games). Use 100 games or more: 25 can be off by half a goal
+- `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions. On 23 Dec 2026, with pucks that fly, and the smarter carrier, Normal was about 2.4 goals for and 1.2 against (272 games), Hard about 1.6 and 1.7 (68 games). On 25 Dec 2026, with hits, postures and the rest, Normal about 2.2 and 1.15 (290 games; the computer has 0.7 and 0.54 there since the defencemen let nobody in behind them), Hard about 1.5 and 1.4 (60 games). Use 100 games or more: 25 can be off by half a goal
 - `test/ice.js <games>`: icings per game (about 2.4) and why some are waved off
 - `test/stance.js <seconds> <first seed> <posture> [level|ai]`: what a posture is worth, an ordinary person's goals for and against. 100 games or more
 - `test/draw.js [how many]`: how often each kind of flick wins a faceoff, where the puck goes, two phones. `test/draw.js pic`: the window, with a real finger (Playwright)

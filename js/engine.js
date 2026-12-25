@@ -1105,15 +1105,15 @@ class Match {
   // Off a slap shot: hard, and deep into their end, where it is to stay. Every way of sending it is followed until the puck has nearly stopped: one that comes round the boards and out again is no
   // good, and from the own half it must not cross their goal line, which would be icing. Nobody of his own can catch it on the way (pass.hard)
   blast(c) {
-    const pk = this.puck, T = c.T, O = this.teams[1 - T.id], d = T.dir, x = pk.x * d, y = pk.y * d, AI = root.HockeyAI, own = y < 4 && this.up(T) >= 0; /* the wind-up draws the puck back a little */ let best = null, bv = -1e9;
-    for (const [ax, ay] of [[41.5, y + 34], [41.5, y + 55], [41.5, 62], [40, 76], [35, 90], [26, 98], [15, 100], [24, 60]]) for (const sd of [1, -1]) for (const v of own ? [64, 74, 84, 94] : [80, 90, 100, 110]) {
+    const pk = this.puck, T = c.T, O = this.teams[1 - T.id], d = T.dir, x = pk.x * d, y = pk.y * d, AI = root.HockeyAI, own = y < 4 && this.up(T) >= 0; /* the wind-up draws the puck back a little */ let best = null, bv = -1e9, soft = null, sv = -1e9, safe = null, st = 1e9; // soft: the best of the slow ones, for when every hard one would be icing
+    for (const [ax, ay] of [[41.5, y + 34], [41.5, y + 55], [41.5, 62], [40, 76], [35, 90], [26, 98], [15, 100], [24, 60]]) for (const sd of [1, -1]) for (const v of own ? [46, 55, 64, 74, 84, 94] : [80, 90, 100, 110]) {
       if (ay < y + 12 || caged(pk.x, pk.y, ax * sd * d, ay * d)) continue; const D = hyp(ax * sd - x, ay - y) || 1, P = AI.path({ x: pk.x, y: pk.y, vx: (ax * sd - x) / D * v * d, vy: (ay - y) / D * v * d, dump: true }, 64); let ok = true, top = -99, out = 0;
-      for (const [px, py] of P) { const l = py * d; top = Math.max(top, l); if (Math.abs(px) < 7 && l > 81 && l < 93) ok = false; if (top > 34 && l < 30) out = Math.max(out, 30 - l); } if (!ok || own && top > 85) continue;
+      for (const [px, py] of P) { const l = py * d; top = Math.max(top, l); if (Math.abs(px) < 7 && l > 81 && l < 93) ok = false; if (top > 34 && l < 30) out = Math.max(out, 30 - l); } if (!ok) continue; if (top < st) { st = top; safe = [ax * sd, ay, v]; } if (own && top > 78) continue; // he skates on through the wind-up, so with some room to spare
       const end = P[P.length - 1], l = end[1] * d; let us = 9, them = 9; for (const q of T.sk) us = Math.min(us, AI.reach(q, P)[0] + (q === c ? 0.35 : 0)); for (const q of O.sk) them = Math.min(them, AI.reach(q, P)[0]);
       if (!O.out) for (let i = 1; i < P.length; i++) { const [px, py, u] = P[i], q = py * d; if (u > 48 || q < 62 || Math.abs(px) > (q > 89 ? 15 : 20)) continue; const t = 0.3 + (hyp(px - O.g.x, py - O.g.y) + (q > 89 ? 4 : 0)) / 18; if (t <= i * 0.1 || u < 5) { them = Math.min(them, Math.max(t, i * 0.1) - 0.4); break; } } // their goalie comes out for it too (fetch)
-      const w = clamp(l, -40, 55) * 0.03 - (out ? 1.6 + out * 0.03 : 0) + (them - us) * 1.1 + v * 0.004 + this.rand() * 0.2; if (w > bv) { bv = w; best = [ax * sd, ay, v]; }
+      const w = clamp(l, -40, 55) * 0.03 - (out ? 1.6 + out * 0.03 : 0) + (them - us) * (own ? 0.6 : 1.1) + v * 0.004 + this.rand() * 0.2; if (v < 60) { if (w > sv) { sv = w; soft = [ax * sd, ay, v]; } } else if (w > bv) { bv = w; best = [ax * sd, ay, v]; }
     }
-    best = best || [sgn(x || 1) * 41.5, y + 40, own ? 64 : 80]; return { at: [best[0], best[1]], v: best[2], clear: own };
+    best = best || soft || safe || [sgn(x || 1) * 41.5, y + 40, own ? 46 : 80]; return { at: [best[0], best[1]], v: best[2], clear: own };
   }
   // A person's clear or dump. A tap goes at once. If the finger is still down he starts a wind-up, and lifting it soon sends the puck like a tap does (lift). Held on, it
   // becomes a slap shot up the ice, as long as nobody is close

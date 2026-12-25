@@ -456,8 +456,8 @@ const AI = {
   behind(X, D) {
     const { M, O } = X, me = X.me, c = M.puck.c, run = O.sk.filter(o => o !== c && !o.fell).map(o => { const l = me(o); return { x: l.x + l.vx * 0.5, y: Math.max(-27, l.y + Math.min(0, l.vy) * 0.9), o }; }).sort((a, b) => a.y - b.y)[0]; if (!run || !D.length) return;
     const L = D.filter(p => !p.fell).sort((a, b) => hyp(me(a).x - run.x, me(a).y - run.y) - hyp(me(b).x - run.x, me(b).y - run.y)); L.forEach((p, i) => {
-      const most = run.y - (i ? 3 : 6), y = p.ty * X.d, l = me(p); if (i && y <= most || !i && y <= most && l.y <= most + 3) return; if (p.role === 'step up' && i === 0 && L.length > 1 && me(L[1]).y < run.y) return;
-      this.go(X, p, i ? p.tx * X.d : lerp(p.tx * X.d, run.x * 0.85, l.y > most - 4 ? 0.7 : 0.45), Math.min(y, most), l.y > most ? 1 : 0.9, 'gap'); p.react = 0; if (l.y > most) p.thru = true;
+      const most = run.y - (i ? 3 : 6), y = p.ty * X.d, l = me(p); if (i && y <= most || !i && y <= most && l.y <= most + 3) return; if (p.role === 'step up' && i === 0 && L.length > 1 && me(L[1]).y < run.y) return; p.react = 0;
+      this.go(X, p, i ? p.tx * X.d : lerp(p.tx * X.d, run.x * 0.85, l.y > most - 4 ? 0.7 : 0.45), Math.min(y, most), l.y > most ? 1 : 0.9, 'gap'); if (l.y > most) p.thru = true;
     });
   },
 
