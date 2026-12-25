@@ -230,7 +230,7 @@ Node only:
 - `test/clear.js <first seed> [pk]`: clears from the own zone, aimed, tapped and held, by how much room there is; `pk`: a man down
 - `test/emptynet.js <tries> <first seed>`: held clears and dumps at an empty net, from four places
 - `test/drawplay.js <draws> <first seed> [level]`: quick plays off a won faceoff, and how often they end in a breakaway. On 25 Dec 2026 at most 9%. `ONLY='centre'` (or `'own dot'`, `'neutral dot'`, `'their dot'`) in front for one spot
-- `test/dump.js <games>`: how far dump-ins slide and who wins them (a bit over a quarter won back)
+- `test/dump.js <games>`: how far dump-ins slide and who wins them (21% won back on 25 Dec 2026, a bit over a quarter before)
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
 - `test/shape.js <games>`: is the man in the slot checked, do forwards come back in lanes, does a team a man down stay home, does a free carrier go to the net
 - `test/hold.js <games> <-1|0|1>`: saves held, time to the whistle, rebounds, and what comes of it when a goalie has the puck. Mode 1 is a person who never touches the goalie
@@ -252,6 +252,7 @@ Node only:
 - `test/trial.js <folder>`: puts the game into a folder, to be published as "Kaukalo trial"
 - `test/carry.js <games> <first seed> <level>`: what the person's carriers do by themselves. On 23 Dec 2026, per game: turned back with open ice ahead about 2 times (5 before `plan()`), lost the puck about 6 times (10 before)
 - `test/critic.js <games> <first seed> [level|ai]`: the game beside `VISION.md`: how goals come about, stays and passes in their zone, power plays, penalty killing, changes, positions, the last 30 s. `RAW=1` in front and `test/critic.js sum <files>` add up runs made side by side. The numbers of 25 Dec 2026 are in `BACKLOG.md`, "Found by the critic"
+- `test/habits.js <games> <first seed> [level|ai]`: habits of the vision that `critic.js` leaves out: shifts of penalty killers, who goes after a dump, shots with the back to the net (none in 54 games on Normal, about one in ten games between two computers), the puck shielded (about three quarters of the time with a man within 6 ft) and on the forehand (85% with nobody near)
 - `test/crowd.js <games> <first seed> [feet]`: men who stand in each other, as wide as the 3D view draws them: how often, how long, in which roles. On 25 Dec 2026 teammates 9 to 10 s a game, longer than half a second 5 to 6 times (41 s and 34 times before `apart()`), opponents about 145 s
 - `test/pp.js`, `tac.js`, `change.js`, `savemix.js`, `point.js`, `range.js`, `breakaway.js`, `sense.js`, `jerk.js`, `human.js`, `chem.js`, `queue.js`: power plays, tactics, line changes, saves, point shots, scoring by distance, breakaways, senseless choices, smoothness, a slow player, chemistry, queued taps
 - `test/league.js`, `market.js`: season rules and twenty years of clubs
@@ -262,6 +263,7 @@ With Playwright (pictures go to `test/`, ignored by git). Those without "3D" in 
 - `brk.js [upright|sideways]`: breakaways in a real game: strips of the camera's way down and back, taps, a goal and its replay, the switch, and a tied game going to a shootout
 - `screens.js [folder] [WxH ...]`: every screen on three phones, photographed and measured: fits, buttons a finger can hit, words that stand out by 4.5 to 1, taps that count at once, every club's colours. `ONLY=menus`, `season` or `play` for a part, which can run side by side, `SCALE=2` for sharp pictures, `GAME=<folder>` for another copy of the game. Run it after any change to a screen
 - `awards.js`: the Awards tab, a player's career, and that everything fits a small phone
+- `goalseen.js [WxH] [seed ...]`: what is seen of the celebration in 3D while the goal banner is up: how many of the five, how tall, how much the banner covers, with pictures
 - `summary.js`: the scoring summary on the result: ten goals on small phones, overtime, a shootout, a season game, both phones of a game between two people, a real game
 - `final.js`: pausing or going to the background just after the final whistle shows the result, and a season game counts
 - `tied.js`: a season game decided by a shootout: the table, the save, nobody's goals counted, none in the playoffs
