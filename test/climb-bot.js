@@ -1,7 +1,8 @@
 // Real games of the career, played by the ordinary person of balance.js (breakaways included), to learn how much each thing money buys is worth. One line a game:
 // the steps of sticks, skates, helmets and goalie gear, the opponent, goals for and against, 1 if it was settled in overtime or a shootout (a coin here).
 // node test/climb-bot.js <games> <first seed> [steps as 2,2,2,2 or - for any] [opponent 0-23 or -] > file, a few side by side; then node test/climb.js fit <files>
-for (const f of ['engine', 'spots', 'ai', 'solo', 'liiga', 'league', 'climb']) require('../js/' + f + '.js');
+// node test/climb-bot.js stars <games> <first seed>: with stars on both sides, does a team win as often as its strength says (as test/climb.js reckons it)
+for (const f of ['engine', 'spots', 'ai', 'solo', 'liiga', 'league', 'nhl', 'climb']) require('../js/' + f + '.js');
 const C = HockeyClimb, N = +process.argv[2] || 10, SEED = +process.argv[3] || 1, FIX = /\d/.test(process.argv[4] || '') ? process.argv[4].split(',').map(Number) : null, OP = /\d/.test(process.argv[5] || '') ? +process.argv[5] : -1;
 // check: who is on the ice with two lines only: everybody somebody, nobody twice
 function game(teams, seed, title, o, check) { // plays one game and says how it went
@@ -20,8 +21,15 @@ if (require.main === module && process.argv[2] === 'two') { // node test/climb-b
     if (M.state === 'play' || M.state === 'faceoff') for (const T of M.teams) { const A = T.sk.map(p => p.a); if (A.some(a => !a || !a.name)) no('nobody in his skates'); if (new Set(A).size < A.length) no('twice on the ice'); if (T.box.some(b => A.includes(b.a))) no('in the box and on the ice'); if (T.sk.some(p => !(Math.abs(p.x) < 60 && Math.abs(p.y) < 120))) no('off the ice'); } }); console.log(M.teams.map(T => T.score).join('-'), 'period', M.period); }
   console.log(bad ? 'BAD, ' + bad + ' times' : 'all well', Object.keys(seen).sort().join(', ')); process.exit(bad ? 1 : 0);
 }
-if (require.main === module) for (let k = 0; k < N; k++) {
+if (require.main === module && process.argv[2] !== 'stars') for (let k = 0; k < N; k++) {
   const S = C.create('Kellarin Kiekko', k % 6, SEED * 1000 + k), lv = Math.floor(Math.random() * 6), G = FIX || [0, 1, 2, 3].map(() => Math.max(0, Math.min(5, lv + Math.floor(Math.random() * 5) - 2))); ['sticks', 'skates', 'helmets', 'pads'].forEach((q, i) => S.gear[q] = G[i]);
-  const near = C.teams().map((t, i) => i).filter(i => Math.abs(C.theirs(i) - C.mine(S)) < 0.17), i = OP >= 0 ? OP : near[Math.floor(Math.random() * near.length)], M = game([C.team(S), C.other(i)], SEED * 1000 + k + 1); let [a, b] = M.teams.map(T => T.score), ot = M.period > 3 ? 1 : 0; if (a === b) Math.random() < 0.5 ? a++ : b++; console.log([...G, i, a, b, ot].join(' '));
+  const near = C.teams().map((t, i) => i).filter(i => Math.abs(C.theirs(i) - C.mine(S)) < 0.17), i = OP >= 0 ? OP : near[Math.floor(Math.random() * near.length)], M = game([C.team(S), C.other(i, S)], SEED * 1000 + k + 1); let [a, b] = M.teams.map(T => T.score), ot = M.period > 3 ? 1 : 0; if (a === b) Math.random() < 0.5 ? a++ : b++; console.log([...G, i, a, b, ot].join(' '));
+}
+if (require.main === module && process.argv[2] === 'stars') { // any gear and up to seven stars, against teams of Liiga and the NHL about as good. A line each: ahead by, won or not, stars
+  const n = +process.argv[3] || 6, first = +process.argv[4] || 1, R = HockeyLeague.rng(first), pick = A => A[Math.floor(R() * A.length)]; let won = 0, said = 0;
+  for (let k = 0; k < n; k++) {
+    const S = C.create('Kellarin Kiekko', 0, first * 1000 + k), lv = Math.floor(R() * 6); for (const q of ['sticks', 'skates', 'helmets', 'pads']) S.gear[q] = Math.max(0, Math.min(5, lv + Math.floor(R() * 3) - 1)); for (let m = 1 + Math.floor(R() * 7); m--;) { const i = 8 + Math.floor(R() * 16), p = pick(C.teams()[i].stars); S.offer = { i, who: C.full(p) }; if (C.asking(S)) C.sign(S, pick(C.rooms(S, p)).at); }
+    const near = C.teams().map((t, i) => i).filter(i => i > 7 && Math.abs(C.theirs(i, S) - C.mine(S)) < 0.17), i = near.length ? pick(near) : C.CHAMPS, M = game([C.team(S), C.other(i, S)], first * 1000 + k + 1); let [a, b] = M.teams.map(T => T.score); if (a === b) R() < 0.5 ? a++ : b++; const d = C.mine(S) - C.theirs(i, S); won += a > b; said += 1 / (1 + Math.exp(-(1.15 + 12 * d))); console.log(d.toFixed(3), +(a > b), S.stars.length, a, b); }
+  console.log('won', won, 'reckoned', said.toFixed(1), 'of', n); process.exit(0);
 }
 module.exports = { game };

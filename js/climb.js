@@ -1,10 +1,11 @@
 // The career: from a team of nobodies in beer league to beating the champions of the NHL, after the old Death Rally. Rules and tables only: no drawing and no
 // storage, so that thousands of careers can be played in tests (test/climb.js). The screens are in climb-ui.js. It has nothing to do with the season but the
-// line-ups and colours of eight Liiga clubs, which it borrows from league.js and liiga.js.
+// line-ups and colours of eight Liiga clubs, which it borrows from league.js and liiga.js. The stars of the NHL are in nhl.js.
 (function (root) {
 'use strict';
-const L = root.HockeyLeague, V = 1, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
+const L = root.HockeyLeague, V = 2 /* 1: before there were stars */, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
 
+const kit = L.kit;
 // ---------- everything that can be tuned ----------
 // The three leagues. win, lose: prize money. trip: what it costs to get them here, paid before the game. seat: the price of a ticket: the winner takes what the tickets bring, or a big rink would pay for every trip and nothing would be at stake. pts: for a win, on the ladder.
 // rest: what a win brings the others when they play each other, less, so that the ladder can be climbed. from, step: the points the weakest of its eight starts with, and how many more each better one has. low, high: how strong they are, 1 being an average Liiga player
@@ -25,10 +26,15 @@ const GEAR = {
 const KINDS = Object.keys(GEAR), START = { money: 200, fans: 0.35 };
 // How the crowd takes a result, by how likely a win was (e): people come back for surprises and stay away after a loss that nobody expected
 const mood = (won, e) => won ? 0.04 + 0.2 * (1 - e) : -0.01 - 0.26 * e, FEW = 0.1, MOVE = 1.35, SULK = 0.1; // FEW: they always come. MOVE: a new rink is worth seeing. SULK: how many more stay away when their team has walked off
+// Stars. The three best of every Liiga and NHL team play for it until they join the person's, and one of the originals makes room for as long as they stay.
+// ask: how likely one of the team that has just been beaten wants to join, in each league: some, and more the less anybody expected that win. pay: wages after every game, for an average player in Liiga, and how steeply they rise with how good he is
+const STARS = { best: 3, ask: [0, 0.15, 0.15], more: 0.6, pay: 400, steep: 18 };
+// The wages cannot be paid: a sausage company does it, once. Until that is paid back the team plays in its pink, and share of all that is earned goes there. Each game in pink is an advert, worth one part of the debt, so it never lasts longer than parts games. If the wages cannot be paid in pink either, the dearest stars go home
+const DEBT = { share: 0.5, parts: 6 }, SAUSAGE = 'Wobbly Sausages', PINK = kit('#ff9ac6', '#e2548f', '#8a3a1c', '#8a3a1c', { num: '#4d0f2b', light: '#4d0f2b', helmet: '#e2548f', deep: '#4d0f2b', ui: '#ff9ac6' });
 const BENCH = 0.82, K = 12; // how good the person's men are in the gear they start with; how much a difference in strength decides
 
 // ---------- the 24 others, strongest first in each league ----------
-const kit = L.kit, YELLOW = { num: '#15130c', light: '#15130c', helmet: '#15130c', deep: '#0d0c08' };
+const YELLOW = { num: '#15130c', light: '#15130c', helmet: '#15130c', deep: '#0d0c08' };
 const OTHERS = [
   [['Jyskän Parsijat', 'PAR', kit('#2f6b3a', '#1b4122', '#e8dcc0', '#1c2a1e')], ['Sunnuntain Sankarit', 'SAN', kit('#8c2f6b', '#571b42', '#f4d35e', '#2a1322')], ['HC Kolmas Puoliaika', 'KOL', kit('#8a4b16', '#55300f', '#f3e3b3', '#2b1a0c')], ['Polvituki -82', 'P82', kit('#3b4a8c', '#232d59', '#e4572e', '#1a2142')],
     ['Saunan Lämmittäjät', 'LÄM', kit('#a63a1e', '#6a2412', '#f2c14e', '#2a1510')], ['Takapenkin Tähdet', 'TÄH', kit('#214e5c', '#12303a', '#f2f0e6', '#10242b')], ['Nakkikioski United', 'NAK', kit('#c0392b', '#7d2419', '#f6d13d', '#33221c')], ['HC Keski-ikä', 'IKÄ', kit('#5a5f66', '#383c41', '#d9c7a3', '#26292d')]],
@@ -53,14 +59,17 @@ const show = v => clamp(Math.round(60 + (v - 1) * 200), 1, 99);
 // goalie gear is a far bigger one than a step of skates, and still cheaper: what a step is worth and what it costs should go together
 const WORTH = { speed: 0.47, hand: 0.097, pass: 0.097, shot: 0.096, def: 0.15 }, NET = 0.09;
 const strong = R => R.reduce((s, p) => s + (p.pos === 'G' ? p.def * NET : ATTR.reduce((q, a) => q + p[a] * WORTH[a], 0) / 10), 0);
-const shift = (R, to) => { for (let k = 0; k < 2; k++) { const d = to - strong(R); for (const p of R) if (p.pos === 'G') p.def = r3(p.def + d); else for (const a of ATTR) p[a] = r3(p[a] + d); } return R; };
+// free: who may be moved for that, as the stars stay as good as they are
+const shift = (R, to, free = R) => { for (let k = free === R ? 2 : 14; k--;) { const d = to - strong(R); for (const p of free) if (p.pos === 'G') p.def = r3(p.def + d); else for (const a of ATTR) p[a] = r3(p[a] + d); } return R; };
 // eleven made-up men at about the same level, each with something he does better
-function squad(R, names, to, id) {
-  const used = new Set(), num = () => { let n; do n = 2 + Math.floor(R() * 96); while (used.has(n)); used.add(n); return n; }, styles = { W: ['Shooter', 'Grinder', 'Shooter', 'Playmaker'], C: ['Playmaker', 'Grinder'], D: ['Mover', 'Stopper'] }, nth = { W: 0, C: 0, D: 0 };
-  return shift(WHERE.map((pos, i) => {
-    const style = pos === 'G' ? 'Goalie' : styles[pos][nth[pos]++ % styles[pos].length], f = L.FEEL[style] || [0, 0, 0, 0, 0], better = pos === 'G' ? 0 : i < 3 || i === 6 || i === 7 ? 0.012 : -0.012, p = { id: id + i, num: pos === 'G' ? [1, 30, 31, 35][Math.floor(R() * 4)] : num(), name: names[i], pos, style, left: pos === 'D' ? i % 2 === 0 : pos === 'W' ? i % 3 === 0 : R() < 0.6 };
+function squad(R, names, to, id, stars) {
+  const used = new Set((stars || []).map(p => p.num)), num = () => { let n; do n = 2 + Math.floor(R() * 96); while (used.has(n)); used.add(n); return n; }, styles = { W: ['Shooter', 'Grinder', 'Shooter', 'Playmaker'], C: ['Playmaker', 'Grinder'], D: ['Mover', 'Stopper'] }, nth = { W: 0, C: 0, D: 0 }, own = k => { const A = [1, 30, 31, 35]; while (used.has(A[k % 4])) k++; return A[k % 4]; };
+  const ros = WHERE.map((pos, i) => {
+    const style = pos === 'G' ? 'Goalie' : styles[pos][nth[pos]++ % styles[pos].length], f = L.FEEL[style] || [0, 0, 0, 0, 0], better = pos === 'G' ? 0 : i < 3 || i === 6 || i === 7 ? 0.012 : -0.012, p = { id: id + i, num: pos === 'G' ? own(Math.floor(R() * 4)) : num(), name: names[i], pos, style, left: pos === 'D' ? i % 2 === 0 : pos === 'W' ? i % 3 === 0 : R() < 0.6 };
     ATTR.forEach((a, k) => { p[a] = r3(1 + f[k] + (pos === 'G' ? 0 : better + (R() + R() - 1) * 0.03)); }); return p;
-  }), to);
+  }); if (!stars) return shift(ros, to);
+  // real stars take the best places there are for them; whoever stood there fills in if the star leaves
+  const subs = stars.map((q, k) => { const i = { C: [1, 0, 2], W: [0, 2, 1], D: [6, 7, 8], G: [10] }[q.pos].find(i => !stars.includes(ros[i])), p = ros[i]; q.id = id + 11 + k; ros[i] = q; return p; }); return { ros: shift(ros, to, [...ros.filter(p => !stars.includes(p)), ...subs]), stars, subs };
 }
 const mix = (R, A) => { A = A.slice(); for (let i = A.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [A[i], A[j]] = [A[j], A[i]]; } return A; };
 // The 24 are the same in every career, and are worked out when somebody asks for them
@@ -68,9 +77,11 @@ let all = null; const TIER = i => i >> 3, POWER = i => { const T = TIERS[TIER(i)
 function teams() {
   if (all) return all; const R = L.rng(1982), near = mix(R, L.NAMES), far = mix(R, FAR);
   all = OTHERS.flatMap((A, t) => A.map(([name, short, K], j) => { const i = t * 8 + j, id = 1000 + i * 20;
-    if (t !== 1) return { name, short, kit: K, ros: squad(R, (t ? far : near).splice(0, 11), POWER(i), id) };
+    if (!t) return { name, short, kit: K, ros: squad(R, near.splice(0, 11), POWER(i), id), stars: [], subs: [] };
+    if (t > 1) return { name, short, kit: K, ...squad(R, far.splice(0, 11), POWER(i), id, root.NHLStars[short].map(([num, name, first, pos, style, left, speed, hand, pass, shot, def]) => ({ num, name, first, pos, style, left: !!left, speed, hand, pass, shot, def }))) };
     const Q = root.LiigaRosters[short].map(([num, name, pos, style, age, left, speed, hand, pass, shot, def], k) => ({ id: id + k, num, name, pos, style, left: !!left, speed, hand, pass, shot, def })), ros = [...Q.slice(0, 6), ...Q.slice(9, 13), Q.find(p => p.pos === 'G')]; // their first two lines and pairs
-    return { name, short, kit: K, ros: shift(ros, POWER(i)) }; })); return all;
+    const stars = ros.slice().sort((a, b) => raw(b) - raw(a)).slice(0, STARS.best), rest = Q.filter(p => !ros.includes(p)), subs = stars.map(p => { const q = rest.filter(q => group(q) === group(p)).sort((a, b) => raw(a) - raw(b))[0]; rest.splice(rest.indexOf(q), 1); return q; }); // from the end of the bench: some of their third line are as good
+    shift(ros, POWER(i), [...ros, ...subs]); return { name, short, kit: K, ros, stars, subs }; })); return all;
 }
 
 // ---------- a career ----------
@@ -80,7 +91,7 @@ const three = name => { const w = name.toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g,
 function create(name, k, seed, born) {
   const R = L.rng(seed), names = new Set(teams().slice(0, 8).flatMap(t => t.ros.map(p => p.name))), ros = squad(R, mix(R, L.NAMES.filter(n => !names.has(n))).slice(0, 11), BENCH, 1), jobs = mix(R, JOBS);
   ros.forEach((p, i) => Object.assign(p, { job: jobs[i], g: 0, a: 0 }));
-  const S = { v: V, born: born || 0, seed: Math.floor(R() * 4e9), name, short: three(name), kit: k, ros, money: START.money, fans: START.fans, pts: 0, others: teams().map((t, i) => { const T = TIERS[TIER(i)]; return T.from + T.step * (7 - (i & 7)); }), gear: Object.fromEntries(KINDS.map(k => [k, 0])), log: [], game: null, last: null, won: 0 };
+  const S = { v: V, born: born || 0, seed: Math.floor(R() * 4e9), name, short: three(name), kit: k, ros, money: START.money, fans: START.fans, pts: 0, others: teams().map((t, i) => { const T = TIERS[TIER(i)]; return T.from + T.step * (7 - (i & 7)); }), gear: Object.fromEntries(KINDS.map(k => [k, 0])), log: [], game: null, last: null, won: 0, stars: [], offer: null, debt: 0, part: 0 };
   draw(S); return S;
 }
 // A career from a save, or from a text somebody has pasted, built anew from what is known to belong in one: whatever is missing, of the wrong kind or out of
@@ -88,20 +99,27 @@ function create(name, k, seed, born) {
 function open(X) {
   const no = () => { throw 0; }, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : no(), real = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : no(), text = v => typeof v === 'string' && v.trim() ? v.slice(0, 18) : no(), list = (v, n) => Array.isArray(v) && (n === undefined || v.length === n) ? v : no(), MANY = 1e12;
   try {
-    if (X.v !== V) return null; const name = text(X.name), S = { v: V, born: real(X.born, 0, 1e14), seed: int(X.seed, 0, 4294967295), name, short: three(name), kit: int(X.kit, 0, KITS.length - 1), money: int(X.money, 0, MANY), fans: real(X.fans, FEW, 1), pts: int(X.pts, 0, MANY), won: int(X.won, 0, list(X.log).length), at: real(X.at || 0, 0, 1e14) };
+    if (X.v !== V && X.v !== 1) return null; const old = X.v === 1, name = text(X.name), S = { v: V, born: real(X.born, 0, 1e14), seed: int(X.seed, 0, 4294967295), name, short: three(name), kit: int(X.kit, 0, KITS.length - 1), money: int(X.money, 0, MANY), fans: real(X.fans, FEW, 1), pts: int(X.pts, 0, MANY), won: int(X.won, 0, list(X.log).length), at: real(X.at || 0, 0, 1e14) };
     S.ros = list(X.ros, 11).map((p, i) => { const q = { id: int(p.id, 1, 11), num: int(p.num, 1, 99), name: text(p.name), pos: ['C', 'W', 'D', 'G'].includes(p.pos) && group(p) === group({ pos: WHERE[i] }) ? p.pos : no() /* a centre and a wing may have traded places */, style: p.pos === 'G' ? 'Goalie' : typeof p.style === 'string' && Object.hasOwn(L.FEEL, p.style) ? p.style : no(), left: !!p.left, job: text(p.job), g: int(p.g, 0, MANY), a: int(p.a, 0, MANY) }; for (const a of ATTR) q[a] = real(p[a], 0.4, 1.6); return q; }); if (new Set(S.ros.map(p => p.id)).size < 11) no();
     S.others = list(X.others, 24).map(v => int(v, 0, MANY)); S.gear = Object.fromEntries(KINDS.map(k => [k, int(X.gear[k], 0, GEAR[k].steps.length - 1)]));
     S.slots = list(X.slots, 3).map((q, t) => { const n = TIERS[t].draws; return { q: list(q.q, n).map(i => int(i, t * 8, t * 8 + 7)), s: list(q.s, n).map(v => real(v, 1, 60)), n: int(q.n, 0, n) }; });
     S.log = X.log.map(r => [int(r[0], 0, 23), int(r[1], 0, 99), int(r[2], 0, 99), int(r[3], 0, 4)]); S.last = null; S.game = null;
-    if (X.game) { const i = int(X.game.i, 0, 23), g = S.game = { i, trip: TIERS[TIER(i)].trip, title: X.game.title === true && i === CHAMPS }; if (X.game.again) g.again = 1; if (X.game.now) { const n = X.game.now; g.now = { us: int(n.us, 0, 99), them: int(n.them, 0, 99), period: int(n.period, 1, 999), how: n.how === null ? null : int(n.how, 0, 2), goals: list(n.goals).map(o => ({ who: int(o.who, 1, 11), as: list(o.as).map(v => int(v, 1, 11)) })) }; } }
+    S.stars = old ? [] : list(X.stars).map(p => { const q = { id: int(p.at, 1, 11) + 100, at: p.at, i: int(p.i, 8, 23), num: int(p.num, 1, 99), name: text(p.name), first: p.first === '' ? '' : text(p.first), pos: ['C', 'W', 'D', 'G'].includes(p.pos) && group(p) === group(S.ros.find(o => o.id === p.at)) ? p.pos : no(), style: p.pos === 'G' ? 'Goalie' : typeof p.style === 'string' && Object.hasOwn(L.FEEL, p.style) ? p.style : no(), left: !!p.left, g: int(p.g, 0, MANY), a: int(p.a, 0, MANY) }; for (const a of ATTR) q[a] = real(p[a], 0.4, 1.6); return q; }); if (new Set(S.stars.map(p => p.at)).size < S.stars.length || new Set(S.stars.map(p => p.i + full(p))).size < S.stars.length) no();
+    S.debt = old ? 0 : int(X.debt, 0, MANY); S.part = old ? 0 : Math.max(int(X.part, 0, MANY), Math.ceil(S.debt / DEBT.parts)); S.offer = null; if (!old && X.offer && wanted(S, int(X.offer.i, 8, 23)).some(p => full(p) === X.offer.who)) S.offer = { i: X.offer.i, who: X.offer.who }; // somebody who is no star any more no longer asks
+    if (X.game) { const i = int(X.game.i, 0, 23), g = S.game = { i, trip: TIERS[TIER(i)].trip, title: X.game.title === true && i === CHAMPS }; if (X.game.again) g.again = 1; if (X.game.now) { const n = X.game.now; g.now = { us: int(n.us, 0, 99), them: int(n.them, 0, 99), period: int(n.period, 1, 999), how: n.how === null ? null : int(n.how, 0, 2), goals: list(n.goals).map(o => ({ who: int(o.who, 1, 111), as: list(o.as).map(v => int(v, 1, 111)) })) }; } }
     return S;
   } catch (e) { return null; }
 }
 
 const step = (S, k) => GEAR[k].steps[S.gear[k]], coming = (S, k) => GEAR[k].steps[S.gear[k] + 1] || null, seats = S => GEAR.rink.seats[S.gear.rink], came = S => Math.round(seats(S) * S.fans);
 // a man in the gear the team has
-function geared(S, p) { const q = Object.assign({}, p); for (const k of KINDS) { const G = GEAR[k]; if (!G.up || !!G.goalie !== (p.pos === 'G')) continue; for (const a of G.add || ['def']) q[a] = r3(q[a] + G.up[S.gear[k]]); } return q; }
-const mine = S => strong(S.ros.map(p => geared(S, p))), theirs = i => strong(teams()[i].ros), chance = (S, i) => 1 / (1 + Math.exp((theirs(i) - mine(S)) * K));
+// (a star brings his own, and uses the team's only where that makes him better: half of his talent counts on top of it, so that he is still ahead of the others)
+function geared(S, p) { const q = Object.assign({}, p); for (const k of KINDS) { const G = GEAR[k]; if (!G.up || !!G.goalie !== (p.pos === 'G')) continue; for (const a of G.add || ['def']) q[a] = p.at ? Math.max(q[a], r3(BENCH + G.up[S.gear[k]] + (p[a] - 1) / 2)) : r3(q[a] + G.up[S.gear[k]]); } return q; }
+// the eleven who play for the person: the originals, and the stars in the places of those who have made room (their id is his and 100)
+const men = S => S.stars && S.stars.length ? S.ros.map(p => S.stars.find(q => q.at === p.id) || p) : S.ros;
+const full = p => p.first && !p.name.startsWith(p.first) ? p.first + ' ' + p.name : p.name, hired = (S, i, p) => !!S && S.stars.some(q => q.i === i && full(q) === full(p)); // full: as people say his name
+const squadOf = (i, S) => { const t = teams()[i]; return S && S.stars.length ? t.ros.map(p => { const k = t.stars.indexOf(p); return k >= 0 && hired(S, i, p) ? t.subs[k] : p; }) : t.ros; }; // team i without those who have left it for the person's
+const mine = S => strong(men(S).map(p => geared(S, p))), theirs = (i, S) => strong(squadOf(i, S)), chance = (S, i) => 1 / (1 + Math.exp((theirs(i, S) - mine(S)) * K));
 const place = S => 1 + S.others.filter(p => p >= S.pts).length;
 function ladder(S) { return [...S.others.map((pts, i) => ({ i, name: teams()[i].name, short: teams()[i].short, pts, tier: TIER(i) })), { i: -1, name: S.name, short: S.short, pts: S.pts, me: true }].sort((a, b) => b.pts - a.pts || (a.me ? 1 : 0) - (b.me ? 1 : 0) || b.i - a.i); }
 
@@ -115,6 +133,27 @@ function leave(S, t) { const q = S.slots[t]; if (q.n >= q.q.length || q.n === q.
 // The money for the only game left has gone into something else: somebody in beer league has lost an opponent
 function rescue(S) { if (TIERS.some((T, t) => can(S, t) && asks(S, t) >= 0)) return false; S.slots[0].n = S.slots[0].q.length - 1; return true; }
 
+// ---------- stars ----------
+const wage = p => Math.round(STARS.pay * Math.exp((raw(p) - 1) * STARS.steep) / 100) * 100, bill = S => S.stars.reduce((s, p) => s + wage(p), 0);
+const wanted = (S, i) => teams()[i].stars.filter(p => !hired(S, i, p)), asking = S => S.offer && wanted(S, S.offer.i).find(p => full(p) === S.offer.who) || null; // who of team i could still come; and who is waiting for an answer
+// How strong the team is with star p in the place of the man in place at (an original's id), and the places he could have, the best first
+const having = (S, p, at) => mine({ ros: S.ros, gear: S.gear, stars: [...S.stars.filter(q => q.at !== at), { ...p, at }] }), rooms = (S, p) => S.ros.filter(o => group(o) === group(p)).map(o => ({ at: o.id, now: having(S, p, o.id) })).sort((a, b) => b.now - a.now);
+// After a win over team i one of its stars may want to join: only one who makes the team better, and nobody wants to wear pink
+function ask(S, i, e) { S.offer = null; const t = TIER(i), dice = roll(S), which = roll(S); if (S.debt || dice >= STARS.ask[t] + (t ? STARS.more * (1 - e) : 0)) return; const now = mine(S), A = wanted(S, i).filter(p => rooms(S, p)[0].now > now + 0.004); if (A.length) S.offer = { i, who: full(A[Math.floor(which * A.length)]) }; }
+// He signs, and the man in place at makes room: an original, who goes back to his job, or another star, who goes home. His number is taken by nobody: the originals keep theirs for good
+function sign(S, at) {
+  const p = asking(S); if (!p || S.game || S.debt || !rooms(S, p).some(r => r.at === at)) return false; const { i } = S.offer, stars = S.stars.filter(q => q.at !== at), had = new Set([...S.ros, ...stars].map(q => q.num)); let num = p.num; while (had.has(num)) num = num > 2 ? num - 1 : 98;
+  const q = { id: at + 100, at, i, num, name: p.name, first: p.first || '', pos: p.pos, style: p.style, left: p.left, g: 0, a: 0 }; for (const a of ATTR) q[a] = p[a]; S.stars = [...stars, q]; S.offer = null; return true;
+}
+const refuse = S => { if (!S.offer || S.game) return false; S.offer = null; return true; };
+function release(S, at) { if (S.game || !S.stars.some(p => p.at === at)) return false; S.stars = S.stars.filter(p => p.at !== at); return true; } // and the original is back
+// Payday. Returns { wages, back: paid back to the sausage company, owed: what it has just lent, gone: who has left unpaid, clear: nothing is owed there any more }
+function payday(S, earned) {
+  const r = { back: 0, owed: 0, gone: [], clear: false }, pink = S.debt > 0; if (pink) { r.back = Math.min(S.debt, Math.round(earned * DEBT.share)); S.money -= r.back; S.debt = Math.max(0, S.debt - r.back - S.part); if (!S.debt) { S.part = 0; r.clear = true; } }
+  if (pink) while (bill(S) > S.money) { const p = S.stars.slice().sort((a, b) => wage(b) - wage(a))[0]; r.gone.push(full(p)); release(S, p.at); }
+  r.wages = bill(S); if (r.wages > S.money) { S.debt = r.owed = r.wages - S.money; S.part = Math.ceil(S.debt / DEBT.parts); S.money = 0; } else S.money -= r.wages; return r;
+}
+
 // ---------- playing ----------
 const final = S => !S.won && place(S) === 1; // on top of the ladder: the champions play for the title. Their trip costs as much as any other from the NHL
 // The game is on: the trip is paid. Closing the page does not undo it, the same game is there again. t: which league, or 'title'
@@ -126,22 +165,22 @@ const stands = (S, us, them, period, how, goals) => { if (S.game) S.game.now = {
 function sofar(S) { const g = S.game, n = g && g.now; if (!n) return false; delete g.now; if (n.how !== null) { settle(S, n.us, n.them, n.how, n.goals); return true; } if (n.them <= n.us) return false; if (n.period > 2 || g.again) { settle(S, n.us, n.them, 4, n.goals); return true; } g.again = 1; return false; }
 // It is over. us, them: goals; how: 0 in regulation, 1 overtime, 2 shootout, 3 given up, 4 closed while behind. goals: [{ who, as }] of the person's men. Returns what came of it, kept as S.last
 function settle(S, us, them, how, goals) {
-  const { i, trip, title } = S.game, t = TIER(i), T = TIERS[t], won = us > them, e = chance(S, i), crowd = came(S), was = place(S), prize = won ? T.win : how > 2 ? 0 : T.lose, gate = won ? crowd * T.seat : 0, left = how > 2, by = id => S.ros.find(p => p.id === id);
+  const { i, trip, title } = S.game, t = TIER(i), T = TIERS[t], won = us > them, e = chance(S, i), crowd = came(S), was = place(S), prize = won ? T.win : how > 2 ? 0 : T.lose, gate = won ? crowd * T.seat : 0, left = how > 2, team = men(S), by = id => team.find(p => p.id === id);
   for (const g of goals || []) { const p = by(g.who); if (p) p.g++; for (const a of g.as) { const q = by(a); if (q) q.a++; } }
   S.money += prize + gate; S.fans = r3(clamp(S.fans + mood(won, e) - (left ? SULK : 0), FEW, 1)); if (won) S.pts += T.pts; else S.others[i] += T.rest; others(S, i);
-  S.log.push([i, us, them, how]); if (title && won) S.won = S.log.length; S.game = null; draw(S);
-  return S.last = { i, us, them, how, title: !!title, trip, prize, gate, crowd, next: came(S), was, now: place(S), pts: won ? T.pts : 0 };
+  S.log.push([i, us, them, how]); if (title && won) S.won = S.log.length; S.game = null; const pay = payday(S, prize + gate); draw(S); if (won) ask(S, i, e); else S.offer = null;
+  return S.last = { i, us, them, how, title: !!title, trip, prize, gate, crowd, next: came(S), was, now: place(S), pts: won ? T.pts : 0, ...pay, star: S.offer && S.offer.who };
 }
 // Meanwhile one game is played in each league, by two who are not here
 function others(S, busy) { for (let t = 0; t < 3; t++) { const [a, b] = mix(() => roll(S), [0, 1, 2, 3, 4, 5, 6, 7].map(j => t * 8 + j).filter(i => i !== busy)), p = 1 / (1 + Math.exp((POWER(b) - POWER(a)) * K)); S.others[roll(S) < p ? a : b] += TIERS[t].rest; } }
 function buy(S, k) { const n = GEAR[k] && coming(S, k); if (!n || S.money < n[1] || S.game) return false; S.money -= n[1]; if (k === 'rink') { const c = came(S); S.gear.rink++; S.fans = r3(clamp(c / seats(S) * MOVE, FEW, 1)); } else S.gear[k]++; rescue(S); return true; }
 // Two men of the same kind trade places in the line-up. The first three, and the first two defencemen, are the first line and play the power plays
 const group = p => p.pos === 'D' || p.pos === 'G' ? p.pos : 'F';
-function swap(S, a, b) { const i = S.ros.findIndex(p => p.id === a), j = S.ros.findIndex(p => p.id === b); if (i < 0 || j < 0 || i === j || group(S.ros[i]) !== group(S.ros[j])) return false; [S.ros[i], S.ros[j]] = [S.ros[j], S.ros[i]]; return true; }
+function swap(S, a, b) { a %= 100; b %= 100; /* a star has the place of an original */ const i = S.ros.findIndex(p => p.id === a), j = S.ros.findIndex(p => p.id === b); if (i < 0 || j < 0 || i === j || group(S.ros[i]) !== group(S.ros[j])) return false; [S.ros[i], S.ros[j]] = [S.ros[j], S.ros[i]]; return true; }
 
 // ---------- what the match wants ----------
-function def(name, short, K, R) { const P = R.map(p => { const { job, ...q } = p; return Object.assign({ ini: '', age: 25, g: 0, a: 0, chem: 0.5 }, q); }); return { name, short, tac: 1, kit: K, color: K.ui, dark: K.deep, trim: K.accent || K.trim, lines: [P.slice(0, 3), P.slice(3, 6)], pairs: [P.slice(6, 8), P.slice(8, 10)], goalie: P[10] }; }
-const team = S => def(S.name, S.short, KITS[S.kit], S.ros.map(p => geared(S, p))), other = i => { const t = teams()[i]; return def(t.name, t.short, L.white(t.kit), t.ros); };
+function def(name, short, K, R) { const P = R.map(p => { const { job, at, i, first, ...q } = p; return Object.assign({ ini: '', age: 25, g: 0, a: 0, chem: 0.5 }, q); }); return { name, short, tac: 1, kit: K, color: K.ui, dark: K.deep, trim: K.accent || K.trim, lines: [P.slice(0, 3), P.slice(3, 6)], pairs: [P.slice(6, 8), P.slice(8, 10)], goalie: P[10] }; }
+const wear = S => S.debt ? PINK : KITS[S.kit], team = S => def(S.name, S.short, wear(S), men(S).map(p => geared(S, p))), other = (i, S) => { const t = teams()[i]; return def(t.name, t.short, L.white(t.kit), squadOf(i, S)); };
 
-root.HockeyClimb = { TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, FEW, create, open, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other };
+root.HockeyClimb = { TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, FEW, create, open, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other, STARS, DEBT, SAUSAGE, men, full, wage, bill, asking, rooms, having, sign, refuse, release, wear, squadOf };
 })(typeof window !== 'undefined' ? window : globalThis);

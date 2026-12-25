@@ -1,0 +1,39 @@
+# The three best players of each of the eight NHL teams in the career, by this season's public scoring numbers (2026-27, as of 20 to 24 Dec 2026).
+# Read on 25 Dec 2026 through a search engine that quotes these pages: nhl.com (club and player statistics), puckexpert.com, pucky.com, hockey.com,
+# hockey-reference.com. Where they differed, the line with the most games counts. Sweater numbers and the hand they shoot or catch with are common knowledge,
+# checked only in part; Brady Tkachuk's 8 in Florida is from the news of his move.
+# Best: points a game, a defenceman's counted 0.3 higher; a goalie by his save percentage beside the league's 0.892 (puckwired.com, 20 Dec), pulled towards it when he
+# has seen few shots, and only with 15 games or more. No current numbers were found for Montreal's goalies, and Seth Jones's games are reckoned from his team's.
+# @team | number, first name, last name, position, hand, games, goals, assists; a goalie: number, first, last, G, hand, games, saves, goals against
+@CAR
+20 Sebastian Aho C L 36 19 29
+53 Jackson Blake W R 36 14 23
+52 Pyotr Kochetkov G L 21 399 38
+@EDM
+97 Connor McDavid C L 39 26 56
+29 Leon Draisaitl C L 39 32 36
+2 Evan Bouchard D R 39 14 42
+@COL
+8 Cale Makar D R 32 8 31
+29 Nathan MacKinnon C R 21 12 20
+62 Artturi Lehkonen W L 36 21 13
+@MTL
+14 Nick Suzuki C R 32 14 21
+48 Lane Hutson D L 38 6 30
+13 Cole Caufield W R 38 15 12
+@FLA
+19 Matthew Tkachuk W L 35 10 34
+3 Seth Jones D R 37 7 29
+8 Brady Tkachuk W L 37 17 19
+@NYR
+23 Adam Fox D R 37 3 34
+13 Alexis Lafrenière W L 38 16 22
+93 Mika Zibanejad C R 37 13 20
+@TOR
+34 Auston Matthews C L 37 16 22
+88 William Nylander W R 37 12 16
+41 Anthony Stolarz G L 19 507 52
+@VAN
+40 Elias Pettersson C L 27 7 18
+17 Filip Hronek D R 35 3 21
+6 Brock Boeser W R 39 9 23
