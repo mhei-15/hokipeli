@@ -47,5 +47,4 @@ Nothing yet.
 
 ## Waiting to be tried
 
-- **Notes from play.** Pause, "Write a note". The last seconds of play are kept with the words. On the trial page notes are sent by themselves, elsewhere "Copy notes" puts them on the clipboard.
-   - To try: is the keyboard of an iPhone in the way of "Keep note"? Is the button easy to find?
+Nothing yet.
