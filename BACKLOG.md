@@ -40,6 +40,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - At the start of a shootout "You shoot" lies over the shooter's legs and can hardly be read, above two more lines of tips.
 - At a faceoff the score and the faceoff window cover most of the 3D screen behind the net, so that it reads as clutter.
 - Since passes go forward through the middle, a few more teammates are off the screen in 3D: 4% instead of 2% at the usual camera angle (`test/play3d.js taps`, which fails by a hair). To be looked at together with the next change to how the team spreads out.
+- A defenceman or the man at the net sometimes stands in his own goalie or the other team's: skaters now make way for each other (`HockeyAI.apart()`), but not for goalies, and `test/crowd.js` counts skaters only. How often?
 - About once in a player-minute a knee snaps as the leg swings back, mostly in crossovers. Does it show in slow motion? The place to look is the limit on the foot in `pose()` (`z * 4`).
 - In the classic look a tap on a teammate finds him 80 times out of 92 in `test/turn.js classic 5`, which fails there, and did before round 7. A crowd at one spot, or a real fault?
 - 3D that stays black or hangs without an error is not noticed: the start counts as a good one as soon as the page is left. Nobody has reported it. There is no switch back to classic any more, so it matters more than before.
