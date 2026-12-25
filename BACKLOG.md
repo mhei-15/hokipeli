@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 6: "Off the post and in" (issue #2), branch `claude/round-6`, entered 25 Dec 2026, 15:18 UTC. Last round: 5.
+Round 6: "Shots like the best shooters'" (issue #3), as gameplay code was pushed less than three hours before, branch `claude/round-6`, entered 25 Dec 2026, 15:18 UTC. Last round: 5.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
@@ -50,6 +50,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 ## Needs a decision (C)
 
 - **The front page.** It has three settings and eight buttons, and in 3D the game behind it shows only in the top sixth of an upright phone. Suggested: Season and Quick game large, the rest behind "More". Pictures of two or three layouts first.
+- **Classic graphics out (issue #5).** Wished for by the owner, if it makes the code simpler or saves work later. It goes against a decision in `CLAUDE.md`: classic is the default, and what phones without 3D get. 3D also borrows from it (`View`, `HockeySide`, `HockeyShotCam`, the marks on the ice), so it has to be found out first what can go. Suggested: make 3D the default first, with classic only where 3D fails, and take the classic drawing out once that has been played for a while.
 - **Real recordings of saves and body checks.** They are still synthesised. Sessions can neither fetch nor judge them: recordings have to be supplied and picked by ear.
 - **Trades between clubs.** Suggested: later. It is a large feature for the season, while the game on the ice still gains more from the same time.
 - **Own pictures for clubs.** Not decided.
