@@ -194,6 +194,7 @@ After a medium to big feature update, start an independent subagent to review th
 - Awards have plain names of our own, not those of the real league's trophies. Six are handed out when the regular season ends, one for the playoffs. The player of the season is a skater: points, and how well his club did. Goalies are measured by goals against per game; there is no save percentage, because so few shots are taken in these short games that it would look wrong.
 - Careers and records start with the person's first season in the game (or the one in which an older save was opened; the next one if its playoffs had begun, as those saves mix the two): the real players' real careers are not included, and the career page says so.
 - In simulated games the better shooters and passers score more, and defencemen get assists. When every surname is taken, new players get an initial as well.
+- The result shows how the goals came (`summary()` in `main.js`), above the statistics, with times that count up from the start of the period, as on real score sheets. Only that part scrolls, the buttons stay in reach.
 - The goal banner shows goals and assists in this game, and season totals in a season game.
 - The TV camera stands at centre ice and turns, as measured from real broadcasts (about 106 ft back, 30-40 ft up). On an upright phone it is higher up, or the ice would be a thin band. Goal replays can be set to Side, Above or Off.
 - Sticks, shots, skates, boards and post hits are real recordings, picked by ear: synthesised ones sounded silly. Several takes of each, never the same twice running. `data/sounds/cut.py` says where they come from; source recordings that are not public stay out of the repository. Do not use NHL broadcasts, or fetch from Freesound (its robots.txt bars Claude). Sticks meeting (`clash`) are two of the recorded taps close together, pokes and tips (`knock`) one tap. Saves and bodies are still synthesised: no recording yet.
@@ -248,6 +249,7 @@ With Playwright (pictures go to `test/`, ignored by git):
 - `rink.js`, `icepic.js`, `hud.js`, `play.js`, `replay.js`, `season.js`, `shop.js`, `score.js`, `cloud.js`, `dumppic.js`
 - `brk.js [upright|sideways]`: breakaways in a real game: strips of the camera's way down and back, taps, a goal and its replay, the switch, and a tied game going to a shootout
 - `awards.js`: the Awards tab, a player's career, and that everything fits a small phone
+- `summary.js`: the scoring summary on the result: ten goals on small phones, overtime, a shootout, a season game, both phones of a game between two people, a real game
 - `final.js`: pausing or going to the background just after the final whistle shows the result, and a season game counts
 - `tied.js`: a season game decided by a shootout: the table, the save, nobody's goals counted, none in the playoffs
 - `app.js`: over https in a subfolder, as on GitHub Pages: offline, updates, half an update, carrying a season across, and the insets of an iPhone. Needs `openssl`

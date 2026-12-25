@@ -211,7 +211,7 @@ function summary() {
   if (M.so) { const w = M.so[0] > M.so[1] ? 0 : 1, r = el('tr'), d = el('td', M.teams[w].def.name + ' win ' + Math.max(...M.so) + '\u2013' + Math.min(...M.so)); head('Shootout'); d.colSpan = 4; r.append(d); out.push(r); }
   $('sum').replaceChildren(...out);
 }
-const more = () => { const e = $('tale'); e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 4); }; $('tale').onscroll = more; addEventListener('resize', more); // the last lines fade while there are more below
+const more = () => { const e = $('tale'); e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 4); }; $('tale').onscroll = more; new ResizeObserver(more).observe($('tale')); // the last lines fade while there are more below
 function finish() {
   if (mode !== 'play') return; mode = 'end'; const [a, b] = M.teams, w = a.score > b.score ? a : b; $('res').textContent = w.def.name + ' win ' + Math.max(a.score, b.score) + '–' + Math.min(a.score, b.score) + (M.so ? ' after a shootout' : M.period > 3 ? ' in overtime' : '');
   const pc = (x, y) => y ? Math.round(x / y * 100) + '%' : '0%', tm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
