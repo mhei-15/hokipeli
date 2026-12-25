@@ -109,7 +109,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 @media(max-height:620px){#paused .opt{margin-bottom:5px}#paused h2{font-size:38px;margin-bottom:5px}#paused{padding-top:24px;padding-bottom:12px}#paused .big{min-height:48px}#paused .row{margin-top:10px}#menu{padding-top:24px}}
 @media(max-height:430px){#end{padding-top:22px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#end h2{font-size:min(34px,var(--fit,34px))}#end .top{margin-bottom:6px}#shirt{display:none}#end .big{min-height:46px;font-size:30px}#end #tale{margin-bottom:10px}}
 /* a phone on its side: what to choose on the left, where to go on the right */
-@media(max-height:480px) and (min-width:560px){.two>div{max-width:780px;display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:center}.two .big{margin-top:0}.sheet h1{font-size:min(92px,10.2vw)}#mine .sweater{width:min(84px,9.4vw)}#end>div{max-width:780px}.two h2{grid-column:1/-1}}
+@media(max-height:480px) and (min-width:560px){.two>div{max-width:780px;display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:center}.two .big{margin-top:0}.sheet h1{font-size:min(92px,10.2vw)}#mine .sweater{width:min(84px,9.4vw)}#menu #say{min-height:46px}#end>div{max-width:780px}.two h2{grid-column:1/-1}}
 
 /* The season */
 :is(#office,#career){position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;--side:max(16px,calc(50vw - 340px),env(safe-area-inset-left),env(safe-area-inset-right));padding:0 var(--side) max(28px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
@@ -143,7 +143,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 :is(#office,#career) .gear p{margin:0;line-height:1.25}.gear div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:9px;padding-top:9px;border-top:2px solid var(--groove)}.gear .chem{margin-left:auto}
 .pay{list-style:none;margin:0 0 12px;padding:0;text-align:left}.pay li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 2px;border-top:2px solid var(--groove)}.pay b{font:800 24px/1 var(--big);white-space:nowrap}.pay li:last-child{border-top:3px solid var(--ink);font-weight:700}.ps+.ps{margin-top:7px}
 .clubs [data-do=cloth][aria-pressed=true]{background:#fff;box-shadow:0 0 0 3px var(--ink)}.big:disabled{background:var(--groove);border-color:var(--groove);color:var(--soft);box-shadow:none;transform:none}
-@media(max-width:374px){#menu #say{font-size:15px;letter-spacing:-.012em}#way button{font-size:15px}.asks b{font-size:18px}.ask{min-height:184px}.who{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.who button{min-width:68px;padding:0 6px 2px;font-size:23px}.row button{font-size:15px;padding:0}:is(#office,#career) .pl strong{font-size:13px}:is(#office,#career) nav button{font-size:13px;padding:0 1px;flex:1 1 auto}.meet .sweater{width:90px}}
+@media(max-width:374px){#menu #say{font-size:15px;letter-spacing:-.012em;min-height:44px}#way button{font-size:15px}.asks b{font-size:18px}.ask{min-height:184px}.who{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.who button{min-width:68px;padding:0 6px 2px;font-size:23px}.row button{font-size:15px;padding:0}:is(#office,#career) .pl strong{font-size:13px}:is(#office,#career) nav button{font-size:13px;padding:0 1px;flex:1 1 auto}.meet .sweater{width:90px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>

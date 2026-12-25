@@ -31,7 +31,7 @@ function looks(v) {
 let game = null; const level = () => game && game.career ? 1 : opts.lvl; // the career is always played on Normal: how hard it is depends on who comes
 function theme(d) { HockeyLook.wear('club', d.kit); $('mine').innerHTML = HockeyLook.sweater(d.kit, d.short); }
 function sides(user) {
-  if (game) return [game.teams, game.crest]; const next = user < 0 && mode === 'menu' && front.way === 'season' && office.S && office.match(); if (next) return [next.teams, next.crest]; /* behind the front page they play what comes next */ const L = HockeyLeague, S = office.S || (sides.S = sides.S || L.create(6, 1)), n = S.clubs.length, any = no => { let i; do i = Math.floor(Math.random() * n); while (i === no); return i; }; // your own club, or KalPa before you have picked one
+  if (game) return [game.teams, game.crest]; const next = user < 0 && mode === 'menu' && front.match(); if (next) return [next.teams, next.crest]; /* behind the front page they play what comes next */ const L = HockeyLeague, S = office.S || (sides.S = sides.S || L.create(6, 1)), n = S.clubs.length, any = no => { let i; do i = Math.floor(Math.random() * n); while (i === no); return i; }; // your own club, or KalPa before you have picked one
   const i = user >= 0 ? S.my : any(-1), a = L.def(S.clubs[i]); return [[a, L.def(S.clubs[any(i)], true)], a];
 }
 // ---------- power play practice ----------
