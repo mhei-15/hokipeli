@@ -48,7 +48,7 @@ class Friend {
       end: why => later(() => { const say = END[why] || END.lost, M = this.match(); this.pair = null; this.wait(null); this.other = why === 'elsewhere'; /* the other tab needs the code */ if (!this.other) this.forget(); if (this.over()) this.gone(say); else if (M && M.state === 'over') this.late = say; /* the result is just about to come up */ else { this.home(); this.open(say); } }) } }));
   }
   // every frame, whatever the screen shows
-  frame() { const P = this.pair; if (P) P.frame(); while (this.todo.length) this.todo.shift()(); const p = this.pair; if (p) this.wait(!p.game || this.over() || !$('paused').hidden ? null : p.why || (p.pace.stall && p.now() - p.pace.stall > 700 ? 'busy' : null)); }
+  frame() { const P = this.pair; if (P) P.frame(); while (this.todo.length) this.todo.shift()(); const p = this.pair; if (p) this.wait(!p.game || this.over() || !$('paused').hidden || !$('note').hidden ? null : p.why || (p.pace.stall && p.now() - p.pace.stall > 700 ? 'busy' : null)); }
   wait(w) { const now = performance.now(); if (w !== this.shown) { if (!this.shown || !w) { this.from = now; this.sure = false; $('hleave').hidden = true; $('hleave').textContent = 'Leave the game'; } this.shown = w; $('hold').hidden = !w; if (w) $('hwhy').textContent = WAIT[w]; } if (w && $('hleave').hidden && now - this.from > LEAVE) $('hleave').hidden = false; }
   over() { return !$('end').hidden; }
   leave() { this.turn++; if (this.pair) { this.pair.leave(); this.forget(); } this.pair = null; this.todo.length = 0; this.late = ''; this.wait(null); $('gone').hidden = true; $('again').hidden = false; }
