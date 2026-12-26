@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 31: the report after a game of the career, one thing after the other: released, being wound up. Branch `claude/round-31`, since 26 Dec 2026, 13:17 UTC.
+Nobody. Last round: 31.
 
 The critic's round that was due as 30 waits until the items about the career, the report after a game, the badge for the rating and the shop, are all released, however many rounds they take: the owner wants them first. The report is, since round 31; the badge and the shop are left. The round after that is the critic's, and then it is every fifth round again: 35, 40.
 
