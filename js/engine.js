@@ -336,7 +336,7 @@ class Match {
   drop() {
     const pk = this.puck, [A, B] = this.teams, ctr = T => T.sk.find(p => p.pos === 'C'), ca = ctr(A), cb = ctr(B), D = this.faceoff;
     const pa = D ? clamp(0.5 + (ca.a.hand - cb.a.hand) * 0.8 + this.quick(D.q[0]) - this.quick(D.q[1]), 0.08, 0.92) : clamp(0.5 + (ca.a.hand - cb.a.hand) * 0.8, 0.25, 0.75);
-    const r = this.rand(), W = this.wins >= 0 ? this.teams[this.wins] : r < pa ? A : B; W.st.fo++; if (D) { D.won = W.id; D.over = this.t; }
+    const r = this.rand(), W = this.wins >= 0 ? this.teams[this.wins] : r < pa ? A : B; W.st.fo++; this.touches = [ctr(W)]; /* winning it can be an assist, and what was before the whistle cannot */ if (D) { D.won = W.id; D.over = this.t; }
     this.state = 'play'; pk.hidden = false; pk.last = ctr(W); pk.from = [pk.x, pk.y, W.id];
     const s = sgn(pk.x * W.dir), near = this.rand() < 0.7 ? s : -s, at = this.rand() < 0.8 ? (near < 0 ? 'LD' : 'RD') : near < 0 ? 'LW' : 'RW', put = D && D.q[W.id] && D.q[W.id].a !== null ? D.q[W.id].a : null; let to = W.sk.find(p => p.pos === at) || W.sk.find(p => p.pos !== 'C');
     if (put !== null) to = W.sk.filter(p => p !== ctr(W)).reduce((m, p) => { const f = q => Math.abs(angDiff(atan2(q.y - pk.y, q.x - pk.x), put)); return f(p) < f(m) ? p : m; }); // the way he flicked it
