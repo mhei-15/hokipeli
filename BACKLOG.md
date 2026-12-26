@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 29.
+Round 30: "Near their net: no pass by mistake, and seeing that one has the puck", on `claude/round-30`, entered 26 Dec 2026, 12:13 UTC.
 
 The critic's round that was due as 30 is put off to 31, so that the owner's notes from play do not wait. After that it is every fifth round again: 35, 40.
 
