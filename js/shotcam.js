@@ -56,13 +56,13 @@ class ShotCam extends root.HockeySide {
     this.joy = 0; for (let i = 0; i < 2; i++) if (v.lamp[i] > 0) { v.lamp[i] -= dt; this.joy = v.crest && M.teams[i ? 0 : 1].def.name === v.crest.name ? 0.86 : 0.1; }
     const deep = p => this.P(p.x, p.y, 0)[3], seen = p => deep(p) > 5, idle = M.phase ? M.teams[1 - M.side].sk[0] : null, men = v.men(M, dt).filter(p => p !== idle); for (const p of men) if (p.pos !== 'G') v.rig(p, M, dt); if (dt > 0) for (const p of men) v.skates(p, dt); v.bottles(dt);
     this.k = this.P(0, 89 * s.e, 0)[2]; this.floor(); if (this.rise > 0) { for (const f of [() => this.stands(true), () => this.boards(), () => this.glow()]) { g.globalAlpha = this.rise; f(); } g.globalAlpha = 1; }
-    const z = pk.z * this.U; this.vz = z >= this.pz ? 0 : (this.vz || 0) - 32 * dt; this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (pk.c) this.trail.length = 0; if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
+    const z = pk.z * this.U; this.vz = z >= this.pz ? 0 : Math.min((this.vz || 0) - 32 * dt, pk.vz * this.U); this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (pk.c) this.trail.length = 0; if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
     // whoever comes between the camera and the man with the puck is only hinted at
     const thin = p => p !== s.p && p !== s.g && this.u > 0.5 && deep(p) < (s.me ? 17 : 9) ? clamp((deep(p) - 6) / 11, 0.1, 1) : 1;
     const sh = v.shadow(), on = men.filter(seen); for (const p of on) { const q = v.rigs.get(p), r = (p.pos === 'G' ? 3 : 2.5) * this.B / SIZE, o = this.P(p.x + p.vx * fr + (q ? q.ux * 0.6 : 0), p.y + p.vy * fr + (q ? q.uy * 0.6 : 0), 0), f = this.sp * r * o[2] * 1.05; g.drawImage(sh, o[0] - r * o[2] * 1.15, o[1] - f * 0.86, r * o[2] * 2.3, f * 2); }
     const L = on.map(p => ({ w: deep(p), f: () => { g.globalAlpha = thin(p); p.pos === 'G' ? this.goalie(p, M) : this.player(p, M, fr); g.globalAlpha = 1; } })); for (const e of [-1, 1]) { const o = this.P(0, 89.4 * e, 0); if (o[3] > 5) L.push({ w: o[3], f: () => { this.k = o[2]; this.net(e, M, dt); } }); }
     if (!pk.hidden && !pk.inNet && seen(pk)) L.push({ w: deep(pk), f: () => this.puck(M) }); this.snow(dt, L); for (const o of L.sort((a, b) => b.w - a.w)) o.f();
-    if (this.u > 0.3) this.cues(M, s, dt);
+    v.spark(dt, (x, y, z) => this.P(x, y, z * this.U), '255,236,190', 2.5 * v.d); if (this.u > 0.3) this.cues(M, s, dt);
     { const a = 0.62 * this.rise; if (a > 0) { const f = g.createLinearGradient(0, 0, 0, H * 0.2); f.addColorStop(0, `rgba(10,12,16,${a})`); f.addColorStop(1, 'rgba(10,12,16,0)'); g.fillStyle = f; g.fillRect(0, 0, W, H * 0.2); } }
     if (!s.me && v.lamp[0] > 0) { g.fillStyle = `rgba(226,30,42,${0.16 + 0.1 * Math.sin(this.time * 14)})`; g.fillRect(0, 0, W, H); } // their goal: the lamp behind you
     this.ox = ox; this.oy = oy;
