@@ -147,6 +147,9 @@ const ROOM = 8; // feet of room needed to start a slap shot out of the own zone 
 const LOW = { READ: 0.1, SET: 0.4, POKE: 0.6, LONG: 1.2, THICK: 1.25 };
 const WITH = 0.8; // how much of the way of a carrier close to the net the goalie goes along with, instead of following the puck a moment late
 const TIED = 0.9; // how often a one-timer in front of the net does not come off with a checker right on him
+const EASE = +(typeof process !== 'undefined' && process.env.EASE || 0.12);
+const MILD = +(typeof process !== 'undefined' && process.env.MILD || 0.35);
+const DOOR = +(typeof process !== 'undefined' && process.env.DOOR || 16), TIED2 = +(typeof process !== 'undefined' && process.env.TIED2 || 0.6);
 const STICK = 0.2; // how much less often the sticks of a team with a slack of 1 get to a pass or to the puck of a man
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
@@ -789,6 +792,7 @@ class Match {
 
   release(c, slap, one) {
     if (this.solo && this.solo.p === c && this.solo.aim) { this.launch(); return; }
+    if (!one && this.tied(c)) return;
     const pk = this.puck, T = c.T, opp = this.teams[1 - c.team], g = opp.g, gy = 89 * T.dir, aim = c.shotAim;
     c.wind = 0; c.noTouch = 0.35;
     const d = hyp(pk.x, gy - pk.y) || 1;
@@ -854,6 +858,7 @@ class Match {
         // A wrist shot from the point gives him time to get all the way across, a slap shot does not
         let reach = Math.min(2.14 + Math.max(0, t - react) * 3.9, 2.62) + clamp(t - 0.34 - S.delay, 0, 0.25) * 3 + this.gauss() * 0.3; reach = reach * (0.8 + 0.2 * g.a.def) + D.reach + (this.up(D) ? 0 : D.post === 0 ? 0.13 : D.post === 2 ? -0.19 : 0); // with everybody back they only get to shoot from bad places; behind a team that presses he is on his own
         if (S.one && this.t - (g.ahead === undefined ? -9 : g.ahead) < 0.4) reach += LOW.SET; // he has seen this one coming
+        reach -= EASE * clamp((S.d - 16) / 8, 0, 1);
         if (S.d < 15) reach -= (15 - S.d) * 0.045; // in tight there is no time and no angle left to cut
         if (off * moving > 0 && Math.abs(moving) > 4) reach -= 0.55; // sliding the wrong way
         // a hand has further to go to the top corners than a pad along the ice. Between his legs he is open until he is down, and longer on the move
@@ -993,14 +998,14 @@ class Match {
     this.gain(best, v < 10 ? 'quiet' : '');
   }
 
-  // A one-timer in front of the net with a checker right on him often does not come off: a stick under his, or somebody leaning on it, and the puck slides on past him.
-  // Not on a breakaway, which is between him and the goalie
+  // A shooter in front of the net with a checker right on him often does not get it away: a stick under his, or somebody leaning on it. A one-timer (P: the pass) slides on past him; any other
+  // shot, from the doorstep only, trickles off. Not on a breakaway, which is between him and the goalie
   tied(p, P) {
-    const pk = this.puck; if (P.free || this.solo || hyp(p.x, 89 * p.T.dir - p.y) > 30) return false; P.free = true; let by = null, q = 0; // free: he got away from him, or not, once a pass
-    for (const o of this.teams[1 - p.team].sk) { const l = hyp(o.x - p.x, o.y - p.y); if (l > 6 || o.stun > 0 || o.fell) continue; const v = TIED * clamp((6 - l) / 2.5, 0, 1) * o.a.def / p.a.hand * o.T.bite * (1 - STICK * o.T.slack); if (v > q) { q = v; by = o; } }
+    const pk = this.puck, dir = p.T.dir, far = hyp(p.x, 89 * dir - p.y); if (this.solo || far > (P ? 30 : DOOR) || P && P.free) return false; if (P) P.free = true; let by = null, q = 0; // free: he got away from him, or not, once a pass
+    for (const o of this.teams[1 - p.team].sk) { const l = hyp(o.x - p.x, o.y - p.y); if (l > 6 || o.stun > 0 || o.fell) continue; const v = (P ? TIED : TIED2) * (o.T.person && !p.T.person ? MILD : 1) * clamp((6 - l) / 2.5, 0, 1) * o.a.def / p.a.hand * o.T.bite * (1 - STICK * o.T.slack); if (v > q) { q = v; by = o; } }
     if (!by || this.rand() >= Math.min(q, 0.9)) return false;
-    const a = atan2(pk.vy, pk.vx) + this.gauss() * 0.5, w = hyp(pk.vx, pk.vy) * (0.25 + this.rand() * 0.4); pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.pass = pk.from = null; pk.last = p; pk.lastT = this.t; p.noTouch = 0.5; p.one = null;
-    if (!by.clip) by.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y }; this.emit('battle', { v: 20 }); return true;
+    const a = P ? atan2(pk.vy, pk.vx) + this.gauss() * 0.5 : atan2(89 * dir - p.y, -p.x) + this.gauss() * 0.9, w = P ? hyp(pk.vx, pk.vy) * (0.25 + this.rand() * 0.4) : 10 + this.rand() * 14;
+    pk.c = pk.pass = pk.from = null; pk.dump = false; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.last = p; pk.lastT = this.t; p.noTouch = 0.5; p.one = null; p.wind = 0; if (!by.clip) by.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y }; this.emit('battle', { v: 20 }); return true;
   }
 
   // In their own end, men with a lead to protect all stay on the right side of the puck and get their sticks in; a team that presses is caught up the ice and has fewer there
