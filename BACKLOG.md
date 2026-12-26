@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 24.
+Round 25, a critic's round: watching and measuring, nothing built. Branch `claude/round-25`, since 26 Dec 2026, 07:27 UTC.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
