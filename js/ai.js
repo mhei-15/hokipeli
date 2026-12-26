@@ -118,7 +118,7 @@ const AI = {
     T.leadP = lead; T.hunt = false; T.lane = null;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.look = [pk.x, pk.y]; }
     if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
-    this.bodies(T.ctx); this.apart(T.ctx);
+    this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
 
   // Teammates keep out of each other's way. Spots that lie too close together move apart, and whoever is about to skate into one of his own gives way in time: p.gx, p.gy is how
