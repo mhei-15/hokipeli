@@ -18,7 +18,7 @@ function freeze(M) {
 function thaw(list) {
   const all = list.map(o => Array.isArray(o) ? [] : o['~set'] ? new Set() : {}), get = v => Array.isArray(v) ? all[v[0]] : back(v);
   list.forEach((o, i) => { const t = all[i]; if (Array.isArray(o)) for (const v of o) t.push(get(v)); else if (o['~set']) for (const v of o['~set']) t.add(get(v)); else for (const k of Object.keys(o)) t[k] = get(o[k]); });
-  const M = all[0]; Object.setPrototypeOf(M, (M.marks && root.HockeyShootout ? root.HockeyShootout.Shootout : root.Hockey.Match).prototype); M.teams.forEach((T, i) => { if (T.ctx) T.ctx.me = p => p.l[i]; }); return M;
+  const M = all[0]; Object.setPrototypeOf(M, (M.marks && root.HockeyShootout ? root.HockeyShootout.Shootout : root.Hockey.Match).prototype); M.teams.forEach((T, i) => { if (T.slack === undefined) T.slack = 0; /* a note from before there were coaches */ if (T.ctx) T.ctx.me = p => p.l[i]; }); return M;
 }
 
 // ---------- the last seconds ----------
