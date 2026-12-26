@@ -6,7 +6,7 @@ const GAME = 'kaukalo-game', FONTS = 'kaukalo-fonts', HOME = new URL('./', self.
 
 async function fetchAll() {
   const get = async u => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(u + ' ' + r.status); return [u, r, await r.clone().text()]; };
-  const page = await get(HOME), names = [...page[2].matchAll(/(?:src|href)="([^":]+)"/g)].map(m => new URL(m[1], HOME).href);
+  const page = await get(HOME), names = [...page[2].matchAll(/(?:src|href)="([^":#]+)"/g)].map(m => new URL(m[1], HOME).href);
   return [page, ...await Promise.all([...new Set(names)].map(get))];
 }
 async function store(files) {
