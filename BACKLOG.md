@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 33.
+Round 34: item 1, real line-ups for the NHL, and sweaters in the right colours. Branch `claude/round-34`, entered 26 Dec 2026, 16:41 UTC. Last round: 33.
 
 The critic's round that was due as 30 waits until the items about the career, the report after a game, the badge for the rating, the shop, and the real line-ups with the sweaters, are all released, however many rounds they take: the owner wants them first. The report is, since round 31, the badge, since round 32, and the shop, since round 33; the line-ups with the sweaters are left. The round after that is the critic's, and then it is every fifth round again: 35, 40.
 
