@@ -255,7 +255,7 @@ function flick(a) { const r = tap('flick', a, M.t); if (r) sound.play('press', 0
 addEventListener('pointermove', e => { if (!swipe || swipe.id !== e.pointerId) return; if (mode !== 'play' || M.state === 'play') { swipe = null; return; } if (M.state !== 'faceoff') { swipe.x = e.clientX; swipe.y = e.clientY; return; } /* resting on the glass until they line up */ const x = e.clientX - swipe.x, y = e.clientY - swipe.y; if (Math.hypot(x, y) >= 14) flick(Math.atan2(-y, x)); });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (!swipe || swipe.id !== e.pointerId) return; const s = swipe; swipe = null; if (k !== 'pointerup' || !s.tap || mode !== 'play' || M.state !== 'faceoff' || !M.fo) return; const [x, y] = view.toWorld(s.x, s.y), dx = x - M.fo[0], dy = y - M.fo[1]; if (Math.hypot(dx, dy) > 5) flick(Math.atan2(dy, dx)); });
 // A hurried thumb often comes down beside the Shoot button. So a ring round it, BESIDE wide, counts as the button too, unless a teammate is drawn right under the finger (UNDER): then it is a pass to him. In pixels of the page
-const BESIDE = 32, UNDER = 20, shooter = $('shoot');
+const BESIDE = 32, UNDER = 24, shooter = $('shoot');
 function beside(e) {
   if (shooter.hidden || shooter.classList.contains('off')) return false; const r = shooter.getBoundingClientRect(), x = e.clientX, y = e.clientY; if (Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) > r.width / 2 + BESIDE) return false;
   const d = view.d, at = brk ? (p, z) => { const q = cam.P(p.x, p.y, z); return [q[0] / d, q[1] / d]; } : (p, z) => view.toScreen(p.x, p.y, z);
