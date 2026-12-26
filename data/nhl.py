@@ -19,11 +19,12 @@ for l in open(D + 'nhl.txt'):
     T.append([int(at), int(n), last, first, pos, style, int(hand == 'L')] + [round(x, 3) for x in r])
 for t, T in out.items():
     assert sorted(p[0] for p in T) == list(range(1, 15)) and len(set(p[1] for p in T)) == 14, t # everybody has a place and a number of his own
-    for p in T: assert p[4] == 'WCWWCWDDDDG'[p[0] - 1] if 3 < T.index(p) + 1 and p[0] < 12 else True, p
+    for p in T[3:]: assert p[0] > 11 or p[4] == 'WCWWCWDDDDG'[p[0] - 1], p # the three best may play out of their position
     for k, p in enumerate(T): # two of the same name in a team get the first one with it, as in the Liiga. One of the three best only beside another of them: saves know them by their names
         if [q[2] for q in (T[:3] if k < 3 else T)].count(p[2]) > 1: p.append(1)
     for p in T:
         if len(p) > 12: p.pop(); p[2] = p[3] + ' ' + p[2]
-    for k in range(3): assert ({'C': 'F', 'W': 'F'}.get(T[k][4], T[k][4]) == {'C': 'F', 'W': 'F'}.get(next(p for p in T if p[0] == 12 + k)[4], next(p for p in T if p[0] == 12 + k)[4])), (t, k)
+    kind = lambda n: next('F' if p[4] in 'CW' else p[4] for p in T if p[0] == n)
+    for k in range(3): assert kind(T[k][0]) == kind(12 + k), (t, k) # a forward for a forward
 js = '// Fourteen players of each NHL team in the career: the three best first, then the rest of two lines, two pairs and the goalie, and three who fill in when one of the best has left.\n// Each: place (1 to 3 the first line, 4 to 6 the second, 7 to 10 the pairs, 11 the goalie, 12 to 14 for the first, second and third of the best), number, name, first name, position, style, shoots left, [speed, hands, passing, shot, defence].\n// Who they are is from this season\'s public line-ups and scoring numbers, December 2026 (data/nhl.txt says which and from where); the skill numbers are this game\'s own estimates from them.\n// NHLTable: the 32 teams in the order of the standings after the games of 23 December 2026, by the share of points won.\n// Built by data/nhl.py. Do not edit by hand.\n(typeof window !== \'undefined\' ? window : globalThis).NHLRosters = {\n' + ',\n'.join(json.dumps(c) + ': [\n' + ',\n'.join('  ' + json.dumps(p, ensure_ascii=False) for p in T) + ']' for c, T in out.items()) + '\n};\n(typeof window !== \'undefined\' ? window : globalThis).NHLTable = \'' + ' '.join(sorted(out, key=lambda c: -share[c])) + '\'.split(\' \');\n'
 open(D + '../js/nhl.js', 'w').write(js); print(len(out), 'teams', sum(map(len, out.values())), 'players')

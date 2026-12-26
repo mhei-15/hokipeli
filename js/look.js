@@ -5,7 +5,7 @@
 const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, light = h => { const n = parseInt(h.slice(1), 16); return lin(n >> 16) * 0.2126 + lin(n >> 8 & 255) * 0.7152 + lin(n & 255) * 0.0722; };
 const apart = (a, b) => { a = light(a); b = light(b); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }; // 4.5 and more can be read
 // a club's colours for words: ground, text and stripe. Its sweater as it is, or the darker shade of it where the number could not be read
-const flag = K => ({ body: apart(K.body, K.num) >= 4.5 ? K.body : K.ui, ink: K.num, trim: K.trim });
+const flag = K => ({ body: apart(K.body, K.num) >= 4.5 ? K.body : K.ui, ink: K.num, trim: K.trim === K.ui ? K.accent || K.num : K.trim });
 // put on the page: who 'club' is the person's own, 'foe' the other one
 function wear(who, K) { const f = flag(K), s = root.document.documentElement.style; s.setProperty('--' + who, f.body); s.setProperty('--' + who + '-ink', f.ink); s.setProperty('--' + who + '2', f.trim); }
 

@@ -16,6 +16,8 @@ function sew(K, how, ground) {
   return { yoke: C[yoke[0]], line: C[yoke[1] || yoke[0]], arm: five(arm), hem: five(hem || arm), sock: five(sock || arm), ground };
 }
 const YELLOW = { num: '#15130c', light: '#15130c', helmet: '#15130c', deep: '#0d0c08' };
+// Main colours as in the clubs' own shops and notices for 2026-27, where found (HIFK, Ilves, Jokerit, Kärpät, KalPa, Tappara). How the stripes run could not be looked up for any club: HIFK, Jokerit, KalPa and
+// Ässät are sewn from memory, and those without home and away get the usual stripe in their second colour. All their pants, helmets and gloves are from memory too
 const CLUBS = [
   { name: 'HIFK', short: 'IFK', kit: kit('#c0132c', '#7e0b1c', '#ffffff', '#14234a', { home: '. wpppw', away: 'b bpppb', on: { two: '#14234a' } }) },
   { name: 'HPK', short: 'HPK', kit: kit('#d8541a', '#8a3209', '#15161a', '#15161a', { ui: '#b9440f', deep: '#6f2807', helmet: '#15161a' }) },

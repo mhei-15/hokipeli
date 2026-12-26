@@ -7,7 +7,8 @@
 # The other eleven of each team were read on 26 Dec 2026 in the same way: who plays with whom from the projected lineups in the previews on nhl.com (the latest found
 # for each team, mostly of 18 to 23 Dec; Colorado 8, New Jersey 12 and Washington 7 Dec), games, goals and assists from the club statistics on nhl.com, sweater
 # numbers and hands from the rosters on nhl.com, hockey.com and cbssports.com. They are not always the lines of one night: regulars who were hurt just then have
-# their places, whoever has not played this season has none (Duchene), and the goalie is the one who has played the most (Garand, not Shesterkin, who has 5 games).
+# their places, whoever has not played this season has none (Duchene), and the goalie is the one who has played the most (Garand, not
+# Shesterkin, who has 5 games), but for Toronto, where Stolarz is one of the three best and has a game fewer than Bobrovsky.
 # Some lines are a few games behind: Björck, Barron, Mercer and Lowry have 34 games there, Winnipeg has played 39.
 # Known from elsewhere and not looked up: which hand Logan Thompson catches with and Ross Colton shoots with. Two sources gave Victor Eklund different numbers (38, and 73
 # in training camp). Fowler (St. Louis) has 39 games on one page of nhl.com and 31 on another.
