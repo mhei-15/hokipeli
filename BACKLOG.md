@@ -4,20 +4,19 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 27.
+Nobody. Last round: 28.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
 ## Next
 
-1. **The career: get ready first, then choose a game (B, screens).** Asked for by the owner on 26 Dec 2026, right after what is being built. The clocks of those who ask for a game run as soon as the career is opened, on the Game tab, before one is ready to decide, and that feels bad.
-   - The way is: getting ready (shop, lines, ladder), then choosing a game, then playing. The career opens on getting ready, and comes back there after the report of a game. Nothing runs down there.
-   - From everywhere in it one clear button goes on to choosing a game, always in reach without scrolling. It is the one red button there. The Game tab goes, or becomes that button.
-   - Choosing a game is a page of its own: the three who ask, and only there their clocks run, from the moment the page is up. A way back to getting ready is there, and then the clocks stand still, as they do on other pages today. A tap on somebody starts the game, as now.
-   - What asks for an answer first or has no clock does not wait on the second page: a game that was not finished, a star who wants to join, the champions. What is owed or has to be paid after the next game is said on both.
-   - The front page stays as it is: the three who ask, their clocks standing still, one tap to play. Whoever wants to get ready first gets there with one tap too.
-   - `CALM`, `COSTS` and `twice` hold on the new page as well: a finger on its way to "choose a game" must not start one.
-   - Done when: no clock runs before choosing a game has been opened, by the numbers, coming from every page and after a game; a new career, an unfinished game, a star, a debt and the title all go the new way; `test/screens.js` (career), `test/climbplay.js`, `test/story.js` and `test/front.js` pass; and the shop, which is next, has its place in it.
+1. **A new name: Hoki Off! (B, screens, small).** Agreed by the owner on 26 Dec 2026. "Kaukalo" only means "rink". The new name is a nod to the 1989 game Face Off!, whose small games inside the game are the model here, and it sounds like a play-off.
+   - It is written "Hoki Off!", with the exclamation mark and without a hyphen; "Hoki Off" under the icon on the home screen. It takes the place of "Kaukalo" everywhere the person can read it: front page, page title, manifest, texts.
+   - The title on the front page becomes a small logo, in the heavy slanted cut the titles have, perhaps with two sticks and a puck between the words, as at a faceoff. A design of our own, nothing copied from the old game. It takes no more room than the title does now. At a glance "Off" must not read as "switched off".
+   - What stays, or people lose something: the address of the page, the keys in the store (`kaukalo.` and what follows), the address of the relay. Backups and notes copied out as text under the old name still open.
+   - Left to whoever builds it: whether the picture of the icon changes too, names inside the code, and the names of the two copies on claude.ai ("Kaukalo hockey", "Kaukalo trial"), whose addresses stay. `CLAUDE.md` and `WORKING-ALONE.md` follow whatever is changed.
+   - An icon that is already on a home screen may keep the old name until it is added again: say so in the report.
+   - Done when: no screen says "Kaukalo" any more, a season, a career, settings and notes saved under the old name are all there after the update, also from the home screen and offline (`test/app.js`), the logo fits the smallest phone upright and sideways (`test/screens.js`, `test/front.js`), and the report shows it.
 2. **The career's shop: pictures of what one buys, and buying that feels like something (B, screens).** Asked for by the owner on 26 Dec 2026, to come before all that follows here.
    - Small, and first: in the black bar at the top of the career the place ("23rd of 25") stands in the middle of the bar, with the money on the left and the rating on the right, whatever the money is, up to the longest sum, on the smallest phone. After a game the place still counts there.
    - Artwork for every upgrade: six steps each of sticks, skates, helmets, goalie gear, coach and rink. One can see at a glance what one has and what the next step is, jokes included, and it fits what is seen on the ice (`gear.js`, `places.js`): the same cushions, the same pond. All of one style, that of the screens. Drawn by ourselves or made from the game's own models, never real brands or pictures from elsewhere. It works offline, and where 3D fails.
@@ -82,6 +81,8 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - In the classic look a tap on a teammate finds him 80 times out of 92 in `test/turn.js classic 5`, which fails there, and did before round 7. A crowd at one spot, or a real fault?
 - In goal replays on an upright phone the lower part of the screen is plain black under the crowd while the puck is near the boards on the camera's side: 27% to 37% of the picture all through one of three replays, 10% at the start of another. The hall ends there. More rows of spectators, or the camera tilted a little higher?
 - The person's own rink behind the front page when the career is up would show what has been bought (B, small). Pictures in the shop are under "Next".
+- In the career everybody who asks for a game waits his full time again after something has been bought or lent (`line()` in `act()`, `climb-ui.js`), so going back for a helmet gives more time to choose. Old, and harmless, but not what "the clocks stand still" says.
+- On a small or sideways phone "Sign him" and "Play for the title" are below the screen when their page opens. They do not stick to the bottom as the other red buttons do, because what they cost would then lie under them. Smaller sweaters on low screens would bring both into sight.
 - The coach of the career is only heard of in the shop. Somebody behind the bench who fits him, from the goalie’s big sister to a chess computer in a tie, would show him (B, small).
 - Long hair is stiff: when a head turns far to the side it stays where it was on the shoulders, and stands out a little. Does it show in replays? The jerseys swing since round 23 (`js/3d/cloth.js`), and hair could hang on the same springs.
 - Beards that grow in the playoffs, a little more each round, as real teams do (B, small). Everybody has a face and a beard of his own since round 22 (`js/3d/faces.js`), so only how thick and long it is would change.
