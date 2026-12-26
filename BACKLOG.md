@@ -45,6 +45,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - A star of a weak Liiga team who waits for an answer while all the gear is bought says "Your team: 84 to 83". He should no longer ask.
 - The stars of the NHL: most sweater numbers and the hands they shoot with are from memory, and no goalie of Montreal, Anaheim or Winnipeg was considered, for want of numbers. Some lines are a few games behind (`data/nhl.txt` says which). A session with access to nhl.com could check all 96 at once.
 - `test/friend.js`, "a pass goes to the man who was tapped" on a mobile line, fails now and then, on `main` before round 11 too: about 95 of 100 taps find their man, and with few passes in a run that is below its limit. Too few passes, or a real fault?
+- `test/gems.js` can fail by chance: if its game ends without a big save, it waits at the final whistle for a timer that never runs. A test only, not the game.
 - On a breakaway on a narrow phone the Shoot button lies over the end of the second tip ("further out to go wide"). Seen in round 26; the shootout and penalty shots have no such button.
 - At the start of a shootout or a penalty shot "You shoot" lies over the shooter's legs and can hardly be read, above two more lines of tips.
 - At a faceoff the score and the faceoff window cover most of the 3D screen behind the net, so that it reads as clutter.
