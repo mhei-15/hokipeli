@@ -140,7 +140,7 @@ class View {
 
   // ---------- things painted once per team ----------
   part(key, w, h, u, fn) { let c = this.sprites[key]; if (c) return c; c = cv(w * u, h * u); const g = c.getContext('2d'); g.setTransform(u, 0, 0, u, w * u / 2, h * u / 2); g.lineJoin = g.lineCap = 'round'; fn(g); return this.sprites[key] = c; }
-  yoke(K) { return K.zebra ? K.body : K.white || K.num !== '#ffffff' ? K.trim : K.dark; }
+  yoke(K) { return K.zebra ? K.body : root.HockeyBody.seams(K).yoke; }
   // Every player picks his own stick and tapes it his own way, always the same. The jobs are taken from pictures of real ones: 0 black from heel to toe, 1 one white strip along the middle,
   // 2 white round the toe and a strip marked out behind it, 3 white all over and full of puck marks, 4 black round the toe with loose turns across it, 5 white round the toe and a white strip behind it, 6 clean white
   gear(p) { const n = p.a.num, K = p.T.def.kit, s = String(p.a.name || ''); let h = n * 31 + 7; for (let i = 0; i < s.length; i++) h = h * 33 + s.charCodeAt(i) & 0xfffffff; const job = [0, 1, 2, 3, 4, 5, 0, 4, 1, 6, 5][(h >> 3) % 11]; return { job, tape: job === 3 || job === 6 ? '#f1f3f4' : '#0c0e11', shaft: n % 4 === 1 ? '#e9ecee' : '#1a1d22', brand: n % 2 ? K.trim : '#c9d2d9' }; }
@@ -335,7 +335,7 @@ class View {
     const h = half(s).concat(half(s.reverse())); if (h.length < 3) return; g.moveTo(h[0][0], h[0][1]); for (let i = 1; i < h.length; i++) g.lineTo(h[i][0], h[i][1]); g.closePath();
   }
   goalie(p, M) {
-    const g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad } = this.guard(p, M), [u0, u1] = rot(-p.face, ...this.tilt(p.x, p.y).map(q => q / S)), P = (x, y, z) => [x + u0 * z, y + u1 * z], EDGE = 'rgba(14,20,30,.6)', one = K.white ? K.trim : K.body, two = K.white ? K.dark : K.trim;
+    const g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad } = this.guard(p, M), [u0, u1] = rot(-p.face, ...this.tilt(p.x, p.y).map(q => q / S)), P = (x, y, z) => [x + u0 * z, y + u1 * z], EDGE = 'rgba(14,20,30,.6)', one = K.white ? K.trim : K.body, two = K.white ? K.two || K.dark : K.trim;
     const quad = (L, c) => { g.beginPath(); for (const q of L) g.lineTo(...q); g.closePath(); g.fillStyle = c; g.fill(); };
     this.flat = g.getTransform(); g.save(); g.translate(p.x, p.y); g.rotate(p.face); g.scale(S, S); g.lineJoin = g.lineCap = 'round';
     // Leg pads, 38 by 11 inches: standing, the faces look at the shooter and lean back; down in the butterfly they lie along the ice from the knees

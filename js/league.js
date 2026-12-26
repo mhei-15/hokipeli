@@ -4,8 +4,17 @@
 (function (root) {
 'use strict';
 const WINS = 2, PLAYOFF = 8; // a playoff series is first to two; eight clubs get in
-// body, shade, trim, pants, number; ui and deep are the darker pair used behind white text when the jersey itself is light
-const kit = (body, dark, trim, pants, o) => Object.assign({ body, dark, trim, light: '#ffffff', num: '#ffffff', pants, helmet: dark, glove: pants, ui: body, deep: dark }, o || {});
+// body, shade, trim, pants, number; ui and deep are the darker pair used behind white text when the jersey itself is light. o: any of these another way, and
+// third: one more colour. home, away: how the sweater and the white one for games away are sewn: the yoke over the shoulders, then five narrow stripes round the arm, from the shoulder down; for the hem, from the
+// bottom up, and the socks, from the ankle up, too, where they are not those of the arm. A letter is a colour: b the club's own, d its shade, t trim, s the third, p the pants, w white, k black, g grey, and a dot the ground of the sweater itself.
+// A second letter with the yoke is the line along its edge. on: what else the white one goes with, if not the same pants and gloves, and white helmets
+const kit = (body, dark, trim, pants, o) => { const K = Object.assign({ body, dark, trim, light: '#ffffff', num: '#ffffff', pants, helmet: o && o.home ? body : dark, glove: pants, ui: body, deep: dark }, o || {}); if (K.home) K.sew = sew(K, K.home, K.body); return K; };
+const WHITE = '#f3f5f7', reads = (a, b) => { const l = h => { const n = parseInt(h.slice(1), 16), f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return f(n >> 16) * 0.2126 + f(n >> 8 & 255) * 0.7152 + f(n & 255) * 0.0722 + 0.05; }, x = l(a), y = l(b); return Math.max(x, y) / Math.min(x, y); };
+// for HockeyBody.seams()
+function sew(K, how, ground) {
+  const C = { b: K.body, d: K.dark, t: K.trim, s: K.third || K.trim, p: K.pants, w: '#ffffff', k: '#15161a', g: '#a9b1b8', '.': ground }, five = w => [...w].map(c => C[c]), [yoke, arm, hem, sock] = how.split(' ');
+  return { yoke: C[yoke[0]], line: C[yoke[1] || yoke[0]], arm: five(arm), hem: five(hem || arm), sock: five(sock || arm), ground };
+}
 const YELLOW = { num: '#15130c', light: '#15130c', helmet: '#15130c', deep: '#0d0c08' };
 const CLUBS = [
   { name: 'HIFK', short: 'IFK', kit: kit('#c0132c', '#7e0b1c', '#ffffff', '#14234a') },
@@ -117,7 +126,11 @@ function chem(club, ids) {
 
 const strength = club => { const w = [0.5, 0.32, 0.18], f = club.lines.reduce((s, l, i) => s + w[i] * (l.reduce((a, x) => a + overall(by(club, x)), 0) / 3 + chem(club, l).v * 0.9), 0), d = club.pairs.reduce((s, l, i) => s + w[i] * (l.reduce((a, x) => a + overall(by(club, x)), 0) / 2 + chem(club, l).v * 0.7), 0); return f * 0.5 + d * 0.28 + overall(goalie(club)) * 0.22; };
 
-const white = K => ({ body: '#f3f5f7', dark: '#b9c4ce', trim: K.body, light: K.num2 || K.deep, num: K.deep, pants: K.pants, helmet: '#eef1f4', glove: K.pants, white: true });
+// The white sweater for games away. Clubs that do not say how theirs is sewn have coloured shoulders and both of their colours in the stripes
+function white(K) {
+  const both = reads(K.trim, WHITE) > 1.35 && reads(K.trim, K.body) > 1.15, num = reads(K.body, WHITE) >= 4.5 ? K.body : K.deep;
+  return Object.assign({ body: WHITE, dark: '#b9c4ce', trim: K.body, two: both ? K.trim : K.deep, light: K.deep, num, pants: K.pants, helmet: '#eef1f4', glove: K.glove, white: true, sew: sew(K, K.away || (both ? 'bt btttb' : 'b dbbbd'), WHITE) }, K.on);
+}
 
 // What the match engine needs. Players are copies that remember who they are; chemistry rides along, their history stays behind: goal replays copy the whole match every second.
 function def(club, away) {
