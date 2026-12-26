@@ -1075,7 +1075,7 @@ class Match {
   // the team a tap is for, or null when it cannot count now
   whose(u) { const T = this.teams[u]; return T && T.person && this.state === 'play' && !this.phase ? T : null; }
 
-  // Tap near a teammate: pass. Tap at open ice: play it into space. Returns what it did, for feedback.
+  // Tap near a teammate: pass. Tap at open ice: play it into space, but never back out of their zone. Returns what it did, for feedback.
   tapPass(x, y, u = this.user) {
     const T = this.whose(u); if (!T) return null;
     const pk = this.puck, c = pk.c && pk.c.team === T.id ? pk.c : null;
@@ -1088,6 +1088,7 @@ class Match {
     if (c && c.pos === 'G' && this.smothers(c)) return { k: 'cover', to: c };
     if (c && !best && hyp(x - c.x, y - c.y) < 6) return null;
     const cmd = best ? { k: 'pass', to: best } : { k: 'space', pt: [clamp(x, -40, 40), clamp(y, -97, 97)] };
+    if (c && cmd.k === 'space' && pk.y * T.dir > 25 && y * T.dir < 25) return null; // nobody wants the puck back out of their zone, onto empty ice: that was a finger beside the Shoot button
     if (c && !this.early(c, cmd)) { this.exec(c, cmd); return cmd; }
     if (cmd.k === 'space') return null;
     return T.queue = Object.assign(cmd, { until: this.t + (c && c.pos === 'G' ? 3 : 1.5) });

@@ -68,15 +68,17 @@ function alone(e) {
 }
 function up() { if (!brk) return; brk = null; $('tip').replaceChildren(); document.body.classList.toggle('duel', !!duel); if (!M.free) $('call').classList.remove('away'); /* the word of a penalty shot is still up there */ }
 function dive(dt) { // the camera on its way down, down there, or on its way back
+  view.won(M); // the rings are not drawn down there, but it has to see every pass
   if (!brk.s.over) brk.u = Math.min(1, brk.u + dt / DOWN); else if ((brk.hold -= dt) <= 0) brk.u -= dt / BACK;
   if (brk.u <= 0) { cam.follow(brk.s, dt, false, 0); cam.frame(M, brk.s, dt, acc); melt(); up(); return; } cam.follow(brk.s, dt, false, brk.u); cam.frame(M, brk.s, dt, acc);
 }
 // a tap while somebody is alone with a goalie. Returns false if it was for nobody there
+function wing(s, X, Y) { return M.teams[M.user].sk.find(p => { if (p === s.p) return false; const o = cam.P(p.x, p.y, 2.5); return o[3] > 18 && Math.hypot(o[0] - X, o[1] - Y) < 36 * view.d; }); } // the teammate there
 function soloTap(e) {
   const s = M.solo, d = view.d, X = e.clientX * d, Y = e.clientY * d, q = cam.point(X, Y, s.e), press = (x, z) => { cam.mark = { x, z, t: 0 }; sound.play('press', 0.6); };
   if (!s.me) { if (tap('stop', q.x, q.z)) press(...s.g.sv.to); return true; }
   const m = Math.max(0.9, 24 * d / q.px); if (Math.abs(q.x) < 3 + m && q.z > -Math.min(m, 1.2) && q.z < 4 + m) { if (tap('fire', q.x, q.z)) press(...(s.aim || [Math.max(-2.62, Math.min(2.62, q.x)), Math.max(0, Math.min(3.6, q.z))])); return true; } // the net, with a finger's width around it
-  const mate = duel ? null : M.teams[M.user].sk.find(p => { if (p === s.p) return false; const o = cam.P(p.x, p.y, 2.5); return o[3] > 18 && Math.hypot(o[0] - X, o[1] - Y) < 36 * d; }); if (mate) { tap('tapPass', mate.x, mate.y); return true; }
+  const mate = duel ? null : wing(s, X, Y); if (!mate && beside(e, true)) { button(e.pointerId); return true; } if (mate) { tap('tapPass', mate.x, mate.y); return true; }
   const at = cam.P(s.p.x, s.p.y, 3), f = (X - at[0]) / view.el.width; if (tap('cut', s.p.x + f * 48)) cam.mark = { x: s.p.x + Math.sign(f) * 4.5, y: s.p.y + 3, s: Math.sign(f), t: 0 }; return true;
 }
 
@@ -254,6 +256,14 @@ let lastTap = null, swipe = null; // swipe: a finger that is down during a faceo
 function flick(a) { const r = tap('flick', a, M.t); if (r) sound.play('press', 0.5); swipe = null; }
 addEventListener('pointermove', e => { if (!swipe || swipe.id !== e.pointerId) return; if (mode !== 'play' || M.state === 'play') { swipe = null; return; } if (M.state !== 'faceoff') { swipe.x = e.clientX; swipe.y = e.clientY; return; } /* resting on the glass until they line up */ const x = e.clientX - swipe.x, y = e.clientY - swipe.y; if (Math.hypot(x, y) >= 14) flick(Math.atan2(-y, x)); });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (!swipe || swipe.id !== e.pointerId) return; const s = swipe; swipe = null; if (k !== 'pointerup' || !s.tap || mode !== 'play' || M.state !== 'faceoff' || !M.fo) return; const [x, y] = view.toWorld(s.x, s.y), dx = x - M.fo[0], dy = y - M.fo[1]; if (Math.hypot(dx, dy) > 5) flick(Math.atan2(dy, dx)); });
+// A hurried thumb often comes down beside the Shoot button. So a ring round it, BESIDE wide, counts as the button too, unless a teammate is drawn right under the finger (UNDER): then it is a pass to him. In pixels of the page
+const BESIDE = 32, UNDER = 24, shooter = $('shoot');
+// solo: on a breakaway, where soloTap() has looked for a teammate already
+function beside(e, solo) {
+  if (shooter.hidden || shooter.classList.contains('off')) return false; const r = shooter.getBoundingClientRect(), x = e.clientX, y = e.clientY; if (Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) > r.width / 2 + BESIDE) return false; if (solo) return true;
+  const d = view.d, at = brk ? (p, z) => { const q = cam.P(p.x, p.y, z); return [q[0] / d, q[1] / d]; } : (p, z) => view.toScreen(p.x, p.y, z);
+  return !M.teams[M.user].sk.some(p => { if (p === M.puck.c) return false; const [ax, ay] = at(p, 0), [bx, by] = at(p, 7); return Hockey.segNear(ax, ay, bx, by, x, y)[1] < UNDER; });
+}
 $('rink').addEventListener('pointerdown', e => {
   if (mode === 'replay') { e.preventDefault(); if (rep.on > 0.4) replayEnd(); return; }
   if (mode === 'duel') { e.preventDefault(); sound.start(); if (M.phase === 'after') { if (M.phT > 0.8) after(); } else soloTap(e); return; }
@@ -265,7 +275,9 @@ $('rink').addEventListener('pointerdown', e => {
   if (up > -5 && ly > 85 && ly < 98 && Math.abs(x) < 9.5 && !onMate) { const a = x > 1.5 ? 1 : x < -1.5 ? -1 : 0, h = ly > 91 ? 1 : ly < 88.4 ? -1 : 0; shoot(a, h, false, e.pointerId); view.fx.push({ x: a * 2.4, y: 89 * T.dir, z: h > 0 ? 3.3 : h < 0 ? 0.4 : 1.9, t: 0 }); return; }
   // the same man again while the puck is on its way: he shoots first time
   const still = lastTap && M.t - lastTap.t < 1.6 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30, two = second(x, y, still ? lastTap.to : null);
-  if (two) { if (two.on) { shoot(0, 0, two.then, e.pointerId); view.fx.push({ p: two.to, t: 0 }); } return; }
+  const c = M.puck.c, his = still && (two ? two.to === lastTap.to : c === lastTap.to && M.t - c.gotT < 0.5), near = !his && beside(e); // his: tapped twice on the same spot, it means him, wherever he has skated to by then, and not the button beside him
+  if (two && (two.on || !near)) { if (two.on) { shoot(0, 0, two.then, e.pointerId); view.fx.push({ p: two.to, t: 0 }); } return; }
+  if (near) { button(e.pointerId); return; }
   const r = tap('tapPass', x, y); lastTap = r && r.k === 'pass' ? { x: e.clientX, y: e.clientY, t: M.t, to: r.to } : null; if (r) view.fx.push(r.k === 'space' ? { x: r.pt[0], y: r.pt[1], t: 0 } : { p: r.to, t: 0 });
 });
 // how the team plays without the puck: Protect, Balanced, Press, one after the other. asked: what was last tapped, shown until the match has it (against a friend that takes a moment)
@@ -278,10 +290,11 @@ $('pull').addEventListener('pointerdown', e => { e.preventDefault(); if (mode ==
 // A tap is a quick wrist shot. by: the finger (or key) that is down; while it stays down the match counts the shot as held, which makes it a slap shot from far out
 let finger = null;
 function shoot(aim, high, then, by) { if (mode !== 'play' || M.user < 0 || !(then ? tap('tapThen') : tap('tapShoot', aim, high, true))) return; if (!then) finger = by; sound.play('press', 0.6); const b = $('shoot').classList; b.toggle('pop2', !b.toggle('pop')); }
-$('shoot').addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); shoot(0, 0, false, e.pointerId); $('shoot').classList.add('hit'); });
+function button(by) { shoot(0, 0, false, by); $('shoot').classList.add('hit'); }
+$('shoot').addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); button(e.pointerId); });
 function lift(by) { if (finger === null || finger !== by) return; finger = null; tap('lift'); }
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => lift(e.pointerId)); addEventListener('keyup', e => { if (e.code === 'Space') lift('key'); }); addEventListener('blur', () => lift(finger));
-for (const k of ['pointerup', 'pointercancel', 'pointerleave']) $('shoot').addEventListener(k, () => $('shoot').classList.remove('hit'));
+for (const k of ['pointerup', 'pointercancel', 'pointerleave']) for (const id of ['shoot', 'rink']) $(id).addEventListener(k, () => $('shoot').classList.remove('hit')); // on the ice too, for a press beside it
 addEventListener('keydown', e => { if (e.target.matches && e.target.matches('input:not([type=range]),textarea')) return; /* a P in a note is a letter */ if (mode === 'replay' && (e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); replayEnd(); return; } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) shoot(0, 0, false, 'key'); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' || mode === 'duel' ? pause() : mode === 'paused' && resume(); });
 
 // ---------- menus ----------
