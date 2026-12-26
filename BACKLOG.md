@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 21: "The 3D goalie as good as the skaters" (gameplay rests: the engine was changed less than three hours before). Branch `claude/round-21`, entered 26 Dec 2026, 05:03 UTC.
+Nobody. Last round: 21.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
