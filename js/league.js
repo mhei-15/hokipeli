@@ -16,8 +16,8 @@ function sew(K, how, ground) {
   return { yoke: C[yoke[0]], line: C[yoke[1] || yoke[0]], arm: five(arm), hem: five(hem || arm), sock: five(sock || arm), ground };
 }
 const YELLOW = { num: '#15130c', light: '#15130c', helmet: '#15130c', deep: '#0d0c08' };
-// Main colours as in the clubs' own shops and notices for 2026-27, where found (HIFK, Ilves, Jokerit, Kärpät, KalPa, Tappara). How the stripes run could not be looked up for any club: HIFK, Jokerit, KalPa and
-// Ässät are sewn from memory, and those without home and away get the usual stripe in their second colour. All their pants, helmets and gloves are from memory too
+// Main colours as in the clubs' own shops and notices for 2026-27, where found (HIFK, Ilves, Jokerit, Kärpät, KalPa, Tappara). KooKoo in white is as photographed on 18 November 2026 (Wikimedia), and its other sweater was orange in pictures of 2023. How the stripes run could not be looked up for any other club: HIFK, Jokerit, KalPa and
+// Ässät are sewn from memory, and those without home and away get the usual stripe in their second colour. Their pants, helmets and gloves are from memory too
 const CLUBS = [
   { name: 'HIFK', short: 'IFK', kit: kit('#c0132c', '#7e0b1c', '#ffffff', '#14234a', { home: '. wpppw', away: 'b bpppb', on: { two: '#14234a' } }) },
   { name: 'HPK', short: 'HPK', kit: kit('#d8541a', '#8a3209', '#15161a', '#15161a', { ui: '#b9440f', deep: '#6f2807', helmet: '#15161a' }) },
@@ -27,7 +27,7 @@ const CLUBS = [
   { name: 'JYP', short: 'JYP', kit: kit('#1a1c26', '#0c0d13', '#e0303c', '#0c0d13') },
   { name: 'KalPa', short: 'KAL', kit: kit('#f0bf14', '#a97f05', '#15130c', '#15130c', Object.assign({ ui: '#2b2718', accent: '#f0bf14', home: '. ttwtt', away: 't tbbbt' }, YELLOW)) },
   { name: 'Kiekko-Espoo', short: 'KES', kit: kit('#16295c', '#0c1838', '#f2c230', '#0b142c') },
-  { name: 'KooKoo', short: 'KOO', kit: kit('#1d1714', '#0e0b09', '#f0671a', '#0e0b09') },
+  { name: 'KooKoo', short: 'KOO', kit: kit('#ea701a', '#9c4408', '#15161a', '#15161a', { ui: '#a64a08', deep: '#7a3405', helmet: '#15161a', home: '. wtttw', away: 'b ....b bbb.. .bbb.', on: { num: '#15161a', helmet: '#15161a', two: '#15161a' } }) },
   { name: 'Kärpät', short: 'KÄR', kit: kit('#17171c', '#0a0a0d', '#f2b41c', '#0a0a0d') },
   { name: 'Lukko', short: 'LUK', kit: kit('#122a63', '#0a1a40', '#f0bd2a', '#0a1734') },
   { name: 'Pelicans', short: 'PEL', kit: kit('#3c9fce', '#1f6d95', '#f58220', '#123a55', { ui: '#12658c', deep: '#0b4560', helmet: '#123a55' }) },
