@@ -116,6 +116,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 
 - Shots after Laine, Matthews and Bedard: dropped by the owner
 - Playing from the side view
+- Shorter games in the career: periods of 1, 1½ and 2 minutes instead of 1, 2 and 2½, the title like the NHL. Later, by the owner on 26 Dec 2026: waits until they bring it up again, after more games in Liiga and the NHL, where the longer ones felt a bit drawn out, above all lost ones. A whole game took 4.0, 5.6, 7.4 and 9.3 minutes with periods of 1, 1½, 2 and 2½ (`whole.js`, four games each). It turns round "Longer games in harder leagues" in `CLAUDE.md`, and `even`, `slope` and the `how` of the tasks are measured again for it. A faster game was advised against: less time to see a pass, and the scoring balance goes with it
 
 ## Found by the critic
 
