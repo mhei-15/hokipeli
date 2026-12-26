@@ -31,7 +31,7 @@ const CHECK = E.CHECK !== '0'; let bad = 0; const ok = (what, yes) => { if (!yes
 
 if (CHECK) { // the same taps on two phones, and on a copy taken in the middle
   let same = true, copy = true, taps = 0, goals = 0, thought = 0, solo = [0, 0]; const was = AI.decide; AI.decide = function (...a) { thought++; return was.apply(this, a); };
-  for (let g = 0; g < 3; g++) { const A = match(SEED + g, 0), B = match(SEED + g, 1), P = [0, 1].map(u => person(u, dice(SEED * 9 + g * 2 + u + 1), '1')); let C = null, n = 0;
+  for (let g = 0; g < 3 || g < 12 && E.SOLO !== '0' && !(solo[0] + solo[1]); g++) { /* three games, and on until there has been a breakaway */ const A = match(SEED + g, 0), B = match(SEED + g, 1), P = [0, 1].map(u => person(u, dice(SEED * 9 + g * 2 + u + 1), '1')); let C = null, n = 0;
     while (A.state !== 'over' && A.period < 4) { P.forEach((p, u) => p(A, (f, ...a) => { taps++; for (const M of [A, B, C]) if (M) act(M, u, f, a); }));
       if (n % 6000 === 3000) C = B.copy(); for (const M of [A, B, C]) if (M) { M.step(1 / 120); goals += M === A && M.ev.some(e => e.k === 'goal'); if (M === A && M.ev.some(e => e.k === 'solo' && e.on)) solo[M.solo.p.team]++; M.ev.length = 0; } n++;
       if (n % 60 === 0) { const a = print(A); if (a !== print(B)) same = false; if (C && a !== print(C)) copy = false; } } }

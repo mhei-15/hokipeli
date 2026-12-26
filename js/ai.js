@@ -447,7 +447,9 @@ const AI = {
       let b = 1e9; for (const p of free) { const i = cand.indexOf(p.pos), l = me(p), d = hyp(l.x - cx, l.y - cy); let q = hot ? d + (inner(l) ? 0 : 5 + Math.min(d, 14) * 0.6) + (i < 0 ? 2 : 0) : d + (i < 0 ? 13 : i * 2.5) + (l.y > cy + 3 ? 5 : 0); if (T.press === p) q -= 4; if (q < b) { b = q; pr = p; } }
       T.press = pr; if (hot && inner(me(pr))) this.meet(X, pr); else { const near = hyp(me(pr).x - cx, me(pr).y - cy); if (X.push === 0 && high && near > 6) { const gx = -cx, gy = -89 - cy, g = hyp(gx, gy) || 1; this.go(X, pr, cx + gx / g * 11, cy + gy / g * 11, 0.95, 'block'); } /* in the lane, not out at the point */ else this.pressure(X, pr, X.push === 2 || !(high && Math.abs(px) < 30) || near < 9, high && X.push < 2 ? 'block' : 'pressure'); if (X.push === 2) { pr.hunt = true; if (T.post === 2) T.hunt = true; } }
     }
-    const rest = free.filter(p => p !== pr), gone = pr || busy, Z = Object.assign({}, spots);
+    // right in front of the net one is not enough: the next nearest comes at him as well, from the side he is on
+    let aid = null; if (pr && Math.abs(cx) < 14 && cy > -86 && dn < 24) { let b = 13; for (const p of free) { if (p === pr) continue; const l = me(p), d = hyp(l.x - cx, l.y - cy); if (d < b) { b = d; aid = p; } } if (aid) this.pressure(X, aid, true, 'pressure'); }
+    const rest = free.filter(p => p !== pr && p !== aid), gone = pr || busy, Z = Object.assign({}, spots);
     if (gone) { // someone fills in for the man who left his spot, the least important one stays empty
       const own = Z[gone.pos]; delete Z[gone.pos];
       if (own && gone.pos === wD) { const f = rest.find(p => p.pos === sD) ? sD : 'C'; Z[f] = [-s * 3.5, -81, 'front']; }
