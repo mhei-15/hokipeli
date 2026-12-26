@@ -8,6 +8,7 @@ const CREASE = 6.8; // ft from the middle of the goal line: the blue paint is 6,
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
 const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand. LOOSE: how much less they go by him at all, the more so the further out he is
 const LANE = 19, GAP = 11, GROW = 0.2, SIDE = 15, CUT = 1.1; // a rush up the middle, see stand(). LANE: so far off the middle at most. GAP: how far in front of him the defenceman is at his own blue line, GROW: and how much more for every foot before it. SIDE: how far beside him the other one. CUT: how much of the gap he gives up to get into the lane, for every foot he is off it
+const HOLD = 2.6, WIDER = 9, THIRD = 7, SHORT = 2.5, STAY = 8; // somebody keeps the puck: after HOLD seconds the next nearest comes at him as well, see second(). WIDER: from how much further away for every second more, in feet. THIRD: after so long whoever else is right there helps. SHORT: how much longer a team that is short of men leaves it at one. STAY: how much faster than he, in ft/s, they go once they have him, but never slower than half speed
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -111,14 +112,14 @@ const AI = {
     if (Math.abs(px) > 5) T.side = sgn(px);
     // local copies
     for (const p of M.players) { p.l = p.l || [{}, {}]; const l = p.l[T.id]; l.x = p.x * d; l.y = p.y * d; l.vx = p.vx * d; l.vy = p.vy * d; }
-    T.ctx = { M, T, d, slack: T.slack, px, py, s: T.side, me: p => p.l[T.id], O: M.teams[1 - T.id], up: M.up(T), was: T.lane, pp: T.sk.length > M.teams[1 - T.id].sk.length };
+    T.ctx = { M, T, d, slack: T.slack, px, py, s: T.side, me: p => p.l[T.id], O: M.teams[1 - T.id], up: M.up(T), was: T.lane, also: T.also, pp: T.sk.length > M.teams[1 - T.id].sk.length };
     T.ctx.push = T.ctx.up > 0 ? 2 : T.ctx.up < 0 ? 1 : T.post; // how hard they go after the puck. A man up they always do: a team that is short of men must not be let come
     let lead = pk.c && pk.c.team === T.id ? pk.c : pk.pass && pk.pass.to && pk.pass.by.team === T.id ? pk.pass.to : T.chaser;
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
-    T.leadP = lead; T.hunt = false; T.lane = null;
+    T.leadP = lead; T.hunt = false; T.lane = T.also = null;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.look = [pk.x, pk.y]; }
     if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
-    this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
+    this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
 
   // Teammates keep out of each other's way. Spots that lie too close together move apart, and whoever is about to skate into one of his own gives way in time: p.gx, p.gy is how
@@ -141,14 +142,14 @@ const AI = {
   },
 
   // send p to a local spot
-  go(X, p, x, y, urg, role) {
+  go(X, p, x, y, urg, role, now) { // now: straight there, not a part of the way first
     if (p.react > 0 && p !== X.M.puck.c) return;
     const { T, d, py } = X;
     if (!(X.M.puck.c === p)) { if (T.offs) y = Math.min(y, 22); else if (py < 25.3) y = Math.min(y, 23.8); }
     const b = board(x, y); if (b.d < 2) { x += b.nx * (2 - b.d); y += b.ny * (2 - b.d); }
     y = offNet(x, y);
     const out = !(X.M.puck.c === p) && X.me(p).y > 24.5 && (T.offs || py < 25.3) && T.has; if (out) { x = X.me(p).x; y = 20; urg = 1; p.rest = false; } // caught inside: straight out before anyone can go back in
-    const k = Math.min(1, (p.slot === role && urg < 1 ? 0.4 : 1) * (out ? 1 : 1 - LATE * T.slack)); p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
+    const k = now ? 1 : Math.min(1, (p.slot === role && urg < 1 ? 0.4 : 1) * (out ? 1 : 1 - LATE * T.slack)); p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
   },
 
   // Playing the body. One man of a team at a time makes up his mind to run somebody over: the man with the puck, or the one who has just moved it on (he finishes his check).
@@ -392,11 +393,29 @@ const AI = {
     const F = T.sk.filter(isF), D = T.sk.filter(p => !isF(p));
     if (!carried && !(pk.pass && pk.pass.to) && (X.up < 0 && py > 5 ? first.rt[0] < O.ct - 0.15 : T.ct < O.ct + (X.push === 2 ? py > -25 ? 0.9 : 0.7 : X.push ? 0.55 : py > -25 ? 0.3 : 0.5))) { this.chase(X, first); first.busy = true; } else first.busy = false;
     const free = T.sk.filter(p => !(p === first && first.busy)), fF = free.filter(isF), fD = free.filter(p => !isF(p));
-    if (X.up < 0 && py < -25) { this.box(X, free, first.busy ? first : null); return; }
-    if (py < -25) this.dzone(X, free, first.busy ? first : null);
+    if (X.up < 0 && py < -25) this.box(X, free, first.busy ? first : null);
+    else if (py < -25) this.dzone(X, free, first.busy ? first : null);
     else if (X.up < 0) this.wait(X, fF, fD, first.busy ? first : null);
     else if (py > 27 && !(O.sk.some(p => p === c && X.me(p).vy < -17) && py < 45)) this.forecheck(X, fF, fD, first.busy ? first : null);
     else this.neutral(X, fF, fD, first.busy ? first : null);
+    if (carried) this.second(X, c);
+  },
+
+  // He has had the puck for a while and nobody has got it off him: now a second man leaves his own and comes too. The nearest one goes right at him, the second gets in front of him, where he is about
+  // to be: between the two he has nowhere to go (JAM in the engine). Whoever he leaves is free for as long as that lasts, and a pass to him is the way out. Short of men they wait longer
+  second(X, c) {
+    const { M, T } = X, me = X.me, was = X.also, held = M.t - c.gotT - (X.up < 0 ? SHORT : 0); if (held < HOLD || c.pos === 'G' || M.solo) return;
+    const l = me(c), S = T.sk.filter(p => !p.fell && !(p.stun > 0)).map(p => [hyp(me(p).x - l.x, me(p).y - l.y), p]).sort((a, b) => a[0] - b[0]); if (S.length < 3) return;
+    const go = [S[0][1]], may = p => l.y <= -60 || T.sk.some(q => q !== p && !go.includes(q) && !q.fell && me(q).y < l.y + 2); // somebody stays home
+    this.shut(X, go[0], c, 0); let b = 14 + (held - HOLD) * WIDER, two = null;
+    for (const [d, p] of S) { if (go.includes(p) || !may(p)) continue; const q = d - (p === was ? 5 : 0); if (q < b) { b = q; two = p; } }
+    if (!two) return; T.also = two; go.push(two); this.shut(X, two, c, 1);
+    if (held > THIRD && X.up >= 0) for (const [d, p] of S) if (!go.includes(p) && d < 12 && may(p)) { this.shut(X, p, c, 1); break; }
+  },
+  // straight at the place where he will be when he gets there; ahead: rather in front of him than behind
+  shut(X, p, c, ahead) {
+    const l = X.me(c), q = X.me(p), d = hyp(l.x - q.x, l.y - q.y), t = clamp(d / 25, 0, 1) + (ahead && d > 5 ? 0.15 : 0), sp = hyp(l.vx, l.vy), wx = c.tx * X.d - l.x, wy = c.ty * X.d - l.y, w = hyp(wx, wy) || 1, k = 0.55 * clamp(t / 0.5, 0, 1); // k: by the way he is about to turn, not only by the way he is going, or a man who skates in circles is never caught
+    p.react = 0; p.slot = null; p.mark = false; this.go(X, p, l.x + lerp(l.vx, wx / w * sp, k) * t, l.y + lerp(l.vy, wy / w * sp, k) * t, 1, ahead ? 'second man' : 'on him', true); p.thru = true; if (d < 5) p.urg = clamp((sp + STAY) / 27, 0.5, 1); /* there he goes along with him, not past him */ p.look = [X.M.puck.x, X.M.puck.y];
   },
 
   // angle the carrier: skate to where he will be, from the goal side

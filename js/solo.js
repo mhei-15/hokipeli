@@ -84,7 +84,7 @@ const solo = {
     const T = p.T, O = q.T, d = T.dir, pk = this.puck; Object.assign(pk, { x: 0, y: -1.5 * d, vx: 0, vy: 0, z: 0, vz: 0, wob: 0, c: null, pass: null, shot: null, last: null, from: null, hidden: false, inNet: false, dump: false }); T.sk = [p]; O.sk = [q]; this.place(p, 0, -6 * d); this.place(q, -40, -14 * d);
     for (const S of this.teams) { const g = S.g; Object.assign(g, { x: 0, y: -84.5 * S.dir, vx: 0, vy: 0, down: 0, face: S.dir * Math.PI / 2, hip: S.dir * Math.PI / 2, seen: [], sv: null, how: '', slide: 0, stun: 0, post: 0, away: false, clip: null, stride: 0, reb: 0 }); S.wasIn = true; S.offs = false; S.has = S === T; }
     this.roll(); this.delayed = this.ic = null; this.touches = []; this.endAfter = false; this.why = ''; this.offender = -1; this.hush(); Object.assign(this, { state: 'play', phase: 'ready', phT: 0, side: T.id, res: null });
-    pk.c = p; pk.last = p; p.gotT = this.t; p.dribble = 0; p.side = 0.8; p.rush = 0; const s = this.alone(p); s.wait = true; if (s.me) s.lane = (this.rand() < 0.5 ? -1 : 1) * (3 + this.rand() * 17); // he swings out to one side by himself, sometimes far, unless told otherwise
+    pk.c = p; pk.last = p; p.gotT = this.t; p.dribble = 0; p.side = 0.8; p.rush = p.jam = p.lean = 0; const s = this.alone(p); s.wait = true; if (s.me) s.lane = (this.rand() < 0.5 ? -1 : 1) * (3 + this.rand() * 17); // he swings out to one side by himself, sometimes far, unless told otherwise
   },
   // one step of an attempt, until something has come of it
   attempt(dt) {
