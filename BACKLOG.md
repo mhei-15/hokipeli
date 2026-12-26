@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 28: "The career: get ready first, then choose a game" (1 under "Next"). Branch `claude/round-28`, entered 26 Dec 2026, 11:27 UTC.
+Nobody. Last round: 28.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
