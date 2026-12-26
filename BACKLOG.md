@@ -46,7 +46,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - Nobody is within 8 ft of the man with the puck in the slot 31% of the time, as before (33%), and of those without it in front of the net one in ten has nobody within 10 ft. Tried, and no help: tighter marking, a stick in the lane, the far winger dropping lower. It is not that two men go for the puck and leave one free (10% of the time). Half of the gaps are markers on their way, the others defencemen who by the rules do not go out so far (`mark()`, 34 ft).
    - Spoiling every checked shot from 30 ft costs ordinary players 0.4 goals a game, and good passers little.
    - Done when: `eye` wins at most about 70% on Hard, no simple habit does better instead, the man in the slot is alone clearly less often (`test/shape.js`), and goals for and against of the ordinary bot on Normal and Hard are within 0.2 of what they were.
-7. **Posture by itself (B, gameplay).** Agreed: the button goes, and every team, the person's too, plays by the score and the clock. See "Posture" under "Decisions already made" in `CLAUDE.md`.
+7. **Posture by itself (B, gameplay).** Agreed: the button goes, and every team, the person's too, plays by the score and the clock. See "Posture" in `docs/play.md`.
    - Now `HockeyAI.read()` does it for the computer's teams only, and in jumps; `X.push` knows only 0, 1 and 2. The change has to come gradually.
    - Goes with it: the button, its `stance` tap in play and over the line, and its part of "How to play". A club's own tactic in the season ("How you start games") stays as the lean it starts from.
    - Done when: no team that is behind sits back at the end, a level game sees small changes and no pattern, two phones still work out the same game (`test/two.js`, `test/same.js`), late goals for and against are measured, and a lead is still worth having.
@@ -121,7 +121,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 
 - Shots after Laine, Matthews and Bedard: dropped by the owner
 - Playing from the side view
-- Shorter games in the career: periods of 1, 1½ and 2 minutes instead of 1, 2 and 2½, the title like the NHL. Later, by the owner on 26 Dec 2026: waits until they bring it up again, after more games in Liiga and the NHL, where the longer ones felt a bit drawn out, above all lost ones. A whole game took 4.0, 5.6, 7.4 and 9.3 minutes with periods of 1, 1½, 2 and 2½ (`whole.js`, four games each). It turns round "Longer games in harder leagues" in `CLAUDE.md`, and `even`, `slope` and the `how` of the tasks are measured again for it. A faster game was advised against: less time to see a pass, and the scoring balance goes with it
+- Shorter games in the career: periods of 1, 1½ and 2 minutes instead of 1, 2 and 2½, the title like the NHL. Later, by the owner on 26 Dec 2026: waits until they bring it up again, after more games in Liiga and the NHL, where the longer ones felt a bit drawn out, above all lost ones. A whole game took 4.0, 5.6, 7.4 and 9.3 minutes with periods of 1, 1½, 2 and 2½ (`whole.js`, four games each). It turns round "Longer games in harder leagues" in `docs/career.md`, and `even`, `slope` and the `how` of the tasks are measured again for it. A faster game was advised against: less time to see a pass, and the scoring balance goes with it
 
 ## Found by the critic
 

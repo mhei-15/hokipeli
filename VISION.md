@@ -1,6 +1,6 @@
 # Vision
 
-What the game is trying to become. `CLAUDE.md` says how it is and what has been decided, `BACKLOG.md` what comes next. This page is for choosing between things: what to work on, and which way to go when a detail is open. It decides nothing that `CLAUDE.md` has already settled, and gives nobody leave to release more than `WORKING-ALONE.md` allows.
+What the game is trying to become. `CLAUDE.md` and the files in `docs/` say how it is and what has been decided, `BACKLOG.md` what comes next. This page is for choosing between things: what to work on, and which way to go when a detail is open. It decides nothing that they have already settled, and gives nobody leave to release more than `WORKING-ALONE.md` allows.
 
 ## The game in a few sentences
 

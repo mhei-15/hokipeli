@@ -1,6 +1,6 @@
 # Working alone
 
-Rules for the session that works through `BACKLOG.md` by itself, with nobody there to answer. Everything in `CLAUDE.md` holds as well. Where the two differ, for example on when to merge, this file wins, but only for that session.
+Rules for the session that works through `BACKLOG.md` by itself, with nobody there to answer. Everything in `CLAUDE.md` and in the files of `docs/` holds as well; where these rules say `CLAUDE.md`, they mean both. Where the two differ, for example on when to merge, this file wins, but only for that session.
 
 It works without a break, one round after another, until the usage limit stops it. Every round is a new session, because a long conversation gets forgetful. So nothing may be known only to a session: what the next round needs is in the repository when a round ends. One session, the starter, does nothing but open them. It does so when a round has sent it its report, and a scheduled task, "Kaukalo: start the next round", wakes it every hour in case none came, for example because the allowance ran out. Sessions opened by a scheduled task directly cannot push, which is why there is a starter.
 
@@ -18,7 +18,7 @@ It uses what the plan includes and nothing beyond: at the start of each round it
 
 ## One round
 
-1. Read this file, `VISION.md`, `BACKLOG.md` and `CLAUDE.md`. Rounds that change gameplay may follow one another directly, without a wait (since 26 Dec 2026). Look at the branches all the same: if another thread, not an earlier round, is at work on the engine or the AI right now (commits from the last hour that are not on `main`), leave gameplay alone this round. Then look for what is new from the owner: notes from play, in the collection `notes` of the trial page, and issues ("Issues on GitHub"). What they point out goes into the backlog, broken things to the top.
+1. Read this file, `VISION.md`, `CLAUDE.md`, and of `BACKLOG.md` "Being worked on" and "Next" down to the item you take, the rest only where that item points to it. Then read the files in `docs/` that `CLAUDE.md` names for your item, whole, before anything is changed. (The critic reads all of the backlog, and `docs/play.md`.) Rounds that change gameplay may follow one another directly, without a wait (since 26 Dec 2026). Look at the branches all the same: if another thread, not an earlier round, is at work on the engine or the AI right now (commits from the last hour that are not on `main`), leave gameplay alone this round. Then look for what is new from the owner: notes from play, in the collection `notes` of the trial page, and issues ("Issues on GitHub"). What they point out goes into the backlog, broken things to the top.
 2. Take the top item of "Next" that may be started. One item a round. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
 3. Measure or photograph how it is now, before changing anything.
 4. Build it, run the tests it touches, and look at the pictures.
@@ -47,7 +47,7 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 |---|---|---|
 | **A. Goes ahead** | Something is broken: an error, a picture or text plainly wrong, a rule in `CLAUDE.md` that the game does not keep. Tests, notes, speed with no change to the picture | `main`, so it is released |
 | **B. Goes ahead too, and is told** | Anything a player could like or dislike: motions, models, how the computer plays, scoring balance, layout, wording, new sounds, small changes to controls or screens | `main` as well, once its "done when" is met, the tests pass and it has been reviewed. The report says what to look at, and how to have it taken out |
-| **C. Asked first** | Big changes only: a new mode, other controls than pass and shoot, turning round something under "Decisions already made", anything that could lose a saved season or shut out phones that can play now, `relay/`, new services or web addresses, anything that costs money | nowhere: a question under "Needs a decision" in the backlog, with a recommendation, and in the report |
+| **C. Asked first** | Big changes only: a new mode, other controls than pass and shoot, turning round something that has been decided (`CLAUDE.md`, `docs/`), anything that could lose a saved season or shut out phones that can play now, `relay/`, new services or web addresses, anything that costs money | nowhere: a question under "Needs a decision" in the backlog, with a recommendation, and in the report |
 
 - In doubt between A and B it makes no difference. In doubt between B and C: if it can be taken out again with nothing lost, it is B.
 - What the owner has already agreed to in the backlog or an issue is not asked again.
@@ -59,7 +59,7 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 
 - Merge the latest `main` into the round's branch, run the tests on the result, then merge the branch into `main` as one merge, so that it can be taken out again without the others.
 - Only one item that changes gameplay (`engine.js`, `ai.js`) in a round, measured before and after, so that it is known which one moved the scoring.
-- "Take it out": revert that merge on `main`, and write the reason into `CLAUDE.md` as a design rule, so that it is not tried again.
+- "Take it out": revert that merge on `main`, and write the reason into the file it belongs to in `docs/`, as a design rule, so that it is not tried again.
 - An item that fails its tests or its "done when" is not released, however little is missing.
 
 ## The trial version
