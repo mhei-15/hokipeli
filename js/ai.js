@@ -499,7 +499,8 @@ const AI = {
     const go = hyp(l.vx, l.vy) / 26, x = clamp(l.x + l.vx * 0.15, -22, 22), y = l.y - gap, late = p => me(p).y > l.y - 3; if (late(D[0]) && late(D[1])) return null;
     const far = p => Math.abs(me(p).x + me(p).vx * 0.3 - x) + Math.max(0, me(p).y + me(p).vy * 0.3 - y) * 0.7 + (late(p) ? 40 : 0) - (p === was ? 5 : 0), st = far(D[0]) <= far(D[1]) ? D[0] : D[1], o = st === D[0] ? D[1] : D[0], e = Math.abs(me(o).x - x) > 4 ? sgn(me(o).x - x) : side(o) || 1;
     this.go(X, st, clamp(x + l.vx * go, -26, 26), Math.max(-74, l.y - clamp(l.y - me(st).y + 4 - Math.abs(me(st).x - x) * CUT, 6, gap) + Math.min(0, l.vy) * go), 0.99, 'in his lane'); st.mark = true; // so far ahead of the place he is to be in: move() slows down towards a spot, and this one moves. First into the lane, even if the gap gets smaller by it
-    st.urg = Math.abs(me(st).x - x) > 5 ? 1 : 0.98; // 1: he turns and skates there. Less: he may skate backwards (move() in the engine) st.look = [q.x, q.y]; this.cover(X, o, [clamp(x + e * SIDE, -30, 30), y - 5 + Math.min(0, l.vy) * go * 0.7, 'gap'], 0.45, new Set()); if (late(o)) { o.urg = 0.97; }
+    st.urg = Math.abs(me(st).x - x) > 5 ? 1 : 0.98; st.look = [q.x, q.y]; // 1: he turns and skates there. Less: he may skate backwards (move() in the engine)
+    this.cover(X, o, [clamp(x + e * SIDE, -30, 30), y - 5 + Math.min(0, l.vy) * go * 0.7, 'gap'], 0.45, new Set()); if (late(o)) o.urg = 0.97;
     return T.lane = st;
   },
 
@@ -514,7 +515,7 @@ const AI = {
       if (i === 0 && !late && (hard ? hyp(l.x - px, l.y - py) < 23 : Math.abs(px) > 20 && py < -12 && hyp(l.x - px, l.y - py) < 14)) { this.pressure(X, p, true, 'step up'); return; }
       if (i === 0) this.go(X, p, x, y, late ? 1 : 0.92, 'gap'); else this.cover(X, p, [x, y, 'gap'], 0.45, taken);
     });
-    const st = this.stand(X, D), Z = st ? null : spots('without', 'mid', true, px, py, s);
+    const st = sd.some(p => p.role === 'step up') ? null : this.stand(X, D), Z = st ? null : spots('without', 'mid', true, px, py, s);
     if (Z && Z[1].length === D.length) { const ad = assign(sd, Z[1], (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]); }); sd.forEach((p, i) => { if (p.role === 'step up') return; const z = Z[1][ad[i]], l = me(p), late = l.y > py - 6; if (late) this.go(X, p, lerp(z[0], 0, 0.3), Math.min(z[1], py - 18), 1, 'gap'); else this.go(X, p, z[0], Math.min(z[1], py - gap * 0.8), 0.95, 'gap'); }); }
     this.behind(X, sd, st);
     const ff = [...F]; let f1 = null;
