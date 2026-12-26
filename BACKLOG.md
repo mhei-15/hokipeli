@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 22: "Different faces" (6 under "Next"; 1 to 5 change gameplay, and the engine was worked on less than three hours before). Branch `claude/round-22`, since 26 Dec 2026, 06:01 UTC.
+Nobody. Last round: 22.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
