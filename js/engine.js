@@ -369,8 +369,8 @@ class Match {
     if (this.clock <= 0) {
       this.clock = 0; this.emit('buzzer', {}); this.hush();
       if (this.solo) this.leave('time'); if (this.period >= 3 && this.teams[0].score !== this.teams[1].score) this.finish(); else if (this.period > 3 && this.ends) { this.state = 'over'; this.emit('level', {}); }
-      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = 0; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); }
-      return;
+      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = 0; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); if (this.delayed) this.book(); /* a foul still waiting for the whistle is called at the horn: the next period begins a man short */ }
+      this.delayed = null; return;
     }
     for (const T of this.teams) { T.lineT = 0; for (const p of T.sk) { p.shT += dt * (T.hunt ? 1.7 : 1); T.lineT += p.shT / T.sk.length; } /* pressing wears a line out */ T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
