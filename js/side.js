@@ -238,5 +238,10 @@ class Side {
     for (const [, f] of D.sort((a, b) => b[0] - a[0])) f();
   }
 }
+// Does a goal show better from behind the net than from the side? The side shows how high a puck flies and how far out it all is, but not what goes across: whether it was in the left or the
+// right corner, a pass from one side to the other, a goalie on his way over. s: how far from the middle (x) and out from the goal line (d) the shot was, how far the puck had come across just before
+// (over), one-timer or not, solo 1 if the person was alone with the goalie and saw it over the shooter's shoulder, -1 if he was in goal and has been behind that net already, z how high it went in
+Side.rear = s => { const c = v => clamp(v, 0, 1), a = Math.atan2(s.x, s.d); return s.solo >= 0 && s.d > 3 && s.d < 60 && a < 1 && c(1.2 - a * 1.3) * 0.6 + c((s.over - 6) / 14) * 0.6 + (s.one ? 0.3 : 0) + (s.z > 2.6 ? 0.3 : 0) + (s.solo ? 0.4 : 0) >= Side.REAR; };
+Side.REAR = 0.8;
 root.HockeySide = Side;
 })(window);

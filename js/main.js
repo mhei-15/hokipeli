@@ -92,7 +92,7 @@ function marks() {
   $('so').replaceChildren(...M.marks.map((L, t) => { const row = document.createElement('div'); row.className = 't' + t; row.setAttribute('aria-label', M.teams[t].def.name + ': ' + L.filter(Boolean).length + ' of ' + L.length); for (let i = Math.max(0, n - 8); i < n; i++) { const o = document.createElement('i'); o.className = i < L.length ? (L[i] ? 'in' : 'out') : i === L.length && M.phase !== 'after' && t === M.side ? 'now' : ''; row.append(o); } return row; }));
 }
 function duelFrame(dt) {
-  acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'duel') roll(); for (const e of M.ev) { if (mode === 'duel') sound.event(e, M); view.event(e, M); if (e.k === 'shot') shotN = n; if (e.k === 'goal') { goalN = n; goalE = M.teams[e.team].dir; } if (e.k === 'save') { duel.how = SAVES[e.how]; saveN = n; goalE = -e.g.T.dir; } if (e.k === 'done') said(e); } M.ev.length = 0; }
+  acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'duel') roll(); for (const e of M.ev) { if (mode === 'duel') sound.event(e, M); view.event(e, M); if (e.k === 'shot') shoots(e); if (e.k === 'goal') { goalN = n; goalE = M.teams[e.team].dir; } if (e.k === 'save') { duel.how = SAVES[e.how]; saveN = n; goalE = -e.g.T.dir; } if (e.k === 'done') said(e); } M.ev.length = 0; }
   if (mode === 'duel') {
     sound.frame(M, dt); set('s0', String(M.teams[0].score)); set('s1', String(M.teams[1].score)); set('per', 'Round'); set('clk', String(M.log.length ? Math.ceil((M.log.length + (M.phase === 'after' ? 0 : 1)) / 2) : 1)); if (callT > 0 && (callT -= dt) <= 0) $('call').classList.remove('on');
     if ((M.res === 'goal' && M.phT > 1.8 || M.res === 'save' && M.phT > 1.2) && opts.rep && tape.length && !duel.seen) { duel.seen = true; replay(); return; } if (M.phase === 'after' && M.phT > (M.res === 'goal' ? 3 : 2.2)) { after(); if (!duel) return; } // decided, and back in the game it was for
@@ -112,9 +112,11 @@ function after() {
 // While you play, a copy of the match is kept every half second with the taps that followed. After a goal the latest useful copy is played out
 // again with the same taps, and slowed down around the shot. It is shown from the TV camera at the side, or from above.
 // Big saves get one too, at the next whistle, as play often goes on: the copy and the taps are put by when it happens (gem). In the shootout every save does.
-function film(R, dt, frame, fr, hot, snap) { if (rep.side) { side.camera(R, dt, rep.e, hot, snap); if (!snap) side.draw(R, frame, fr); } else { view.camera(R, dt, snap); if (!snap) view.draw(R, frame, fr, false); } }
+function film(R, dt, frame, fr, hot, snap) { if (rep.side) { side.camera(R, dt, rep.e, hot, snap, rep.back); if (!snap) side.draw(R, frame, fr); } else { view.camera(R, dt, snap); if (!snap) view.draw(R, frame, fr, false); } }
 let n = 0, tape = [], taps = [], shotN = 0, goalN = 0, saveN = 0, goalE = 1, repT = 0, rep = null;
 const cut = () => { tape.length = taps.length = 0; };
+// Now and then it is from behind the net, for goals where that shows more than the side (HockeySide.rear), never twice running. struck: where the last shot came from
+let struck = null, rear = false; function shoots(e) { shotN = n; const pk = M.puck, was = tape.filter(q => q.n <= n - 40).pop(), x = Turn.is(M) ? -pk.x : pk.x; struck = { n, x: Math.abs(pk.x), y: pk.y, over: was ? Math.abs(x - was.m.puck.x) : 0, one: !!e.one, solo: M.solo ? M.solo.me ? 1 : -1 : 0 }; }
 // how good a save was: from close in, off a one-timer or alone with him, at full stretch
 function worth(e) { const c = v => Math.max(0, Math.min(1, v)); return c((32 - e.d) / 20) + (e.one ? 0.5 : 0) + (e.solo ? 0.9 : 0) + c((Math.abs(e.off) - 1) / 1.4) * 0.8 + (e.z > 2.4 ? 0.2 : 0) + ({ glove: 0.3, pad: 0.15, blocker: 0.1 }[e.how] || 0); }
 const GEM = 1.45, GEMS = 3; let gem = null, gems = [0, -99], gemT = 0; // the best save since the last whistle; how many have been shown this game, and when
@@ -136,13 +138,13 @@ function roll() { n++; past.step(M); if (opts.rep && n % 60 === 0 && (M.state ==
 // G: a save that was put by, or nothing: then what has just happened, a goal, or in the shootout a save
 function replay(G) {
   const key = G ? G.key : duel && M.res === 'save' ? saveN : goalN, shot = G ? G.shot : shotN, t = G || early(shot, key); if (!t) return; $('rep').firstChild.textContent = G ? 'Big save, ' + G.who.name : duel && M.res === 'save' ? duel.how : 'Replay';
-  rep = { M: t.m, n: t.n, key, e: G ? G.e : goalE, taps: G ? G.taps : taps.slice(), shot: Math.max(shot - 42, t.n), end: key + (G || duel && M.res === 'save' ? 66 : 78), acc: 0, sp: 1, on: 0, rigs: view.rigs, feet: view.feet, side: opts.rep === 1 }; mode = 'replay';
+  rep = { M: t.m, n: t.n, key, e: G ? G.e : goalE, taps: G ? G.taps : taps.slice(), shot: Math.max(shot - 42, t.n), end: key + (G || duel && M.res === 'save' ? 66 : 78), acc: 0, sp: 1, on: 0, rigs: view.rigs, feet: view.feet, side: opts.rep === 1, back: false }; mode = 'replay'; if (!G && !(duel && M.res === 'save')) { const g = M.goals[M.goals.length - 1]; rear = rep.back = rep.side && !rear && !!g && !!struck && struck.n === shotN && HockeySide.rear({ ...struck, d: 89 - struck.y * goalE, z: g.z }); }
   view.rigs = new Map(); view.feet = new Map(); view.crew = null; view.bottle = [null, null]; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('goal').classList.remove('on'); goalT = 0; $('rep').hidden = false; screen(null); up(); if (G && callT > 0) rep.call = $('call').textContent; /* what the referee called is said again afterwards */ $('call').classList.remove('on'); for (const i of ['pause', 'shoot', 'pull', 'stance', 'strip', 'sog', 'who', 'so', 'tip']) $(i).hidden = true; side.trail.length = 0; side.pz = 0; Turn.on(rep.M); film(rep.M, 0, 0, 0, false, true); fade = 1;
 }
 function replayFrame(dt) {
   const r = rep, R = r.M, slow = r.n >= r.shot && r.n < r.key + 40; r.on += dt; r.sp += ((slow ? 0.45 : 1) - r.sp) * Math.min(1, dt * 12); r.acc += dt * r.sp;
   Turn.off(R); while (r.acc >= STEP && r.n < r.end) { while (r.taps.length && r.taps[0].n <= r.n) { const t = r.taps.shift(); if (t.n === r.n) R[t.f](...t.a); } R.step(STEP); r.n++; r.acc -= STEP; if (R.ev.length) Turn.on(R); for (const e of R.ev) { if (e.k === 'setup') continue; view.event(e, R); if (e.k === 'goal') sound.play('net', 0.6, e.x, 1, 0.3); else sound.event(e, R, r.n > r.shot - 8 ? 0.5 : 1); } R.ev.length = 0; Turn.off(R); } Turn.on(R);
-  view.zoom += ((r.n > r.shot - 90 ? 1.5 : 1.12) - view.zoom) * Math.min(1, dt * 2.6); sound.frame(R, dt); film(R, dt, dt * r.sp, r.acc, r.n > r.shot - 90); if (r.n >= r.end) replayEnd();
+  view.zoom += ((r.n > r.shot - 90 ? 1.5 : 1.12) - view.zoom) * Math.min(1, dt * 2.6); sound.frame(R, dt); film(R, dt, dt * r.sp, r.acc, r.n > r.shot - (r.back ? 130 : 90)); if (r.n >= r.end) replayEnd();
 }
 function replayEnd() { const said = rep.call; view.rigs = rep.rigs; view.feet = rep.feet; rep = null; view.crew = null; view.bottle = [null, null]; view.zoom = 1; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('rep').hidden = true; mode = 'play'; screen(null); if (M.state === 'dead' && !duo()) past.set(M, 'stateT', said ? 1.3 : Math.min(M.stateT, 0.05)); if (said) call(said, Math.max(0.4, Math.min(1.8, M.stateT))); /* gone before they line up: the faceoff's window needs the room */ view.camera(M, 0, true); fade = 1; if (duel) { mode = 'duel'; after(); } }
 // pair: two people, { teams, home, seed } and if wanted { period }, the same on both phones. user is the team of the one on this phone
@@ -190,7 +192,7 @@ const WHY = { penalty: '', offside: 'Offside', icing: 'Icing', save: 'Save', cov
 function events() {
   for (const e of M.ev) {
     if (game && game.career) climber.saw(e, M); if (mode !== 'menu') sound.event(e, M); view.event(e, M);
-    if (e.k === 'shot') shotN = n; if (e.k === 'setup') { cut(); fade = 1; view.camera(M, 0, true); }
+    if (e.k === 'shot') shoots(e); if (e.k === 'setup') { cut(); fade = 1; view.camera(M, 0, true); }
     if (e.k === 'setup') { up(); gem = null; gemT = 0; } if (mode === 'menu') continue; if (e.k === 'save') keepSave(e); if (gem && (e.k === 'whistle' || e.k === 'period')) gemT = Math.max(0.75, (gem.key + 70 - n) / 120); if (e.k === 'goal') gem = null; if (e.k === 'solo') alone(e); if (e.k === 'level') { call('Shootout', 1.6); const m = M; setTimeout(() => tie(m), 1700); } if (drill) drilled(e);
     if (e.k === 'whistle' && WHY[e.why]) call(WHY[e.why]);
     if (e.k === 'waved') wavT = 1.4; if (e.k === 'hit' && e.big) { hitT = 1.5; hitBy = { t: e.by.a.num + ' ' + e.by.a.name, c: e.by.team }; } if (e.k === 'setup') hitT = 0;

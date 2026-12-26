@@ -89,11 +89,25 @@ class View extends Flat {
 // something to draw on that draws nothing
 const NONE = new Proxy({}, { get: () => () => { }, set: () => true });
 
-// ---------- goal replays, from the TV camera at centre ice ----------
+// ---------- goal replays, from the TV camera at centre ice, or from behind the net ----------
+const MOST = 0.7, NET = { y: 112, z: 17 }; // where the camera behind each net stands: over the first rows, below the screen in the stand
 class Side {
-  constructor(view) { this.v = view; this.trail = []; this.pz = 0; this.x = this.y = 0; this.w = 60; }
-  camera(M, dt, e, hot, snap) { const p = M.puck, k = snap ? 1 : 1 - Math.exp(-dt * 4.5), asp = this.v.w / this.v.h, want = hot ? lerp(30, 56, clamp(asp - 0.5, 0, 1)) : lerp(46, 84, clamp(asp - 0.5, 0, 1)); this.x = lerp(this.x, p.x * 0.75, k); this.y = lerp(this.y, clamp(p.y + clamp(p.vy * 0.12, -6, 6), -82, 82), k); this.w = lerp(this.w, want, snap ? 1 : 1 - Math.exp(-dt * 2.2)); }
-  draw(M, dt, fr) { const v = this.v, A = v.scene && v.scene.arena, eye = [100, 0, 38], at = [this.x, this.y, 2.6], D = hyp(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]); v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * Math.atan(Math.min(this.w / 2 / D / (v.w / v.h), 0.9)), near: 12, reach: 42, reachY: 42, focus: [at[0], at[1], 0] }, { cs: 1.38, puck: 2, rings: null, props: A && [A.still, A.far, ...A.nets, ...A.above], panes: null, cube: true, low: true }); }
+  constructor(view) { this.v = view; this.trail = []; this.pz = 0; this.x = this.y = 0; this.w = 60; this.back = 0; this.yaw = this.turn = this.tilt = 0; this.half = 0.5; }
+  // back: from behind the net at end e, instead of from the side
+  camera(M, dt, e, hot, snap, back) { this.back = back ? e : 0; if (back) return this.behind(M, dt, e, hot, snap); const p = M.puck, k = snap ? 1 : 1 - Math.exp(-dt * 4.5), asp = this.v.w / this.v.h, want = hot ? lerp(30, 56, clamp(asp - 0.5, 0, 1)) : lerp(46, 84, clamp(asp - 0.5, 0, 1)); this.x = lerp(this.x, p.x * 0.75, k); this.y = lerp(this.y, clamp(p.y + clamp(p.vy * 0.12, -6, 6), -82, 82), k); this.w = lerp(this.w, want, snap ? 1 : 1 - Math.exp(-dt * 2.2)); }
+  // It stands still, turns no more than it has to and zooms. While the play comes nearer it goes along with the puck; for the shot (hot) it has puck and net in the picture, one above the other.
+  // Angles: yaw to the side, tilt down from level, half of what the picture shows from top to bottom
+  behind(M, dt, e, hot, snap) {
+    const p = M.puck, asp = this.v.w / this.v.h, d = Math.max(8, NET.y - p.y * e), far = hyp(p.x, d), k = r => snap ? 1 : 1 - Math.exp(-dt * r), yp = Math.atan2(p.x + clamp(p.vx * 0.1, -4, 4), d), top = Math.atan2(NET.z - 8, far), low = Math.atan2(NET.z, hot ? 22 : far) + 0.05, side = h => Math.atan(Math.tan(h) * asp);
+    const wide = hot ? Math.abs(yp) / 2 + 0.17 : Math.atan2(lerp(17, 30, clamp(asp - 0.5, 0, 1)), far), half = clamp(Math.max((low - top) / 1.6, Math.atan(Math.tan(wide) / asp)), 0.2, MOST), yaw = hot ? yp / 2 : Math.sign(yp) * Math.max(0, Math.abs(yp) - side(half) * 0.6);
+    if (snap) { this.yaw = yaw; this.turn = 0; } else for (let t = Math.min(dt, 0.1); t > 0; t -= 1 / 120) { const u = Math.min(t, 1 / 120); this.turn += ((yaw - this.yaw) * 36 - this.turn * 12) * u; this.yaw += this.turn * u; } // on a spring, as a man at a camera sets off and stops
+    this.tilt = lerp(this.tilt, (top + low) / 2, k(3)); this.half = lerp(this.half, half, k(2.6)); const out = Math.abs(Math.atan2(p.x, d) - this.yaw) + 0.05; if (out < 1.2) this.half = Math.max(this.half, Math.min(MOST, Math.atan(Math.tan(out) / asp))); // a pass across that is quicker than the camera: wider at once
+  }
+  draw(M, dt, fr) {
+    const v = this.v, A = v.scene && v.scene.arena, e = this.back; if (!e) { const eye = [100, 0, 38], at = [this.x, this.y, 2.6], D = hyp(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]); v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * Math.atan(Math.min(this.w / 2 / D / (v.w / v.h), 0.9)), near: 12, reach: 42, reachY: 42, focus: [at[0], at[1], 0] }, { cs: 1.38, puck: 2, rings: null, props: A && [A.still, A.far, ...A.nets, ...A.above], panes: null, cube: true, low: true }); return; }
+    const c = Math.cos(this.tilt), eye = [0, NET.y * e, NET.z], at = [eye[0] + Math.sin(this.yaw) * c, eye[1] - e * Math.cos(this.yaw) * c, eye[2] - Math.sin(this.tilt)], y = clamp(M.puck.y * e, 40, 72) * e;
+    v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * this.half, near: 3, reach: 44, reachY: 44, focus: [0, y, 0] }, { cs: 1.3, puck: 2, rings: null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above], panes: null, near: true, high: true, cube: true });
+  }
 }
 
 // ---------- one against one ----------
