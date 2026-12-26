@@ -253,7 +253,10 @@ function swap(S, a, b) { a %= 100; b %= 100; /* a star has the place of an origi
 
 // ---------- what the match wants ----------
 function def(name, short, K, R) { const P = R.map(p => { const { job, at, i, first, ...q } = p; return Object.assign({ ini: '', age: 25, g: 0, a: 0, chem: 0.5 }, q); }); return { name, short, tac: 1, kit: K, color: K.ui, dark: K.deep, trim: K.accent || K.trim, lines: [P.slice(0, 3), P.slice(3, 6)], pairs: [P.slice(6, 8), P.slice(8, 10)], goalie: P[10] }; }
+// What the game looks like (js/3d): the person's rink, how full it is, how many people that is, and what gear each team wears: [sticks, skates, helmets, pads], as in GEAR. 3 is what the pros wear, and the season
+const WEARS = [[1, 2, 1, 2], [3, 3, 3, 3], [3, 3, 3, 3]];
 const wear = S => S.debt ? PINK : KITS[S.kit], team = S => def(S.name, S.short, wear(S), men(S).map(p => geared(S, p))), other = (i, S) => { const t = teams(S)[i]; return def(t.name, t.short, L.white(t.kit), squadOf(i, S)); };
 
-root.HockeyClimb = { TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, POOL, OLD, pick, club, FEW, STEPS, odds, hard, create, open, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other, STARS, DEBT, SAUSAGE, men, full, wage, bill, asking, rooms, having, sign, refuse, release, wear, squadOf, TASKS, brings, met, missed, period, shame, shamed, LOAN, SHARK, cost, lends, borrow, repay };
+const scene = (S, i) => ({ rink: S.gear.rink, fill: S.fans, people: came(S), gear: [['sticks', 'skates', 'helmets', 'pads'].map(k => S.gear[k]), WEARS[TIER(i)]] });
+root.HockeyClimb = { scene, TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, POOL, OLD, pick, club, FEW, STEPS, odds, hard, create, open, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other, STARS, DEBT, SAUSAGE, men, full, wage, bill, asking, rooms, having, sign, refuse, release, wear, squadOf, TASKS, brings, met, missed, period, shame, shamed, LOAN, SHARK, cost, lends, borrow, repay };
 })(typeof window !== 'undefined' ? window : globalThis);

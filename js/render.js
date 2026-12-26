@@ -73,10 +73,14 @@ class View {
     g.fillStyle = '#e4bd2f'; shape(0.34); g.fill(); g.strokeStyle = 'rgba(90,66,0,.35)'; g.lineWidth = 0.07; shape(0.34); g.stroke();
 
     // ---- ice ----
+    // out of doors, in the career: frozen by itself, grey and blue in patches, with cracks and blown snow, and nothing painted in it but the lines
+    const pond = !!cr.place && cr.place.rink < 2, natural = () => { let k = 3; const R = () => (k = (k * 16807) % 2147483647) / 2147483647, blot = (n, a, b, col, o) => { for (let i = 0; i < n; i++) { const x = (R() - 0.5) * 90, y = (R() - 0.5) * 205, r = a + R() * b, f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, `rgba(${col},${o * (0.4 + R() * 0.6)})`); f.addColorStop(1, `rgba(${col},0)`); g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); } };
+      g.fillStyle = 'rgba(166,196,214,.62)'; g.fillRect(-W, -H, W * 2, H * 2); blot(70, 8, 20, '96,138,166', 0.3); blot(60, 5, 16, '236,245,250', 0.5); g.lineCap = 'round'; for (let i = 0; i < 34; i++) { let x = (R() - 0.5) * 84, y = (R() - 0.5) * 198, a = R() * TAU; g.strokeStyle = `rgba(245,251,255,${0.35 + R() * 0.35})`; g.lineWidth = 0.05 + R() * 0.1; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 9; j++) { a += (R() - 0.5) * 0.9; x += Math.cos(a) * 2.4; y += Math.sin(a) * 2.4; g.lineTo(x, y); } g.stroke(); } };
     g.save(); shape(0); g.clip();
     g.fillStyle = '#eff5f9'; g.fillRect(-W, -H, W * 2, H * 2); const ig = g.createRadialGradient(0, 0, 10, 0, 0, 108); ig.addColorStop(0, 'rgba(255,255,255,.75)'); ig.addColorStop(0.55, 'rgba(250,253,255,.35)'); ig.addColorStop(1, 'rgba(203,219,231,.5)'); g.fillStyle = ig; g.fillRect(-W, -H, W * 2, H * 2);
     // paint: soft at the edges, as it is under two centimetres of ice
-    const RED = '#c8202f', BLUE = '#1c4c9c', line = (col, w, f) => { g.lineCap = 'butt'; g.strokeStyle = col; g.globalAlpha = 0.16; g.lineWidth = w + 0.16; g.beginPath(); f(); g.stroke(); g.globalAlpha = 0.82; g.lineWidth = w; g.beginPath(); f(); g.stroke(); g.globalAlpha = 1; }, seg = (x1, y1, x2, y2) => { g.moveTo(x1, y1); g.lineTo(x2, y2); }, ring = (x, y, r, a = 0, b = TAU) => { g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.arc(x, y, r, a, b); };
+    if (pond) natural();
+    const RED = pond ? '#b5434c' : '#c8202f', BLUE = pond ? '#41669f' : '#1c4c9c', line = (col, w, f) => { g.lineCap = 'butt'; g.strokeStyle = col; g.globalAlpha = 0.16; g.lineWidth = w + 0.16; g.beginPath(); f(); g.stroke(); g.globalAlpha = 0.82; g.lineWidth = w; g.beginPath(); f(); g.stroke(); g.globalAlpha = 1; }, seg = (x1, y1, x2, y2) => { g.moveTo(x1, y1); g.lineTo(x2, y2); }, ring = (x, y, r, a = 0, b = TAU) => { g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.arc(x, y, r, a, b); };
     for (const e of [-1, 1]) { line(BLUE, 1, () => seg(-W, e * (RINK.BL + 0.5), W, e * (RINK.BL + 0.5))); line(RED, 0.17, () => seg(-W, e * RINK.GL, W, e * RINK.GL)); }
     line(RED, 1, () => seg(-W, 0, W, 0)); g.globalAlpha = 0.92; g.fillStyle = '#f4f8fb'; for (let x = -42.2; x < 43; x += 1.7) g.fillRect(x, -0.2, 0.85, 0.4); g.globalAlpha = 1;
     { const t = this.turned ? 1 : 0; line(RED, 0.17, () => ring(t ? -RINK.W : RINK.W, 0, 10, Math.PI * (0.5 - t), Math.PI * (1.5 - t))); } // officials' crease, on the side of the timekeepers
@@ -86,16 +90,16 @@ class View {
     // crease: a half circle of six feet
     for (const e of [-1, 1]) { g.globalAlpha = 0.8; g.fillStyle = '#69a9e4'; g.beginPath(); g.arc(0, e * 89, 6, e > 0 ? Math.PI : 0, e > 0 ? TAU : Math.PI); g.closePath(); g.fill(); g.globalAlpha = 1; line(RED, 0.17, () => ring(0, e * 89, 6, e > 0 ? Math.PI : 0, e > 0 ? TAU : Math.PI)); line(RED, 0.17, () => { for (const a of [-1, 1]) { g.moveTo(a * 4, e * 85); g.lineTo(a * 4, e * 84.6); g.moveTo(a * 4, e * 85); g.lineTo(a * 3.6, e * 85); } }); line(RED, 0.17, () => seg(-6.2, e * 89, 6.2, e * 89)); }
     // adverts under the ice between the blue lines, pale enough not to hide a puck
-    { const A = root.HockeyAds; g.save(); g.globalAlpha = 0.36; for (const [x, y, k] of [[-29, -9, 0], [29, -9, 5], [-29, 9, 11], [29, 9, 6]]) g.drawImage(A.picture(k, cr, 600, 112), x - 8.6, y - 1.6, 17.2, 3.2); g.restore(); }
+    if (!pond) { const A = root.HockeyAds; g.save(); g.globalAlpha = 0.36; for (const [x, y, k] of [[-29, -9, 0], [29, -9, 5], [-29, 9, 11], [29, 9, 6]]) g.drawImage(A.picture(k, cr, 600, 112), x - 8.6, y - 1.6, 17.2, 3.2); g.restore(); }
     // centre circle with the home club's name painted in it
-    line(BLUE, 0.17, () => ring(0, 0, 15)); this.emblem(g);
+    line(BLUE, 0.17, () => ring(0, 0, 15)); if (!pond) this.emblem(g); else dot(0, 0);
     // the ice above the paint: resurfacer lanes, grain, a day's worth of blades
     for (let i = -6; i <= 6; i++) { g.fillStyle = i % 2 ? 'rgba(120,152,178,.028)' : 'rgba(255,255,255,.07)'; g.fillRect(i * 6.6 - 3.3, -H, 6.6, H * 2); }
     { const n = 160, t = cv(n, n), tg = t.getContext('2d'), im = tg.createImageData(n, n); for (let i = 0; i < n * n; i++) { const v = rnd() < 0.5 ? 255 : 120; im.data[i * 4] = v; im.data[i * 4 + 1] = v + (v < 200 ? 24 : 0); im.data[i * 4 + 2] = v + (v < 200 ? 44 : 0); im.data[i * 4 + 3] = rnd() * 17; } tg.putImageData(im, 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(t, 'repeat'); g.fillRect(0, 0, c.width, c.height); g.restore(); }
     g.lineCap = 'round'; for (let i = 0; i < 3400; i++) { const wear = rnd() < 0.45, e = rnd() < 0.5 ? -1 : 1, x = wear ? (rnd() - 0.5) * 56 : (rnd() - 0.5) * 84, y = wear ? e * (55 + rnd() * 36) : (rnd() - 0.5) * 198, r = 4 + rnd() * rnd() * 46, a = rnd() * TAU, l = Math.min(0.9, (2 + rnd() * 9) / r); g.strokeStyle = rnd() < 0.52 ? `rgba(255,255,255,${0.12 + rnd() * 0.3})` : `rgba(96,130,156,${0.05 + rnd() * 0.12})`; g.lineWidth = 0.04 + rnd() * 0.07; g.beginPath(); g.arc(x, y, r, a, a + l); g.stroke(); }
     for (let i = 0; i < 300; i++) { const [x, y] = edge(rnd(), -0.3 - rnd() * rnd() * 5), r = 0.8 + rnd() * 2.4, s2 = g.createRadialGradient(x, y, 0, x, y, r); s2.addColorStop(0, `rgba(255,255,255,${0.1 + rnd() * 0.3})`); s2.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s2; g.fillRect(x - r, y - r, r * 2, r * 2); } // snow pushed to the boards
     // the hall's lamps in the wet surface, and the boards mirrored along the edge
-    for (const x of [-24, 0, 24]) for (let y = -78; y <= 78; y += 26) { g.save(); g.translate(x + (rnd() - 0.5) * 2, y); g.scale(1, 1.9); const s3 = g.createRadialGradient(0, 0, 0.4, 0, 0, 7.5); s3.addColorStop(0, 'rgba(255,255,255,.55)'); s3.addColorStop(0.3, 'rgba(255,255,255,.2)'); s3.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s3; g.fillRect(-8, -8, 16, 16); g.restore(); }
+    if (!pond) for (const x of [-24, 0, 24]) for (let y = -78; y <= 78; y += 26) { g.save(); g.translate(x + (rnd() - 0.5) * 2, y); g.scale(1, 1.9); const s3 = g.createRadialGradient(0, 0, 0.4, 0, 0, 7.5); s3.addColorStop(0, 'rgba(255,255,255,.55)'); s3.addColorStop(0.3, 'rgba(255,255,255,.2)'); s3.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s3; g.fillRect(-8, -8, 16, 16); g.restore(); }
     for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(52,82,108,.013)'; g.lineWidth = (0.5 + i * i * 0.03) * 2; shape(0); g.stroke(); }
     g.strokeStyle = 'rgba(228,189,47,.13)'; g.lineWidth = 2.4; shape(0); g.stroke(); g.strokeStyle = 'rgba(24,42,60,.26)'; g.lineWidth = 0.6; shape(0); g.stroke();
     g.restore();
@@ -112,7 +116,7 @@ class View {
       g.beginPath(); g.arc(0, 0, 9.4, 0, TAU); g.clip(); g.fillStyle = bar; g.fillRect(-10, -5.3, 20, 0.7); g.fillRect(-10, 4.6, 20, 0.7); g.fillStyle = cr.color; g.fillRect(-10, -4.3, 20, 8.6); g.fillStyle = '#ffffff'; g.font = '800 8.4px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.scale(Math.min(1.05, 16.4 / g.measureText(T).width), 1); g.fillText(T, 0, 0.45); g.restore();
   }
   // the home club's crest and both kits; repaints only when they change
-  dress(home, teams) { const k = home.name + home.color + teams[0].short + teams[1].short; this.kits = teams.map(t => t.kit); for (const T of teams) for (const q of Object.keys(this.sprites)) if (q.startsWith(T.short)) delete this.sprites[q]; this.crest = home; if (k !== this.crestKey) { this.crestKey = k; if (this.ice) this.paintIce(); } }
+  dress(home, teams) { const k = home.name + home.color + teams[0].short + teams[1].short + (home.place && home.place.rink < 2 ? 'pond' : ''); this.kits = teams.map(t => t.kit); for (const T of teams) for (const q of Object.keys(this.sprites)) if (q.startsWith(T.short)) delete this.sprites[q]; this.crest = home; if (k !== this.crestKey) { this.crestKey = k; if (this.ice) this.paintIce(); } }
   zamboni() { this.mg.save(); this.mg.setTransform(1, 0, 0, 1, 0, 0); this.mg.clearRect(0, 0, this.marks.width, this.marks.height); this.mg.restore(); }
 
   // ---------- things painted once per team ----------
