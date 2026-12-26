@@ -426,6 +426,7 @@ class Match {
     if (p.fell) { this.down(p, dt); return; }
     if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.fling) this.flung(p); else if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' || p.clip.k === 'rim' ? 0.62 : 0.34)) p.clip = null;
+    if (p.clip && p.clip.k === 'rim' && p.rim !== pk.sentT && (pk.c || !pk.dump)) p.clip = null; // somebody else has it: up and on
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
     let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt ? 1.07 : 1);
     if (p.bk) max *= 0.82; if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.clip && p.clip.k === 'rim') max *= 0.45; if (mine && (p.jam > 0 || p.lean > 0)) max *= 1 - Math.max(JAM.SLOW * clamp(p.jam / 0.8, 0, 1), p.lean || 0); if (p.one) max *= 0.6;
@@ -948,20 +949,24 @@ class Match {
 
   // At the boards nobody is air for a puck that was dumped in or cleared. Whoever is there gets down with his body, a skate and his stick against them (clip 'rim'), and it dies at his feet, the more often
   // the slower it comes and the better he is, or gets by him with a knock. It counts once for each man and dump (p.rim). Not for those who sent it while it is still on its way in, they let it go by, nor for
-  // men who are offside. Reaching for it from further out on the ice is as hard as ever: that is in pickups(). True when somebody has touched it
-  rimmed(p) { const pk = this.puck, T = p.T; return p.pos !== 'G' && p.rim !== pk.sentT && !p.fell && !(p.stun > 0.25) && !(p.noTouch > 0) && !(T.offs && pk.y * T.dir > 25) && (!pk.from || pk.from[2] !== p.team || pk.y * T.dir > 26) && board(p.x, p.y).d < RIM.MAN; }
+  // men who are offside, nor in the moment it leaves the stick: a checker on the man who sends it has only his stick, as before. Reaching for it from further out on the ice is as hard as ever: that is in pickups(). True when somebody has touched it
+  rimmed(p) { const pk = this.puck, T = p.T; return p.pos !== 'G' && p.rim !== pk.sentT && this.t - pk.sentT > 0.16 && !p.fell && !(p.stun > 0.25) && !(p.noTouch > 0) && !(T.offs && pk.y * T.dir > 25) && (!pk.from || pk.from[2] !== p.team || pk.y * T.dir > 26) && board(p.x, p.y).d < RIM.MAN; }
   rim(v) {
-    const pk = this.puck; if (!pk.dump || pk.z > RIM.HIGH || v < 20) return false; const b = board(pk.x, pk.y); if (b.d > RIM.PUCK) return false; const ux = pk.vx / v, uy = pk.vy / v; let m = null, md = 1e9;
+    const pk = this.puck; if (!pk.dump || pk.z > RIM.HIGH || v < 20) return false; const b = board(pk.x, pk.y); if (b.d > RIM.PUCK) return false; const ux = pk.vx / v, uy = pk.vy / v; let m = null, md = 1e9, W = [];
     for (const p of this.players) {
       if (!this.rimmed(p) || caged(p.x, p.y, pk.x, pk.y)) continue; const rx = p.x - pk.x, ry = p.y - pk.y, wx = pk.vx - p.vx, wy = pk.vy - p.vy, rv = hyp(wx, wy), al = rx * ux + ry * uy, d = hyp(rx, ry); if (rv < 30) continue; // that one he just picks up
-      if (al > 0 && d < 2 + rv * RIM.SET && !p.clip && !(p.wind > 0)) p.clip = { k: 'rim', t0: this.t, a: atan2(-b.ny, -b.nx), x: p.x - b.nx * (board(p.x, p.y).d - 0.8), y: p.y - b.ny * (board(p.x, p.y).d - 0.8) };
-      if (d < md && (d < 2.4 || al < 0 && d < 3.4)) { md = d; m = p; }
+      const set = p.clip && p.clip.k === 'rim'; if (al > 0 && d < 2 + rv * RIM.SET) W.push(p);
+      if (d < md && (al > 0 ? d < 2.4 : set && d < 3.4)) { md = d; m = p; }
+    }
+    if (!m && W.length && !W.some(p => p.clip && p.clip.k === 'rim')) { // only the one it gets to first gets down for it, if it really comes past him, boards and corners reckoned in
+      const P = root.HockeyAI.path(pk, 4); let f = null; for (let i = 0; i < P.length && !f; i++) f = W.find(p => hyp(p.x + p.vx * i * 0.1 - P[i][0], p.y + p.vy * i * 0.1 - P[i][1]) < 3.4);
+      if (f && !f.clip && !(f.wind > 0)) { const e = board(f.x, f.y); f.clip = { k: 'rim', t0: this.t, a: atan2(-e.ny, -e.nx), x: f.x - e.nx * (e.d - 0.8), y: f.y - e.ny * (e.d - 0.8) }; }
     }
     if (!m) return false; const p = m, rv = hyp(pk.vx - p.vx, pk.vy - p.vy), sees = Math.abs(angDiff(atan2(-uy, -ux), p.face)) < 1.9, out = pk.from && pk.from[2] !== p.team && pk.y * p.T.dir > 5; p.rim = pk.sentT;
     const q = sees ? (RIM.STOP - (rv - 46) * RIM.LESS) * (p.a.def + p.a.hand) / 2 * (0.5 + 0.5 * p.T.bite) * (1 - STICK * p.T.slack) * (pk.dump === 2 ? RIM.SLAP : 1) * (out ? RIM.OUT : 1) : 0, stop = this.rand() < clamp(q, 0, 0.92);
     if (stop) { pk.vx = p.vx * 0.5 + this.gauss() * 2.5; pk.vy = p.vy * 0.5 + this.gauss() * 2.5; pk.dump = false; pk.z = pk.vz = 0; p.noTouch = 0.18; }
     else { const w = v * (RIM.KEEP + (out ? 0.15 : 0) + this.rand() * RIM.VARY), a = atan2(pk.vy, pk.vx) + this.gauss() * 0.3; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 5; p.noTouch = 0.35; }
-    pk.pass = pk.shot = pk.from = null; pk.last = p; pk.wob = Math.max(pk.wob, 0.5); this.touch(p); this.emit('rim', { v: rv, p, stop }); return true;
+    pk.pass = pk.shot = pk.from = null; pk.last = p; pk.wob = Math.max(pk.wob, 0.5); if (stop) this.touch(p); this.emit('rim', { v: rv, p, stop }); return true;
   }
 
   pickups(dt) {
