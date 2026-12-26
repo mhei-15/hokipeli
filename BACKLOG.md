@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 30: "Near their net: no pass by mistake, and seeing that one has the puck", on `claude/round-30`, entered 26 Dec 2026, 12:13 UTC.
+Nobody. Last round: 30.
 
 The critic's round that was due as 30 waits until the two items about the career, the report after a game and the shop, are both released, however many rounds they take: the owner wants them first. The round after that is the critic's, and then it is every fifth round again: 35, 40.
 
@@ -63,7 +63,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - It leaves the play and comes back to it the same way as the penalty shot, which is there since round 26: `award()`, `stage()`, `done()` and `settled()` in `solo.js`, with `M.phase` and `M.free`. While `M.phase` is set the clock, the box, the AI, passes and line changes stand still, and `setupFaceoff()` brings everybody back. `attempt()` is the part a fight would have of its own.
    - It can be switched off, and is left out against a friend.
    - Done when: it comes once in several games, never twice in one, it can be won and lost by how one taps and not by luck alone, upright and sideways, clock, penalties and score are right afterwards, replays still come out the same (`test/copy.js`, `test/same.js`), and goals for and against on Normal and Hard are within 0.2 of what they were.
-12. **Beer league teams that are more dangerous (B, balance of the career).** Agreed by the owner on 26 Dec 2026: not urgent, and only after the changes to the play, which move these numbers anyway.
+11. **Beer league teams that are more dangerous (B, balance of the career).** Agreed by the owner on 26 Dec 2026: not urgent, and only after the changes to the play, which move these numbers anyway.
    - Why: a new team without a coach (rated 18 against 13) wins 86% of its games there, 78% reckoned, 1.7 goals to 0.4, and the other team gets two shots or fewer in half of them. A team rated 31 against 12: 91% and 1.5 shots (52 and 57 games of the ordinary person of `test/climb-bot.js`, 26 Dec 2026). It feels too easy to play, and there is little to defend against.
    - A new team should win about two in three of the games it is offered at first, and the other team should have chances of its own: more than two shots in most games. Better at attacking rather than only stronger, if that can be done without anybody doing something stupid.
    - Liiga and the NHL stay as they are: with a team rated 45 against 59 the ordinary person won 58% of 90 games, 2.0 goals to 1.5, and such a game was called just right. The length of the periods stays too.
