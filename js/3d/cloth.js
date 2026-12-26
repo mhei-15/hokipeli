@@ -8,7 +8,7 @@ const { B, HIP } = root.Skater3D, hyp = Math.hypot, TAU = Math.PI * 2;
 // down: how far it hangs, most: how far it ever gets away from him. Feet on the rink, on men as large as they are drawn in play
 const HEM = { pull: 78, damp: 6, air: 0.75, down: 0.17, most: 0.42 }, SLEEVE = { pull: 125, damp: 10, air: 1, down: 0.15, most: 0.3 };
 const POINTS = [[B.pelvis, [-0.05, 0.5, HIP - 0.3], HEM], [B.pelvis, [-0.05, -0.5, HIP - 0.3], HEM], [B.foL, [0, 1.52, HIP + 0.28], SLEEVE], [B.foR, [0, -1.52, HIP + 0.28], SLEEVE]], N = POINTS.length;
-const STEP = 1 / 120, GAP = 0.3, FAST = 45, WRAP = TAU * 10; // a longer gap than that and he is somewhere else: a faceoff, a replay
+const STEP = 1 / 120, GAP = 0.3, BACK = 0.05, FAST = 45, WRAP = TAU * 10; // a longer gap than that and he is somewhere else: a faceoff, a replay. A pause, or waiting for a friend's phone, draws the last step again and so goes back a hair (BACK): then nothing moves
 
 class Cloth {
   constructor() { this.men = new WeakMap(); }
@@ -16,8 +16,8 @@ class Cloth {
   // jersey is held by what he wears under it. Returns what the shader wants: how far each point is from its place, then how high the folds are and how far they have run
   hang(p, b, t, k, loose) {
     let s = this.men.get(p); if (!s) this.men.set(p, s = { t: -1, at: new Float64Array(N * 3), off: new Float64Array(N * 3), v: new Float64Array(N * 3), run: 0, stir: 0, out: new Float32Array(N * 3 + 3) });
-    const { at, off, v, out } = s, dt = t - s.t; if (dt === 0) return out; let fresh = !(dt > 0 && dt < GAP), speed = 0, shake = 0; const now = [0, 0, 0], mean = [0, 0, 0];
-    for (let i = 0; i < N && !fresh; i++) if (i < 2) { this.place(b, i, now); if (hyp(now[0] - at[i * 3], now[1] - at[i * 3 + 1], now[2] - at[i * 3 + 2]) > FAST * dt + 1.5) fresh = true; }
+    const { at, off, v, out } = s, dt = t - s.t; if (dt <= 0 && dt > -BACK) return out; let fresh = !(dt > 0 && dt < GAP), speed = 0, shake = 0; const now = [0, 0, 0], mean = [0, 0, 0];
+    for (let i = 0; i < N && !fresh; i++) if (i < 2) { this.place(b, i, now); if (!(hyp(now[0] - at[i * 3], now[1] - at[i * 3 + 1], now[2] - at[i * 3 + 2]) <= FAST * dt + 1.5)) fresh = true; }
     const n = fresh ? 1 : Math.ceil(dt / STEP - 1e-6), h = dt / n;
     for (let i = 0; i < N; i++) {
       const o = i * 3, C = POINTS[i][2]; this.place(b, i, now); if (fresh) { for (let j = 0; j < 3; j++) { off[o + j] = j === 2 ? -C.down : 0; at[o + j] = now[j]; v[o + j] = NaN; } continue; }
