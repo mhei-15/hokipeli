@@ -79,6 +79,13 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 
 - **Classic graphics out for good (issue #5).** Second step, after 3D for everybody (released in round 7, 25 Dec 2026) has been played for a while: take the classic drawing out of the code, and tell phones where 3D fails that they cannot play. 3D borrows from it (`View`, `HockeySide`, `HockeyShotCam`, the marks on the ice), so find out first what can go. To be asked again then, as it shuts those phones out.
 - **Real recordings of saves and body checks.** They are still synthesised. Sessions can neither fetch nor judge them: recordings have to be supplied and picked by ear.
+- **Practice drills, in the career too.** The owner chose the three on 26 Dec 2026 and wants the plan kept here; the details are a proposal. Asked: may it be built, and where in "Next"? Suggested: yes, after the gameplay items and before the fight, target practice first.
+   - Shootout: three shots each against the next opponent's own shooters and goalie, no sudden death, a tie is a tie. Mostly there (`shootout.js`, `duel` in `main.js`).
+   - Power play: three attacks, 5 on 4, with the person's own lines, each over with a goal, a clear, a covered puck or when its time is up. The aim is to score at least once. Mostly there (`drill` in `main.js`), but it has no end yet.
+   - Target practice, new: five pucks from different spots, each passed by a teammate, so that the last ones can be one-timers, and one part of the net lit each time: the top corners, the low ones, between the legs. No goalie at first. It teaches how to aim.
+   - All three on the Practice screen, as often as one likes, unpaid. First only target practice there, as it is the new one and has to show whether it is fun.
+   - Then in the career: now and then beside a big game, one drill, picked by the game, always to be skipped. One go, also when the page is closed in the middle. A small payment if the aim is met, nothing lost if not. Nothing on ratings, which would upset how hard games are and make skipping a mistake.
+   - Open: which games are big, how often, how much, the time limit, how the targets look in 3D and in the classic look. Left for later: faceoffs, breakaways alone, penalty killing, keep-away.
 - **Trades between clubs.** Suggested: later. It is a large feature for the season, while the game on the ice still gains more from the same time.
 - **Own pictures for clubs.** Not decided.
 
