@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 17: "The career: every club there is" (1 under "Next"), branch `claude/round-17`, entered 26 Dec 2026, 01:46 UTC.
+Nobody. Last round: 17.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
