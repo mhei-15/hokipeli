@@ -7,6 +7,7 @@ const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A p
 const CREASE = 6.8; // ft from the middle of the goal line: the blue paint is 6, and a man takes some room
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
 const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand. LOOSE: how much less they go by him at all, the more so the further out he is
+const LANE = 14, GAP = 11, GROW = 0.2, SIDE = 15; // a rush up the middle, see stand(). LANE: so far off the middle at most. GAP: how far in front of him the defenceman is at his own blue line, GROW: and how much more for every foot before it. SIDE: how far beside him the other one
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -481,12 +482,24 @@ const AI = {
 
   // Nobody gets in behind the defencemen: whoever is furthest up the ice, or will be in a moment, has one of them between himself and the net, whatever the puck does. The
   // one nearest to him takes him, a stick's length inside; the other one stays level at least
-  behind(X, D) {
+  behind(X, D, st) { // st: the one in the lane of the man with the puck. He stays there, unless the other one is beaten
     const { M, O } = X, me = X.me, c = M.puck.c, run = O.sk.filter(o => o !== c && !o.fell).map(o => { const l = me(o); return { x: l.x + l.vx * 0.5, y: Math.max(-27, l.y + Math.min(0, l.vy) * 0.9), o }; }).sort((a, b) => a.y - b.y)[0]; if (!run || !D.length) return;
-    const L = D.filter(p => !p.fell).sort((a, b) => hyp(me(a).x - run.x, me(a).y - run.y) - hyp(me(b).x - run.x, me(b).y - run.y)); L.forEach((p, i) => {
+    const L = D.filter(p => !p.fell).sort((a, b) => hyp(me(a).x - run.x, me(a).y - run.y) - hyp(me(b).x - run.x, me(b).y - run.y)); if (st && L.length > 1 && L[0] === st) L.reverse(); L.forEach((p, i) => {
+      if (p === st && i && me(L[0]).y < run.y + 2) return;
       const most = run.y - (i ? 3 : 6), y = p.ty * X.d, l = me(p); if (i && y <= most || !i && y <= most && l.y <= most + 3) return; if (p.role === 'step up' && i === 0 && L.length > 1 && me(L[1]).y < run.y) return; p.react = 0;
       this.go(X, p, i ? p.tx * X.d : lerp(p.tx * X.d, run.x * 0.85, l.y > most - 4 ? 0.7 : 0.45), Math.min(y, most), l.y > most ? 1 : 0.9, 'gap'); if (l.y > most) p.thru = true;
     });
+  },
+
+  // Somebody comes up the middle: one defenceman gets into his lane and backs off in front of him, the gap getting smaller up to his own blue line. The other one is beside him and a little
+  // deeper, for the pass and for whoever gets by. Returns the one in the lane, or null when there is no such rush, or nobody to spare
+  stand(X, D) {
+    const { M, T } = X, me = X.me, pk = M.puck, q = pk.c || pk.pass && pk.pass.to, was = T.lane; T.lane = null; if (!q || q.team === T.id || q.pos === 'G' || D.length !== 2 || D.some(p => p.fell)) return null;
+    const l = me(q), gap = GAP + GROW * clamp(l.y + 25, 0, 50), wide = LANE + (was ? 5 : 0); if (Math.abs(l.x) > wide || l.vy > 4) return null;
+    const go = hyp(l.vx, l.vy) / 26, x = clamp(l.x + l.vx * 0.15, -22, 22), y = l.y - gap, late = p => me(p).y > l.y - 3; if (late(D[0]) && late(D[1])) return null;
+    const far = p => Math.abs(me(p).x + me(p).vx * 0.3 - x) + Math.max(0, me(p).y + me(p).vy * 0.3 - y) * 0.7 + (late(p) ? 40 : 0) - (p === was ? 5 : 0), st = far(D[0]) <= far(D[1]) ? D[0] : D[1], o = st === D[0] ? D[1] : D[0], e = Math.abs(me(o).x - x) > 4 ? sgn(me(o).x - x) : side(o) || 1;
+    this.go(X, st, clamp(x + l.vx * go, -26, 26), Math.max(-74, l.y - (Math.abs(me(st).x - x) > 4 ? clamp(l.y - me(st).y - 2, 7, gap) : gap) + Math.min(0, l.vy) * go), 0.99, 'in his lane'); st.mark = true; // so far ahead of the place he is to be in: move() slows down towards a spot, and this one moves. First into the lane, even if the gap gets smaller by it st.look = [q.x, q.y]; this.cover(X, o, [clamp(x + e * SIDE, -30, 30), y - 5 + Math.min(0, l.vy) * go * 0.7, 'gap'], 0.45, new Set()); if (late(o)) { o.urg = 0.97; }
+    return T.lane = st;
   },
 
   // Between the blue lines: D hold the gap and give up the outside, forwards track back through the middle.
@@ -500,9 +513,9 @@ const AI = {
       if (i === 0 && !late && (hard ? hyp(l.x - px, l.y - py) < 23 : Math.abs(px) > 20 && py < -12 && hyp(l.x - px, l.y - py) < 14)) { this.pressure(X, p, true, 'step up'); return; }
       if (i === 0) this.go(X, p, x, y, late ? 1 : 0.92, 'gap'); else this.cover(X, p, [x, y, 'gap'], 0.45, taken);
     });
-    const Z = spots('without', 'mid', true, px, py, s);
+    const st = this.stand(X, D), Z = st ? null : spots('without', 'mid', true, px, py, s);
     if (Z && Z[1].length === D.length) { const ad = assign(sd, Z[1], (p, z) => { const l = me(p); return hyp(l.x - z[0], l.y - z[1]); }); sd.forEach((p, i) => { if (p.role === 'step up') return; const z = Z[1][ad[i]], l = me(p), late = l.y > py - 6; if (late) this.go(X, p, lerp(z[0], 0, 0.3), Math.min(z[1], py - 18), 1, 'gap'); else this.go(X, p, z[0], Math.min(z[1], py - gap * 0.8), 0.95, 'gap'); }); }
-    this.behind(X, sd);
+    this.behind(X, sd, st);
     const ff = [...F]; let f1 = null;
     if (!busy) { ff.sort((a, b) => { const q = p => { const l = me(p); return hyp(l.x - px, l.y - (py - 5)) - (T.press === p ? 5 : 0); }; return q(a) - q(b); }); f1 = ff.shift(); T.press = f1; if (X.up < 0 && py > 30) this.go(X, f1, px * 0.5, Math.min(py - 16, 46), 0.9, 'contain'); else if (soft && py > -8) this.go(X, f1, px * 0.7, py - 11, 1, 'contain'); /* steers him, and does not get beaten */ else this.pressure(X, f1, true, 'backcheck'); }
     if (hard) { // two men on him, and quick about it
@@ -555,7 +568,8 @@ const AI = {
       if (dz && !trap) { const z = Z[1][dz[i]]; this.go(X, p, z[0], Math.min(z[1], py - 12), 0.88, 'hold line'); return; }
       this.go(X, p, strongSide ? s * 22 : -s * 11, strongSide ? clamp(py - (trap ? 62 : 50), trap ? -8 : 6, 27.5) : clamp(py - (trap ? 70 : 58), trap ? -16 : -2, 24), 0.85, 'hold line');
     });
-    if (O.has && (M.puck.c || M.puck.pass && M.puck.pass.to)) this.behind(X, D.filter(p => p.role !== 'pinch'));
+    const cm = M.puck.c || M.puck.pass && M.puck.pass.to, st = cm && O.has && !step && X.up >= 0 && py < 62 && me(cm).vy < -8 && !D.some(p => p.role === 'pinch') ? this.stand(X, D) : null; // he is on his way up the middle already
+    if (O.has && cm) this.behind(X, D.filter(p => p.role !== 'pinch'), st);
   },
 
   // The way out of the own zone with the most room, for a clear: a spot between the lines that nobody of his own is near, or null if there is no real gap
