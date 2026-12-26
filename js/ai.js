@@ -7,7 +7,7 @@ const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A p
 const CREASE = 6.8; // ft from the middle of the goal line: the blue paint is 6, and a man takes some room
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
 const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand. LOOSE: how much less they go by him at all, the more so the further out he is
-const LANE = 14, GAP = 11, GROW = 0.2, SIDE = 15; // a rush up the middle, see stand(). LANE: so far off the middle at most. GAP: how far in front of him the defenceman is at his own blue line, GROW: and how much more for every foot before it. SIDE: how far beside him the other one
+const LANE = 14, GAP = 11, GROW = 0.2, SIDE = 15, CUT = 0.7; // a rush up the middle, see stand(). LANE: so far off the middle at most. GAP: how far in front of him the defenceman is at his own blue line, GROW: and how much more for every foot before it. SIDE: how far beside him the other one. CUT: how much of the gap he gives up to get into the lane, for every foot he is off it
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -498,7 +498,8 @@ const AI = {
     const l = me(q), gap = GAP + GROW * clamp(l.y + 25, 0, 50), wide = LANE + (was ? 5 : 0); if (Math.abs(l.x) > wide || l.vy > 4) return null;
     const go = hyp(l.vx, l.vy) / 26, x = clamp(l.x + l.vx * 0.15, -22, 22), y = l.y - gap, late = p => me(p).y > l.y - 3; if (late(D[0]) && late(D[1])) return null;
     const far = p => Math.abs(me(p).x + me(p).vx * 0.3 - x) + Math.max(0, me(p).y + me(p).vy * 0.3 - y) * 0.7 + (late(p) ? 40 : 0) - (p === was ? 5 : 0), st = far(D[0]) <= far(D[1]) ? D[0] : D[1], o = st === D[0] ? D[1] : D[0], e = Math.abs(me(o).x - x) > 4 ? sgn(me(o).x - x) : side(o) || 1;
-    this.go(X, st, clamp(x + l.vx * go, -26, 26), Math.max(-74, l.y - (Math.abs(me(st).x - x) > 4 ? clamp(l.y - me(st).y - 2, 7, gap) : gap) + Math.min(0, l.vy) * go), 0.99, 'in his lane'); st.mark = true; // so far ahead of the place he is to be in: move() slows down towards a spot, and this one moves. First into the lane, even if the gap gets smaller by it st.look = [q.x, q.y]; this.cover(X, o, [clamp(x + e * SIDE, -30, 30), y - 5 + Math.min(0, l.vy) * go * 0.7, 'gap'], 0.45, new Set()); if (late(o)) { o.urg = 0.97; }
+    this.go(X, st, clamp(x + l.vx * go, -26, 26), Math.max(-74, l.y - clamp(l.y - me(st).y + 4 - Math.abs(me(st).x - x) * CUT, 6, gap) + Math.min(0, l.vy) * go), 0.99, 'in his lane'); st.mark = true; // so far ahead of the place he is to be in: move() slows down towards a spot, and this one moves. First into the lane, even if the gap gets smaller by it
+    st.urg = Math.abs(me(st).x - x) > 5 ? 1 : 0.98; // 1: he turns and skates there. Less: he may skate backwards (move() in the engine) st.look = [q.x, q.y]; this.cover(X, o, [clamp(x + e * SIDE, -30, 30), y - 5 + Math.min(0, l.vy) * go * 0.7, 'gap'], 0.45, new Set()); if (late(o)) { o.urg = 0.97; }
     return T.lane = st;
   },
 
