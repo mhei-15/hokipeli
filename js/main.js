@@ -254,11 +254,18 @@ let lastTap = null, swipe = null; // swipe: a finger that is down during a faceo
 function flick(a) { const r = tap('flick', a, M.t); if (r) sound.play('press', 0.5); swipe = null; }
 addEventListener('pointermove', e => { if (!swipe || swipe.id !== e.pointerId) return; if (mode !== 'play' || M.state === 'play') { swipe = null; return; } if (M.state !== 'faceoff') { swipe.x = e.clientX; swipe.y = e.clientY; return; } /* resting on the glass until they line up */ const x = e.clientX - swipe.x, y = e.clientY - swipe.y; if (Math.hypot(x, y) >= 14) flick(Math.atan2(-y, x)); });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (!swipe || swipe.id !== e.pointerId) return; const s = swipe; swipe = null; if (k !== 'pointerup' || !s.tap || mode !== 'play' || M.state !== 'faceoff' || !M.fo) return; const [x, y] = view.toWorld(s.x, s.y), dx = x - M.fo[0], dy = y - M.fo[1]; if (Math.hypot(dx, dy) > 5) flick(Math.atan2(dy, dx)); });
+// A hurried thumb often comes down beside the Shoot button. So a ring round it, BESIDE wide, counts as the button too, unless a teammate is drawn right under the finger (UNDER): then it is a pass to him. In pixels of the page
+const BESIDE = 32, UNDER = 20, shooter = $('shoot');
+function beside(e) {
+  if (shooter.hidden || shooter.classList.contains('off')) return false; const r = shooter.getBoundingClientRect(), x = e.clientX, y = e.clientY; if (Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) > r.width / 2 + BESIDE) return false;
+  const d = view.d, at = brk ? (p, z) => { const q = cam.P(p.x, p.y, z); return [q[0] / d, q[1] / d]; } : (p, z) => view.toScreen(p.x, p.y, z);
+  return !M.teams[M.user].sk.some(p => { if (p === M.puck.c) return false; const [ax, ay] = at(p, 0), [bx, by] = at(p, 7); return Hockey.segNear(ax, ay, bx, by, x, y)[1] < UNDER; });
+}
 $('rink').addEventListener('pointerdown', e => {
   if (mode === 'replay') { e.preventDefault(); if (rep.on > 0.4) replayEnd(); return; }
   if (mode === 'duel') { e.preventDefault(); sound.start(); if (M.phase === 'after') { if (M.phT > 0.8) after(); } else soloTap(e); return; }
   if (mode !== 'play' || M.user < 0) return; e.preventDefault(); sound.start(); if (M.state !== 'play') { if (M.draws) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, tap: M.state === 'faceoff' }; return; } swipe = null;
-  if (brk && M.solo === brk.s && soloTap(e)) return; let P = null; if (brk) { const q = cam.point(e.clientX * view.d, e.clientY * view.d, 1); P = [q.ix, q.iy]; } // on its way back up a tap means what it means from above
+  const near = beside(e); if (near && brk && M.solo === brk.s) { press(e.pointerId); return; } if (brk && M.solo === brk.s && soloTap(e)) return; let P = null; if (brk) { const q = cam.point(e.clientX * view.d, e.clientY * view.d, 1); P = [q.ix, q.iy]; } // on its way back up a tap means what it means from above
   const [x, y] = P || view.toWorld(e.clientX, e.clientY), T = M.teams[M.user], ly = y * T.dir, up = M.puck.y * T.dir;
   const onMate = T.sk.some(p => p !== M.puck.c && Math.hypot(p.x - x, p.y - y) < 4);
   // the net: left, middle or right of it, and its roof for a high shot, the ice in front for a low one. Low in the middle is between his legs
@@ -266,6 +273,7 @@ $('rink').addEventListener('pointerdown', e => {
   // the same man again while the puck is on its way: he shoots first time
   const still = lastTap && M.t - lastTap.t < 1.6 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30, two = second(x, y, still ? lastTap.to : null);
   if (two) { if (two.on) { shoot(0, 0, two.then, e.pointerId); view.fx.push({ p: two.to, t: 0 }); } return; }
+  if (near) { press(e.pointerId); return; }
   const r = tap('tapPass', x, y); lastTap = r && r.k === 'pass' ? { x: e.clientX, y: e.clientY, t: M.t, to: r.to } : null; if (r) view.fx.push(r.k === 'space' ? { x: r.pt[0], y: r.pt[1], t: 0 } : { p: r.to, t: 0 });
 });
 // how the team plays without the puck: Protect, Balanced, Press, one after the other. asked: what was last tapped, shown until the match has it (against a friend that takes a moment)
@@ -278,10 +286,11 @@ $('pull').addEventListener('pointerdown', e => { e.preventDefault(); if (mode ==
 // A tap is a quick wrist shot. by: the finger (or key) that is down; while it stays down the match counts the shot as held, which makes it a slap shot from far out
 let finger = null;
 function shoot(aim, high, then, by) { if (mode !== 'play' || M.user < 0 || !(then ? tap('tapThen') : tap('tapShoot', aim, high, true))) return; if (!then) finger = by; sound.play('press', 0.6); const b = $('shoot').classList; b.toggle('pop2', !b.toggle('pop')); }
-$('shoot').addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); shoot(0, 0, false, e.pointerId); $('shoot').classList.add('hit'); });
+function press(by) { shoot(0, 0, false, by); $('shoot').classList.add('hit'); }
+$('shoot').addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); press(e.pointerId); });
 function lift(by) { if (finger === null || finger !== by) return; finger = null; tap('lift'); }
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => lift(e.pointerId)); addEventListener('keyup', e => { if (e.code === 'Space') lift('key'); }); addEventListener('blur', () => lift(finger));
-for (const k of ['pointerup', 'pointercancel', 'pointerleave']) $('shoot').addEventListener(k, () => $('shoot').classList.remove('hit'));
+for (const k of ['pointerup', 'pointercancel', 'pointerleave']) for (const id of ['shoot', 'rink']) $(id).addEventListener(k, () => $('shoot').classList.remove('hit')); // on the ice too, for a press beside it
 addEventListener('keydown', e => { if (e.target.matches && e.target.matches('input:not([type=range]),textarea')) return; /* a P in a note is a letter */ if (mode === 'replay' && (e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); replayEnd(); return; } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) shoot(0, 0, false, 'key'); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' || mode === 'duel' ? pause() : mode === 'paused' && resume(); });
 
 // ---------- menus ----------
