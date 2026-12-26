@@ -90,7 +90,7 @@ class View extends Flat {
 const NONE = new Proxy({}, { get: () => () => { }, set: () => true });
 
 // ---------- goal replays, from the TV camera at centre ice, or from behind the net ----------
-const MOST = 0.7, NET = { y: 112, z: 17 }; // where the camera behind each net stands: over the first rows, below the screen in the stand
+const MOST = 0.78, NET = { y: 112, z: 17 }; // where the camera behind each net stands: over the first rows, below the screen in the stand
 class Side {
   constructor(view) { this.v = view; this.trail = []; this.pz = 0; this.x = this.y = 0; this.w = 60; this.back = 0; this.yaw = this.turn = this.tilt = 0; this.half = 0.5; }
   // back: from behind the net at end e, instead of from the side
@@ -99,8 +99,8 @@ class Side {
   // Angles: yaw to the side, tilt down from level, half of what the picture shows from top to bottom
   behind(M, dt, e, hot, snap) {
     const p = M.puck, asp = this.v.w / this.v.h, d = Math.max(8, NET.y - p.y * e), far = hyp(p.x, d), k = r => snap ? 1 : 1 - Math.exp(-dt * r), yp = Math.atan2(p.x + clamp(p.vx * 0.1, -4, 4), d), top = Math.atan2(NET.z - 8, far), low = Math.atan2(NET.z, hot ? 22 : far) + 0.05, side = h => Math.atan(Math.tan(h) * asp);
-    const wide = hot ? Math.abs(yp) / 2 + 0.17 : Math.atan2(lerp(17, 30, clamp(asp - 0.5, 0, 1)), far), half = clamp(Math.max((low - top) / 1.6, Math.atan(Math.tan(wide) / asp)), 0.2, MOST), yaw = hot ? yp / 2 : Math.sign(yp) * Math.max(0, Math.abs(yp) - side(half) * 0.6);
-    if (snap) { this.yaw = yaw; this.turn = 0; } else for (let t = Math.min(dt, 0.1); t > 0; t -= 1 / 120) { const u = Math.min(t, 1 / 120); this.turn += ((yaw - this.yaw) * 36 - this.turn * 12) * u; this.yaw += this.turn * u; } // on a spring, as a man at a camera sets off and stops
+    const wide = hot ? Math.abs(yp) / 2 + 0.17 : Math.atan2(lerp(17, 30, clamp(asp - 0.5, 0, 1)), far), half = clamp(Math.max((low - top) / 1.6, Math.atan(Math.tan(wide) / asp)), 0.2, MOST), yaw = Math.sign(yp) * Math.max(hot ? Math.abs(yp) / 2 : 0, Math.abs(yp) - side(half) * (hot ? 0.7 : 0.6)); // on a narrow screen a puck far out on the wing and the net do not fit in one picture: then the puck comes first
+    if (snap) { this.yaw = yaw; this.turn = 0; } else for (let t = Math.min(dt, 0.1); t > 0; t -= 1 / 120) { const u = Math.min(t, 1 / 120); this.turn += ((yaw - this.yaw) * 64 - this.turn * 16) * u; this.yaw += this.turn * u; } // on a spring, as a man at a camera sets off and stops
     this.tilt = lerp(this.tilt, (top + low) / 2, k(3)); this.half = lerp(this.half, half, k(2.6)); const out = Math.abs(Math.atan2(p.x, d) - this.yaw) + 0.05; if (out < 1.2) this.half = Math.max(this.half, Math.min(MOST, Math.atan(Math.tan(out) / asp))); // a pass across that is quicker than the camera: wider at once
   }
   draw(M, dt, fr) {
