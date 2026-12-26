@@ -95,7 +95,7 @@ const solo = {
   },
   // goal, save, post, miss or poke. After a goal the game goes on as after any other, otherwise with a faceoff in that zone (the shootout has a done() of its own)
   done(res) {
-    if (this.res) return; const s = this.solo; s.over = this.res = res; this.phase = 'after'; this.phT = 0; if (res !== 'goal') { this.state = 'dead'; this.why = res; this.stateT = 2.4; this.emit('whistle', { why: 'over' }); }
+    if (this.res) return; const s = this.solo; s.over = this.res = res; this.phase = 'after'; this.phT = 0; if (res !== 'goal') { this.call({ team: this.side, a: s.p.a, shot: res }); this.state = 'dead'; this.why = res; this.stateT = 2.4; this.emit('whistle', { why: 'over' }); }
     this.solo = null; this.emit('solo', { on: false, why: res, me: s.me, free: true }); this.emit('done', { res, team: this.side });
   },
   settled() { if (this.phase) this.level(this.lvN, true); this.phase = ''; this.free = this.res = null; }, // back to the game
