@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 39.
+Round 40: the critic, looking for problems. Branch `claude/round-40`, begun 26 Dec 2026 23:47 UTC.
 
 The critic's last round was 35, the next are 40 and 45, every fifth.
 
