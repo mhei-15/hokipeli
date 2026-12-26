@@ -44,7 +44,7 @@ const PIECES = {
 const OLD = ['#d8c9a0', '#8f2f22', '#2f4d73', '#5b3a22', '#c9c6bd', '#33513b'], SKATER = {
   sticks: [{ put: { 9: 30, 10: 40 } }, { put: { 9: 31, 10: 41 } }, { put: { 9: 32, 10: 42 } }, {}, { put: { 9: 33, 10: 43 } }, { put: { 9: 34, 10: 44 }, hang: ['glow'] }],
   skates: [{ off: ['6', 'foot 7', 'foot 8'], hang: ['figure'] }, { put: { 6: 52, 'foot 7': 56 } }, { put: { 6: 53 } }, {}, { put: { 6: 54, 'foot 8': 57 } }, { put: { 6: 55 }, hang: ['rocket'] }],
-  helmets: [{ off: ['3', 'head 7', '11'], hang: ['bowl'], look: n => ({ uHelmet: OLD[n % OLD.length] }) }, { off: ['11'], hang: ['cage'], look: n => ({ uHelmet: n % 3 ? '#e6e5df' : '#15181c' }) }, { look: () => ({ uHelmet: '#15181c' }) }, {}, { off: ['3', '11', 'head 7'], hang: ['shell'] }, { off: ['11'], hang: ['mind'] }]
+  helmets: [{ off: ['3', 'head 7', '11'], hang: ['bowl'], look: n => ({ uHelmet: OLD[n % OLD.length] }) }, { off: ['11'], hang: ['cage'], look: n => ({ uHelmet: n % 3 ? '#e6e5df' : '#15181c' }) }, { look: () => ({ uHelmet: '#15181c' }) }, {}, { off: ['3', '11', 'head 7'], hang: ['shell'], look: () => ({ uShape: [0, -0.07, -0.03], uWide: 0, uFuzz: [0, 0, 0] }) /* no beard comes through the dark glass */ }, { off: ['11'], hang: ['mind'] }]
 }, GOALIE = {
   sticks: [{ put: { 18: 35, 10: 40 } }, { put: { 18: 35, 10: 41 } }, { put: { 10: 42 } }, {}, { put: { 10: 43 } }, { put: { 18: 36, 10: 44 } }], skates: SKATER.skates,
   pads: [{ off: ['14', '15'], put: { 16: 64, 17: 66 }, hang: ['cushions'] }, { put: { 14: 65, 15: 65, 16: 65, 17: 66 } }, { look: () => ({ uPadA: '#23272d', uPadB: '#23272d', uHelmet: '#d9dcde' }) }, {}, { put: { 14: 67, 15: 67, 16: 67, 17: 49 } }, { put: { 14: 67, 15: 67, 16: 67, 17: 49 }, field: true }]

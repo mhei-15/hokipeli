@@ -3,15 +3,15 @@
 // nobody's is meant to be like that of the real player whose name he has
 (function (root) {
 'use strict';
-// shapes: how much wider the jaw is than the sculpted one, how much longer the lower face, how much longer the nose, how much wider that is, how heavy the brows are
+// shapes (a nose much longer than these comes through visor or cage): how much wider the jaw is than the sculpted one, how much longer the lower face, how much longer the nose, how much wider that is, how heavy the brows are
 const HEADS = [
-  { jaw: 0.1, long: -0.07, nose: 0, wide: 0, brow: 0.4 },         // plain
-  { jaw: 0.3, long: -0.08, nose: -0.005, wide: 0.35, brow: 0.8 }, // square
-  { jaw: 0.0, long: -0.03, nose: 0.03, wide: 0.0, brow: 0.3 },     // long, with a long nose
-  { jaw: 0.22, long: -0.1, nose: -0.025, wide: 0.15, brow: 0.2 }, // round, snub nose
-  { jaw: 0.05, long: -0.075, nose: 0.02, wide: 0.5, brow: 0.6 },   // broad nose
-  { jaw: -0.06, long: -0.055, nose: 0.01, wide: -0.1, brow: 0.1 }, // narrow
-  { jaw: 0.24, long: -0.05, nose: 0.02, wide: 0.2, brow: 1 }     // big jaw, heavy brows
+  { jaw: 0.08, long: -0.07, nose: -0.01, wide: 0, brow: 0.4 },         // plain
+  { jaw: 0.21, long: -0.08, nose: -0.015, wide: 0.35, brow: 0.8 }, // square
+  { jaw: 0.0, long: -0.03, nose: 0.012, wide: -0.1, brow: 0.3 },     // long, with a long nose
+  { jaw: 0.17, long: -0.1, nose: -0.04, wide: 0.15, brow: 0.2 }, // round, snub nose
+  { jaw: 0.05, long: -0.075, nose: 0.0, wide: 0.5, brow: 0.6 },   // broad nose
+  { jaw: -0.06, long: -0.055, nose: 0.005, wide: -0.15, brow: 0.1 }, // narrow
+  { jaw: 0.19, long: -0.04, nose: 0.01, wide: 0.2, brow: 1 }     // big jaw, heavy brows
 ];
 // beards: [how thick on the cheeks, over the lip, on the chin; how far it stands out in feet; how many in a hundred have one like that]
 const BEARDS = { shaven: [0.08, 0.08, 0.1, 0, 27], stubble: [0.42, 0.42, 0.45, 0.004, 26], full: [1, 1, 1, 0.026, 18], long: [1, 1, 1, 0.05, 8], moustache: [0.12, 1, 0.14, 0.024, 11], goatee: [0.2, 1, 1, 0.03, 10] };
@@ -43,7 +43,7 @@ vec3 grow(vec3 p, vec3 n, float mat) { vec3 q = p - vec3(.13, 0., 5.52);
   if (mat == 12.) { float k = 1. - uGrow.x; q.x += max(0., -.2 - q.x) * k; q.z += max(0., -.2 - q.z) * k; return q + vec3(.13, 0., 5.52); }
   if (mat == 4.) { float b = fuzz(q, uFuzz) * uGrow.y; q += n * b * (.45 + .55 * smoothstep(.05, .3, q.x)); q.z -= b * 1.1 * smoothstep(-.32, -.44, q.z) * smoothstep(.05, .25, q.x);
     float o = smoothstep(.34, .43, q.x) * smoothstep(.09, .06, abs(q.y)) * smoothstep(.02, -.1, q.z) * smoothstep(-.2, -.16, q.z); q.x += uShape.z * o; q.y *= 1. + uWide * o; }
-  float neck = smoothstep(-.66, -.48, q.z); q.y *= 1. + (uShape.x * smoothstep(-.02, -.3, q.z) + .22 * smoothstep(-.29, -.4, q.z)) * neck; q.z -= uShape.y * smoothstep(-.1, -.4, q.z) * neck; return q + vec3(.13, 0., 5.52); }
+  float neck = smoothstep(-.66, -.48, q.z); q.y *= 1. + (uShape.x * smoothstep(-.02, -.3, q.z) + .17 * smoothstep(-.29, -.4, q.z)) * neck; q.z -= uShape.y * smoothstep(-.1, -.4, q.z) * neck; return q + vec3(.13, 0., 5.52); }
 `;
 root.Faces3D = { of, look, HEADS, BEARDS, SKINS, HAIRS, LOCKS, GROW, FUZZ };
 })(typeof window !== 'undefined' ? window : globalThis);
