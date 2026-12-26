@@ -9,6 +9,24 @@ const HC = 105; // the camera hangs this many feet above the ice: whatever is up
 const smooth = q => q * q * (3 - 2 * q), rot = (a, x, y) => { const c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; };
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 
+// How a goalie waits, which only the 3D view shows: tall and at ease while the puck is far away, lower as it comes near, his weight now on one skate and now on the other, his eyes on
+// the puck, and his head round whoever stands in the way of them. Once a shot is being drawn he is still. All on damped springs by the clock of the match, so it is the same at any
+// rate of frames and stands still in a pause. Kept here and not in the match. tall, deep, peek and set go from 0 to 1 (peek and w to either side), look, nod in radians.
+// sad, from 0 to 1, is the goal he has just let in: every view shows that
+const WAIT = new WeakMap(), spring = (o, k, to, w, dt) => { const s = o[k], e = s[0] - to, a = (s[1] + w * e) * dt, f = Math.exp(-w * dt); s[0] = to + (e + a) * f; s[1] = (s[1] - w * a) * f; };
+const ready = (p, M) => {
+  let o = WAIT.get(p); const dt = o ? M.t - o.at : 0, jump = !o || dt < 0 || dt > 0.3; if (!jump && dt === 0) return o.out;
+  if (jump) { const s = o || {}; WAIT.set(p, o = { ph: (p.a.num || 1) * 1.7, side: 0, since: 0, until: 0 }); for (const k of ['tall', 'deep', 'w', 'look', 'nod', 'peek', 'set', 'go', 'sad']) o[k] = [s[k] ? s[k][0] : 0, 0]; }
+  const pk = M.puck, c = Math.cos(p.face), n = Math.sin(p.face), dx = pk.x - p.x, dy = pk.y - p.y, d = hyp(dx, dy), on = M.state === 'play' || M.state === 'faceoff', by = pk.c && pk.c.pos !== 'G' ? pk.c : null, ours = pk.c && pk.c.team === p.team, vl = p.vy * c - p.vx * n, vf = p.vx * c + p.vy * n;
+  const tall = !on ? 1 : clamp(smooth(clamp((d - 34) / 34, 0, 1)) + (ours ? 0.35 : 0), 0, 1), deep = on && !ours ? 1 - smooth(clamp((d - 10) / 18, 0, 1)) : 0, set = on && (pk.shot && pk.shot.by.team !== p.team || by && !ours && by.wind > 0) ? 1 : 0, sad = p.sad !== undefined && (M.state === 'dead' || M.state === 'over') && M.why === 'goal' && M.t - p.sad < 6 && !p.T.out ? 1 : 0;
+  // somebody between him and the puck: he looks round whoever is most in the way, on the side where he sees it sooner, and stays there for a moment
+  let hid = 0, near = 1.3; if (on && !ours && d > 9 && d < 62) for (const T of M.teams) for (const q of T.sk) { if (q === pk.c || q.fell) continue; const a = ((q.x - p.x) * dx + (q.y - p.y) * dy) / d, b = ((q.y - p.y) * dx - (q.x - p.x) * dy) / d; if (a > 3 && a < d - 3 && a < 32 && Math.abs(b) < near) { near = Math.abs(b); hid = b > 0 ? -1 : 1; } }
+  if (hid && hid !== o.side && (!o.side || M.t > o.since + 0.8)) { o.side = hid; o.since = M.t; } if (hid) o.until = M.t + 0.35; else if (M.t > o.until) o.side = 0;
+  o.ph += jump ? 0 : dt * (on ? 3.4 : 1.5); const rock = Math.sin(o.ph) * 0.62 + Math.sin(o.ph * 0.618 + 1) * 0.38, w = clamp(rock * (on ? lerp(0.75, 0.4, tall) : 0.5) * (1 - o.set[0]) + clamp((pk.vy * c - pk.vx * n) / 30, -1, 1) * (on ? 0.45 : 0) + clamp(vl / 9, -1, 1) * 0.5, -1, 1);
+  const to = { tall, deep, set, sad, w, look: clamp(angDiff(Math.atan2(dy, dx), p.face), -1.1, 1.1), nod: clamp(Math.atan2(4.6 - pk.z, Math.max(4, d)), 0.04, 0.62), peek: o.side, go: clamp((vf - 5) / 8, 0, 1) }, rate = { tall: 3.4, deep: 5, set: 16, sad: 6, w: 7, look: 15, nod: 9, peek: 8, go: 7 };
+  for (const k in to) if (jump) o[k] = [to[k], 0]; else spring(o, k, to[k], rate[k], dt); o.at = M.t; o.out = { breath: Math.sin(o.ph * 0.71 + 2) }; for (const k in to) o.out[k] = o[k][0]; return o.out;
+};
+
 class View {
   constructor(el) { this.el = el; this.zoom = 1; this.g = el.getContext('2d', { alpha: false }); this.cam = { x: 0, y: 0 }; this.parts = []; this.fx = []; this.feet = new Map(); this.rigs = new Map(); this.sprites = {}; this.trail = []; this.shake = 0; this.lamp = [0, 0]; this.bulge = [0, 0]; this.dent = [[0, 1], [0, 1]]; this.bottle = [null, null]; this.tactics = false; this.dim = 0; }
 
@@ -288,13 +306,13 @@ class View {
 
   // what the goalie is doing, for both views: how far into a save, how low, which pad, how far he reaches
   guard(p, M) {
-    const v = p.sv, age = v ? M.t - v.t0 : 9, keep = v && (v.held ? 3.2 : v.keep || 0.5), sad = p.sad !== undefined && M.state === 'goal' && M.t - p.sad < 6;
+    const v = p.sv, age = v ? M.t - v.t0 : 9, keep = v && (v.held ? 3.2 : v.keep || 0.5), r = ready(p, M), sad = r.sad; // sad: 0 to 1, on his knees with his head down after a goal against him
     // how far into the save he is: out fast, held, then back to his stance
     const ex = age < 0 || age > keep + 0.35 ? 0 : age < 0.13 ? 1 - (1 - age / 0.13) ** 2 : age < keep ? 1 : 1 - (age - keep) / 0.35, k = ex > 0 ? v.k : '', low = k === 'pad' || k === 'stick' || k === 'cover';
     const post = p.post ? sgn(-p.post * Math.sin(p.face)) || 1 : 0; p.pz = lerp(p.pz || 0, post, 0.2);
-    const dn = p.dn = lerp(p.dn || 0, p.down > 0.05 || p.slide > 0 || sad || (ex > 0 && low) ? 1 : ex > 0 ? 0.62 : Math.abs(p.pz) * 0.55, 0.3), sh = Math.sin(p.stride * 2.2) * clamp(hyp(p.vx, p.vy) / 9, 0, 1) * 0.13 * (1 - dn), kick = k === 'pad' ? sgn(v.off) * ex : p.slide > 0 ? -p.slideX * sgn(Math.sin(p.face) || 1) * -0.75 : 0, reach = v ? clamp(Math.abs(v.off) / S, 0.9, 2.5) : 1;
+    const dn = p.dn = lerp(p.dn || 0, p.down > 0.05 || p.slide > 0 || sad > 0.3 || (ex > 0 && low) ? 1 : ex > 0 ? 0.62 : Math.abs(p.pz) * 0.55, 0.3), sh = Math.sin(p.stride * 2.2) * clamp(hyp(p.vx, p.vy) / 9, 0, 1) * 0.13 * (1 - dn), kick = k === 'pad' ? sgn(v.off) * ex : p.slide > 0 ? -p.slideX * sgn(Math.sin(p.face) || 1) * -0.75 : 0, reach = v ? clamp(Math.abs(v.off) / S, 0.9, 2.5) : 1;
     const lean = ex > 0 && v ? clamp(v.off / S, -1, 1) * ex * (k === 'chest' || k === 'cover' ? 0.2 : 0.75) : 0;
-    return { v, ex, k, dn, sh, kick, reach, lean, sad };
+    return { v, ex, k, dn, sh, kick, reach, lean, sad, r };
   }
   // outline round a cloud of points, added to the path
   hull(L) {
@@ -319,8 +337,8 @@ class View {
       g.strokeStyle = 'rgba(40,56,74,.3)'; g.lineWidth = 0.035; g.beginPath(); for (const t of [0.27, 0.32, 0.64, 0.7]) { g.moveTo(...c(t, -1, 1)); g.lineTo(...c(t, 1, 1)); g.lineTo(...c(t, 1, -1)); } g.moveTo(...c(0, 0.62, 1)); g.lineTo(...c(1, 0.62, 1)); g.stroke();
     }
     // chest, arms and mask are drawn the way the skaters are; W turns his own x and y into the rink's
-    const base = this.flat, B3 = new root.HockeyBody.Painter(this.lens(p.x, p.y, ...this.tilt(p.x, p.y)), p), W = (x, y, z) => [...rot(p.face, x, y), z], solid = fn => { g.save(); g.setTransform(base); fn(); g.restore(); }, pk = M.puck, look = sad ? p.face : p.face + clamp(angDiff(Math.atan2(pk.y - p.y, pk.x - p.x), p.face), -1, 1);
-    const hold = 1.75 - dn * 0.5, body = B3.trunk(W(-0.6 + dn * 0.18, lean * 0.3, lerp(2.3, 1.35, dn)), p.face, lerp(0.8, sad ? 0.8 : 0.42, dn), lean * 0.3, look, sad ? 0.7 : 0.18), arm = (h, sd) => { const o = rot(p.face, -0.4, sd); solid(() => B3.sleeve(body.sho(sd), h, [o[0], o[1], -0.7])); };
+    const base = this.flat, B3 = new root.HockeyBody.Painter(this.lens(p.x, p.y, ...this.tilt(p.x, p.y)), p), W = (x, y, z) => [...rot(p.face, x, y), z], solid = fn => { g.save(); g.setTransform(base); fn(); g.restore(); }, pk = M.puck, look = p.face + clamp(angDiff(Math.atan2(pk.y - p.y, pk.x - p.x), p.face), -1, 1) * (1 - sad);
+    const hold = 1.75 - dn * 0.5, body = B3.trunk(W(-0.6 + dn * 0.18, lean * 0.3, lerp(2.3, 1.35, dn)), p.face, lerp(0.8, lerp(0.42, 0.8, sad), dn), lean * 0.3, look, lerp(0.18, 0.7, sad)), arm = (h, sd) => { const o = rot(p.face, -0.4, sd); solid(() => B3.sleeve(body.sho(sd), h, [o[0], o[1], -0.7])); };
     // hands: x, y and height. They go where the puck is going, as high as it is
     const bh = [0.86, -hs * (1.2 + dn * 0.22) + lean * 0.4, hold + 0.7], ch = [0.7 + dn * 0.1, hs * (1.28 + dn * 0.32) + lean * 0.4, hold + 1.1], vz = v && v.z !== undefined ? clamp(v.z, 1, 4.2) : 3;
     if (k === 'glove') { ch[0] = lerp(ch[0], 0.85, ex); ch[1] = lerp(ch[1], hs * Math.max(1.5, reach), ex); ch[2] = lerp(ch[2], vz, ex); } if (k === 'blocker') { bh[0] = lerp(bh[0], 0.95, ex); bh[1] = lerp(bh[1], -hs * Math.max(1.45, reach), ex); bh[2] = lerp(bh[2], vz, ex); }
