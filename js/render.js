@@ -257,10 +257,12 @@ class View {
     const q = this.ring; if (q && (q.t += dt) < 0.22) { const [x, y] = this.up(q.x, q.y, q.z), u = 1 - q.t / 0.22; g.strokeStyle = `rgba(255,236,190,${u})`; g.lineWidth = 0.2; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, r = 0.5 + (1 - u) * 2; g.moveTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); } else this.ring = null;
   }
 
-  // Has the person's team just won the puck? 1 at that moment, 0 from WON seconds later, and 0 for a pass that has arrived. By the clock of the match, but kept here, never in the match
+  // Has the person's team just won the puck, from the others, loose, at a faceoff or behind its own dump? 1 at that moment, 0 from WON seconds later, and 0 for a pass that has
+  // arrived. By the clock of the match, but kept here, never in the match. To be asked every frame, also while play is stopped: then it forgets who had the puck last
   won(M) {
-    const T = M.teams[M.user], c = M.puck.c, W = this.wins && this.wins.M === M && this.wins.t <= M.t ? this.wins : this.wins = { M, c: null, t: -9 }; if (M.state !== 'play') W.c = null;
-    else if (c && c !== W.c) { if (c.team === T.id && !(W.c && W.c.team === T.id && c.viaPass)) W.t = M.t; W.c = c; } return c && c.team === T.id ? clamp(1 - (M.t - W.t) / WON, 0, 1) : 0;
+    const T = M.teams[M.user], { c, pass } = M.puck, W = this.wins && this.wins.M === M ? this.wins : this.wins = { M, c: null, to: null, t: -9 }; if (M.state !== 'play') { W.c = W.to = null; return 0; }
+    if (!c) W.to = pass && !pass.fo && pass.to || null; else if (c !== W.c) { if (c.team === T.id && !(W.c && W.c.team === T.id && W.to && c.viaPass)) W.t = M.t; W.c = c; W.to = null; }
+    return c && c.team === T.id ? clamp(1 - (M.t - W.t) / WON, 0, 1) : 0;
   }
 
   rings(M, ui) {
@@ -268,7 +270,7 @@ class View {
     const ring = (p, r, w, col, a = 1, from = 0, to = TAU) => { g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(p.x, p.y, r, from, to); g.stroke(); g.globalAlpha = 1; };
     if (live) for (const p of T.sk) if (p !== c) ring(p, 2.9, 0.16, T.def.color, T.has ? 0.5 : 0.22);
     // whoever has it stands in a yellow spot, over the rings of the others: see marksOf() in view3d.js
-    const now = live ? this.won(M) : 0; if (live && T.sk.includes(c)) { const R = 3.6, far = R + now * now * 13; ring(c, R / 2, R, LIT, 0.4 + 0.6 * Math.min(1, now * 2)); ring(c, R, 0.6, LIT); ring(c, R + 0.42, 0.24, '#111820', 0.9); if (now) { ring(c, far, 0.9, LIT); ring(c, far + 0.57, 0.24, '#111820', 0.9); } }
+    const now = this.won(M); if (live && T.sk.includes(c)) { const R = 3.6, far = R + now * now * 13; ring(c, R / 2, R, LIT, 0.4 + 0.6 * Math.min(1, now * 2)); ring(c, R, 0.6, LIT); ring(c, R + 0.42, 0.24, '#111820', 0.9); if (now) { ring(c, far, 0.9, LIT); ring(c, far + 0.57, 0.24, '#111820', 0.9); } }
     // your goalie has the puck: the ring runs out like a clock, and then he covers it
     if (live && c === T.g && c.how !== 'cover') { const left = M.crease(c) ? clamp(1 - (M.t - c.heldT) / root.Hockey.G.hold, 0, 1) : 1; ring(c, 4.2, 0.6, LIT, 0.35); ring(c, 4.62, 0.24, '#111820', 0.9); ring(c, 4.2, 0.6, LIT, 1, Math.PI / 2, Math.PI / 2 + TAU * left); }
     const q = M.queue; if (q) { const x = q.k === 'pass' ? q.to.x : 0, y = q.k === 'pass' ? q.to.y : 89 * T.dir, r = 3.7 + Math.sin(this.time * 16) * 0.5; g.setLineDash([1.1, 0.8]); g.lineWidth = 0.4; g.strokeStyle = '#111820'; g.beginPath(); g.arc(x, y, q.k === 'pass' ? r : r + 1.5, 0, TAU); g.stroke(); g.setLineDash([]); }
