@@ -104,7 +104,6 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - `test/gems.js` can fail by chance: if its game ends without a big save, it waits at the final whistle for a timer that never runs. A test only, not the game.
 - On a breakaway on a narrow phone the Shoot button lies over the end of the second tip ("further out to go wide"). Seen in round 26; the shootout and penalty shots have no such button.
 - At the start of a shootout or a penalty shot "You shoot" lies over the shooter's legs and can hardly be read, above two more lines of tips.
-- At a faceoff the score and the faceoff window cover most of the 3D screen behind the net, so that it reads as clutter.
 - `test/play3d.js taps` can fail by a hair, as 4% of teammates are off the screen at the usual camera angle instead of 2%, since passes go forward through the middle. It goes with 7 under "Found by the critic".
 - A defenceman or the man at the net sometimes stands in his own goalie or the other team's: skaters now make way for each other (`HockeyAI.apart()`), but not for goalies, and `test/crowd.js` counts skaters only. How often?
 - About once in a player-minute a knee snaps as the leg swings back, mostly in crossovers. Does it show in slow motion? The place to look is the limit on the foot in `pose()` (`z * 4`).
