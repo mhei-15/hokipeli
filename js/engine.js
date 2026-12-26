@@ -1005,7 +1005,7 @@ class Match {
     for (const o of this.teams[1 - p.team].sk) { const l = hyp(o.x - p.x, o.y - p.y); if (l > 6 || o.stun > 0 || o.fell) continue; const v = (P ? TIED.ONE : TIED.SHOT) * (o.T.person && !p.T.person ? TIED.MILD : 1) * clamp((6 - l) / 2.5, 0, 1) * o.a.def / p.a.hand * o.T.bite * (1 - STICK * o.T.slack); if (v > q) { q = v; by = o; } }
     if (!by || this.rand() >= Math.min(q, 0.9)) return false;
     const a = P ? atan2(pk.vy, pk.vx) + this.gauss() * 0.5 : atan2(89 * dir - p.y, -p.x) + this.gauss() * 0.9, w = P ? hyp(pk.vx, pk.vy) * (0.25 + this.rand() * 0.4) : 10 + this.rand() * 14;
-    pk.c = pk.pass = pk.from = null; pk.dump = false; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.last = p; pk.lastT = this.t; p.noTouch = 0.5; p.one = null; p.wind = 0; if (!by.clip) by.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y }; this.emit('battle', { v: 20 }); return true;
+    pk.c = pk.pass = pk.from = null; pk.dump = false; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.last = p; pk.lastT = this.t; p.noTouch = 0.5; p.one = null; p.wind = 0; if (!by.clip) by.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y }; this.emit('battle', { v: 20, p }); return true;
   }
 
   // In their own end, men with a lead to protect all stay on the right side of the puck and get their sticks in; a team that presses is caught up the ice and has fewer there
