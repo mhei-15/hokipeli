@@ -203,7 +203,7 @@ class Sound {
   frame(M, dt) {
     const c = this.ctx; if (!c) return; const p = M.puck, danger = M.state === 'play' ? Math.max(0, (Math.abs(p.y) - 45) / 45) * 0.35 : 0;
     this.cheer = Math.max(0, (this.cheer || 0) - dt); this.mood = Math.max(danger, this.mood - dt * 0.45); const t = c.currentTime;
-    this.crowd.g.gain.setTargetAtTime(0.085 + this.mood * 0.12 + (this.cheer > 0 ? 0.35 : 0), t, 0.25); this.roar.g.gain.setTargetAtTime(this.mood * 0.11 + (this.cheer > 0 ? 0.5 : 0), t, 0.18);
+    const h = this.house === undefined ? 1 : this.house; /* how large the crowd is: less than 1 only in the small rinks of a career */ this.crowd.g.gain.setTargetAtTime((0.085 + this.mood * 0.12 + (this.cheer > 0 ? 0.35 : 0)) * h, t, 0.25); this.roar.g.gain.setTargetAtTime((this.mood * 0.11 + (this.cheer > 0 ? 0.5 : 0)) * h, t, 0.18);
     const k = p.c, s = k ? Math.hypot(k.vx, k.vy) : 0; let turn = 0; if (k) { const a = Math.atan2(k.vy, k.vx); turn = Math.abs(Math.atan2(Math.sin(a - (this.la || a)), Math.cos(a - (this.la || a)))) / Math.max(dt, 0.004); this.la = a; } this.turn = (this.turn || 0) * 0.85 + turn * 0.15;
     const live = M.state === 'play'; let push = 0; for (const p of M.players) push += p.pushing; push /= 10;
     this.edge.g.gain.setTargetAtTime(live && k ? Math.min(0.11, s * 0.0012 + this.turn * s * 0.0017) : 0, t, 0.06); this.edge.fl.frequency.setTargetAtTime(1500 + s * 110, t, 0.08); this.bed.g.gain.setTargetAtTime(live ? 0.015 + push * 0.045 : 0, t, 0.25);

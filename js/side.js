@@ -83,7 +83,7 @@ class Side {
   }
   // the centre circle again, turned so that it reads from this side
   emblem() {
-    const v = this.v, key = v.crestKey + v.q; if (key === this.ek) return; this.ek = key; const q = v.q, c = this.logo = cv(26 * q, 26 * q), g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 13 * q, 13 * q); g.rotate(-Math.PI / 2); v.emblem(g);
+    const v = this.v, key = v.crestKey + v.q; if (key === this.ek) return; this.ek = key; const q = v.q, c = this.logo = cv(26 * q, 26 * q), g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 13 * q, 13 * q); g.rotate(-Math.PI / 2); if (!(v.crest && v.crest.place && v.crest.place.rink < 2)) v.emblem(g); /* none on a pond */
   }
 
   // ---------- small tools ----------

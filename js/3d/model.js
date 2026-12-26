@@ -163,5 +163,5 @@ function keeper(p, M, G, cs, up) {
   const L = { [1]: leg(1), [-1]: leg(-1) }; for (const sd of [1, -1]) { const F = L[sd].foot; F.o = [F.o[0], F.o[1], Math.max(0, F.o[2], dn > 0.3 ? 0.06 : 0)]; }
   return { keeper: true, hip, fwd, u, s, f, left, head: frame(hc0, [hc * nc, hn * nc, -nn], [-hn, hc, 0], [hc * nn, hn * nn, nc]), arm: sd => Object.assign(A[sd], { held: sd > 0 ? C : K }), leg: sd => L[sd], stick: { butt: S0.o, mid: S0.o, heel: S0.o, d, side: S0.y, blade } };
 }
-root.Skater3D = { keeper, build, skin, joints, MAT, B, BONES, HEAD, HIP };
+root.Skater3D = { keeper, build, skin, joints, MAT, B, BONES, HEAD, HIP, tools: { nets, smin, smax, ell, box, cone, sm, lerp, clamp, add, unit, helmet, REST_K } }; // tools: for gear.js
 })(typeof window !== 'undefined' ? window : globalThis);

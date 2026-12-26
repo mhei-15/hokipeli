@@ -56,7 +56,7 @@ class View extends Flat {
   // ---------- one frame ----------
   draw(M, dt, fr, ui) {
     if (this.padB > 100 && this.scene && this.scene.ready && dt > 0) { this.owed = (this.owed || 0) + dt; if (this.odd = !this.odd) return; dt = this.owed; this.owed = 0; } // the game behind the menu makes do with 30 frames
-    const c = this.aim(), A = this.scene && this.scene.arena; this.show(M, dt, fr, c, { rings: ui ? this.marksOf(M) : null, props: A && [A.still, A.far, A.near, ...A.nets], panes: A && [A.glass] }); this.over(M, dt);
+    const c = this.aim(), A = this.scene && this.scene.arena; this.show(M, dt, fr, c, { rings: ui ? this.marksOf(M) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above], panes: A && [A.glass] }); this.over(M, dt);
   }
   // an error in here must not leave a game nobody can see: classic then, and the error is still heard of
   show(M, dt, fr, cam, o) { try { this.shoot(M, dt, fr, cam, o); } catch (e) { this.scene = null; setTimeout(() => { throw e; }); if (this.fail) this.fail(); } }
@@ -93,7 +93,7 @@ const NONE = new Proxy({}, { get: () => () => { }, set: () => true });
 class Side {
   constructor(view) { this.v = view; this.trail = []; this.pz = 0; this.x = this.y = 0; this.w = 60; }
   camera(M, dt, e, hot, snap) { const p = M.puck, k = snap ? 1 : 1 - Math.exp(-dt * 4.5), asp = this.v.w / this.v.h, want = hot ? lerp(30, 56, clamp(asp - 0.5, 0, 1)) : lerp(46, 84, clamp(asp - 0.5, 0, 1)); this.x = lerp(this.x, p.x * 0.75, k); this.y = lerp(this.y, clamp(p.y + clamp(p.vy * 0.12, -6, 6), -82, 82), k); this.w = lerp(this.w, want, snap ? 1 : 1 - Math.exp(-dt * 2.2)); }
-  draw(M, dt, fr) { const v = this.v, A = v.scene && v.scene.arena, eye = [100, 0, 38], at = [this.x, this.y, 2.6], D = hyp(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]); v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * Math.atan(Math.min(this.w / 2 / D / (v.w / v.h), 0.9)), near: 12, reach: 42, reachY: 42, focus: [at[0], at[1], 0] }, { cs: 1.38, puck: 2, rings: null, props: A && [A.still, A.far, ...A.nets], panes: null, cube: true, low: true }); }
+  draw(M, dt, fr) { const v = this.v, A = v.scene && v.scene.arena, eye = [100, 0, 38], at = [this.x, this.y, 2.6], D = hyp(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]); v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * Math.atan(Math.min(this.w / 2 / D / (v.w / v.h), 0.9)), near: 12, reach: 42, reachY: 42, focus: [at[0], at[1], 0] }, { cs: 1.38, puck: 2, rings: null, props: A && [A.still, A.far, ...A.nets, ...A.above], panes: null, cube: true, low: true }); }
 }
 
 // ---------- one against one ----------
@@ -111,7 +111,7 @@ class ShotCam extends root.HockeyShotCam {
     // whoever comes between the camera and the man with the puck is only hinted at
     const fade = p => { if (p === s.p || p === s.g || this.u < 0.5) return 1; const d = this.P(p.x, p.y, 0)[3]; return d < (s.me ? 17 : 9) ? clamp((d - 6) / 11, 0, 0.9) : 1; };
     v.show(M, dt, fr, { eye, at: [eye[0] - this.c * this.cp, eye[1] + this.n * this.cp, eye[2] - this.sp], up: [-this.c * this.sp, this.n * this.sp, this.cp], fov: 2 * Math.atan(H / 2 / F), shift: 2 * this.oy / H - 1, near: lerp(12, 1.5, this.way), reach: lerp(56, 30, this.way), reachY: lerp(88, Math.max(26, Math.abs((s.me ? 95 : -100) - mid) + 6), this.way), focus: [lerp(v.f.x * 0.4, s.p.x * 0.5, this.way), lerp(v.f.y + 22, mid, this.way), 0] },
-      { cs: this.B, puck: lerp(3.4, 2, this.way), rings: on > 0 && v.M === M && !M.phase ? v.marksOf(M).map(q => Object.assign(q, { a: q.a * on })) : null, props: A && [A.still, A.far, A.near, ...A.nets], panes: A && [A.glass], fade, not: idle, near: true, cube: Z < 21 && this.way > 0.8 }); // the cube only once the camera is well below it
+      { cs: this.B, puck: lerp(3.4, 2, this.way), rings: on > 0 && v.M === M && !M.phase ? v.marksOf(M).map(q => Object.assign(q, { a: q.a * on })) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above], panes: A && [A.glass], fade, not: idle, near: true, cube: Z < 21 && this.way > 0.8 }); // the cube only once the camera is well below it
     if (!v.scene || !v.scene.ready) return; this.time += dt; const cue = s.cue && !s.me && !s.over, lamp = v.lamp[0] > 0 || v.lamp[1] > 0; if (pk.c || pk.hidden) this.trail.length = 0; else if (dt > 0) { this.trail.push([pk.x, pk.y, pk.z * UP + 0.1]); if (this.trail.length > 9) this.trail.shift(); }
     if (!cue && !this.mark && !lamp && this.trail.length < 2) return; const g = this.g = v.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.lineJoin = 'round'; g.lineCap = 'butt';
     for (let i = 1; i < this.trail.length; i++) { const a = this.P(...this.trail[i - 1]), b = this.P(...this.trail[i]); if (a[3] < 3 || b[3] < 3) continue; g.strokeStyle = `rgba(30,38,48,${0.3 * i / this.trail.length})`; g.lineWidth = 0.34 * b[2]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } // the way of the shot, or it is hard to follow

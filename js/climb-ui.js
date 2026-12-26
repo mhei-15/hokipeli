@@ -85,7 +85,7 @@ class Climber {
   paint(t) { const e = this.at_(t), on = e && e.contains(root.document.activeElement); if (!e) return; e.outerHTML = this.slot(t); const b = on && this.at_(t).querySelector('button'); if (b) b.focus(); }
 
   // ---------- a game ----------
-  match() { const S = this.S, me = C.team(S); this.shot = null; this.ones = this.late = 0; this.done = false; return { career: true, title: S.game.title, period: C.period(S), teams: [me, C.other(S.game.i, S)], crest: me }; }
+  match() { const S = this.S, me = C.team(S); this.shot = null; this.ones = this.late = 0; this.done = false; return { career: true, title: S.game.title, period: C.period(S), teams: [me, C.other(S.game.i, S)], crest: { ...me, place: C.scene(S, S.game.i) } }; }
   // Something has happened in the game: what a task may ask for is noted, and how it stands
   saw(e, M) {
     if (e.k === 'shot') this.shot = e; if (e.k === 'goal' && e.team === 0 && this.shot && this.shot.one && this.shot.p.a === e.g.who) this.ones++; if (e.k === 'goal' && e.team === 0 && M.period > 3 && M.up(M.teams[0]) > 0) this.late++; // the match itself counts power plays only up to overtime
