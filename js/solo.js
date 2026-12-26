@@ -3,9 +3,11 @@
 // With two people only the shooter plays it: the goalie is the computer's, whoever's he is. s.me: a person shoots; whose breakaway it is says s.p.team.
 // A shot is stopped when something of the goalie really is where the puck passes him: his body as he stands or kneels there, or the glove, blocker,
 // pad or stick he has thrown out, as far as it has got. cover() has the measures, which are those of the drawn goalie.
+// Whoever is brought down from behind on a breakaway gets a penalty shot (this.free): play stops, he starts from centre ice, and nobody else is there. That is an attempt of the
+// shootout in the middle of a game, stepped by the same attempt() with the same goalie, and afterwards the game goes on with a faceoff.
 (function (root) {
 'use strict';
-const { Match, G, CLIPS, clamp, lerp, hyp, sgn, angDiff } = root.Hockey, { sin, cos, atan2, exp } = root.Hockey.maths;
+const { Match, G, CLIPS, clamp, lerp, hyp, sgn, angDiff, board } = root.Hockey, { sin, cos, atan2, exp } = root.Hockey.maths;
 const TALL = 1.2; // the cameras draw nets and heights this much larger (UP in side.js), so what covers what is measured in drawn feet
 const OUT = 0.15; // seconds for a glove or a pad to get all the way out, as in View.guard()
 // easy, normal, hard
@@ -25,9 +27,12 @@ const LV = {
 // the goalie against a man coming in from the side: at most so far off his line, so much nearer the goal line, and leaning to the near post; and how much less of the net the computer's goalie fills
 const SET = { cap: 0.7, flat: 0.7, post: 0.7, slim: 1.08 };
 
+// A beaten man who is still within a stick's length behind him hooks him down now and then: how often a second, and how near (feet)
+const HAUL = { often: 0.5, near: 6 }, TRIPS = ['Tripping', 'Hooking', 'Slashing'];
+
 const solo = {
   // sharp: in a game their goalie is a little better than in the shootout, or breakaways alone would add a goal a game
-  level(n, sharp) { this.lv = {}; for (const k in LV) this.lv[k] = LV[k][n === undefined ? 1 : n]; this.lv.slim = sharp ? 1 : SET.slim; if (sharp) { this.lv.read *= 0.88; this.lv.miss *= 0.75; } },
+  level(n, sharp) { this.lvN = n; this.lv = {}; for (const k in LV) this.lv[k] = LV[k][n === undefined ? 1 : n]; this.lv.slim = sharp ? 1 : SET.slim; if (sharp) { this.lv.read *= 0.88; this.lv.miss *= 0.75; } },
   // p is alone with the other team's goalie
   alone(p) {
     const O = this.teams[1 - p.team], g = O.g, e = p.T.dir, me = p.T.person, D = 89 - p.y * e, r = () => this.rand();
@@ -36,10 +41,10 @@ const solo = {
     else { const u = r(), wide = Math.abs(p.x) > 10, side = wide ? sgn(p.x) : r() < 0.5 ? -1 : 1, k = wide || u < 0.35 ? 'wide' : u < 0.72 ? 'deke' : 'straight'; s.plan = { k, s: side, at: Math.min(k === 'deke' ? 13 + r() * 4 : k === 'wide' ? 14 + r() * 9 : 20 + r() * 9, Math.max(12, D - 24)), far: 13 + r() * 9, fake: r() < this.lv.fake, lane: (r() - 0.5) * 8 }; }
     return s;
   },
-  leave(why) { const s = this.solo; if (!s) return; s.over = why; this.solo = null; this.emit('solo', { on: false, why, me: s.me }); },
+  leave(why) { const s = this.solo; if (!s) return; s.over = why; if (this.phase) { if (why === 'poke') this.done('poke'); return; } /* an attempt ends with done() */ this.solo = null; this.emit('solo', { on: false, why, me: s.me }); },
   // In a game, every step: is somebody through on goal, and is he still? It begins far enough out for the camera to get there
   watch(dt) {
-    const pk = this.puck, c = pk.c; let s = this.solo;
+    const pk = this.puck, c = pk.c; let s = this.solo; if (c && !this.duo && this.clear(c) && this.chased(c, dt)) return;
     if (!s) {
       if (!c || c.pos === 'G' || c.wind > 0 || c.stun > 0 || !c.alone || c.T.offs || this.teams[1 - c.team].out || this.teams[1 - c.team].g.away) { this.freeT = 0; return; }
       const D = 89 - c.y * c.T.dir; if (D < (c.T.person ? 38 : 44) || D > 74 || Math.abs(c.x) > 30 || this.t - c.gotT < 0.12 || this.teams[1 - c.team].sk.some(o => hyp(o.x - c.x, o.y - c.y) < 7)) { this.freeT = 0; return; }
@@ -50,6 +55,50 @@ const solo = {
       s.held = cut ? s.held + dt : 0; if (s.held > 0.2 && !s.aim) { this.leave('caught'); return; } this.drive(dt); this.minder(dt);
     } else if (!shot || pk.shot.done && pk.y * e > 90) this.leave(c ? 'lost' : 'loose'); else this.minder(dt);
   },
+
+  // ---------- penalty shots ----------
+  // Has p only the goalie left to beat? On a breakaway, and also when nobody made a breakaway of it, as somebody was at his heels from the start or he got the puck close in
+  clear(p) {
+    if (this.solo && this.solo.p === p) return true; const d = p.T.dir, y = p.y * d, O = this.teams[1 - p.team];
+    return p.pos !== 'G' && !!p.alone && y > 0 && y < 80 && Math.abs(p.x) < 30 && this.t - p.gotT > 0.12 && !p.T.offs && !O.out && !O.g.away && !O.sk.some(o => !o.fell && o.y * d > y + 2);
+  },
+  // Somebody he has beaten, close behind him, may hook him down. Whoever is shooting gets his shot away
+  chased(p, dt) {
+    const d = p.T.dir; if (p.wind > 0 || p.stun > 0 || this.delayed) return false;
+    for (const o of this.teams[1 - p.team].sk) { const l = hyp(o.x - p.x, o.y - p.y); if (o.fell || o.stun > 0 || l > HAUL.near || (o.y - p.y) * d > -0.4 * l || this.rand() >= HAUL.often * this.foulRate * dt) continue; o.clip = { k: 'poke', t0: this.t, x: p.x, y: p.y }; this.foul(o, TRIPS[Math.floor(this.rand() * TRIPS.length)], p); return true; }
+    return false;
+  },
+  // o has fouled p from behind. Is that a penalty shot? Then down he goes, and nobody goes to the box. Not between two people: nobody would play the goalie
+  hauled(o, p, kind) {
+    const pk = this.puck, d = p.T.dir; if (!this.solos || this.duo || this.phase || pk.c !== p || p.wind > 0 || !this.clear(p)) return false;
+    this.fall(p, hyp(p.vx, p.vy) > 1 ? atan2(p.vy, p.vx) : p.face, 0, false, board(p.x, p.y)); Object.assign(p.fell, { k: 'front', dur: 2 }); /* flat on his front, for all to see */ this.loosen(p, p.vx, p.vy, 9);
+    this.free = { a: p.a, team: p.team, by: o.a, kind }; this.whistle('shot', sgn(pk.x || 1) * 22, 69 * d); this.stateT = 3; this.emit('award', { team: p.team, a: p.a, by: o.a, kind }); return true;
+  },
+  // everybody is on his feet again: he takes it himself
+  award() {
+    const F = this.free, T = this.teams[F.team], O = this.teams[1 - F.team]; O.out = 0; O.back = false; if (T.out === 1) T.out = 0; // their goalie is needed
+    T.st.free = (T.st.free || 0) + 1; this.level(this.lvN); this.stage(T.sk.find(p => p.a === F.a) || T.sk[0], O.sk[0]); this.emit('setup', { free: true }); this.emit('solo', { on: true, me: this.solo.me, free: true });
+  },
+  // p at centre ice with the puck, the goalies in their nets. q only stands at the bench: the engine always wants an opponent
+  stage(p, q) {
+    const T = p.T, O = q.T, d = T.dir, pk = this.puck; Object.assign(pk, { x: 0, y: -1.5 * d, vx: 0, vy: 0, z: 0, vz: 0, wob: 0, c: null, pass: null, shot: null, last: null, from: null, hidden: false, inNet: false, dump: false }); T.sk = [p]; O.sk = [q]; this.place(p, 0, -6 * d); this.place(q, -40, -14 * d);
+    for (const S of this.teams) { const g = S.g; Object.assign(g, { x: 0, y: -84.5 * S.dir, vx: 0, vy: 0, down: 0, face: S.dir * Math.PI / 2, hip: S.dir * Math.PI / 2, seen: [], sv: null, how: '', slide: 0, stun: 0, post: 0, away: false, clip: null, stride: 0, reb: 0 }); S.wasIn = true; S.offs = false; S.has = S === T; }
+    this.roll(); this.delayed = this.ic = null; this.touches = []; this.endAfter = false; this.why = ''; this.offender = -1; this.hush(); Object.assign(this, { state: 'play', phase: 'ready', phT: 0, side: T.id, res: null });
+    pk.c = p; pk.last = p; p.gotT = this.t; p.dribble = 0; p.side = 0.8; p.rush = 0; const s = this.alone(p); s.wait = true; if (s.me) s.lane = (this.rand() < 0.5 ? -1 : 1) * (3 + this.rand() * 17); // he swings out to one side by himself, sometimes far, unless told otherwise
+  },
+  // one step of an attempt, until something has come of it
+  attempt(dt) {
+    const pk = this.puck, s = this.solo, { p, g, e } = s;
+    if (this.phase === 'ready') { p.tx = p.x; p.ty = p.y; p.urg = 0.1; if (this.phT > 1.2) { this.phase = 'go'; this.phT = 0; s.wait = false; this.emit('whistle', { why: 'start' }); } } else this.drive(dt);
+    p.shT = 0; this.move(p, dt); this.track(g, dt); if (this.phase === 'ready') { this.carryPuck(dt); return; } this.minder(dt); if (this.res) return; if (pk.c) { this.carryPuck(dt); return; }
+    this.freePuck(dt); if (this.res) return; const n = this.ev.length; if (this.state === 'dead' && this.why === 'goal') this.done('goal'); else if (!pk.shot) this.done(this.ev.slice(Math.max(0, n - 3)).some(x => x.k === 'post') ? 'post' : 'miss'); else if (pk.y * e > 89.4) this.done('miss');
+  },
+  // goal, save, post, miss or poke. After a goal the game goes on as after any other, otherwise with a faceoff in that zone (the shootout has a done() of its own)
+  done(res) {
+    if (this.res) return; const s = this.solo; s.over = this.res = res; this.phase = 'after'; this.phT = 0; if (res !== 'goal') { this.state = 'dead'; this.why = res; this.stateT = 2.4; this.emit('whistle', { why: 'over' }); }
+    this.solo = null; this.emit('solo', { on: false, why: res, me: s.me, free: true }); this.emit('done', { res, team: this.side });
+  },
+  settled() { if (this.phase) this.level(this.lvN, true); this.phase = ''; this.free = this.res = null; }, // back to the game
 
   // ---------- taps ----------
   // where in the net, x across (as the camera sees it) and z up, both in feet
@@ -102,7 +151,14 @@ const solo = {
     const q = a / (a - b || 1), x = lerp(ox, pk.x, q) - g.x, y = lerp(oy, pk.y, q) - g.y, off = -x * o + y * n, hs = g.a.left ? 1 : -1, k = this.cover(off, pk.z); S.z = pk.z; S.spot = pk.z < 0.9 && Math.abs(off) < 0.6 ? 'Five-hole' : (pk.z > 2 ? 'Top shelf' : 'Low') + (off * hs > 0 ? ', glove side' : ', blocker side'); if (!k) return false;
     if (k === 'pad' || k === 'stick') g.down = 0.8; this.stopped(k, off, S, hyp(pk.vx, pk.vy)); return true;
   },
-  stopped(k, off, S, v) { const g = this.solo.g; this.leave('save'); this.save(g, S, off, v, k); },
+  stopped(k, off, S, v) {
+    const { g, e } = this.solo; if (!this.phase) { this.leave('save'); this.save(g, S, off, v, k); return; }
+    // no rebounds in an attempt: the puck stays in the glove or bounces away, and that is it
+    const pk = this.puck, hold = { glove: 0.85, chest: 0.6 }[k] || 0; S.by.T.st.shots++; pk.shot = null; pk.last = g; if (!g.sv || !g.sv.to || this.t - g.sv.t0 > 0.85) g.sv = { k, off: clamp(off, -3.3, 3.3), z: pk.z, t0: this.t - 0.1 }; g.sv.hit = this.t; pk.y -= e; this.emit('save', { v, d: S.d, g, how: k, z: pk.z, free: !!this.free });
+    if (this.rand() < hold) { g.sv.held = true; g.sv.z = pk.z; Object.assign(g, { how: 'glove', at: [0.9, k === 'glove' ? clamp(off, -2.6, 2.6) : 0], heldT: this.t }); pk.vx = pk.vy = pk.vz = 0; pk.c = g; }
+    else { const a = g.face + (sgn(off) || 1) * (0.4 + this.rand() * 0.9), w = 14 + this.rand() * 22; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = { pad: 6, blocker: 10 }[k] * this.rand() || 2; pk.wob = 0.7; }
+    this.done('save');
+  },
   // their goalie goes for the shot once he has read it, sometimes goes down too early, and pokes at whoever comes too close. Yours only drops by himself
   minder(dt) {
     const s = this.solo, { p, g, e } = s, pk = this.puck, S = pk.shot; this.reach(); if (!s.me) { if (S && !g.sv && this.t - S.t0 > 0.1) g.down = Math.max(g.down, 0.4); return; }
@@ -133,5 +189,5 @@ const solo = {
   }
 };
 for (const k in solo) { if (k in Match.prototype) throw new Error('solo.js would replace Match.' + k); Match.prototype[k] = solo[k]; }
-root.HockeySolo = { LV, SET, TALL };
+root.HockeySolo = { LV, SET, TALL, HAUL };
 })(typeof window !== 'undefined' ? window : globalThis);
