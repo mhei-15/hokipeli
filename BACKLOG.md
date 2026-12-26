@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 36.
+Round 37: item 1, with two men on him a carrier loses the puck. Branch `claude/round-37`, entered 26 Dec 2026, 19:49 UTC.
 
 The critic's last round was 35, the next are 40 and 45, every fifth.
 
