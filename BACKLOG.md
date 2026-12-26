@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 18: the career, third step: gear that can be seen, and the stadium that grows. Branch `claude/round-18`, entered 26 Dec 2026, 02:16 UTC. Last round: 17.
+Nobody. Last round: 18.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
