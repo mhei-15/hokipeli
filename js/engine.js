@@ -156,6 +156,10 @@ const STICK = 0.2; // how much less often the sticks of a team with a slack of 1
 // LONG, LEAN: whoever has had it for that long is leaned on by one man alone as well, and slowed by up to so much. That is how the second one catches up with him; it never costs him the puck.
 // PAST: how fast he goes by them, in ft/s, for the time to count less than half
 const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.9, LONG: 2.5, LEAN: 0.34, PAST: 18 };
+// A puck that was dumped or cleared, and somebody at the boards it slides along (rim). MAN, PUCK: how close to them both have to be, in feet, HIGH: over that it flies past him on the glass.
+// STOP: how often it dies at his feet when it comes at 46 ft/s, as seen from him, LESS: so much less for every ft/s more, SLAP: a slapped one. Else it gets past him with a knock, and KEEP to
+// KEEP + VARY of its speed. SET: how long before it gets there he gets down for it, in seconds
+const RIM = { MAN: 5, PUCK: 3.5, HIGH: 4, STOP: 0.8, LESS: 0.02, SLAP: 0.5, KEEP: 0.45, VARY: 0.3, SET: 0.3 };
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
 class Match {
@@ -421,10 +425,10 @@ class Match {
     p.stun = Math.max(0, p.stun - dt); p.cool -= dt; p.hitCool -= dt; p.noTouch -= dt; p.stopCool -= dt; p.react = Math.max(0, p.react - dt); p.kneel = Math.max(0, p.kneel - dt); p.dekeCool -= dt;
     if (p.fell) { this.down(p, dt); return; }
     if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.fling) this.flung(p); else if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
-    const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' ? 0.62 : 0.34)) p.clip = null;
+    const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' || p.clip.k === 'rim' ? 0.62 : 0.34)) p.clip = null;
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
     let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt ? 1.07 : 1);
-    if (p.bk) max *= 0.82; if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (mine && (p.jam > 0 || p.lean > 0)) max *= 1 - Math.max(JAM.SLOW * clamp(p.jam / 0.8, 0, 1), p.lean || 0); if (p.one) max *= 0.6;
+    if (p.bk) max *= 0.82; if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.clip && p.clip.k === 'rim') max *= 0.45; if (mine && (p.jam > 0 || p.lean > 0)) max *= 1 - Math.max(JAM.SLOW * clamp(p.jam / 0.8, 0, 1), p.lean || 0); if (p.one) max *= 0.6;
 
     // where to: a settled player drifts in his spot instead of chasing every small change of it
     const [tx, ty, thru] = this.route(p), dx = tx - p.x, dy = ty - p.y, d = hyp(dx, dy), direct = mine || thru || p.thru || p.slot === 'receiving' || p.slot === 'puck race';
@@ -917,7 +921,7 @@ class Match {
     const a = atan2(ty - pk.y, tx - pk.x) + this.gauss() * 0.017 * (1.35 - 0.7 * (m && m.a.chem !== undefined && c.a.chem !== undefined ? Math.min(c.a.chem, m.a.chem) : 0.5)) * (2.1 - c.a.pass) * Math.max(near < 5 ? 1.8 : 1, 1 + hunt * 7), d = hyp(tx - pk.x, ty - pk.y);
     // lift it over a stick in the middle of the lane
     let sauce = false; if (d > 16 && d < 75) for (const o of opp.sk) { const q = segNear(pk.x, pk.y, tx, ty, o.x, o.y); if (q[1] < 4 && q[0] > 0.2 && q[0] < 0.72) sauce = this.rand() < 0.3 + (c.a.pass - 1) * 2; }
-    pk.c = null; pk.shot = null; pk.dump = !!pt; pk.z = pk.vz = pk.wob = 0; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team];
+    pk.c = null; pk.shot = null; pk.dump = !!pt; pk.sentT = this.t; pk.z = pk.vz = pk.wob = 0; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team];
     pk.pass = { by: c, to: pt ? null : m, t0: this.t, dur: d / v, tried: new Set(), sauce, len: d, sharp: !pt && pk.y * T.dir > 50 && (pk.y * T.dir > 78 || 89 - pk.y * T.dir < Math.abs(pk.x)) && Math.abs(tx) < 18 && ty * T.dir > 55 && ty * T.dir < 87 };
     c.noTouch = pt ? 0.6 : 0.4; c.clip = { k: 'pass', t0: this.t, a };
     if (!pt && !T.person) { const lx = tx * T.dir, ly = ty * T.dir; pk.pass.one = ly > 32 && ly < 85 && d > 12 && root.HockeyAI.xg(lx, ly) > 0.05 && this.rand() < 0.75; }
@@ -942,8 +946,26 @@ class Match {
     if (how !== 'quiet') this.emit('catch', { v: hyp(pk.vx, pk.vy), p });
   }
 
+  // At the boards nobody is air for a puck that was dumped in or cleared. Whoever is there gets down with his body, a skate and his stick against them (clip 'rim'), and it dies at his feet, the more often
+  // the slower it comes and the better he is, or gets by him with a knock. It counts once for each man and dump (p.rim). Not for those who sent it while it is still on its way in, they let it go by, nor for
+  // men who are offside. Reaching for it from further out on the ice is as hard as ever: that is in pickups(). True when somebody has touched it
+  rimmed(p) { const pk = this.puck, T = p.T; return p.pos !== 'G' && p.rim !== pk.sentT && !p.fell && !(p.stun > 0.25) && !(p.noTouch > 0) && !(T.offs && pk.y * T.dir > 25) && (!pk.from || pk.from[2] !== p.team || pk.y * T.dir > 26) && board(p.x, p.y).d < RIM.MAN; }
+  rim(v) {
+    const pk = this.puck; if (!pk.dump || pk.z > RIM.HIGH || v < 20) return false; const b = board(pk.x, pk.y); if (b.d > RIM.PUCK) return false; const ux = pk.vx / v, uy = pk.vy / v; let m = null, md = 1e9;
+    for (const p of this.players) {
+      if (!this.rimmed(p) || caged(p.x, p.y, pk.x, pk.y)) continue; const rx = p.x - pk.x, ry = p.y - pk.y, wx = pk.vx - p.vx, wy = pk.vy - p.vy, rv = hyp(wx, wy), al = rx * ux + ry * uy, d = hyp(rx, ry); if (rv < 30) continue; // that one he just picks up
+      if (al > 0 && d < 2 + rv * RIM.SET && !p.clip && !(p.wind > 0)) p.clip = { k: 'rim', t0: this.t, a: atan2(-b.ny, -b.nx), x: p.x - b.nx * (board(p.x, p.y).d - 0.8), y: p.y - b.ny * (board(p.x, p.y).d - 0.8) };
+      if (d < md && (d < 2.4 || al < 0 && d < 3.4)) { md = d; m = p; }
+    }
+    if (!m) return false; const p = m, rv = hyp(pk.vx - p.vx, pk.vy - p.vy), sees = Math.abs(angDiff(atan2(-uy, -ux), p.face)) < 1.9; p.rim = pk.sentT;
+    const q = sees ? (RIM.STOP - (rv - 46) * RIM.LESS) * (p.a.def + p.a.hand) / 2 * (0.5 + 0.5 * p.T.bite) * (1 - STICK * p.T.slack) * (pk.dump === 2 ? RIM.SLAP : 1) : 0, stop = this.rand() < clamp(q, 0, 0.92);
+    if (stop) { pk.vx = p.vx * 0.5 + this.gauss() * 2.5; pk.vy = p.vy * 0.5 + this.gauss() * 2.5; pk.dump = false; pk.z = pk.vz = 0; p.noTouch = 0.18; }
+    else { const w = v * (RIM.KEEP + this.rand() * RIM.VARY), a = atan2(pk.vy, pk.vx) + this.gauss() * 0.3; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 5; p.noTouch = 0.35; }
+    pk.pass = pk.shot = pk.from = null; pk.last = p; pk.wob = Math.max(pk.wob, 0.5); this.touch(p); this.emit('rim', { v: rv, p, stop }); return true;
+  }
+
   pickups(dt) {
-    const pk = this.puck, v = hyp(pk.vx, pk.vy);
+    const pk = this.puck, v = hyp(pk.vx, pk.vy); if (this.rim(v)) return;
     if (pk.pass && (v < 16 || this.t - pk.pass.t0 > (pk.pass.dur || 1) + 0.9)) pk.pass = null; // a pass that has died is anybody's puck
     const P = pk.pass;
     if (pk.inNet || !P && pk.z > 2.4) return; // in the net, or over everybody's stick
@@ -976,6 +998,7 @@ class Match {
         const foe = p.team !== P.by.team, reach = foe ? (P.sauce && pk.z > 0.5 ? 1.2 : P.sharp ? 2.9 + LOW.LONG : 2.9) : P.to === p ? 3.5 : 2.6;
         if (d > reach || P.tried.has(p)) continue;
         if (foe) {
+          if (pk.dump && v > 20 && board(pk.x, pk.y).d < RIM.PUCK && this.rimmed(p) && hyp(pk.vx - p.vx, pk.vy - p.vy) > 30) continue; // his body will be in its way: rim()
           P.tried.add(p); const age = this.t - P.t0;
           const pr = clamp((0.78 - (v - 40) * 0.005) * p.a.def * p.T.bite * (1 - STICK * p.T.slack) * Math.sqrt(this.tight(p.T)) * (age < 0.16 ? 0.45 : 1) * (d < 1.6 ? 1.15 : 0.85) * (p.react > 0 ? 0.6 : 1) * (P.sharp ? LOW.THICK : 1), 0.1, 0.88);
           if (this.rand() > pr) continue;
