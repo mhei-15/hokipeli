@@ -18,7 +18,7 @@ for (let g = 0; g < N; g++) {
   while (M.state !== 'over' && M.period < 4) {
     const pk = M.puck, was = [pk.vx, pk.vy]; M.step(1 / 120);
     if (L >= 0) { const c = pk.c, T = M.teams[0]; if (c && !c.team && M.state === 'play' && c.wind <= 0) { if (who !== c) { who = c; next = M.t + 0.45 + M.rand() * 0.5; } if (M.t > next) { next = M.t + 0.4; if (c.y > 45 && c.y < 84 && M.rand() < 0.5) M.tapShoot(0); else if (c.y < 25 && M.rand() < 0.3) { M.tapShoot(0, 0); M.lift(); } else { let b = null, bv = -9; for (const m of T.sk) if (m !== c) { const v = HockeyAI.lane(M, T, pk.x, pk.y, m.x, m.y, 65) * 1.2 + (m.y - c.y) * 0.022; if (v > bv) { bv = v; b = m; } } M.tapPass(b.x, b.y); } } } else who = null; }
-    let sent = null; for (const e of M.ev) { if (e.k === 'pass' && (M.puck.dump || !M.puck.pass && !M.puck.c) && e.p.pos !== 'G') sent = { p: e.p }; if (e.k === 'dump' && sent) sent.slap = e.slap; if (e.k === 'goal') o.goals++; } M.ev.length = 0;
+    let sent = null; for (const e of M.ev) { if (e.k === 'pass' && M.puck.dump && e.p.pos !== 'G' || e.k === 'dump') sent = { p: e.p, slap: e.slap }; if (e.k === 'goal') o.goals++; } M.ev.length = 0;
     if (sent) { const y = sent.p.y * sent.p.T.dir; D = { by: sent.p, k: sent.slap ? 'slap' : y > 25 ? 'space' : y > -2 ? 'dump' : 'clear', t0: M.t, met: new Map(), in: y > -2 && y < 25, deep: false }; o.sent[D.k] = (o.sent[D.k] || 0) + 1; }
     if (!D) continue;
     if (D.in) { const y = pk.y * D.by.T.dir; if (y > 32) D.deep = true; if (D.deep && y < 24 && !D.out && !pk.c) { D.out = true; o.out++; } }
