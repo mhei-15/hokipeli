@@ -51,6 +51,12 @@ The tactics are real, the big moments may be larger than life. The model is the 
 
 More in this spirit is welcome, for example over-the-top hits and dekes. Good ideas for new ones are wanted: they go to "Needs a decision" in the backlog, as a new mode or control is always asked first. They must not make the game harder to pick up, or much longer.
 
+### A game that was just right
+
+The first game against an NHL team in the career, played by the owner on 26 Dec 2026 and called honestly great: 3-2 in overtime, 8 shots to 12, a minute and a half in the end of the weaker team and a minute in the other. A lead late in the third to protect, a penalty shot saved, a penalty, and the other team level on the power play with seconds left. In overtime big chances against, then the puck carried down the ice, one pass after the other, and a one-timer into the top corner.
+
+What made it: few goals, every one of them earned, the stronger team pressing and still beatable, the lead never safe, and the best play of the game rewarded. Changes to gameplay should make more games like this one. Whoever makes defending, passing or the computer stronger looks at the career's NHL games too (`test/climb-bot.js`), not only at Normal and Hard: they are about right as they are.
+
 ## How it looks
 
 In this order:

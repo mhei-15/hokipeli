@@ -184,7 +184,7 @@ class Match {
     this.draws = !!opts.draws && people.length > 0; this.duo = two; this.brisk = !people.length || opts.level === undefined ? 0 : [-0.05, 0, 0.04][two ? 1 : opts.level]; this.faceoff = null; // faceoffs are fought for: see face()
     this.wins = opts.wins === undefined ? -1 : opts.wins; // a team that wins every faceoff, for practice
     this.free = null; this.phase = ''; this.phT = 0; this.side = 0; this.res = null; // a penalty shot (solo.js): who takes it, for what, and where the game goes on after a miss. phase: '' nothing, 'ready', 'go', 'after', as in the shootout; how long that has lasted; whose attempt it is, and what came of it
-    this.goals = [];
+    this.goals = []; this.calls = []; // calls: penalties, and penalty shots that were no goal, for the summary
     this.setupFaceoff(0, 0);
   }
 
@@ -257,7 +257,10 @@ class Match {
     const c = this.puck.c; if (c && c.team === p.team || !c && p.T.has) this.penalise();
   }
   penalise() { const T = this.delayed.T; this.whistle('penalty', sgn(this.puck.x || 1) * 22, -69 * T.dir); }
-  book() { const { p, T, kind } = this.delayed; this.delayed = null; T.box.push({ a: p, kind, t: this.minor }); T.st.pim += 2; this.teams[1 - T.id].st.pp++; this.emit('penalty', { team: T.id, a: p, kind }); }
+  book() { const { p, T, kind } = this.delayed; this.delayed = null; T.box.push({ a: p, kind, t: this.minor }); T.st.pim += 2; this.teams[1 - T.id].st.pp++; this.call({ team: T.id, a: p, kind }); this.emit('penalty', { team: T.id, a: p, kind }); }
+
+  // clock and period as for goals. In the break the next period has been counted already
+  call(c) { (this.calls = this.calls || []).push(Object.assign(c, { period: this.period - (this.state === 'break' ? 1 : 0), clock: this.clock })); }
 
   // ---------- pulling the goalie ----------
   pullUser(on, u = this.user) { this.pull(this.teams[u], on); }
@@ -369,8 +372,8 @@ class Match {
     if (this.clock <= 0) {
       this.clock = 0; this.emit('buzzer', {}); this.hush();
       if (this.solo) this.leave('time'); if (this.period >= 3 && this.teams[0].score !== this.teams[1].score) this.finish(); else if (this.period > 3 && this.ends) { this.state = 'over'; this.emit('level', {}); }
-      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = 0; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); }
-      return;
+      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = 0; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); if (this.delayed) this.book(); /* a foul still waiting for the whistle is called at the horn: the next period begins a man short */ }
+      this.delayed = null; return;
     }
     for (const T of this.teams) { T.lineT = 0; for (const p of T.sk) { p.shT += dt * (T.hunt ? 1.7 : 1); T.lineT += p.shT / T.sk.length; } /* pressing wears a line out */ T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
@@ -755,9 +758,9 @@ class Match {
     let sc = pk.shot && pk.shot.by.team === T.id ? pk.shot.by : (last && last.team === T.id ? last : null);
     if (!sc) sc = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b);
     if (pk.shot && !pk.shot.counted) { T.st.shots++; pk.shot.counted = true; } else if (!pk.shot) T.st.shots++;
-    pk.shot = null; this.scored = T.id; const opp = this.teams[1 - T.id]; if (this.period <= 3 && this.up(T) > 0 && opp.box.length) { opp.box.shift(); T.st.ppG++; } for (const S of this.teams) if (S.out && (S === opp || this.teams[0].score === this.teams[1].score)) S.back = true;
+    pk.shot = null; this.scored = T.id; const opp = this.teams[1 - T.id], pp = this.up(T) > 0 && opp.box.length > 0; if (this.period <= 3 && pp) { opp.box.shift(); T.st.ppG++; } for (const S of this.teams) if (S.out && (S === opp || this.teams[0].score === this.teams[1].score)) S.back = true;
     const as = (this.touches || []).filter(p => p.team === T.id && p.a !== sc.a).slice(-2).reverse().map(p => p.a);
-    const g = { team: T.id, period: this.period, clock: this.clock, who: sc.a, as: [...new Set(as)], x: pk.x * e, z: pk.z, spot: spot || '', en: !!opp.out }; if (this.phase && this.free) g.free = true; /* off a penalty shot */ this.goals.push(g); // en: into an empty net, or one the goalie was already leaving
+    const g = { team: T.id, period: this.period, clock: this.clock, who: sc.a, as: [...new Set(as)], x: pk.x * e, z: pk.z, spot: spot || '', en: !!opp.out }; if (this.phase && this.free) g.free = true; /* off a penalty shot */ if (pp) g.pp = true; this.goals.push(g); // en: into an empty net, or one the goalie was already leaving
     this.whistle('goal', 0, 0); this.teams[1 - T.id].g.sad = this.t; this.emit('goal', { team: T.id, g });
     if (this.period > 3) this.endAfter = true;
   }
