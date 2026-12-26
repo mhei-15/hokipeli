@@ -217,17 +217,19 @@ function events() {
   M.ev.length = 0;
 }
 const whose = g => HockeyTurn.is(M) ? 1 - g.team : g.team; // goals and calls are not turned with the match
-// how the goals came, for the result: when, who, from whom, and the score after it. Between them the penalties, and penalty shots that did not go in. Times count up from the start of the period, as on real score sheets
+// how the goals came, for the result: when, who, from whom, and the score after it. Between them the penalties, and penalty shots that did not go in. Times count up from the start of the period, as on real score sheets, and in the time of a real game
 function summary() {
   const el = (tag, t, c) => Object.assign(document.createElement(tag), { textContent: t || '', className: c || '' }), name = a => a.num + '\u00a0' + a.name, n = [0, 0], out = []; let per = 0;
-  const head = t => { const r = el('tr'), h = el('th', t); h.colSpan = 4; r.append(h); out.push(r); }, tm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const head = t => { const r = el('tr'), h = el('th', t); h.colSpan = 4; r.append(h); out.push(r); };
+  // as if a period had its real twenty minutes, or an overtime with a shootout after it five, so that late is late however long the periods are
+  const when = g => { const over = g.period > 3, len = over ? Math.max(120, M.periodLen) : M.periodLen, all = over && M.ends ? 300 : 1200, s = Math.min(all - 1, Math.max(0, Math.floor((len - g.clock) / len * all + 1e-6))); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const NO = { save: 'saved', post: 'off the iron', miss: 'wide', poke: 'poked away' };
   for (const g of [...M.goals, ...M.calls || []].sort((a, b) => a.period - b.period || b.clock - a.clock)) { // at the same time a goal comes first: that is what stopped play for the penalty
     if (g.period !== per) { per = g.period; head(per > 4 ? ['2nd', '3rd'][per - 5] ? ['2nd', '3rd'][per - 5] + ' overtime' : per - 3 + 'th overtime' : per > 3 ? 'Overtime' : ORD[per] + ' period'); }
-    const t = whose(g), r = el('tr'), who = el('td'), len = per > 3 ? Math.max(120, M.periodLen) : M.periodLen;
-    if (!g.who) { who.append(el('span', name(g.a)), el('small', g.shot ? 'Penalty shot, ' + NO[g.shot] : 'Penalty, ' + g.kind.toLowerCase())); who.colSpan = 2; r.className = 'call'; r.append(el('td', tm(Math.max(0, len - g.clock))), el('td', M.teams[t].def.short), who); out.push(r); continue; }
+    const t = whose(g), r = el('tr'), who = el('td');
+    if (!g.who) { who.append(el('span', name(g.a)), el('small', g.shot ? 'Penalty shot, ' + NO[g.shot] : 'Penalty, ' + g.kind.toLowerCase())); who.colSpan = 2; r.className = 'call'; r.append(el('td', when(g)), el('td', M.teams[t].def.short), who); out.push(r); continue; }
     n[t]++; const b = el('b', name(g.who)); if (g.pp) b.append(' ', Object.assign(el('abbr', 'PP'), { title: 'Power play goal' }));
-    who.append(b, el('small', (g.as.length ? (g.as.length > 1 ? 'Assists: ' : 'Assist: ') + g.as.map(name).join(', ') : g.free ? 'Penalty shot' : 'Unassisted') + (g.en ? '. Empty net' : ''))); r.append(el('td', tm(Math.max(0, len - g.clock))), el('td', M.teams[t].def.short), who, el('td', n[0] + '\u2013' + n[1])); out.push(r);
+    who.append(b, el('small', (g.as.length ? (g.as.length > 1 ? 'Assists: ' : 'Assist: ') + g.as.map(name).join(', ') : g.free ? 'Penalty shot' : 'Unassisted') + (g.en ? '. Empty net' : ''))); r.append(el('td', when(g)), el('td', M.teams[t].def.short), who, el('td', n[0] + '\u2013' + n[1])); out.push(r);
   }
   if (M.so) { const w = M.so[0] > M.so[1] ? 0 : 1, r = el('tr'), d = el('td', M.teams[w].def.name + ' win ' + Math.max(...M.so) + '\u2013' + Math.min(...M.so)); head('Shootout'); d.colSpan = 4; r.append(d); out.push(r); }
   $('sum').replaceChildren(...out);
