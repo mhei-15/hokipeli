@@ -45,7 +45,7 @@ const TASKS = {
 };
 const TASK = { often: 0.5, worth: 0.4, most: 1.5, top: 0.2 }; // how many bring one; what one is worth, as a share of the prize, to somebody who does not try; and (top) how much more the best of a league pays than one in the middle of it, as it is harder against him. most: no more than so many prizes
 // The loan shark. sums: what he lends at a time, never more than share of what the gear cost, but the first one to anybody. back: what he wants for it, in games games. Who cannot pay loses gear of that worth, used: and what is second-hand is worth that share of what it cost
-const LOAN = { sums: [400, 1000, 2500, 6000, 15000, 40000, 80000], share: 0.5, back: 1.6, games: 5, used: 0.5, most: 3 }, SHARK = 'Haimo Korko';
+const LOAN = { sums: [400, 1000, 2500, 6000, 15000, 40000, 80000], share: 0.5, back: 1.6, games: 5, used: 0.5, most: 3 }, SHARK = 'Aimo Korko';
 const HUSH = 0.15; // how many stay away after a humiliation, on top of those any loss costs, by how likely a win was
 // How hard an opponent is for the team as it is now, by how often an ordinary person beats him: [what it is called, at least so often]. An equal is just about easy, in beer league with its short games not quite
 const STEPS = [['Easy', 0.75], ['Medium', 0.55], ['Hard', 0.35], ['Very hard', 0]];
