@@ -269,6 +269,7 @@ class View {
     const g = this.g, u = M.user; if (u < 0 || !ui) return; const T = M.teams[u], c = M.puck.c, live = M.state === 'play';
     const ring = (p, r, w, col, a = 1, from = 0, to = TAU) => { g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(p.x, p.y, r, from, to); g.stroke(); g.globalAlpha = 1; };
     if (live) for (const p of T.sk) if (p !== c) ring(p, 2.9, 0.16, T.def.color, T.has ? 0.5 : 0.22);
+    if ((live || M.state === 'faceoff') && this.hot) for (const p of T.sk) if (p !== c && p.a.id === this.hot) for (const r of [2.9, 3.7]) ring(p, r, 0.3, T.def.color, 0.95); // whom the task of the career is about: two rings
     // whoever has it stands in a yellow spot, over the rings of the others: see marksOf() in view3d.js
     const now = this.won(M); if (live && T.sk.includes(c)) { const R = 3.6, far = R + now * now * 13; ring(c, R / 2, R, LIT, 0.4 + 0.6 * Math.min(1, now * 2)); ring(c, R, 0.6, LIT); ring(c, R + 0.42, 0.24, '#111820', 0.9); if (now) { ring(c, far, 0.9, LIT); ring(c, far + 0.57, 0.24, '#111820', 0.9); } }
     // your goalie has the puck: the ring runs out like a clock, and then he covers it

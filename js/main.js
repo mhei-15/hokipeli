@@ -167,7 +167,7 @@ function hudClock() {
   const s = Math.max(0, M.clock), m = Math.floor(s / 60); set('clk', s < 10 ? s.toFixed(1) : m + ':' + String(Math.floor(s % 60)).padStart(2, '0'));
 }
 function hud() {
-  strip();
+  strip(); view.hot = game && game.career && !duel ? climber.wanted() : null; // whom the task of the career is about: marked on the ice
   set('g0', String(M.teams[0].st.shots)); set('g1', String(M.teams[1].st.shots)); // shots on goal
   if (drill) { set('s0', String(drill.goals[0])); set('s1', String(drill.goals[1])); set('per', 'Try'); set('clk', String(drill.tries)); } else hudClock();
   if (M.user >= 0) {
@@ -228,11 +228,20 @@ function summary() {
     if (g.period !== per) { per = g.period; head(per > 4 ? ['2nd', '3rd'][per - 5] ? ['2nd', '3rd'][per - 5] + ' overtime' : per - 3 + 'th overtime' : per > 3 ? 'Overtime' : ORD[per] + ' period'); }
     const t = whose(g), r = el('tr'), who = el('td');
     if (!g.who) { who.append(el('span', name(g.a)), el('small', g.shot ? 'Penalty shot, ' + NO[g.shot] : 'Penalty, ' + g.kind.toLowerCase())); who.colSpan = 2; r.className = 'call'; r.append(el('td', when(g)), el('td', M.teams[t].def.short), who); out.push(r); continue; }
-    n[t]++; const b = el('b', name(g.who)); if (g.pp) b.append(' ', Object.assign(el('abbr', 'PP'), { title: 'Power play goal' }));
-    who.append(b, el('small', (g.as.length ? (g.as.length > 1 ? 'Assists: ' : 'Assist: ') + g.as.map(name).join(', ') : g.free ? 'Penalty shot' : 'Unassisted') + (g.en ? '. Empty net' : ''))); r.append(el('td', when(g)), el('td', M.teams[t].def.short), who, el('td', n[0] + '\u2013' + n[1])); out.push(r);
+    n[t]++; const b = el('b', name(g.who)); if (g.pp) b.append(' ', Object.assign(el('abbr', 'PP'), { title: 'Power play goal' })); if (g.en) b.append(' ', Object.assign(el('abbr', 'EN'), { title: 'Empty net goal' }));
+    who.append(b, el('small', (g.as.length ? (g.as.length > 1 ? 'Assists: ' : 'Assist: ') + g.as.map(name).join(', ') : g.free ? 'Penalty shot' : 'Unassisted'))); r.append(el('td', when(g)), el('td', M.teams[t].def.short), who, el('td', n[0] + '\u2013' + n[1])); out.push(r);
   }
   if (M.so) { const w = M.so[0] > M.so[1] ? 0 : 1, r = el('tr'), d = el('td', M.teams[w].def.name + ' win ' + Math.max(...M.so) + '\u2013' + Math.min(...M.so)); head('Shootout'); d.colSpan = 4; r.append(d); out.push(r); }
   $('sum').replaceChildren(...out);
+  $('three').replaceChildren(...stars().map((s, i) => { const r = el('li'); r.append(el('i', String(i + 1)), el('b', name(s.a)), el('small', M.teams[s.t].def.short + ', ' + s.say)); return r; }));
+}
+// The three stars: points, a goal a little more than an assist, and at the same number the winners first. A goalie for his saves, as long as he has let in few goals (two at most): ten saves and one goal against are about as good as two goals
+function stars() {
+  const L = new Map(), at = (a, t) => L.get(a) || L.set(a, { a, t, g: 0, s: 0 }).get(a), won = M.teams[0].score > M.teams[1].score ? 0 : 1, in_ = [0, 0], all = [0, 0];
+  for (const g of M.goals) { const t = whose(g); all[t]++; if (!g.en) in_[1 - t]++; at(g.who, t).g++; for (const a of g.as) at(a, t).s++; }
+  const out = [...L.values()].map(s => ({ ...s, v: s.g * 1.2 + s.s, say: [s.g && s.g + '\u00a0G', s.s && s.s + '\u00a0A'].filter(Boolean).join(' ') }));
+  M.teams.forEach((T, t) => { const n = Math.max(0, M.teams[1 - t].st.shots - all[1 - t]); if (n && in_[t] < 3) out.push({ a: T.g.a, t, v: n * 0.35 - in_[t] * 1.05, say: n + (n > 1 ? ' saves' : ' save') }); });
+  return out.filter(s => s.v > 0).map(s => ({ ...s, v: s.v + (s.t === won ? 0.1 : 0) })).sort((x, y) => y.v - x.v).slice(0, 3);
 }
 const more = () => { const e = $('tale'); e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 4); }; $('tale').onscroll = more; new ResizeObserver(more).observe($('tale')); // the last lines fade while there are more below
 const won = T => { $('shirt').innerHTML = HockeyLook.sweater(T.def.kit, T.def.short); $('res').style.setProperty('--fit', (150 / Math.max(3, ...$('res').textContent.split(' ').map(w => w.length))).toFixed(1) + 'vw'); }; // the winner's sweater, beside the result, and a long name of a club in smaller letters
