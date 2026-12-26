@@ -409,7 +409,7 @@ const AI = {
     for (const o of O.sk) { if (o === M.puck.c || taken.has(o)) continue; const l = X.me(o), q = hyp(l.x - x, l.y - y) - xg(-l.x, -l.y) * 12; if (q < bd) { bd = q; best = o; } }
     if (best) {
       taken.add(best); const l = X.me(best), gx = -l.x, gy = -89 - l.y, gl = hyp(gx, gy) || 1, hx = px - l.x, hy = py - l.y, hl = hyp(hx, hy) || 1, off = Math.min(3, gl * 0.3);
-      const mx = l.x + l.vx * 0.25 + gx / gl * off + hx / hl * 1.8, my = l.y + l.vy * 0.25 + gy / gl * off + hy / hl * 1.8; k *= 1 - 0.6 * LOOSE * X.slack; x = lerp(x, mx, k); y = lerp(y, my, k); if (role === 'front') { x = clamp(x, -9, 9); y = Math.min(y, -74); }
+      const mx = l.x + l.vx * 0.25 + gx / gl * off + hx / hl * 1.8, my = l.y + l.vy * 0.25 + gy / gl * off + hy / hl * 1.8; k = Math.min(0.9, k * (1 - 0.6 * LOOSE * X.slack)); x = lerp(x, mx, k); y = lerp(y, my, k); if (role === 'front') { x = clamp(x, -9, 9); y = Math.min(y, -74); }
     }
     const me = X.me(p), far = hyp(me.x - x, me.y - y); this.go(X, p, x, y, far > 18 ? 1 : far > 7 ? 0.9 : 0.75, role);
   },
@@ -418,7 +418,7 @@ const AI = {
   // is, so nobody gets dragged away from the house by a man who cannot hurt from where he is.
   mark(X, p, o, z) {
     const { px, py } = X, l = X.me(o), gx = -l.x, gy = -89 - l.y, gl = hyp(gx, gy) || 1, hx = px - l.x, hy = py - l.y, hl = hyp(hx, hy) || 1, off = Math.min(3.2, gl * 0.3) * (1 + OFF * X.slack), lead = 0.3 * (1 - 0.6 * X.slack);
-    const k = (1 - LOOSE * X.slack * clamp((gl - 10) / 20, 0, 1)) * clamp(1.12 - (gl - 16) / (X.push === 0 ? 30 : X.push === 2 ? 54 : 42), X.push === 0 ? 0.12 : 0.3, 0.88) * (!isF(p) && gl > 34 ? 0.6 : 1), x = lerp(z[0], l.x + l.vx * lead + gx / gl * off + hx / hl * 1.8, k), y = lerp(z[1], l.y + l.vy * lead + gy / gl * off + hy / hl * 1.8, k);
+    const k = Math.min(0.9, clamp(1.12 - (gl - 16) / (X.push === 0 ? 30 : X.push === 2 ? 54 : 42), X.push === 0 ? 0.12 : 0.3, 0.88) * (!isF(p) && gl > 34 ? 0.6 : 1) * (1 - LOOSE * X.slack * clamp((gl - 10) / 20, 0, 1))), x = lerp(z[0], l.x + l.vx * lead + gx / gl * off + hx / hl * 1.8, k), y = lerp(z[1], l.y + l.vy * lead + gy / gl * off + hy / hl * 1.8, k);
     const me = X.me(p), far = hyp(me.x - x, me.y - y); p.man = o; this.go(X, p, x, y, far > 11 ? 1 : far > 5 ? 0.92 : 0.78, z[2]); p.mark = k > 0.6;
   },
 

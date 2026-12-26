@@ -141,6 +141,7 @@ function clipAt(c, t) {
 // and no help at all (1, 1, 0). Goals for each in SOLO=0 test/two.js (without breakaways), ordinary players and very good ones: 1.3 and 6; on Normal's numbers 1.9 and 7, with no help 0.7 and 4
 const BITS = new Float64Array(1), WORD = new Uint32Array(BITS.buffer), STATES = ['faceoff', 'play', 'dead', 'break', 'over']; // for sum()
 const ROOM = 8; // feet of room needed to start a slap shot out of the own zone or into theirs
+const STICK = 0.2; // how much less often the sticks of a team with a slack of 1 get to a pass or to the puck of a man
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
 class Match {
@@ -157,7 +158,7 @@ class Match {
     this.teams = opts.teams.map((d, i) => ({
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, lineT: 0, offs: false, wasIn: false, entryT: 99, side: 1,
       variant: 0, variantT: 0, chaser: null, has: false, hasT: 0,
-      slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, longer and later line changes (here and in ai.js), but nobody decides anything worse for it
+      slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much further the goalie reaches (feet). Against each other both people have the same
       ...(two ? DUEL : people.includes(i) ? { bite: 1, stray: 1 - soft * 0.5, reach: soft * 0.25 } : { bite: people.length ? L[1] : 1, stray: 1 + soft * 0.6, reach: -soft }),
@@ -945,7 +946,7 @@ class Match {
         if (d > reach || P.tried.has(p)) continue;
         if (foe) {
           P.tried.add(p); const age = this.t - P.t0;
-          const pr = clamp((0.78 - (v - 40) * 0.005) * p.a.def * p.T.bite * Math.sqrt(this.tight(p.T)) * (age < 0.16 ? 0.45 : 1) * (d < 1.6 ? 1.15 : 0.85) * (p.react > 0 ? 0.6 : 1), 0.1, 0.88);
+          const pr = clamp((0.78 - (v - 40) * 0.005) * p.a.def * p.T.bite * (1 - STICK * p.T.slack) * Math.sqrt(this.tight(p.T)) * (age < 0.16 ? 0.45 : 1) * (d < 1.6 ? 1.15 : 0.85) * (p.react > 0 ? 0.6 : 1), 0.1, 0.88);
           if (this.rand() > pr) continue;
           if (this.rand() < 0.55 || v < 34) { this.gain(p); return; }
           const a = atan2(pk.vy, pk.vx) + this.gauss() * 1.2, w = v * (0.2 + this.rand() * 0.25); pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.pass = null; pk.z = 0; pk.last = p; pk.from = null; this.emit('deflect', { v }); return;
@@ -986,7 +987,7 @@ class Match {
       const af = Math.abs(angDiff(atan2(pk.y - o.y, pk.x - o.x), o.face)); if (af > 1.5) continue;
       o.cool = 0.42 + this.rand() * 0.25; if (!o.clip) o.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
       const ang = Math.abs(angDiff(atan2(o.y - c.y, o.x - c.x), c.face)), front = ang < 1 ? 1.25 : ang < 2 ? 0.9 : 0.55;
-      const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * o.T.bite * this.tight(o.T) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1), 0.04, 0.6);
+      const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * o.T.bite * (1 - STICK * o.T.slack) * this.tight(o.T) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1), 0.04, 0.6);
       if (this.rand() < pr) {
         c.cool = 0.5; o.T.st.take++;
         if (this.rand() < 0.35) { this.gain(o); c.noTouch = 0.45; }

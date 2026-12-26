@@ -15,7 +15,7 @@ const kit = L.kit;
 const TIERS = [
   { name: 'Beer league', win: 500, lose: 100, trip: 0, seat: 5, pts: 2, rest: 1, from: 2, step: 2, low: 0.74, high: 0.89, period: 60, even: 0.9, slope: 10.5, down: 2, blank: false, fine: 300, draws: 4, stay: [11, 16] },
   { name: 'Liiga', win: 7000, lose: 0, trip: 2000, seat: 9, pts: 6, rest: 2, from: 21, step: 5, low: 0.92, high: 1.05, period: 120, even: 1.15, slope: 12, down: 3, blank: true, fine: 5000, draws: 5, stay: [9, 14] },
-  { name: 'NHL', win: 60000, lose: 0, trip: 20000, seat: 15, pts: 12, rest: 4, from: 62, step: 12, low: 1.04, high: 1.15, period: 150, even: 1.35, slope: 15.5, down: 4, blank: true, fine: 40000, draws: 6, stay: [7, 12] }
+  { name: 'NHL', win: 60000, lose: 0, trip: 20000, seat: 15, pts: 12, rest: 4, from: 62, step: 12, low: 1.04, high: 1.15, period: 150, even: 1.15, slope: 15, down: 4, blank: true, fine: 40000, draws: 6, stay: [7, 12] }
 ];
 // What money buys, one step after the other. [name, price]; the first is what the team starts with
 const GEAR = {
@@ -24,7 +24,7 @@ const GEAR = {
   helmets: { name: 'Helmets', does: 'Defending', add: ['def'], up: [0, 0.085, 0.17, 0.255, 0.34, 0.425], steps: [['Dad’s old helmets, no visors', 0], ['Helmets with a cage', 300], ['Helmets with a visor', 1600], ['Pro helmets, fitted', 7000], ['Prototype helmets, smart foam', 22000], ['Mind-reading helmets', 55000]] },
   pads: { name: 'Goalie gear', does: 'Saves', goalie: true, up: [0, 0.13, 0.26, 0.39, 0.52, 0.65], steps: [['Sofa cushions', 0], ['Pads from the junior team', 400], ['Proper amateur pads', 2000], ['Pro pads', 9000], ['Prototype pads', 28000], ['A force field', 70000]] },
   // slack: how loosely his team plays, for the engine: 1 is nobody at all, 0 what every pro has and every team outside the career. worth: what that is in strength, measured (test/climb-bot.js coach). wage: what he wants after every game; he takes what there is, so he alone never makes a debt
-  coach: { name: 'Coach', does: 'Reactions, marking and line changes', slack: [1, 0.67, 0.33, 0, -0.2, -0.4], worth: [-0.06, -0.04, -0.02, 0, 0.01, 0.02], wage: [0, 20, 150, 700, 2500, 6000], steps: [['Everybody shouts at once', 0], ['The goalie’s big sister', 400], ['The coach of the juniors', 2200], ['A professional coach', 9000], ['A coach who has won it all', 30000], ['A chess computer in a tie', 75000]] },
+  coach: { name: 'Coach', does: 'Reactions, marking and line changes', slack: [1, 0.67, 0.33, 0, -0.3, -0.6], worth: [-0.06, -0.04, -0.02, 0, 0.01, 0.02], wage: [0, 20, 100, 400, 1200, 3000], steps: [['Everybody shouts at once', 0], ['The goalie’s big sister', 200], ['The coach of the juniors', 1500], ['A professional coach', 6000], ['A coach who has won it all', 20000], ['A chess computer in a tie', 45000]] },
   rink: { name: 'Rink', does: 'Room for more people', seats: [120, 300, 800, 2000, 5000, 12000], steps: [['The pond behind the school', 0], ['The pond, with a stand', 600], ['The municipal ice hall', 3000], ['A real arena', 15000], ['An arena with a roof that opens', 50000], ['The Ice Dome, on the Moon', 120000]] }
 };
 const KINDS = Object.keys(GEAR), PIECES = ['sticks', 'skates', 'helmets', 'pads'] /* what can be carried away */, PRO = 3 /* the coach every career from before there were any has: its team goes on playing as it always did */, START = { money: 200, fans: 0.35 };
@@ -39,9 +39,9 @@ const BENCH = 0.82, K = 12; // how good the person's men are in the gear they st
 // Tasks: something extra to play for, which some of those who ask for a game bring along. how: in percent, how often an ordinary person does it against an equal without trying, in each league (450 real games each, test/climb-bot.js tasks): the rarer, the more it pays.
 // n: how many, where it takes a number. win: only in a game that is won. Never anything that asks for bad hockey, and only what the match knows by itself: f in met()
 const TASKS = {
-  first: { how: [60, 69, 65], met: f => f.first }, regular: { how: [47, 66, 71], met: f => f.won && f.how === 0 }, shutout: { how: [44, 33, 28], met: f => f.won && !f.them }, by: { n: [2, 3, 3], how: [17, 24, 32], met: (f, n) => f.us - f.them >= n },
-  power: { how: [19, 39, 44], met: f => f.power > 0 }, one: { n: [1, 1, 2], how: [34, 53, 31], met: (f, n) => f.one >= n }, goals: { n: [3, 4, 4], how: [12, 25, 35], met: (f, n) => f.goals.length >= n },
-  man: { how: [25, 39, 45], late: [13, 27, 32] /* one of the second line */, met: (f, n) => f.goals.some(g => g.who % 100 === n) } // n: whose place in the team, so that it is about whoever has it by then
+  first: { how: [72, 69, 65], met: f => f.first }, regular: { how: [62, 66, 71], met: f => f.won && f.how === 0 }, shutout: { how: [58, 33, 28], met: f => f.won && !f.them }, by: { n: [2, 3, 3], how: [30, 24, 32], met: (f, n) => f.us - f.them >= n },
+  power: { how: [27, 39, 44], met: f => f.power > 0 }, one: { n: [1, 1, 2], how: [43, 53, 31], met: (f, n) => f.one >= n }, goals: { n: [3, 4, 4], how: [21, 25, 35], met: (f, n) => f.goals.length >= n },
+  man: { how: [30, 39, 45], late: [15, 27, 32] /* one of the second line */, met: (f, n) => f.goals.some(g => g.who % 100 === n) } // n: whose place in the team, so that it is about whoever has it by then
 };
 const TASK = { often: 0.5, worth: 0.4, most: 1.5, top: 0.2 }; // how many bring one; what one is worth, as a share of the prize, to somebody who does not try; and (top) how much more the best of a league pays than one in the middle of it, as it is harder against him. most: no more than so many prizes
 // The loan shark. sums: what he lends at a time, never more than share of what the gear cost, but the first one to anybody. back: what he wants for it, in games games. Who cannot pay loses gear of that worth, used: and what is second-hand is worth that share of what it cost
