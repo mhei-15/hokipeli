@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 23.
+Round 24: "A replay from behind the net" (item 6 under "Next"; the gameplay items wait, as the engine was changed less than three hours ago). Branch `claude/round-24`, entered 26 Dec 2026, 06:51 UTC.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
