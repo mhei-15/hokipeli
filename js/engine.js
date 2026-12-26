@@ -160,6 +160,11 @@ const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.
 // STOP: how often it dies at his feet when it comes at 46 ft/s, as seen from him, LESS: so much less for every ft/s more, SLAP: a slapped one. Else it gets past him with a knock, and KEEP to
 // KEEP + VARY of its speed. SET: how long before it gets there he gets down for it, in seconds. OUT: so much of that against a clear on its way out, or the button would hardly get it out of the own zone
 const RIM = { MAN: 5, PUCK: 3.5, HIGH: 4, STOP: 0.8, LESS: 0.02, SLAP: 0.5, KEEP: 0.45, VARY: 0.3, SET: 0.3, OUT: 0.45 };
+// The pipes of the net: how far the posts stand from the middle and how high the crossbar is, each to the middle of the pipe and as they are drawn; how near the puck gets to the middle of a post (R)
+// and of the bar (H: it seldom lies flat in the air); how much of its speed it comes back with (BACK)
+const IRON = { POST: 3.05, BAR: 4, R: 0.2, H: 0.225, BACK: 0.2 };
+// something at x, y that moves by dx, dy, and a pipe of radius r round 0, 0: how much of the move it takes to get there, at most far. 9: it does not
+const meet = (x, y, dx, dy, r, far) => { const a = dx * dx + dy * dy, b = x * dx + y * dy, c = x * x + y * y - r * r, q = b * b - a * c; if (b >= 0 || q < 0) return 9; const t = c <= 0 ? 0 : (-b - Math.sqrt(q)) / a; return t <= far ? t : 9; };
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
 class Match {
@@ -720,7 +725,7 @@ class Match {
         if (pk.z <= 0) { pk.z = 0; if (pk.vz < -5) { pk.wob = clamp(pk.wob - pk.vz * 0.02, 0, 1); pk.vz *= -G.hop; } else pk.vz = 0; }
       }
       if (pk.inNet) { // rattling around in the twine
-        const e = sgn(pk.y), back = 92.4 - 0.42 * pk.z; if (pk.z > 3.8) { pk.z = 3.8; pk.vz = Math.min(0, pk.vz); } if (Math.abs(pk.x) > 2.7) { pk.x = sgn(pk.x) * 2.7; pk.vx *= -0.2; } if (pk.y * e > back) { if (pk.vy * e > 12) this.emit('twine', { v: pk.vy * e, z: pk.z }); pk.y = back * e; pk.vy *= -0.12; pk.vz *= 0.3; } if (pk.y * e < 89.6) { pk.y = 89.6 * e; pk.vy = 0; } pk.vx *= 0.93; pk.vy *= 0.93; continue;
+        const e = sgn(pk.y), back = 92.4 - 0.42 * pk.z; if (pk.z > 3.8) { pk.z = 3.8; pk.vz = Math.min(0, pk.vz); } if (Math.abs(pk.x) > 2.7 && pk.x * pk.vx > 0) pk.vx *= -0.2; if (Math.abs(pk.x) > 2.9) pk.x = sgn(pk.x) * 2.9; if (pk.y * e > back) { if (pk.vy * e > 12) this.emit('twine', { v: pk.vy * e, z: pk.z }); pk.y = back * e; pk.vy *= -0.12; pk.vz *= 0.3; } if (pk.y * e < 89.6) { if (pk.y * e > oy * e) pk.vy = Math.max(pk.vy * e, 8) * e; else { pk.y = Math.max(pk.y * e, Math.min(oy * e, 89.6)) * e; pk.vy = 0; } } pk.vx *= 0.93; pk.vy *= 0.93; continue;
       }
       if (this.state === 'play' && pk.shot && this.shotPath(ox, oy)) return;
       if (this.netHit(ox, oy, oz)) return;
@@ -740,15 +745,13 @@ class Match {
     for (const e of [-1, 1]) {
       const y = pk.y * e, y0 = oy * e, ax = Math.abs(pk.x);
       if (y < 88 || y > 94) continue;
-      if (y0 <= 89 && y > 89) {
-        const q = (89 - y0) / (y - y0), cx = ox + (pk.x - ox) * q, a = Math.abs(cx), z = lerp(oz, pk.z, q);
-        if (z > 4.12) return false; // over the net
-        if (z > 3.9 && a < 3.08) { // the crossbar: down and in off the underside of it, or up and away
-          if (z < 3.95 && a < 2.92 && this.state === 'play') { this.emit('post', { v: 110, bar: true }); pk.vz = -14; this.goal(e); return true; }
-          pk.x = cx; pk.y = 88.8 * e; pk.vy *= -0.3; pk.vx = pk.vx * 0.3 + this.gauss() * 6; pk.vz = 5 + this.rand() * 9; pk.wob = 1; pk.shot = null; this.emit('post', { v: hyp(pk.vx, pk.vy) + 40, bar: true }); return true;
+      if (y0 <= 89) {
+        if (this.iron(e, ox, y0, oz)) return true;
+        if (y > 89) {
+          const q = (89 - y0) / (y - y0), a = Math.abs(ox + (pk.x - ox) * q), z = lerp(oz, pk.z, q);
+          if (z > IRON.BAR) return false; // over the net
+          if (a < IRON.POST) { if (this.state === 'play') { this.goal(e); return true; } return false; }
         }
-        if (a > 2.92 && a < 3.08) { pk.wob = Math.max(pk.wob, 0.7); pk.vz *= 0.3; pk.x = cx; pk.y = 88.8 * e; pk.vy *= -0.45; pk.vx = sgn(cx) * (a > 3 ? 1 : -1) * (8 + this.rand() * 14); pk.shot = null; this.emit('post', { v: hyp(pk.vx, pk.vy) + 40 }); return true; }
-        if (a <= 2.92) { if (this.state === 'play') { this.goal(e); return true; } return false; }
       }
       if (ax < 3.25 && y > 89 && y < 92.9 && Math.max(oz, pk.z) >= 4) { // on top of the net or over it: it slides off the back
         if (pk.z < 4) { pk.z = 4; pk.vz = Math.max(0, -pk.vz * 0.25); if (pk.vy * e < 8) pk.vy = 8 * e; } continue;
@@ -762,7 +765,20 @@ class Match {
     return false;
   }
 
-  goal(e) {
+  // Posts and crossbar are round pipes, and the puck comes off them as off any other: by where it hits and at what angle. So the inside of a post or the underside of the bar can send it in,
+  // the front and the outside never do. The way it was going in this step is followed a little past the goal line, as it may only meet the inside of a post there. True when it has hit
+  iron(e, ox, oy, oz) {
+    const pk = this.puck, dx = pk.x - ox, dy = pk.y * e - oy, dz = pk.z - oz; if (dy <= 0 || pk.y * e < 89 - IRON.R) return false;
+    const far = dy + oy > 89 ? clamp((89 + IRON.R - oy) / dy, 1, 1 + 0.4 / hyp(dx, dy)) : 1, s = sgn(ox + dx * clamp((89 - oy) / dy, 0, far)); // which post
+    const p = meet(ox - s * IRON.POST, oy - 89, dx, dy, IRON.R, far), b = meet(oz - IRON.BAR, oy - 89, dz, dy, IRON.H, far), post = p < 9 && oz + dz * p < IRON.BAR, bar = b < 9 && Math.abs(ox + dx * b) < IRON.POST; if (!post && !bar) return false;
+    const up = bar && !(post && p <= b), t = up ? b : p, x = ox + dx * t, y = oy + dy * t, z = Math.max(0, oz + dz * t), q = up ? z - IRON.BAR : x - s * IRON.POST, l = hyp(q, y - 89) || 1, m = q / l, n = (y - 89) / l; // m, n: from the middle of the pipe to the puck, across and along the ice
+    const v = hyp(pk.vx, pk.vy), va = up ? pk.vz : pk.vx, vy = pk.vy * e, k = (1 + IRON.BACK) * (va * m + vy * n), wa = va - k * m, inner = up ? m < 0 : m * s < 0; let wy = vy - k * n; const goes = inner && wy > 0.1 * Math.abs(wa); if (inner && !goes) wy = Math.min(wy, -3); // along the goal line and no further is not in
+    pk.x = x; pk.y = y * e; pk.z = z; pk.vy = wy * e; if (up) { pk.vz = goes ? clamp(wa, -28, -16) : clamp(wa, -40, 22); /* faster, and it would hop back up to the bar */ pk.vx = pk.vx * 0.7 + this.gauss() * 3; } else { pk.vx = wa; pk.vz *= 0.5; } pk.wob = Math.max(pk.wob, up ? 1 : 0.7);
+    if (wy > 0 && !inner) { if (up) { pk.z = Math.max(pk.z, IRON.BAR + IRON.H); pk.y = Math.max(y, 89.25) * e; } else pk.x = s * Math.max(x * s, 3.26); } // past the outside of it
+    const goal = goes && this.state === 'play'; const rang = k < -3; if (rang) this.emit('post', { v, z, bar: up, in: goal }); /* one that only brushes it is not heard, and no goal off it either */ if (goal) { pk.y = Math.max(y, 89.02) * e; this.goal(e, !rang ? '' : up ? 'bar' : 'post'); } else pk.shot = null; return true;
+  }
+
+  goal(e, iron) {
     const pk = this.puck, T = this.teams[e > 0 ? 0 : 1], last = pk.last;
     const spot = pk.shot && pk.shot.spot; T.score++; pk.inNet = true; pk.pass = null;
     let sc = pk.shot && pk.shot.by.team === T.id ? pk.shot.by : (last && last.team === T.id ? last : null);
@@ -770,7 +786,7 @@ class Match {
     if (pk.shot && !pk.shot.counted) { T.st.shots++; pk.shot.counted = true; } else if (!pk.shot) T.st.shots++;
     pk.shot = null; this.scored = T.id; const opp = this.teams[1 - T.id], pp = this.up(T) > 0 && opp.box.length > 0; if (this.period <= 3 && pp) { opp.box.shift(); T.st.ppG++; } for (const S of this.teams) if (S.out && (S === opp || this.teams[0].score === this.teams[1].score)) S.back = true;
     const as = (this.touches || []).filter(p => p.team === T.id && p.a !== sc.a).slice(-2).reverse().map(p => p.a);
-    const g = { team: T.id, period: this.period, clock: this.clock, who: sc.a, as: [...new Set(as)], x: pk.x * e, z: pk.z, spot: spot || '', en: !!opp.out }; if (this.phase && this.free) g.free = true; /* off a penalty shot */ if (pp) g.pp = true; this.goals.push(g); // en: into an empty net, or one the goalie was already leaving
+    const g = { team: T.id, period: this.period, clock: this.clock, who: sc.a, as: [...new Set(as)], x: pk.x * e, z: pk.z, spot: spot || '', en: !!opp.out }; if (this.phase && this.free) g.free = true; /* off a penalty shot */ if (pp) g.pp = true; if (iron) g.iron = iron; /* in off the post or the bar */ this.goals.push(g); // en: into an empty net, or one the goalie was already leaving
     this.whistle('goal', 0, 0); this.teams[1 - T.id].g.sad = this.t; this.emit('goal', { team: T.id, g });
     if (this.period > 3) this.endAfter = true;
   }

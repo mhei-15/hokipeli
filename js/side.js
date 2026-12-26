@@ -17,11 +17,12 @@ class Side {
 
   // ---------- camera ----------
   // hot: the shot is close, so the camera closes in and keeps both the puck and the net at end e in the picture
-  camera(M, dt, e, hot, snap) {
+  // iron: a goal off the post or the bar is about to go in, and it goes nearer still
+  camera(M, dt, e, hot, snap, back, iron) {
     const p = M.puck, W = this.v.el.width, H = this.v.el.height, C = this.cam, t = clamp((W / H - 0.6) / 0.9, 0, 1), k = r => snap ? 1 : 1 - Math.exp(-dt * r);
     const gap = Math.abs(89 * e - p.y), wide = lerp(50, 84, t), close = clamp(gap * 0.8 + 15, lerp(34, 52, t), wide);
     const tx = p.x * (hot ? 0.42 : 0.6), ty = clamp(hot ? lerp(p.y, 88 * e, 0.42) : p.y + clamp(p.vy * 0.3, -10, 10), -84, 84);
-    C.tx = lerp(C.tx, tx, k(3)); C.ty = lerp(C.ty, ty, k(3.2)); C.wd = lerp(C.wd, hot ? close : wide, k(2.2));
+    C.tx = lerp(C.tx, tx, k(3)); C.ty = lerp(C.ty, ty, k(3.2)); C.wd = lerp(C.wd, hot ? close : wide, k(2.2)); if (iron) { const q = k(4); C.wd = lerp(C.wd, Math.min(close, (12 + gap * 1.5) * lerp(1, 1.5, t)), q); C.tx = lerp(C.tx, 0, q); C.ty = lerp(C.ty, lerp(p.y, 88 * e, 0.6), q); }
     // a phone that cannot keep up gets fewer rows of people and coarser ice
     if (!snap) { this.slow = lerp(this.slow, dt, 0.05); if (this.slow > 0.037) this.lite = true; }
     // sideways: the real camera. Upright there is no room for that flat an angle, so it moves up to the top rows
@@ -114,7 +115,7 @@ class Side {
     this.floor(); this.stands(true); this.boards(); this.glow();
 
     // the puck keeps falling for a moment where the engine puts it straight down on the ice
-    const z = pk.z * this.U; this.vz = z >= this.pz ? 0 : (this.vz || 0) - 32 * dt; this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
+    const z = pk.z * this.U; this.vz = z >= this.pz ? 0 : Math.min((this.vz || 0) - 32 * dt, pk.vz * this.U); this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
     const sh = v.shadow(); for (const p of men) { const q = v.rigs.get(p), G = p.pos === 'G', r = G ? 3 : 2.5, s = this.P(p.x + p.vx * fr + (q ? q.ux * 0.6 : 0), p.y + p.vy * fr + (q ? q.uy * 0.6 : 0), 0), f = this.sp * r * s[2] * 1.05; g.drawImage(sh, s[0] - r * s[2] * 1.15, s[1] - f * 0.86, r * s[2] * 2.3, f * 2); }
     const L = men.map(p => ({ w: this.P(p.x, p.y, 0)[3], f: () => p.pos === 'G' ? this.goalie(p, M) : this.player(p, M, fr) }));
     for (const e of [-1, 1]) L.push({ w: this.P(0, 89.4 * e, 0)[3], f: () => this.net(e, M, dt) }); if (!pk.hidden && !pk.inNet) L.push({ w: this.P(pk.x, pk.y, 0)[3], f: () => this.puck(M) });
@@ -122,7 +123,7 @@ class Side {
     for (const o of L.sort((a, b) => b.w - a.w)) o.f();
     this.near = lerp(this.near, pk.x > 33 ? 0.3 : 1, 1 - Math.exp(-dt * 6)); this.front(); this.stands(false);
     { const f = g.createLinearGradient(0, 0, 0, H * 0.3); f.addColorStop(0, 'rgba(10,12,16,.62)'); f.addColorStop(1, 'rgba(10,12,16,0)'); g.fillStyle = f; g.fillRect(0, 0, W, H * 0.3); }
-    this.ox = ox; this.oy = oy;
+    v.spark(dt, (x, y, z) => this.P(x, y, z * this.U), '255,236,190', 2.5 * v.d); this.ox = ox; this.oy = oy;
   }
 
   // The ice: every row of pixels is one line on the ice at one distance, so the sheet is first turned to face the camera and then laid out row by row
@@ -240,8 +241,9 @@ class Side {
 }
 // Does a goal show better from behind the net than from the side? The side shows how high a puck flies and how far out it all is, but not what goes across: whether it was in the left or the
 // right corner, a pass from one side to the other, a goalie on his way over. s: how far from the middle (x) and out from the goal line (d) the shot was, how far the puck had come across just before
-// (over), one-timer or not, solo 1 if the person was alone with the goalie and saw it over the shooter's shoulder, -1 if he was in goal and has been behind that net already, z how high it went in
-Side.rear = s => { const c = v => clamp(v, 0, 1), a = Math.atan2(s.x, s.d); return s.solo >= 0 && s.d > 3 && s.d < 60 && a < 1 && c(1.2 - a * 1.3) * 0.6 + c((s.over - 6) / 14) * 0.6 + (s.one ? 0.3 : 0) + (s.z > 2.6 ? 0.3 : 0) + (s.solo ? 0.4 : 0) >= Side.REAR; };
+// (over), one-timer or not, solo 1 if the person was alone with the goalie and saw it over the shooter's shoulder, -1 if he was in goal and has been behind that net already, z how high it went in,
+// iron: off a post or the bar, which is always worth seeing from there
+Side.rear = s => { const c = v => clamp(v, 0, 1), a = Math.atan2(s.x, s.d); return s.solo >= 0 && s.d > 3 && s.d < 60 && a < 1 && c(1.2 - a * 1.3) * 0.6 + c((s.over - 6) / 14) * 0.6 + (s.one ? 0.3 : 0) + (s.z > 2.6 ? 0.3 : 0) + (s.solo ? 0.4 : 0) + (s.iron ? 0.8 : 0) >= Side.REAR; };
 Side.REAR = 0.8;
 root.HockeySide = Side;
 })(window);
