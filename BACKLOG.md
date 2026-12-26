@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 23: "Jerseys that move" (6 under "Next"; 1 to 5 change gameplay, and the engine was worked on less than three hours before). Branch `claude/round-23`, since 26 Dec 2026, 06:25 UTC.
+Nobody. Last round: 23.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
