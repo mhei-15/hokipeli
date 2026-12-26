@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 27: the trick that beats the computer every time, and somebody on the man in the slot (1 under "Next"). Branch `claude/round-27`, entered on 26 Dec 2026 at 09:12 UTC.
+Nobody. Last round: 27.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
