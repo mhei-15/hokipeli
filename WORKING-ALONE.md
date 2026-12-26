@@ -18,7 +18,7 @@ It uses what the plan includes and nothing beyond: at the start of each round it
 
 ## One round
 
-1. Read this file, `VISION.md`, `BACKLOG.md` and `CLAUDE.md`. Look at the branches: if somebody has pushed work on the engine or the AI in the last three hours, leave gameplay alone this round. Then look for what is new from the owner: notes from play, in the collection `notes` of the trial page, and issues ("Issues on GitHub"). What they point out goes into the backlog, broken things to the top.
+1. Read this file, `VISION.md`, `BACKLOG.md` and `CLAUDE.md`. Rounds that change gameplay may follow one another directly, without a wait (since 26 Dec 2026). Look at the branches all the same: if another thread, not an earlier round, is at work on the engine or the AI right now (commits from the last hour that are not on `main`), leave gameplay alone this round. Then look for what is new from the owner: notes from play, in the collection `notes` of the trial page, and issues ("Issues on GitHub"). What they point out goes into the backlog, broken things to the top.
 2. Take the top item of "Next" that may be started. One item a round. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
 3. Measure or photograph how it is now, before changing anything.
 4. Build it, run the tests it touches, and look at the pictures.
