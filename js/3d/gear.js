@@ -75,7 +75,7 @@ const look = (gear, keeper, n) => Object.assign({}, ...steps(gear, keeper).map(s
 // p: where the point is on the piece as it was made, N, V: its normal and the way to the camera, uGo: how far the flames reach, and the time. Lit things set emit
 const PAINT = `
 #ifdef GLASS
-  { float e = abs(dot(N, V)); if (vM == 69 || vM == 45) o = vec4(.3, 1., .45, .55 * e * e); else if (vM == 58) { float u = clamp((-.6 - p.x) / 1.5, 0., 1.); o = vec4(mix(vec3(1., .97, .75), vec3(1., .34, .04), smoothstep(.02, .45, u)), (1. - u * u) * smoothstep(.05, .75, e)); }
+  { float e = min(1., abs(dot(N, V))); if (vM == 69 || vM == 45) o = vec4(.3, 1., .45, .55 * e * e); else if (vM == 58) { float u = clamp((-.6 - p.x) / 1.5, 0., 1.); o = vec4(mix(vec3(1., .97, .75), vec3(1., .34, .04), smoothstep(.02, .45, u)), (1. - u * u) * smoothstep(.05, .75, e)); }
     else { vec3 q = p * 5.5; float h = min(min(abs(sin(q.y + q.x)), abs(sin(q.y * .5 + q.z * .866))), abs(sin(q.y * .5 - q.z * .866))), w = max(max(fwidth(q.y), fwidth(q.z)), fwidth(q.x)); o = vec4(.42, .8, 1., min(.85, .1 + .8 * pow(1. - e, 1.6) + .35 * smoothstep(.12 + w, .02, h) * smoothstep(1.4, .3, w)) * (.86 + .14 * sin(uGo.y * 5. + p.z * 4.))); } return; }
 #else
   const vec3 LASER = vec3(.05, 1., .16), LED = vec3(.08, .85, 1.), HOT = vec3(1., .22, .02); float grain = noise(vec2(p.x * (vM < 35 ? 60. : 6.), p.y * 40. + p.z * 34.)); // along the wood: shafts are measured from 0 to 1, the rest in feet
