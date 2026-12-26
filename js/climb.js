@@ -1,6 +1,6 @@
 // The career: from a team of nobodies in beer league to beating the champions of the NHL, after the old Death Rally. Rules and tables only: no drawing and no
 // storage, so that thousands of careers can be played in tests (test/climb.js). The screens are in climb-ui.js. It has nothing to do with the season but the
-// line-ups and colours of the Liiga clubs, which it borrows from league.js and liiga.js. The stars of the NHL are in nhl.js.
+// line-ups and colours of the Liiga clubs, which it borrows from league.js and liiga.js. The line-ups of the NHL are in nhl.js.
 (function (root) {
 'use strict';
 const L = root.HockeyLeague, V = 6 /* 1: before there were stars, 2: before tasks and the loan shark, 3: when every career had the same clubs, 4: before there were coaches, 5: before the shots on a goalie were counted */, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
@@ -76,7 +76,6 @@ const pick = seed => { const R = L.rng((seed ^ 0x5bd1e995) >>> 0); return POOL.f
 const OLD = 'PAR SAN KOL P82 LÄM TÄH NAK IKÄ LUK SAI JYP KÄR IFK TAP KAL JOK CAR EDM COL MTL FLA NYR TOR VAN'.split(' '); // those of every career begun before 26 December 2026
 const CHAMPS = 16; // the number among the 24 of the best NHL club that was drawn: it plays for the title
 // Made up, all of them
-const FAR = 'Abernash,Alderwick,Ambrault,Andrekov,Arkwell,Ashcombe,Bancrofton,Barrowby,Beaumarais,Bellinger,Birchall,Blackthorne,Boisclair,Borgquist,Bramwell,Brindley,Brodovin,Carnaby,Carrivault,Castellane,Chernakov,Clairmont,Coldbrook,Corbeil,Crowhurst,Dahlvik,Danforth,Delacroy,Desrivieres,Dragomirov,Dunmore,Eastwick,Ekenstam,Ellsworthy,Fairbourne,Falkenrud,Fenwright,Fontenelle,Forsgard,Galbrook,Garrivier,Glenholm,Gravelin,Grenholt,Hadleigh,Halvorstad,Harrowgate,Hawksworth,Hedlinger,Holbeck,Ironside,Jarnkvist,Jessop,Kalenkov,Kingsmere,Kirkbride,Kovarik,Lachambre,Langstrom,Larivee,Leclair-Roy,Lindermark,Lockhurst,Lonergan,Madderly,Malinovec,Marchbanks,Merriweather,Montclerc,Morozenko,Northcott,Nyqvarn,Oakhurst,Ostergard,Paquinville,Pemberton,Petrakov,Prudhomme,Quillfeather,Radcliffe,Ravenscroft,Rochemont,Rostovin,Sandelund,Severinov,Shackleby,Silverthorn,Stavenger,Sundholm,Tarrington,Tremaine,Tverdokhin,Underhill,Valcourtois,Vandermeer,Vinterberg,Wainscott,Westerlund,Whitlock,Winterbourne,Yarrowby,Zelinkov'.split(',');
 const JOBS = 'Plumber,Taxi driver,Dentist,Baker,Postal worker,Shop teacher,Bus driver,Accountant,Electrician,Night guard,Fisher,Priest,Barber,Farmer,Cook,Librarian,Bricklayer,Vet,Gravedigger,DJ'.split(',');
 // The sweaters to choose from
 const KITS = [kit('#c2410c', '#7c2a08', '#f6e7c1', '#2a1a12'), kit('#14653f', '#0b3d26', '#f2c230', '#0e2a1c'), kit('#4b2a86', '#2d1853', '#f2c230', '#1c1033'), kit('#0f6f7c', '#09444c', '#f4f1e6', '#0a2d33'), kit('#8f1d3a', '#5a1124', '#a9dcee', '#2b0a14'), kit('#f0bf14', '#a97f05', '#15130c', '#15130c', { ...YELLOW, ui: '#2b2718', accent: '#f0bf14' })];
@@ -94,14 +93,12 @@ const strong = R => R.reduce((s, p) => s + (p.pos === 'G' ? p.def * NET : ATTR.r
 // free: who may be moved for that, as the stars stay as good as they are
 const shift = (R, to, free = R) => { for (let k = free === R ? 2 : 14; k--;) { const d = to - strong(R); for (const p of free) if (p.pos === 'G') p.def = r3(p.def + d); else for (const a of ATTR) p[a] = r3(p[a] + d); } return R; };
 // eleven made-up men at about the same level, each with something he does better
-function squad(R, names, to, id, stars) {
-  const used = new Set((stars || []).map(p => p.num)), num = () => { let n; do n = 2 + Math.floor(R() * 96); while (used.has(n)); used.add(n); return n; }, styles = { W: ['Shooter', 'Grinder', 'Shooter', 'Playmaker'], C: ['Playmaker', 'Grinder'], D: ['Mover', 'Stopper'] }, nth = { W: 0, C: 0, D: 0 }, own = k => { const A = [1, 30, 31, 35]; while (used.has(A[k % 4])) k++; return A[k % 4]; };
+function squad(R, names, to, id) {
+  const used = new Set(), num = () => { let n; do n = 2 + Math.floor(R() * 96); while (used.has(n)); used.add(n); return n; }, styles = { W: ['Shooter', 'Grinder', 'Shooter', 'Playmaker'], C: ['Playmaker', 'Grinder'], D: ['Mover', 'Stopper'] }, nth = { W: 0, C: 0, D: 0 }, own = k => { const A = [1, 30, 31, 35]; while (used.has(A[k % 4])) k++; return A[k % 4]; };
   const ros = WHERE.map((pos, i) => {
     const style = pos === 'G' ? 'Goalie' : styles[pos][nth[pos]++ % styles[pos].length], f = L.FEEL[style] || [0, 0, 0, 0, 0], better = pos === 'G' ? 0 : i < 3 || i === 6 || i === 7 ? 0.012 : -0.012, p = { id: id + i, num: pos === 'G' ? own(Math.floor(R() * 4)) : num(), name: names[i], pos, style, left: pos === 'D' ? i % 2 === 0 : pos === 'W' ? i % 3 === 0 : R() < 0.6 };
     ATTR.forEach((a, k) => { p[a] = r3(1 + f[k] + (pos === 'G' ? 0 : better + (R() + R() - 1) * 0.03)); }); return p;
-  }); if (!stars) return shift(ros, to);
-  // real stars take the best places there are for them; whoever stood there fills in if the star leaves
-  const subs = stars.map((q, k) => { const i = { C: [1, 0, 2], W: [0, 2, 3], D: [6, 7, 8], G: [10] }[q.pos].find(i => !stars.includes(ros[i])), p = ros[i]; q.id = id + 11 + k; ros[i] = q; return p; }); return { ros: shift(ros, to, [...ros.filter(p => !stars.includes(p)), ...subs]), stars, subs };
+  }); return shift(ros, to);
 }
 const mix = (R, A) => { A = A.slice(); for (let i = A.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [A[i], A[j]] = [A[j], A[i]]; } return A; };
 // The 24 of a career S (or of a list as pick() gives it), worked out when somebody asks for them. The same list always gives the same men
@@ -111,10 +108,12 @@ const below = t => { t.subs.forEach((q, k) => { const d = raw(q) - raw(t.stars[k
 const made = new Map(); let now = {};
 function teams(S) { const A = S.clubs || S; if (now.A !== A) { const k = A.join(' '); if (!made.has(k)) { if (made.size > 7) made.clear(); made.set(k, build(A, k)); } now = { A, T: made.get(k) }; } return now.T; }
 function build(A, key) {
-  const R = L.rng(key === OLD.join(' ') ? 1982 : [...key].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261)), near = mix(R, L.NAMES), far = mix(R, FAR);
+  const R = L.rng(key === OLD.join(' ') ? 1982 : [...key].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261)), near = mix(R, L.NAMES); for (let i = 101; i--;) R(); // the men of the NHL had made-up names once, which were shuffled here: without that the beer league of careers that have begun would change
   return A.map((s, i) => { const t = TIER(i), [name, short, K] = club(s), id = 1000 + i * 20;
     if (!t) return { name, short, kit: K, ros: squad(R, near.splice(0, 11), POWER(i), id), stars: [], subs: [] };
-    if (t > 1) return below({ name, short, kit: K, ...squad(R, far.splice(0, 11), POWER(i), id, root.NHLStars[short].map(([num, name, first, pos, style, left, speed, hand, pass, shot, def]) => ({ num, name, first, pos, style, left: !!left, speed, hand, pass, shot, def }))) });
+    if (t > 1) { // the three best stand first; the places of the others are in nhl.js
+      const all = root.NHLRosters[short].map(([at, num, name, first, pos, style, left, speed, hand, pass, shot, def], k) => ({ at, p: { id: id + (k < 3 ? 11 + k : at - 1), num, name, first, pos, style, left: !!left, speed, hand, pass, shot, def } })), who = n => all.find(q => q.at === n).p, stars = all.slice(0, 3).map(q => q.p), ros = WHERE.map((_, i) => who(i + 1)), subs = stars.map((p, k) => { const q = who(12 + k); q.id = id + all[k].at - 1; return q; });
+      return below({ name, short, kit: K, ros: shift(ros, POWER(i), [...ros.filter(p => !stars.includes(p)), ...subs]), stars, subs }); }
     const Q = root.LiigaRosters[short].map(([num, name, pos, style, age, left, speed, hand, pass, shot, def], k) => ({ id: id + k, num, name, pos, style, left: !!left, speed, hand, pass, shot, def })), ros = [...Q.slice(0, 6), ...Q.slice(9, 13), Q.find(p => p.pos === 'G')]; // their first two lines and pairs
     const stars = ros.slice().sort((a, b) => raw(b) - raw(a)).slice(0, STARS.best), rest = Q.filter(p => !ros.includes(p)), subs = stars.map(p => { const q = rest.filter(q => group(q) === group(p)).sort((a, b) => raw(a) - raw(b))[0]; rest.splice(rest.indexOf(q), 1); return q; }); // from the end of the bench: some of their third line are as good
     shift(ros, POWER(i), [...ros, ...subs]); return below({ name, short, kit: K, ros, stars, subs }); });

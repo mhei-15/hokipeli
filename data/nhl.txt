@@ -1,143 +1,505 @@
-# The three best players of each of the 32 NHL teams, by this season's public scoring numbers (2026-27), and how many points their teams had after the
-# games of 23 Dec 2026, the last before the Christmas break. The career draws eight of the teams.
-# Read on 25 and 26 Dec 2026 through a search engine that quotes these pages: nhl.com (standings, club and player statistics), standingstoday.com (both
-# conferences, 23 and 25 Dec), puckexpert.com, pucky.com, hockey.com, hockey-reference.com, breakawaystats.com. Where they differed, the line with the most games counts.
-# So some lines are a few games behind (Sanderson, Marner, Eichel, Stone, Celebrini).
+# Two lines, two pairs, a goalie and three to fill in of each of the 32 NHL teams, by this season's public scoring numbers (2026-27), and how many points their
+# teams had after the games of 23 Dec 2026, the last before the Christmas break. The career draws eight of the teams.
+# The first three of each team are its three best, those who may want to join the person's team. Chosen and read on 25 and 26 Dec 2026, through a search engine that
+# quotes these pages: nhl.com (standings, club and player statistics), standingstoday.com (both conferences, 23 and 25 Dec), puckexpert.com, pucky.com, hockey.com,
+# hockey-reference.com, breakawaystats.com. Where they differed, the line with the most games counts. So some of their lines are a few games behind (Sanderson, Marner,
+# Eichel, Stone, Celebrini).
+# The other eleven of each team were read on 26 Dec 2026 in the same way: who plays with whom from the projected lineups in the previews on nhl.com (the latest found
+# for each team, mostly of 18 to 23 Dec; Colorado 8, New Jersey 12 and Washington 7 Dec), games, goals and assists from the club statistics on nhl.com, sweater
+# numbers and hands from the rosters on nhl.com, hockey.com and cbssports.com. They are not always the lines of one night: regulars who were hurt just then have
+# their places, whoever has not played this season has none (Duchene), and the goalie is the one who has played the most (Garand, not Shesterkin, who has 5 games).
+# Some lines are a few games behind: Björck, Barron, Mercer and Lowry have 34 games there, Winnipeg has played 39.
+# Known from elsewhere and not looked up: which hand Logan Thompson catches with and Ross Colton shoots with. Two sources gave Victor Eklund different numbers (38, and 73
+# in training camp). Fowler (St. Louis) has 39 games on one page of nhl.com and 31 on another.
+# A ~ before a goalie's saves and goals: only games, average and save percentage were found, and these are reckoned from them.
 # The order of the teams is by the share of points they have won, as they had played between 34 and 40 games: by points alone Edmonton (58 in 39 games) would be
 # ahead of Carolina (57 in 36). Where that is the same, whoever comes first here.
-# Sweater numbers and the hand they shoot or catch with are common knowledge, checked only in part. Looked up: the numbers of those who are new in their team
-# (Nemec, Carlson, Panarin, Barkey, Hutson, Stenberg, Kantserov), Thompson, Dahlin, Benson, Sennecke, Rinzel, Hofer, Montour and Michkov; Brady Tkachuk's 8 in Florida is from the news of his
-# move. The others are from memory.
+# Sweater numbers and hands of the three best were partly from memory at first; looked up since, with the rest of their team: Buffalo, the Islanders, Utah, Washington,
+# Winnipeg, Boston, Columbus, Seattle, San Jose, Anaheim, Philadelphia, Los Angeles, Detroit, Pittsburgh, Calgary and Chicago, and all of them were right.
 # Best: points a game, a defenceman's counted 0.3 higher; a goalie by his save percentage beside the league's 0.892 (puckwired.com, 20 Dec), pulled towards it when he
-# has seen few shots, and only with 15 games or more. nhl.py turns that into one rating for all; where the last place is as good as level (0.006), the one with
-# more points has it (Crosby, Guentzel, Coronato, Kantserov). No current numbers were found for the goalies of Montreal, Anaheim and Winnipeg, and Seth Jones's games are reckoned
+# has seen few shots, and for the three best only with 15 games or more. nhl.py turns that into one rating for all; where the last place is as good as level (0.006), the one
+# with more points has it (Crosby, Guentzel, Coronato, Kantserov). Chosen before the others were looked up, and kept: careers count on it. Seth Jones's games are reckoned
 # from his team's.
-# @team, games, points, name | number, first name, last name, position, hand, games, goals, assists; a goalie: number, first, last, G, hand, games, saves, goals against
+# @team, games, points, name
+# place, number, first name, last name (_ for a space in it), position, hand, games, goals, assists; a goalie: place, number, first, last, G, hand, games, saves, goals against
+# place: 1 to 3 the first line, 4 to 6 the second, 7 and 8, 9 and 10 the pairs, 11 the goalie; 12 to 14 fill in for the first, second and third of the three best when he has left
 @CAR 36 57 Carolina Hurricanes
-20 Sebastian Aho C L 36 19 29
-53 Jackson Blake W R 36 14 23
-52 Pyotr Kochetkov G L 21 399 38
+2 20 Sebastian Aho C L 36 19 29
+6 53 Jackson Blake W R 36 14 23
+11 52 Pyotr Kochetkov G L 21 399 38
+1 37 Andrei Svechnikov W L 34 15 13
+3 24 Seth Jarvis W R 25 6 16
+4 27 Nikolaj Ehlers W L 28 7 17
+5 22 Logan Stankoven C R 35 13 17
+7 74 Jaccob Slavin D L 36 3 6
+8 5 Jalen Chatfield D R 36 3 7
+9 19 K'Andre Miller D L 35 2 9
+10 26 Sean Walker D R 36 8 9
+12 11 Jordan Staal C L 22 3 4
+13 71 Taylor Hall W L 27 5 14
+14 32 Brandon Bussi G R 15 352 36
 @EDM 39 58 Edmonton Oilers
-97 Connor McDavid C L 39 26 56
-29 Leon Draisaitl C L 39 32 36
-2 Evan Bouchard D R 39 14 42
+2 97 Connor McDavid C L 39 26 56
+5 29 Leon Draisaitl C L 39 32 36
+8 2 Evan Bouchard D R 39 14 42
+1 92 Vasily Podkolzin W L 39 17 12
+3 42 Kasperi Kapanen W R 39 8 11
+4 93 Ryan Nugent-Hopkins W L 25 5 11
+6 18 Zach Hyman W R 14 4 2
+7 14 Mattias Ekholm D L 37 4 14
+9 6 Ryan Shea D L 39 1 9
+10 5 Connor Murphy D R 39 0 4
+11 27 Devon Levi G L 23 ~536 ~55
+12 16 Jason Dickinson C L 29 2 6
+13 26 Alex Formenton W L 39 3 5
+14 96 Jake Walman D L 18 0 1
 @COL 36 49 Colorado Avalanche
-8 Cale Makar D R 32 8 31
-29 Nathan MacKinnon C R 21 12 20
-62 Artturi Lehkonen W L 36 21 13
+8 8 Cale Makar D R 32 8 31
+2 29 Nathan MacKinnon C R 21 12 20
+4 62 Artturi Lehkonen W L 36 21 13
+1 92 Gabriel Landeskog W L 36 10 12
+3 88 Martin Necas W R 32 12 21
+5 11 Brock Nelson C L 36 13 16
+6 71 Jaden Schwartz W L 36 9 9
+7 7 Devon Toews D L 36 12 14
+9 27 Brett Kulak D L 36 0 7
+10 70 Sam Malinski D R 35 1 17
+11 39 Mackenzie Blackwood G L 19 ~443 ~46
+12 84 Brent Burns D R 36 1 9
+13 91 Nazem Kadri C L 36 10 17
+14 10 Nicolas Roy W R 30 7 8
 @MTL 38 44 Montreal Canadiens
-14 Nick Suzuki C R 32 14 21
-48 Lane Hutson D L 38 6 30
-13 Cole Caufield W R 38 15 12
+2 14 Nick Suzuki C R 32 14 21
+7 48 Lane Hutson D L 38 6 30
+1 13 Cole Caufield W R 38 15 12
+3 20 Juraj Slafkovský W L 38 7 19
+4 15 Alex Newhook W L 38 8 9
+5 89 Dylan Larkin C L 14 6 6
+6 22 Chris Kreider W L 20 3 7
+8 53 Noah Dobson D R 38 2 9
+9 8 Mike Matheson D L 15 1 5
+10 45 Alexandre Carrier D R 38 1 8
+11 32 Jacob Fowler G L 23 ~593 ~61
+12 24 Phillip Danault C L 38 4 6
+13 21 Kaiden Guhle D L 24 2 5
+14 93 Ivan Demidov W L 5 1 1
 @FLA 37 47 Florida Panthers
-19 Matthew Tkachuk W L 35 10 34
-3 Seth Jones D R 37 7 29
-8 Brady Tkachuk W L 37 17 19
+6 19 Matthew Tkachuk W L 35 10 34
+10 3 Seth Jones D R 37 7 29
+1 8 Brady Tkachuk W L 37 17 19
+2 16 Aleksander Barkov C L 15 4 9
+3 13 Sam Reinhart W R 37 17 18
+4 23 Carter Verhaeghe W L 37 15 15
+5 9 Sam Bennett C L 37 14 12
+7 42 Gustav Forsling D L 36 4 5
+8 5 Aaron Ekblad D R 35 3 11
+9 77 Niko Mikkola D L 37 3 6
+11 25 Jacob Markstrom G L 23 ~537 ~59
+12 63 Brad Marchand W L 15 2 8
+13 7 Dmitry Kulikov D L 36 1 5
+14 27 Eetu Luostarinen W L 37 6 5
 @NYR 38 41 New York Rangers
-23 Adam Fox D R 37 3 34
-13 Alexis Lafrenière W L 38 16 22
-93 Mika Zibanejad C R 37 13 20
+8 23 Adam Fox D R 37 3 34
+3 13 Alexis Lafrenière W L 38 16 22
+2 93 Mika Zibanejad C R 37 13 20
+1 16 Pavel Dorofeyev W L 24 7 7
+4 50 Will Cuylle W L 38 13 9
+5 10 J.T. Miller C L 38 9 24
+6 94 Gabe Perreault W L 26 8 6
+7 44 Vladislav Gavrikov D L 38 3 11
+9 26 Marcus Pettersson D L 38 1 7
+10 5 Sean Durzi D R 30 2 6
+11 33 Dylan Garand G L 23 ~564 ~62
+12 60 Scott Morrow D R 23 1 3
+13 91 Vladimir Tarasenko W L 9 2 3
+14 71 Ryan McLeod C L 7 0 0
 @TOR 39 30 Toronto Maple Leafs
-34 Auston Matthews C L 37 16 22
-88 William Nylander W R 37 12 16
-41 Anthony Stolarz G L 19 507 52
+2 34 Auston Matthews C L 37 16 22
+6 88 William Nylander W R 37 12 16
+11 41 Anthony Stolarz G L 19 507 52
+1 96 Jack Roslovic W R 36 12 15
+3 86 Kirill Marchenko W R 27 7 11
+4 92 Gavin McKenna W L 37 9 12
+5 91 John Tavares C L 29 8 11
+7 22 Jake McCabe D L 39 1 7
+8 43 Darren Raddysh D R 39 3 23
+9 44 Morgan Rielly D L 35 3 15
+10 28 Troy Stecher D R 39 2 8
+12 15 Colton Sissons C R 32 5 5
+13 53 Easton Cowan W L 39 10 13
+14 72 Sergei Bobrovsky G L 20 518 69
 @VAN 39 18 Vancouver Canucks
-40 Elias Pettersson C L 27 7 18
-17 Filip Hronek D R 35 3 21
-6 Brock Boeser W R 39 9 23
+2 40 Elias Pettersson C L 27 7 18
+8 17 Filip Hronek D R 35 3 21
+6 6 Brock Boeser W R 39 9 23
+1 92 Liam Öhgren W L 38 9 10
+3 88 Jonathan Lekkerimäki W R 39 11 13
+4 94 Linus Karlsson W R 39 7 8
+5 23 Marco Rossi C L 37 9 11
+7 25 Elias Pettersson D L 38 4 2
+9 4 Jamie Oleksiak D L 37 2 8
+10 5 Tom Willander D R 34 0 5
+11 31 Leevi Meriläinen G L 27 ~674 ~91
+12 39 Ty Mueller C L 15 0 5
+13 8 Zeev Buium D L 29 3 7
+14 18 Drew O'Connor W L 39 5 5
 @NJD 38 54 New Jersey Devils
-86 Jack Hughes C L 38 18 33
-43 Luke Hughes D L 38 14 15
-13 Nico Hischier C L 38 19 16
+2 86 Jack Hughes C L 38 18 33
+7 43 Luke Hughes D L 38 14 15
+5 13 Nico Hischier C L 38 19 16
+1 28 Timo Meier W L 38 16 13
+3 63 Jesper Bratt W L 33 4 21
+4 81 Arseny Gritsyuk W L 38 15 20
+6 77 Luke Evangelista W R 35 8 18
+8 22 Brett Pesce D R 28 1 10
+9 71 Jonas Siegenthaler D L 38 1 13
+10 7 Dougie Hamilton D R 38 2 15
+11 37 Connor Hellebuyck G L 21 471 47
+12 12 Cody Glass C R 33 3 6
+13 5 Brenden Dillon D L 25 1 2
+14 16 Connor Brown W R 30 14 11
 @MIN 39 55 Minnesota Wild
-43 Quinn Hughes D L 33 9 33
-97 Kirill Kaprizov W L 36 23 32
-12 Matt Boldy W L 39 17 26
+7 43 Quinn Hughes D L 33 9 33
+1 97 Kirill Kaprizov W L 36 23 32
+3 12 Matt Boldy W L 39 17 26
+2 14 Joel Eriksson_Ek C L 39 14 18
+4 20 Blake Coleman W L 39 14 11
+5 38 Ryan Hartman C R 39 7 11
+6 10 Bobby Brink W R 39 8 13
+8 7 Brock Faber D R 18 2 6
+9 25 Jonas Brodin D L 37 1 12
+10 46 Jared Spurgeon D R 30 2 10
+11 30 Jesper Wallstedt G L 31 ~692 ~71
+12 24 Zach Bogosian D R 38 3 5
+13 49 Maxim Shabanov W L 38 12 11
+14 22 Danila Yurov W L 33 9 4
 @OTT 38 51 Ottawa Senators
-35 Linus Ullmark G L 23 516 40
-18 Tim Stützle C L 38 20 23
-85 Jake Sanderson D L 30 3 16
+11 35 Linus Ullmark G L 23 516 40
+2 18 Tim Stützle C L 38 20 23
+7 85 Jake Sanderson D L 30 3 16
+1 95 André Burakovsky W L 19 2 2
+3 19 Drake Batherson W R 38 15 13
+4 28 Claude Giroux W R 38 7 13
+5 24 Dylan Cozens C R 38 11 13
+6 20 Fabian Zetterlund W R 38 3 14
+8 2 Artem Zub D R 30 1 9
+9 72 Thomas Chabot D L 34 2 17
+10 10 Jordan Spence D R 38 2 7
+12 30 Samuel Ersson G L 14 288 39
+13 12 Shane Pinto C R 38 14 11
+14 43 Tyler Kleven D L 37 3 10
 @VGK 38 49 Vegas Golden Knights
-93 Mitch Marner W R 34 7 34
-9 Jack Eichel C R 36 13 30
-61 Mark Stone W R 32 13 17
+6 93 Mitch Marner W R 34 7 34
+2 9 Jack Eichel C R 36 13 30
+3 61 Mark Stone W R 32 13 17
+1 49 Ivan Barbashev W L 37 7 17
+4 24 Trevor Connelly W L 37 11 15
+5 48 Tomáš Hertl C L 37 13 14
+7 3 Brayden McNabb D L 37 1 12
+8 27 Shea Theodore D L 37 5 7
+9 15 Noah Hanifin D L 25 3 4
+10 4 Rasmus Andersson D R 37 4 9
+11 79 Carter Hart G L 20 ~432 ~55
+12 95 Victor Olofsson W L 21 11 8
+13 71 William Karlsson C L 37 12 8
+14 21 Brett Howden W L 34 8 7
 @DAL 36 46 Dallas Stars
-21 Jason Robertson W L 36 19 26
-96 Mikko Rantanen W L 34 17 25
-53 Wyatt Johnston C R 34 17 23
+1 21 Jason Robertson W L 36 19 26
+3 96 Mikko Rantanen W L 34 17 25
+5 53 Wyatt Johnston C R 34 17 23
+2 24 Roope Hintz C L 36 10 19
+4 14 Jamie Benn W L 36 9 8
+6 49 Justin Hryckowian W L 36 4 9
+7 23 Esa Lindell D L 31 1 4
+8 4 Miro Heiskanen D L 31 7 15
+9 55 Thomas Harley D L 36 3 19
+10 5 Nils Lundkvist D R 36 2 13
+11 29 Jake Oettinger G L 28 581 59
+12 22 Joel Kiviranta W L 28 4 1
+13 16 David Perron W R 20 1 1
+14 18 Sam Steel C L 33 2 2
 @NSH 37 46 Nashville Predators
-59 Roman Josi D L 37 8 30
-9 Filip Forsberg W R 36 13 28
-91 Steven Stamkos C R 36 19 21
+7 59 Roman Josi D L 37 8 30
+1 9 Filip Forsberg W R 36 13 28
+5 91 Steven Stamkos C R 36 19 21
+2 90 Ryan O'Reilly C L 37 13 24
+3 81 Jonathan Marchessault W R 30 10 4
+4 21 Nils Höglander W L 36 7 6
+6 22 Mavrik Bourque W R 32 4 14
+8 2 Adam Wilsby D L 37 3 13
+9 76 Brady Skjei D L 37 1 13
+10 41 Nicolas Hague D L 29 1 7
+11 74 Juuse Saros G L 28 ~718 ~71
+12 48 Nick Perbix D R 33 2 3
+13 79 Ross Colton W L 34 9 3
+14 15 Shane Wright C R 23 3 4
 @TBL 37 45 Tampa Bay Lightning
-86 Nikita Kucherov W L 29 13 25
-74 John Carlson D R 36 8 19
-59 Jake Guentzel W L 36 18 20
+3 86 Nikita Kucherov W L 29 13 25
+8 74 John Carlson D R 36 8 19
+1 59 Jake Guentzel W L 36 18 20
+2 21 Brayden Point C R 34 7 19
+4 38 Brandon Hagel W L 22 13 12
+5 71 Anthony Cirelli C L 29 8 11
+6 93 Gage Goncalves W L 34 4 5
+7 90 J.J. Moser D L 37 0 3
+9 27 Ryan McDonagh D L 37 3 5
+10 81 Erik Cernak D R 28 0 12
+11 88 Andrei Vasilevskiy G L 26 552 61
+12 95 Ilya Mikheyev W L 37 7 8
+13 77 Victor Hedman D L 32 6 2
+14 22 Jakob Pelletier W L 6 1 0
 @STL 39 46 St. Louis Blues
-30 Joel Hofer G L 28 759 66
-18 Robert Thomas C R 37 8 33
-6 Philip Broberg D L 39 8 19
+11 30 Joel Hofer G L 28 759 66
+2 18 Robert Thomas C R 37 8 33
+7 6 Philip Broberg D L 39 8 19
+1 63 Jake Neighbours W L 39 10 17
+3 21 Jimmy Snuggerud W R 36 21 12
+4 81 Dylan Holloway W L 39 13 15
+5 83 Mason McTavish C L 39 12 9
+6 89 Pavel Buchnevich W L 34 8 12
+8 55 Colton Parayko D R 35 4 8
+9 17 Cam Fowler D L 39 0 10
+10 72 Justin Barron D R 36 6 14
+12 50 Jordan Binnington G L 12 301 53
+13 22 Pius Suter C L 39 8 9
+14 23 Logan Mailloux D R 22 2 9
 @BUF 37 43 Buffalo Sabres
-26 Rasmus Dahlin D L 34 9 24
-6 Zach Benson W L 35 13 26
-72 Tage Thompson C R 37 21 19
+8 26 Rasmus Dahlin D L 34 9 24
+1 6 Zach Benson W L 35 13 26
+2 72 Tage Thompson C R 37 21 19
+3 91 Josh Doan W R 36 7 7
+4 17 Jason Zucker W L 26 4 5
+5 9 Josh Norris C L 35 9 7
+6 22 Jack Quinn W R 36 18 16
+7 23 Mattias Samuelsson D L 28 5 11
+9 25 Owen Power D L 36 5 19
+10 8 Olen Zellweger D L 35 3 7
+11 1 Ukko-Pekka Luukkonen G L 21 ~500 ~63
+12 21 Conor Timmins D R 21 0 3
+13 19 Peyton Krebs W L 36 2 12
+14 94 Konsta Helenius C R 21 4 6
 @NYI 37 43 New York Islanders
-48 Matthew Schaefer D L 37 13 22
-30 Ilya Sorokin G L 26 675 60
-14 Bo Horvat C L 35 13 16
+8 48 Matthew Schaefer D L 37 13 22
+11 30 Ilya Sorokin G L 26 675 60
+2 14 Bo Horvat C L 35 13 16
+1 92 Simon Holmström W L 37 12 13
+3 13 Mathew Barzal W R 19 4 9
+4 51 Emil Heineman W L 37 5 10
+5 10 Brayden Schenn C L 37 8 14
+6 38 Victor Eklund W R 37 9 9
+7 8 Logan Stanley D L 34 1 9
+9 3 Adam Pelech D L 37 2 3
+10 6 Ryan Pulock D R 17 0 4
+12 77 Tony DeAngelo D R 33 3 7
+13 40 Semyon Varlamov G L 14 307 36
+14 44 Jean-Gabriel Pageau C R 34 4 9
 @UTA 39 45 Utah Mammoth
-98 Mikhail Sergachev D L 31 7 20
-92 Logan Cooley C L 34 18 21
-9 Clayton Keller W L 38 8 31
+7 98 Mikhail Sergachev D L 31 7 20
+5 92 Logan Cooley C L 34 18 21
+1 9 Clayton Keller W L 38 8 31
+2 16 Vincent Trocheck C R 39 10 12
+3 8 Nick Schmaltz W R 26 11 13
+4 72 Anders Lee W L 39 7 13
+6 11 Dylan Guenther W R 33 11 13
+8 20 Andrew Peeke D R 39 4 8
+9 26 Dmitri Simashev D L 39 9 4
+10 52 MacKenzie Weegar D R 39 2 10
+11 70 Karel Vejmelka G R 27 ~585 ~76
+12 6 John Marino D R 16 4 4
+13 27 Barrett Hayton C L 39 5 12
+14 67 Lawson Crouse W L 39 7 5
 @WSH 34 38 Washington Capitals
-44 Cole Hutson D L 34 14 19
-6 Jakob Chychrun D L 24 3 13
-9 Ryan Leonard W R 34 14 16
+7 44 Cole Hutson D L 34 14 19
+9 6 Jakob Chychrun D L 24 3 13
+6 9 Ryan Leonard W R 34 14 16
+1 21 Aliaksei Protas W L 34 4 14
+2 80 Pierre-Luc Dubois C L 29 8 10
+3 89 Alex Tuch W R 34 16 10
+4 8 Alex Ovechkin W R 34 3 8
+5 17 Dylan Strome C L 34 8 19
+8 3 Matt Roy D R 28 3 8
+10 42 Martin Fehérváry D L 34 0 9
+11 48 Logan Thompson G R 27 585 70
+12 38 Rasmus Sandin D L 7 0 2
+13 29 Jack St._Ivany D R 18 1 7
+14 25 Jordan Kyrou W R 24 6 10
 @WPG 39 43 Winnipeg Jets
-81 Kyle Connor W L 39 27 20
-55 Mark Scheifele C R 39 13 30
-44 Josh Morrissey D L 24 2 13
+1 81 Kyle Connor W L 39 27 20
+2 55 Mark Scheifele C R 39 13 30
+7 44 Josh Morrissey D L 24 2 13
+3 61 Viggo Björck W R 34 2 8
+4 91 Cole Perfetti W L 39 12 17
+5 36 Morgan Barron C L 34 9 8
+6 13 Gabriel Vilardi W R 39 8 19
+8 2 Dylan DeMelo D R 20 1 7
+9 54 Dylan Samberg D L 39 4 14
+10 57 Elias Salomonsson D R 21 0 5
+11 74 Stuart Skinner G L 26 637 75
+12 19 Dawson Mercer W R 34 6 10
+13 17 Adam Lowry C L 34 7 7
+14 38 Mario Ferraro D L 39 3 4
 @BOS 37 39 Boston Bruins
-88 David Pastrnak W R 31 11 25
-73 Charlie McAvoy D R 31 4 19
-39 Morgan Geekie C R 37 12 21
+3 88 David Pastrnak W R 31 11 25
+8 73 Charlie McAvoy D R 31 4 19
+6 39 Morgan Geekie C R 37 12 21
+1 10 JJ Peterka W L 37 12 17
+2 18 Pavel Zacha C L 36 8 18
+4 44 James Hagens W L 29 8 10
+5 28 Elias Lindholm C R 26 11 11
+7 27 Hampus Lindholm D L 31 1 5
+9 6 Mason Lohrei D L 36 4 11
+10 91 Nikita Zadorov D L 29 0 9
+11 1 Jeremy Swayman G L 27 640 85
+12 11 Casey Mittelstadt W L 37 12 10
+13 17 Will Borgen D R 33 2 5
+14 93 Fraser Minten C L 37 11 9
 @CBJ 36 37 Columbus Blue Jackets
-8 Zach Werenski D L 36 9 25
-91 Kent Johnson C L 36 11 20
-3 Charlie Coyle C R 36 11 14
+7 8 Zach Werenski D L 36 9 25
+6 91 Kent Johnson C L 36 11 20
+5 3 Charlie Coyle C R 36 11 14
+1 89 Matthew Knies W L 36 11 12
+2 19 Adam Fantilli C L 35 12 6
+3 4 Cole Sillinger W L 36 8 6
+4 43 Valeri Nichushkin W L 36 4 18
+8 78 Damon Severson D R 34 5 12
+9 9 Ivan Provorov D L 25 3 4
+10 5 Denton Mateychuk D L 32 5 7
+11 73 Jet Greaves G L 19 446 57
+12 15 Dante Fabbro D R 24 0 1
+13 83 Conor Garland W R 22 1 4
+14 23 Sean Monahan C L 31 2 9
 @SEA 36 37 Seattle Kraken
-62 Brandon Montour D R 35 9 19
-7 Jordan Eberle W R 36 15 15
-10 Matty Beniers C L 36 13 16
+8 62 Brandon Montour D R 35 9 19
+3 7 Jordan Eberle W R 36 15 15
+2 10 Matty Beniers C L 36 13 16
+1 84 Kaapo Kakko W L 36 7 18
+4 19 Jared McCann W L 14 4 6
+5 9 Chandler Stephenson C L 36 4 16
+6 74 Bobby McMann W L 32 5 7
+7 29 Vince Dunn D L 36 8 13
+9 41 Ryker Evans D L 36 5 7
+10 6 Adam Larsson D R 36 1 4
+11 31 Philipp Grubauer G L 20 ~466 ~57
+12 55 Ryan Lindgren D L 23 1 1
+13 71 Matthew Wood W R 22 6 7
+14 89 Frédérick Gaudreau C R 36 8 10
 @SJS 40 41 San Jose Sharks
-71 Macklin Celebrini C L 36 15 36
-9 Dmitry Orlov D L 38 3 18
-41 Ivar Stenberg W L 38 14 17
+2 71 Macklin Celebrini C L 36 15 36
+7 9 Dmitry Orlov D L 38 3 18
+1 41 Ivar Stenberg W L 38 14 17
+3 2 Will Smith W R 40 16 17
+4 27 Mason Marchment W L 38 9 9
+5 77 Michael Misa C L 40 7 11
+6 73 Tyler Toffoli W R 39 10 11
+8 65 Jacob Trouba D R 36 4 12
+9 25 Darnell Nurse D L 39 1 6
+10 7 Michael Kesselring D R 39 0 9
+11 30 Yaroslav Askarov G R 27 650 83
+12 21 Alexander Wennberg C L 28 4 8
+13 6 Sam Dickinson D L 36 2 6
+14 44 Kiefer Sherwood W R 32 7 6
 @ANA 39 39 Anaheim Ducks
-2 Jackson LaCombe D L 39 2 37
-61 Cutter Gauthier W L 38 31 14
-45 Beckett Sennecke W R 35 18 22
+7 2 Jackson LaCombe D L 39 2 37
+1 61 Cutter Gauthier W L 38 31 14
+6 45 Beckett Sennecke W R 35 18 22
+2 91 Leo Carlsson C L 34 11 27
+3 19 Troy Terry W R 14 1 3
+4 17 Alex Killorn W L 39 7 9
+5 64 Mikael Granlund C L 38 10 28
+8 14 Drew Helleson D R 31 1 7
+9 98 Pavel Mintyukov D L 35 3 8
+10 67 Tristan Luneau D R 39 5 17
+11 1 Lukáš Dostál G L 19 375 67
+12 3 Ian Moore D R 19 3 4
+13 13 Nikita Nesterenko W L 37 7 4
+14 77 Frank Vatrano W L 18 3 5
 @PHI 39 37 Philadelphia Flyers
-9 Jamie Drysdale D R 39 3 19
-39 Matvei Michkov W L 36 16 11
-86 Denver Barkey C L 35 8 16
+10 9 Jamie Drysdale D R 39 3 19
+4 39 Matvei Michkov W L 36 16 11
+5 86 Denver Barkey C L 35 8 16
+1 46 Trevor Zegras W L 39 7 13
+2 22 Christian Dvorak C L 39 9 15
+3 11 Travis Konecny W R 29 8 11
+6 71 Tyson Foerster W R 38 10 9
+7 6 Travis Sanheim D L 39 4 9
+8 55 Rasmus Ristolainen D R 23 3 3
+9 8 Cam York D L 31 3 4
+11 53 Joseph Woll G L 23 578 68
+12 24 Nick Seeler D L 36 0 8
+13 94 Porter Martone W R 36 4 10
+14 27 Noah Cates C L 39 7 9
 @LAK 35 33 Los Angeles Kings
-10 Artemi Panarin W R 31 14 28
-14 Alex Laferriere W R 35 15 20
-9 Adrian Kempe W L 34 13 19
+1 10 Artemi Panarin W R 31 14 28
+6 14 Alex Laferriere W R 35 15 20
+3 9 Adrian Kempe W L 34 13 19
+2 55 Quinton Byfield C L 31 10 5
+4 22 Kevin Fiala W L 18 4 5
+5 56 Erik Haula C L 35 6 10
+7 44 Mikey Anderson D L 35 3 5
+8 8 Drew Doughty D R 34 1 12
+9 2 Brian Dumoulin D L 35 2 8
+10 92 Brandt Clarke D R 35 3 17
+11 35 Darcy Kuemper G L 21 ~500 63
+12 12 Trevor Moore W L 33 7 4
+13 36 Mats Zuccarello W L 26 6 5
+14 90 Corey Perry W R 27 3 1
 @DET 37 33 Detroit Red Wings
-23 Lucas Raymond W R 37 14 23
-53 Moritz Seider D R 37 1 21
-93 Alex DeBrincat W R 37 14 14
+3 23 Lucas Raymond W R 37 14 23
+8 53 Moritz Seider D R 37 1 21
+1 93 Alex DeBrincat W R 37 14 14
+2 18 Andrew Copp C L 37 8 12
+4 58 Emmitt Finnie W L 37 12 8
+5 37 J.T. Compher C R 30 8 8
+6 33 Viktor Arvidsson W R 37 10 15
+7 77 Simon Edvinsson D L 7 1 4
+9 20 Albert Johansson D L 26 1 5
+10 72 Justin Faulk D R 37 6 9
+11 36 John Gibson G L 19 ~380 ~64
+12 28 Michael Brandsegg-Nygård W R 37 6 10
+13 54 William Wallinder D L 23 2 6
+14 92 Marco Kasper W L 20 3 5
 @PIT 37 33 Pittsburgh Penguins
-65 Erik Karlsson D R 37 6 27
-71 Evgeni Malkin C L 31 11 20
-87 Sidney Crosby C L 37 11 14
+8 65 Erik Karlsson D R 37 6 27
+6 71 Evgeni Malkin C L 31 11 20
+2 87 Sidney Crosby C L 37 11 14
+1 67 Rickard Rakell W R 34 11 8
+3 17 Bryan Rust W R 18 4 5
+4 18 Tommy Novak W L 37 13 11
+5 81 Ben Kindel C R 34 7 15
+7 49 Samuel Girard D L 33 5 7
+9 24 Spencer Stastney D L 25 1 4
+10 58 Kris Letang D R 37 3 13
+11 1 Sergei Murashov G R 16 ~409 ~49
+12 6 Kaedan Korczak D R 37 0 15
+13 41 Ville Koivunen W L 33 3 10
+14 19 Connor Dewar C L 37 3 9
 @CGY 38 32 Calgary Flames
-71 Simon Nemec D R 38 3 14
-86 Joel Farabee W L 38 13 16
-27 Matt Coronato W R 38 8 15
+8 71 Simon Nemec D R 38 3 14
+1 86 Joel Farabee W L 38 13 16
+3 27 Matt Coronato W R 38 8 15
+2 16 Morgan Frost C L 37 6 11
+4 17 Yegor Sharangovich W L 38 8 9
+5 11 Mikael Backlund C L 36 5 9
+6 92 Matvei Gridin W L 38 8 13
+7 55 Jake Middleton D L 38 4 5
+9 28 Zach Whitecloud D R 38 3 5
+10 19 Zayne Parekh D R 36 2 11
+11 32 Dustin Wolf G L 23 ~535 ~73
+12 44 Joel Hanley D L 20 2 1
+13 10 Jonathan Huberdeau W L 4 0 2
+14 61 Aydar Suniev W L 30 5 6
 @CHI 36 28 Chicago Blackhawks
-98 Connor Bedard C R 15 7 11
-6 Sam Rinzel D R 35 4 18
-80 Roman Kantserov W L 36 15 10
+2 98 Connor Bedard C R 15 7 11
+8 6 Sam Rinzel D R 35 4 18
+4 80 Roman Kantserov W L 36 15 10
+1 59 Tyler Bertuzzi W L 32 8 8
+3 88 Patrick Kane W L 22 2 16
+5 91 Frank Nazar C R 34 13 7
+6 16 Anton Frondell W L 35 7 10
+7 72 Alex Vlasic D L 36 0 8
+9 44 Wyatt Kaiser D L 33 4 8
+10 55 Artyom Levshunov D R 35 2 4
+11 30 Spencer Knight G L 26 ~655 ~86
+12 20 Ryan Greene C R 33 3 6
+13 28 Ian Cole D L 36 0 2
+14 86 Teuvo Teräväinen W L 32 6 10
