@@ -18,8 +18,8 @@ function seams(K) {
   Q = Object.assign({ yoke: K.white || K.num !== '#ffffff' ? K.trim : K.dark, line: two, arm: one, hem: [K.trim, K.trim, K.trim, K.body, two], sock: one, ground: K.sock || K.body, edge: K.num === '#ffffff' ? K.dark : K.white || K.num === K.trim ? K.body : K.trim }, K.sew);
   Q.name = glow(Q.yoke) < 0.52 ? '#ffffff' : glow(K.num) < 0.55 ? K.num : '#15161a'; sewn.set(K, Q); return Q;
 }
-// five stripes between a and b along an arm or a leg that is long feet long, as limb() wants them: [middle, as a share of its length, width in feet, colour], neighbours of one colour in one piece
-const bands = (A, a, b, long) => { const w = (b - a) / A.length, L = []; A.forEach((c, i) => { const l = L[L.length - 1]; if (l && l[2] === c) { l[0] += w / 2; l[1] += w; } else L.push([a + w * (i + 0.5), w, c]); }); for (const l of L) l[1] *= long; return L; };
+// five stripes between a and b along an arm or a leg, as limb() wants them, neighbours of one colour in one piece: [middle, width, colour, true: the width too is a share of its length, so that they touch however short it looks]
+const bands = (A, a, b) => { const w = (b - a) / A.length, L = []; A.forEach((c, i) => { const l = L[L.length - 1]; if (l && l[2] === c) { l[0] += w / 2; l[1] += w; } else L.push([a + w * (i + 0.5), w, c, true]); }); return L; };
 
 // ---------- motion ----------
 // Everything follows its target like a weight on a damped spring, so speed carries over from one motion into the next and nothing snaps
@@ -237,7 +237,7 @@ class Painter {
   limb(a, b, ra, rb, col, bands) {
     const g = this.g, p = this.c.P(...a), q = this.c.P(...b), r = ra * p[2], s = rb * q[2], t = Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.cos(t), o = Math.sin(t); g.beginPath(); g.arc(p[0], p[1], r, t + Math.PI / 2, t - Math.PI / 2); g.arc(q[0], q[1], s, t - Math.PI / 2, t + Math.PI / 2); g.closePath();
     g.strokeStyle = 'rgba(10,18,30,.42)'; g.lineWidth = 0.075 * p[2]; g.stroke(); g.fillStyle = this.round(p[0], p[1], -o, n, Math.max(r, s), col); g.fill(); const l = hyp(q[0] - p[0], q[1] - p[1]); if (!bands || l < 0.25 * p[2]) return;
-    g.lineCap = 'butt'; for (const [m, w, c] of bands) { const x = lerp(p[0], q[0], m), y = lerp(p[1], q[1], m), h = lerp(r, s, m) * 1.01, f = Math.min(1, l / (1.1 * p[2])); g.strokeStyle = tone(c, 0.93); g.lineWidth = w * p[2] * f; g.beginPath(); g.moveTo(x + o * h, y - n * h); g.quadraticCurveTo(x + n * h * 0.4, y + o * h * 0.4, x - o * h, y + n * h); g.stroke(); } g.lineCap = 'round';
+    g.lineCap = 'butt'; for (const [m, w, c, share] of bands) { const x = lerp(p[0], q[0], m), y = lerp(p[1], q[1], m), h = lerp(r, s, m) * 1.01, f = Math.min(1, l / (1.1 * p[2])); g.strokeStyle = tone(c, 0.93); g.lineWidth = share ? w * l : w * p[2] * f; g.beginPath(); g.moveTo(x + o * h, y - n * h); g.quadraticCurveTo(x + n * h * 0.4, y + o * h * 0.4, x - o * h, y + n * h); g.stroke(); } g.lineCap = 'round';
   }
   line(a, b, w, col) { const g = this.g, p = this.c.P(...a), q = this.c.P(...b); g.strokeStyle = col; g.lineWidth = w * p[2]; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }
   poly(L, col, edge) { const g = this.g; g.beginPath(); for (const a of L) { const q = this.c.P(...a); g.lineTo(q[0], q[1]); } g.closePath(); if (edge) { g.strokeStyle = edge[0]; g.lineWidth = edge[1] * this.c.px; g.stroke(); } g.fillStyle = col; g.fill(); }
@@ -311,7 +311,7 @@ class Painter {
   }
 
   // a goalie's arm from shoulder to wrist, all given
-  sleeve(a, h, o) { const e = bend(a, h, UPPER, FORE, o), K = this.K; this.limb(a, e, 0.38, 0.33, K.body); this.limb(e, h, 0.33, 0.27, K.body, bands(seams(K).arm, 0.36, 0.7, FORE)); }
+  sleeve(a, h, o) { const e = bend(a, h, UPPER, FORE, o), K = this.K; this.limb(a, e, 0.38, 0.33, K.body); this.limb(e, h, 0.33, 0.27, K.body, bands(seams(K).arm, 0.36, 0.7)); }
   // trunk of somebody standing at (0, 0): where his hips are, where his chest faces and how far it leans, forward and to the side
   trunk(hip, T, lean, tilt, head, nod) { const u = unit([Math.cos(T) * Math.sin(lean) - Math.sin(T) * tilt, Math.sin(T) * Math.sin(lean) + Math.cos(T) * tilt, Math.cos(lean)]); let s = [-Math.sin(T), Math.cos(T), 0]; s = unit(add(s, u, -dot(s, u))); return { hip, u, s, f: cross(s, u), neck: add(hip, u, SPINE), head, nod, sho: sd => add(add(hip, u, 1.26), s, sd * 0.74) }; }
 
@@ -320,7 +320,7 @@ class Painter {
     const J = solve(q, this.c.s, K.zebra), wide = rot(q.py, 0, 1), { hand, low, bl } = J;
     // legs: skate, sock over the shin pad, and pants, wide and square, down to the knee
     for (const { sd, h, kn, an, F } of J.legs) {
-      put(mix(kn, an, 0.6), () => { this.skate(F); this.limb(kn, an, 0.265, 0.175, SK, K.zebra ? null : bands(Q.sock.slice().reverse() /* they count from the ankle, he is drawn from the knee */, 0.3, 0.7, SHIN)); });
+      put(mix(kn, an, 0.6), () => { this.skate(F); this.limb(kn, an, 0.265, 0.175, SK, K.zebra ? null : bands(Q.sock.slice().reverse() /* they count from the ankle, he is drawn from the knee */, 0.3, 0.7)); });
       put(mix(h, kn, 0.5), () => { this.limb(h, kn, 0.45, 0.35, K.pants); const w = [wide[0] * sd, wide[1] * sd, 0]; if (dot(w, this.c.E) > -0.35) this.line(add(h, w, 0.36), add(kn, w, 0.28), 0.085, K.trim === K.pants ? K.body : K.trim); });
     }
     put(add(hip, u, -0.2), () => this.limb(add(hip, s, -0.24), add(hip, s, 0.24), 0.47, 0.47, K.pants), 0.02);
@@ -328,7 +328,7 @@ class Painter {
     const arm = (sd, h, e) => {
       const a = J.sho(sd), w = mix(e, h, 0.74), ex = add(h, unit([h[0] - e[0], h[1] - e[1], h[2] - e[2]]), 0.1);
       put(mix(a, e, 0.4), () => { this.limb(a, e, 0.335, 0.26, K.body, K.zebra ? [[0.25, 0.1, '#1a1d22'], [0.55, 0.1, '#1a1d22'], [0.85, 0.1, '#1a1d22']].concat(K.arm ? [[0.68, 0.26, K.arm]] : []) : null); }, -0.12);
-      put(mix(e, h, 0.6), () => { this.limb(e, w, 0.26, 0.205, K.body, K.zebra ? [[0.3, 0.1, '#1a1d22'], [0.7, 0.1, '#1a1d22']] : bands(Q.arm, 0.3, 0.7, FORE * 0.74)); if (K.zebra) { this.limb(w, ex, 0.12, 0.13, K.glove); return; } this.limb(mix(e, h, 0.7), ex, 0.232, 0.185, K.glove, [[0.1, 0.09, K.trim], [0.6, 0.03, '#0c0e11'], [0.8, 0.03, '#0c0e11']]); }, -0.2);
+      put(mix(e, h, 0.6), () => { this.limb(e, w, 0.26, 0.205, K.body, K.zebra ? [[0.3, 0.1, '#1a1d22'], [0.7, 0.1, '#1a1d22']] : bands(Q.arm, 0.3, 0.7)); if (K.zebra) { this.limb(w, ex, 0.12, 0.13, K.glove); return; } this.limb(mix(e, h, 0.7), ex, 0.232, 0.185, K.glove, [[0.1, 0.09, K.trim], [0.6, 0.03, '#0c0e11'], [0.8, 0.03, '#0c0e11']]); }, -0.2);
     };
     arm(-hs, hand, J.top); arm(hs, low, J.under); put(mix(hand, bl, 0.35), () => this.stick(q, hand, bl), Math.max(0, Math.max(this.far(hand), this.far(low)) - this.far(mix(hand, bl, 0.35))) - 0.15);
     for (const [, fn] of L.sort((a, b) => b[0] - a[0])) fn();
