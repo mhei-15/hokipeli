@@ -84,6 +84,7 @@ void main() {
   else if (vM == 18) { c = vec3(.82); rough = .3; c = mix(c, uPadA, band(p.x, -1.75, -.95) * step(abs(p.y), .1)); c = mix(c, uShaft, step(p.x, -4.2)); }
   else if (vM == 12 || vM == 19) { float w = clamp(length(fwidth(p)) * 26., 0., 1.); c = uHairC * (.68 + (.4 * (noise(vec2(p.y * 46. + p.x * 9., p.z * 6.)) - .5) + .5 * (noise(vec2(p.y * 130. + p.x * 20., p.z * 9.)) - .5)) * (1. - w)); rough = .8; sheen = .4; } else if (vM == 13) { float o1 = length(p.yz + vec2(0., .06)) ; c = mix(vec3(.05, .07, .085), vec3(.42, .39, .37), smoothstep(.5, .56, o1)); c = mix(vec3(.004), c, smoothstep(.2, .26, o1)); rough = .12; float lid = max(smoothstep(.2, .27, p.z), smoothstep(-.42, -.5, p.z)); c = mix(c, uSkinC * vec3(.8, .68, .64), lid); c = mix(c, vec3(.02, .012, .01), band(p.z, .19, .27)); rough = mix(rough, .6, lid); }
   }
+  if (vM == 29) { c = vec3(.012); rough = .6; } // the puck: a stuff of its own, or it is as blond as whoever was drawn before it
   if (vM >= 30 && vM < 70) {${root.Gear3D ? root.Gear3D.PAINT : ''}}
 #endif
 #ifdef THINGS
