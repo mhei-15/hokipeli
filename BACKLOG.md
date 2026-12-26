@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 34.
+Round 35, the critic's, on the branch `claude/round-35`, since 26 Dec 2026, 17:36 UTC. Last round: 34.
 
 Everything about the career that the owner wanted first is released since round 34. So the next round, 35, is the critic's, and then it is every fifth round again: 40, 45.
 
