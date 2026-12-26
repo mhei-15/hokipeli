@@ -11,7 +11,7 @@ class Front {
     Object.assign(this, o, { way: '', set: false, touched: false }); for (const k of ['pointerdown', 'click']) $('menu').addEventListener(k, () => { this.touched = true; });
     $('way').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== this.way) this.turn(b.dataset.v); });
     $('next').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) this.climber.act('ask', { t: b.dataset.t }); });
-    $('play').onclick = () => { if (this.set && this.way === 'career') this.settings(); else if (this.now.go && !(this.dear && performance.now() - this.at < CALM)) this.now.go(); };
+    $('play').onclick = () => { if (this.now.go && !(this.dear && performance.now() - this.at < CALM)) this.now.go(); };
     $('set-b').onclick = () => this.settings();
   }
   settings() { this.set = !this.set; this.show(); }
@@ -28,12 +28,13 @@ class Front {
   // The saves come from the artifact's store a moment after the page: whoever has not touched anything by then finds his season or career up
   arrived() { if (this.way === 'quick' && !this.touched) this.way = ''; this.pick(); this.show(); }
   show() {
-    const w = this.way, quick = w === 'quick', set = quick || this.set; for (const b of $('way').children) b.setAttribute('aria-pressed', b.dataset.v === w);
+    const w = this.way, quick = w === 'quick', set = quick || this.set; // a career has none: its leagues say how long a game is, and who comes how hard
+    for (const b of $('way').children) b.setAttribute('aria-pressed', b.dataset.v === w);
     w === 'career' && this.climber.S ? this.team() : this.club();
-    this.dear = w === 'career' && !!this.climber.S; this.at = performance.now(); const n = this.now = quick ? { say: '<b>Tap a teammate</b> to pass, <b>the net</b> to shoot.', label: 'Play', go: this.quick } : this.ask(w === 'season' ? this.office : this.climber), back = this.set && w === 'career';
-    $('say').innerHTML = n.say; $('next').innerHTML = set ? '' : n.html; $('next').hidden = set; $('set').hidden = !set; $('lvl').parentElement.hidden = w === 'career'; $('always').hidden = w !== 'career';
-    $('play').textContent = back ? 'Done' : n.label; $('play').hidden = !back && !n.go;
-    $('season').hidden = w !== 'season' || !this.office.S; $('climb').hidden = w !== 'career' || !this.climber.S; $('watch').hidden = !quick; $('set-b').hidden = quick; $('set-b').setAttribute('aria-expanded', this.set); this.fit();
+    this.dear = w === 'career' && !!this.climber.S; this.at = performance.now(); const n = this.now = quick ? { say: '<b>Tap a teammate</b> to pass, <b>the net</b> to shoot.', label: 'Play', go: this.quick } : this.ask(w === 'season' ? this.office : this.climber);
+    $('say').innerHTML = n.say; $('next').innerHTML = set ? '' : n.html; $('next').hidden = set; $('set').hidden = !set;
+    $('play').textContent = n.label; $('play').hidden = !n.go;
+    $('season').hidden = w !== 'season' || !this.office.S; $('climb').hidden = w !== 'career' || !this.climber.S; $('watch').hidden = !quick; $('set-b').hidden = w !== 'season'; $('set-b').setAttribute('aria-expanded', this.set); this.fit();
   }
 }
 root.HockeyFront = Front;
