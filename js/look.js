@@ -1,5 +1,5 @@
 // The look of the screens around the game: ice, painted lines, pucks and sweaters. The colours and buttons themselves are in the styles of index.html; here is
-// what needs a hand: a club's sweater, its colours for text, and the black puck that slides to whatever is chosen. Nothing here ever holds up a tap.
+// what needs a hand: a club's sweater, the badge for a rating, a club's colours for text, and the black puck that slides to whatever is chosen. Nothing here ever holds up a tap.
 (function (root) {
 'use strict';
 const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, light = h => { const n = parseInt(h.slice(1), 16); return lin(n >> 16) * 0.2126 + lin(n >> 8 & 255) * 0.7152 + lin(n & 255) * 0.0722; };
@@ -17,6 +17,20 @@ function sweater(K, word) {
   return `<svg class="sweater" viewBox="0 0 100 97" aria-hidden="true"><clipPath id="${id}"><path d="${BODY}"/></clipPath><g clip-path="url(#${id})"><path d="M0 0H100V97H0z" fill="${K.body}"/><path d="M0 0H100V13Q76 27 50 27T0 13z" fill="${K.dark}"/><path d="M20 72H80V84H20z" fill="${two}"/><path d="M20 76H80V80H20z" fill="${K.body}"/><path d="M-2 47L20 54L17 63L-5 56zM102 47L80 54L83 63L105 56z" fill="${two}"/><path d="M23 40V95H30Q26 66 23 40zM77 40V95H70Q74 66 77 40z" fill="#000" opacity=".13"/></g><path d="M36 8Q50 24 64 8L60 7Q50 16 40 7z" fill="${two}"/><path d="M46 17L54 23M54 17L46 23" stroke="#fff" stroke-width="1.6"/>${w ? `<text x="50" y="60" text-anchor="middle" font-size="31" textLength="${w.length > 2 ? 42 : 28}" lengthAdjust="spacingAndGlyphs" fill="${K.num}"${apart(K.body, K.num) < 4.5 ? ` stroke="${K.deep}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"` : ''}>${w}</text>` : ''}<path d="${BODY}" fill="none" stroke="#0d1e38" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
 }
 
+// The badge for how good a team or a man is, in the career: the number, 1 to 99, on something he would wear for it. from: the lowest number that gets it. Beer league is cut out of cardboard, somebody on the way up has a patch of felt, the Liiga is mostly
+// bronze, the NHL silver, and its best have the last. Each has a shape of its own too, so that nobody has to tell the colours apart; and none is green, yellow, orange, red or blue, which mean something else on these pages
+const BADGES = [
+  { from: 1, body: '#dcbd90', ink: '#2b1a0c', d: 'M6 8L39 5L40 35L24 40L4 37Z', edge: '#7d5a33', art: '<path d="M10 14V34M16 13V37M22 12V38M28 12V37M34 11V35" stroke="#b28f60" stroke-width="1" opacity=".55"/>', over: '<path d="M13 2L32 0L33 8L14 10Z" fill="#f4f1e6" stroke="#7d5a33" stroke-width=".8"/>' },
+  { from: 30, body: '#4b5563', ink: '#ffffff', d: 'M22 3A19.500 19.500 0 1 1 21.900 3Z', edge: '#1b222c', art: '<circle cx="22" cy="22.500" r="16" fill="none" stroke="#e8edf2" stroke-width="1.500" stroke-dasharray="3.600 2.700"/>', over: '' },
+  { from: 50, body: '#8a4a1e', ink: '#fff6e6', d: 'M4 5H40V23Q40 35 22 42Q4 35 4 23Z', edge: '#3d1d08', art: '<path d="M6.500 7.500H37.500V23Q37.500 33 22 39.300Q6.500 33 6.500 23Z" fill="none" stroke="#e2a26a" stroke-width="2.400"/>', over: '' },
+  { from: 68, body: '#d5dde3', ink: '#0d1e38', d: 'M22 2L30 6L41 4Q38 13 40 22Q40 35 22 42Q4 35 4 22Q6 13 3 4L14 6Z', edge: '#33414f', art: '<path d="M22 4.500V42Q4 35 4 22Q6 13 3 4L14 6Z" fill="#eef3f6"/><path d="M22 5.200L29.700 9L37.500 7.500Q35.300 14 37 22Q37 32.500 22 38.800Q7 32.500 7 22Q8.700 14 6.500 7.500L14.300 9Z" fill="none" stroke="#8697a5" stroke-width="1.500"/>', over: '' },
+  { from: 82, body: '#0b5560', ink: '#ffffff', d: 'M22 0L28 7L41 2L40 24Q39 35 22 43Q5 35 4 24L3 2L16 7Z', edge: '#04262c', art: '<path d="M22 3.800L27.400 10L38.300 5.800L37.500 24Q36.500 33 22 40Q7.500 33 6.500 24L5.700 5.800L16.600 10Z" fill="none" stroke="#c9f4f1" stroke-width="2.200" stroke-linejoin="round"/>', over: '<path d="M22 33.200L23.200 35.600L25.800 35.900L23.900 37.700L24.400 40.300L22 39L19.600 40.300L20.100 37.700L18.200 35.900L20.800 35.600Z" fill="#c9f4f1"/>' }
+], grade = n => BADGES.reduce((g, b, k) => n >= b.from ? k : g, 0);
+// more: a class for its size or place. It says 'rated 60' to whoever cannot see it
+function badge(n, more) {
+  const B = BADGES[grade(n)]; return `<svg class="badge${more ? ' ' + more : ''}" data-g="${grade(n)}" viewBox="0 0 44 44" role="img" aria-label="rated ${+n}"><path d="${B.d}" fill="${B.body}"/>${B.art}<path d="${B.d}" fill="none" stroke="${B.edge}" stroke-width="1.600" stroke-linejoin="round"/>${B.over}<text x="22" y="32" text-anchor="middle" font-size="26" fill="${B.ink}">${+n}</text></svg>`;
+}
+
 // The puck slides from the last choice to this one. box: what holds the buttons, from: where it was, { x, w }, as at() gave it
 const still = () => root.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, chosen = box => box && box.querySelector('[aria-pressed=true]');
 const at = box => { const b = chosen(box); return b && b.offsetWidth ? { x: b.offsetLeft, w: b.offsetWidth } : null; };
@@ -26,5 +40,5 @@ function slide(box, from) {
   const p = root.document.createElement('i'); p.className = 'puck'; p.style.cssText = `left:${to.x}px;width:${to.w}px;top:${b.offsetTop}px;height:${b.offsetHeight}px`; box.append(p); box.classList.add('sliding');
   p.animate([{ transform: `translateX(${from.x - to.x}px) scaleX(${from.w / to.w})` }, { transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }); setTimeout(() => { p.remove(); if (!box.querySelector('.puck')) box.classList.remove('sliding'); }, 200);
 }
-root.HockeyLook = { flag, wear, sweater, slide, at, apart };
+root.HockeyLook = { flag, wear, sweater, BADGES, grade, badge, slide, at, apart };
 })(window);
