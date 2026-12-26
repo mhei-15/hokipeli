@@ -140,7 +140,7 @@ function wire(v) {
   const show = () => { for (const k of ['angle', 'wide']) { $(k).value = v.look[k]; $(k + '-v').textContent = Math.round(v.look[k]) + (k === 'angle' ? '\u00b0' : ' ft'); } }; show();
   for (const k of ['angle', 'wide']) $(k).addEventListener('input', () => { v.look[k] = +$(k).value; store.set(k, v.look[k]); v.idle = 0; if (v.M) v.camera(v.M, 0, true); show(); });
   $('look-b').addEventListener('click', () => { const o = $('look').hidden; $('look').hidden = !o; $('look-b').setAttribute('aria-expanded', o); if (o) figures(v); }); $('look-0').addEventListener('click', () => { for (const k in LOOK) { v.look[k] = LOOK[k]; store.set(k, LOOK[k]); } if (v.M) v.camera(v.M, 0, true); v.idle = 0; show(); });
-  $('copy').addEventListener('click', () => { if (v.scene) copy($('copy'), $('text'), v.gov.report(`Kaukalo in 3D: angle ${v.look.angle}, ${v.look.wide} ft across`, v.scene)); });
+  $('copy').addEventListener('click', () => { if (v.scene) copy($('copy'), $('text'), v.gov.report(`Hoki Off! in 3D: angle ${v.look.angle}, ${v.look.wide} ft across`, v.scene)); });
 }
 root.Hockey3D = { View: class extends View { constructor(el) { super(el); wire(this); } }, Side, ShotCam };
 })(window);
