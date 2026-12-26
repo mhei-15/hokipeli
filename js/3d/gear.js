@@ -5,7 +5,7 @@
 'use strict';
 const { B, HEAD, tools } = root.Skater3D, { nets, smin, smax, ell, box, cone, sm, lerp, clamp, add, unit, REST_K } = tools, PRO = 3, hyp = Math.hypot, TAU = Math.PI * 2;
 // stuffs, by their numbers in the shader (PAINT below): shafts 30 to 34, goalie sticks 35 and 36, blades 40 to 44 (they bend like the usual one), 45 the glow round one
-const FIG = 50, SOLE = 51, FLAME = 58, STRAP = 59, SHELL = 60, DOME = 61, BALL = 62, CUSHION = 63, SQUARE = 48 /* the one on his stick hand */,  FIELD = 68, GLOW = 69, STEEL = 8;
+const FIG = 50, SOLE = 51, FLAME = 58, STRAP = 59, SHELL = 60, DOME = 61, BALL = 62, CUSHION = 63, SQUARE = 48 /* the one on his stick hand */,  FIELD = 68 /* over the jersey, with which it swings */, SHEER = 47 /* over the rest of him */, GLOW = 69, STEEL = 8;
 
 // ---------- new pieces ----------
 const foot = f => (x, y, z) => f(x, Math.abs(y) - 0.31, z), head = f => (x, y, z) => f(x - HEAD[0], y, z - HEAD[2]);
@@ -64,7 +64,7 @@ function wear(model, gear, h, keeper, rough) {
     const to = clear ? glass : idx; for (const i of m.I) to.push(at + i); at += m.P.length;
   }
   // the force field: the outline of the man himself, a little larger
-  if (all.some(s => s.field)) { const K = 0.1, R = rough, k = R.mat.length, on = m => m < 2 || m >= 14 && m <= 17; for (let i = 0; i < k; i++) { for (let j = 0; j < 3; j++) { X.pos.push(R.pos[i * 3 + j] + R.nor[i * 3 + j] * K); X.nor.push(R.nor[i * 3 + j]); X.bind.push(R.pos[i * 3 + j]); } for (let j = 0; j < 4; j++) { X.bone.push(R.bone[i * 4 + j]); X.wgt.push(R.wgt[i * 4 + j]); } X.mat.push(FIELD); X.ao.push(1); } for (const i of R.idx) if (on(R.mat[i])) glass.push(at + i); at += k; }
+  if (all.some(s => s.field)) { const K = 0.1, R = rough, k = R.mat.length, on = m => m < 2 || m >= 14 && m <= 17; for (let i = 0; i < k; i++) { for (let j = 0; j < 3; j++) { X.pos.push(R.pos[i * 3 + j] + R.nor[i * 3 + j] * K); X.nor.push(R.nor[i * 3 + j]); X.bind.push(R.pos[i * 3 + j]); } for (let j = 0; j < 4; j++) { X.bone.push(R.bone[i * 4 + j]); X.wgt.push(R.wgt[i * 4 + j]); } X.mat.push(R.mat[i] ? SHEER : FIELD); X.ao.push(1); } for (const i of R.idx) if (on(R.mat[i])) glass.push(at + i); at += k; }
   const join = (a, b) => { const o = new a.constructor(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
   return { pos: join(model.pos, X.pos), nor: join(model.nor, X.nor), bind: join(model.bind, X.bind), bone: join(model.bone, X.bone), wgt: join(model.wgt, X.wgt), mat: join(mat, X.mat), ao: join(model.ao, X.ao), idx: new Uint32Array(idx), bare: idx.length, glass: new Uint32Array(glass) };
 }
