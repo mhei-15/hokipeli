@@ -5,6 +5,7 @@
 for (const f of ['engine', 'spots', 'ai', 'solo', 'liiga', 'league', 'nhl', 'climb']) require('../js/' + f + '.js');
 const C = HockeyClimb, N = +process.argv[2] || 10, SEED = +process.argv[3] || 1, FIX = /\d/.test(process.argv[4] || '') ? process.argv[4].split(',').map(Number) : null, OP = /\d/.test(process.argv[5] || '') ? +process.argv[5] : -1;
 // node test/climb-bot.js hard <games> <first seed>: what a person wins against each of the four steps of difficulty an opponent is shown with, one line a game
+// Those two with the periods of each league. All other modes but tasks play two minutes a period
 // check: who is on the ice with two lines only: everybody somebody, nobody twice
 function game(teams, seed, title, o, check) { // plays one game and says how it went
   const M = new Hockey.Match({ teams, seed, user: 0, level: 1, solos: true, ends: title ? 0 : 1, ...o }), T = M.teams[0]; let who = null, next = 0, cue = null, cueT = 0, shotAt = 20, so = null, end = false;
@@ -33,7 +34,7 @@ if (require.main === module && process.argv[2] === 'tasks') { // node test/climb
 }
 if (require.main === module && process.argv[2] === 'hard') { // the steps in turn; any gear
   const n = +process.argv[3] || 8, first = +process.argv[4] || 1, R = HockeyLeague.rng(first), pick = A => A[Math.floor(R() * A.length)];
-  for (let k = 0; k < n; k++) { let S, near; do { S = C.create('Kellarin Kiekko', 0, first * 1000 + k); const lv = Math.floor(R() * 6); for (const q of ['sticks', 'skates', 'helmets', 'pads']) S.gear[q] = Math.max(0, Math.min(5, lv + Math.floor(R() * 3) - 1)); near = C.teams().map((t, i) => i).filter(i => C.hard(S, i) === k % 4); } while (!near.length); const i = pick(near), M = game([C.team(S), C.other(i, S)], first * 1000 + k + 1); let [a, b] = M.teams.map(T => T.score); if (a === b) R() < 0.5 ? a++ : b++; console.log(k % 4, +(a > b), C.odds(S, i).toFixed(2), a, b); } process.exit(0);
+  for (let k = 0; k < n; k++) { let S, near; do { S = C.create('Kellarin Kiekko', 0, first * 1000 + k); const lv = Math.floor(R() * 6); for (const q of ['sticks', 'skates', 'helmets', 'pads']) S.gear[q] = Math.max(0, Math.min(5, lv + Math.floor(R() * 3) - 1)); near = C.teams().map((t, i) => i).filter(i => C.hard(S, i) === k % 4); } while (!near.length); const i = pick(near), M = game([C.team(S), C.other(i, S)], first * 1000 + k + 1, false, { period: C.TIERS[C.tier(i)].period }); let [a, b] = M.teams.map(T => T.score); if (a === b) R() < 0.5 ? a++ : b++; console.log(k % 4, +(a > b), C.odds(S, i).toFixed(2), a, b); } process.exit(0);
 }
 if (require.main === module && process.argv[2] !== 'stars') for (let k = 0; k < N; k++) {
   const S = C.create('Kellarin Kiekko', k % 6, SEED * 1000 + k), lv = Math.floor(Math.random() * 6), G = FIX || [0, 1, 2, 3].map(() => Math.max(0, Math.min(5, lv + Math.floor(Math.random() * 5) - 2))); ['sticks', 'skates', 'helmets', 'pads'].forEach((q, i) => S.gear[q] = G[i]);
@@ -43,7 +44,7 @@ if (require.main === module && process.argv[2] === 'stars') { // any gear and up
   const n = +process.argv[3] || 6, first = +process.argv[4] || 1, R = HockeyLeague.rng(first), pick = A => A[Math.floor(R() * A.length)]; let won = 0, said = 0;
   for (let k = 0; k < n; k++) {
     const S = C.create('Kellarin Kiekko', 0, first * 1000 + k), lv = Math.floor(R() * 6); for (const q of ['sticks', 'skates', 'helmets', 'pads']) S.gear[q] = Math.max(0, Math.min(5, lv + Math.floor(R() * 3) - 1)); for (let m = 1 + Math.floor(R() * 7); m--;) { const i = 8 + Math.floor(R() * 16), p = pick(C.teams()[i].stars); S.offer = { i, who: C.full(p) }; if (C.asking(S)) C.sign(S, pick(C.rooms(S, p)).at); }
-    const near = C.teams().map((t, i) => i).filter(i => i > 7 && Math.abs(C.theirs(i, S) - C.mine(S)) < 0.17), i = near.length ? pick(near) : C.CHAMPS, M = game([C.team(S), C.other(i, S)], first * 1000 + k + 1); let [a, b] = M.teams.map(T => T.score); if (a === b) R() < 0.5 ? a++ : b++; const d = C.mine(S) - C.theirs(i, S); won += a > b; said += 1 / (1 + Math.exp(-(1.15 + 12 * d))); console.log(d.toFixed(3), +(a > b), S.stars.length, a, b); }
+    const near = C.teams().map((t, i) => i).filter(i => i > 7 && Math.abs(C.theirs(i, S) - C.mine(S)) < 0.17), i = near.length ? pick(near) : C.CHAMPS, M = game([C.team(S), C.other(i, S)], first * 1000 + k + 1, false, { period: C.TIERS[C.tier(i)].period }); let [a, b] = M.teams.map(T => T.score); if (a === b) R() < 0.5 ? a++ : b++; const d = C.mine(S) - C.theirs(i, S); won += a > b; said += C.odds(S, i); console.log(d.toFixed(3), +(a > b), S.stars.length, a, b); }
   console.log('won', won, 'reckoned', said.toFixed(1), 'of', n); process.exit(0);
 }
 module.exports = { game };
