@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 36: 1 under "Next", nobody skates straight through the middle between two defencemen. Branch `claude/round-36`, since 26 Dec 2026, 18:40 UTC.
+Nobody. Last round: 36.
 
 The critic's last round was 35, the next are 40 and 45, every fifth.
 
