@@ -5,6 +5,7 @@
 const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
 const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A person takes his time with the puck, so the computer has far more chances to hit his men than the other way round: it is less keen, and both end up with about as many
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
+const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand. LOOSE: how much less they go by him at all, the more so the further out he is
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -95,7 +96,7 @@ const AI = {
     const [A, B] = M.teams; let ctl;
     if (pk.c) ctl = pk.c.team; else if (pk.pass && pk.pass.to) ctl = pk.pass.by.team;
     else if (Math.abs(A.ct - B.ct) > 0.3) ctl = A.ct < B.ct ? 0 : 1; else ctl = M.ctl === undefined ? 0 : M.ctl;
-    if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = Math.max(p.react, 0.1 + M.rand() * 0.22); p.slot = null; } }
+    if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = Math.max(p.react, (0.1 + M.rand() * 0.22) * (1 + SLOW * T.slack)); p.slot = null; } }
     // the computer presses when it is behind late in the game, and sits on a lead. A person decides for himself
     if (M.auto) for (const T of M.teams) if (!T.person) { const dn = M.teams[1 - T.id].score - T.score, left = M.clock / M.periodLen, base = T.def.tac === undefined ? 1 : T.def.tac; T.post = M.period === 3 && dn > 0 && left < (dn > 1 ? 0.55 : 0.35) ? 2 : M.period === 3 && dn < 0 && (left < 0.35 || dn < -1) ? 0 : base; }
     // the computer pulls its goalie when it has the puck late and is a goal or two down
@@ -108,7 +109,7 @@ const AI = {
     if (Math.abs(px) > 5) T.side = sgn(px);
     // local copies
     for (const p of M.players) { p.l = p.l || [{}, {}]; const l = p.l[T.id]; l.x = p.x * d; l.y = p.y * d; l.vx = p.vx * d; l.vy = p.vy * d; }
-    T.ctx = { M, T, d, px, py, s: T.side, me: p => p.l[T.id], O: M.teams[1 - T.id], up: M.up(T), pp: T.sk.length > M.teams[1 - T.id].sk.length };
+    T.ctx = { M, T, d, slack: T.slack, px, py, s: T.side, me: p => p.l[T.id], O: M.teams[1 - T.id], up: M.up(T), pp: T.sk.length > M.teams[1 - T.id].sk.length };
     T.ctx.push = T.ctx.up > 0 ? 2 : T.ctx.up < 0 ? 1 : T.post; // how hard they go after the puck. A man up they always do: a team that is short of men must not be let come
     let lead = pk.c && pk.c.team === T.id ? pk.c : pk.pass && pk.pass.to && pk.pass.by.team === T.id ? pk.pass.to : T.chaser;
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
@@ -144,8 +145,8 @@ const AI = {
     if (!(X.M.puck.c === p)) { if (T.offs) y = Math.min(y, 22); else if (py < 25.3) y = Math.min(y, 23.8); }
     const b = board(x, y); if (b.d < 2) { x += b.nx * (2 - b.d); y += b.ny * (2 - b.d); }
     y = offNet(x, y);
-    if (!(X.M.puck.c === p) && X.me(p).y > 24.5 && (T.offs || py < 25.3) && T.has) { x = X.me(p).x; y = 20; urg = 1; p.rest = false; } // caught inside: straight out before anyone can go back in
-    const k = p.slot === role && urg < 1 ? 0.4 : 1; p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
+    const out = !(X.M.puck.c === p) && X.me(p).y > 24.5 && (T.offs || py < 25.3) && T.has; if (out) { x = X.me(p).x; y = 20; urg = 1; p.rest = false; } // caught inside: straight out before anyone can go back in
+    const k = Math.min(1, (p.slot === role && urg < 1 ? 0.4 : 1) * (out ? 1 : 1 - LATE * T.slack)); p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
   },
 
   // Playing the body. One man of a team at a time makes up his mind to run somebody over: the man with the puck, or the one who has just moved it on (he finishes his check).
@@ -241,7 +242,7 @@ const AI = {
   support(X, p, z, urg, loose, lead) {
     const { M, T, d } = X, pk = M.puck, me = X.me(p); let [x, y, role] = z;
     if (loose) {
-      const net = role === 'net front', r = net ? 3 : loose, ax = pk.x, ay = pk.y; let best = -1e9, bx = x, by = y;
+      const net = role === 'net front', r = (net ? 3 : loose) * (1 - 0.4 * X.slack), ax = pk.x, ay = pk.y; let best = -1e9, bx = x, by = y;
       for (let i = 0; i < 13; i++) {
         const a = i * Math.PI / 3 + (i > 6 ? 0.5 : 0), q = i === 0 ? 0 : i > 6 ? r * 1.7 : r, cx = x + cos(a) * q, cy = y + sin(a) * q;
         if (board(cx, cy).d < 2.5) continue; if (X.py > 25.3 && y > 26 && cy < 27.5) continue;
@@ -408,7 +409,7 @@ const AI = {
     for (const o of O.sk) { if (o === M.puck.c || taken.has(o)) continue; const l = X.me(o), q = hyp(l.x - x, l.y - y) - xg(-l.x, -l.y) * 12; if (q < bd) { bd = q; best = o; } }
     if (best) {
       taken.add(best); const l = X.me(best), gx = -l.x, gy = -89 - l.y, gl = hyp(gx, gy) || 1, hx = px - l.x, hy = py - l.y, hl = hyp(hx, hy) || 1, off = Math.min(3, gl * 0.3);
-      const mx = l.x + l.vx * 0.25 + gx / gl * off + hx / hl * 1.8, my = l.y + l.vy * 0.25 + gy / gl * off + hy / hl * 1.8; x = lerp(x, mx, k); y = lerp(y, my, k); if (role === 'front') { x = clamp(x, -9, 9); y = Math.min(y, -74); }
+      const mx = l.x + l.vx * 0.25 + gx / gl * off + hx / hl * 1.8, my = l.y + l.vy * 0.25 + gy / gl * off + hy / hl * 1.8; k = Math.min(0.9, k * (1 - 0.6 * LOOSE * X.slack)); x = lerp(x, mx, k); y = lerp(y, my, k); if (role === 'front') { x = clamp(x, -9, 9); y = Math.min(y, -74); }
     }
     const me = X.me(p), far = hyp(me.x - x, me.y - y); this.go(X, p, x, y, far > 18 ? 1 : far > 7 ? 0.9 : 0.75, role);
   },
@@ -416,8 +417,8 @@ const AI = {
   // Take a man: stand between him and the net with the stick in the passing lane. Tight in front of the net, looser the further out he
   // is, so nobody gets dragged away from the house by a man who cannot hurt from where he is.
   mark(X, p, o, z) {
-    const { px, py } = X, l = X.me(o), gx = -l.x, gy = -89 - l.y, gl = hyp(gx, gy) || 1, hx = px - l.x, hy = py - l.y, hl = hyp(hx, hy) || 1, off = Math.min(3.2, gl * 0.3);
-    const k = clamp(1.12 - (gl - 16) / (X.push === 0 ? 30 : X.push === 2 ? 54 : 42), X.push === 0 ? 0.12 : 0.3, 0.88) * (!isF(p) && gl > 34 ? 0.6 : 1), x = lerp(z[0], l.x + l.vx * 0.3 + gx / gl * off + hx / hl * 1.8, k), y = lerp(z[1], l.y + l.vy * 0.3 + gy / gl * off + hy / hl * 1.8, k);
+    const { px, py } = X, l = X.me(o), gx = -l.x, gy = -89 - l.y, gl = hyp(gx, gy) || 1, hx = px - l.x, hy = py - l.y, hl = hyp(hx, hy) || 1, off = Math.min(3.2, gl * 0.3) * (1 + OFF * X.slack), lead = 0.3 * (1 - 0.6 * X.slack);
+    const k = Math.min(0.9, clamp(1.12 - (gl - 16) / (X.push === 0 ? 30 : X.push === 2 ? 54 : 42), X.push === 0 ? 0.12 : 0.3, 0.88) * (!isF(p) && gl > 34 ? 0.6 : 1) * (1 - LOOSE * X.slack * clamp((gl - 10) / 20, 0, 1))), x = lerp(z[0], l.x + l.vx * lead + gx / gl * off + hx / hl * 1.8, k), y = lerp(z[1], l.y + l.vy * lead + gy / gl * off + hy / hl * 1.8, k);
     const me = X.me(p), far = hyp(me.x - x, me.y - y); p.man = o; this.go(X, p, x, y, far > 11 ? 1 : far > 5 ? 0.92 : 0.78, z[2]); p.mark = k > 0.6;
   },
 
