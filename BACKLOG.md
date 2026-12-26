@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 34.
+Round 35, the critic's, on the branch `claude/round-35`, since 26 Dec 2026, 17:36 UTC. Last round: 34.
 
 Everything about the career that the owner wanted first is released since round 34. So the next round, 35, is the critic's, and then it is every fifth round again: 40, 45.
 
@@ -46,7 +46,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - Nobody is within 8 ft of the man with the puck in the slot 31% of the time, as before (33%), and of those without it in front of the net one in ten has nobody within 10 ft. Tried, and no help: tighter marking, a stick in the lane, the far winger dropping lower. It is not that two men go for the puck and leave one free (10% of the time). Half of the gaps are markers on their way, the others defencemen who by the rules do not go out so far (`mark()`, 34 ft).
    - Spoiling every checked shot from 30 ft costs ordinary players 0.4 goals a game, and good passers little.
    - Done when: `eye` wins at most about 70% on Hard, no simple habit does better instead, the man in the slot is alone clearly less often (`test/shape.js`), and goals for and against of the ordinary bot on Normal and Hard are within 0.2 of what they were.
-7. **Posture by itself (B, gameplay).** Agreed: the button goes, and every team, the person's too, plays by the score and the clock. See "Posture" under "Decisions already made" in `CLAUDE.md`.
+7. **Posture by itself (B, gameplay).** Agreed: the button goes, and every team, the person's too, plays by the score and the clock. See "Posture" in `docs/play.md`.
    - Now `HockeyAI.read()` does it for the computer's teams only, and in jumps; `X.push` knows only 0, 1 and 2. The change has to come gradually.
    - Goes with it: the button, its `stance` tap in play and over the line, and its part of "How to play". A club's own tactic in the season ("How you start games") stays as the lean it starts from.
    - Done when: no team that is behind sits back at the end, a level game sees small changes and no pattern, two phones still work out the same game (`test/two.js`, `test/same.js`), late goals for and against are measured, and a lead is still worth having.
@@ -86,7 +86,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - The front page cuts the name of the man a task is about when it is long and the phone narrow ("By Hietikko-L…"); his whole name is on the page of the career.
 - A star of a weak Liiga team who waits for an answer while all the gear is bought says "Your team: 84 to 83". He should no longer ask.
 - The stars of the NHL: numbers and hands of those of 16 teams were looked up in round 34 and were right; of the other 16 most are from memory (`data/nhl.txt` says which), and some lines are a few games behind. A session with access to nhl.com could check all 448 men at once.
-- **The Liiga's sweaters beside pictures (B, looks).** What is left of the item of round 34. Main colours are the clubs' own, but how the stripes and shoulders run, and pants, helmets and gloves, are from memory or the usual pattern: nobody describes them in words. Not sure at all: KooKoo at home, black here, perhaps orange, and whether Kiekko-Espoo and Lukko have more yellow. Of the NHL the same goes for the stripes of Tampa Bay, Washington, Columbus and Vancouver and the helmets of Montreal and Florida. Pictures are there on Wikimedia (KooKoo in Berlin on 18 Nov 2026, Lukko on 5 Sep 2025, other teams in Washington in 2026), but it serves small ones from `thumb.wikimedia.org` now, which sessions may not open, and refused the large ones as too many requests. `test/kits.js` shows ours to lay beside them.
+- **The Liiga's sweaters beside pictures (B, looks).** What is left of the item of round 34. Main colours are the clubs' own, but how the stripes and shoulders run, and pants, helmets and gloves, are from memory or the usual pattern, but for KooKoo, set right on 26 Dec 2026 after photographs of this season. Seen as well: Kärpät black and yellow at home (2023, fits), Lukko golden yellow with thin navy stripes away (2025) and Tappara with orange shoulders edged in white at home (2021), both from before the new sweaters these two have this season, so not copied. No usable picture yet of the other 13. Of the NHL the stripes of Tampa Bay, Washington, Columbus and Vancouver and the helmets of Montreal and Florida are as unsure. Wikimedia (`thumb.wikimedia.org` is allowed now) turns a session away after some seven pictures, so a few at a time, or pictures from the owner. `test/kits.js` shows ours to lay beside them.
 - `test/climb.js` with its usual 300 careers says "wasteful: in 30 to 60 games" is wrong, by chance: that kind lies at the very edge, 60 before the real line-ups and 61 after, and 60 both times with 1200 careers. The limit is the owner's to move, or the kind could be made a little less wasteful.
 - `test/friend.js`, "a pass goes to the man who was tapped" on a mobile line, fails now and then, on `main` before round 11 too: about 95 of 100 taps find their man, and with few passes in a run that is below its limit. Too few passes, or a real fault?
 - `test/gems.js` can fail by chance: if its game ends without a big save, it waits at the final whistle for a timer that never runs. A test only, not the game.
@@ -121,7 +121,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 
 - Shots after Laine, Matthews and Bedard: dropped by the owner
 - Playing from the side view
-- Shorter games in the career: periods of 1, 1½ and 2 minutes instead of 1, 2 and 2½, the title like the NHL. Later, by the owner on 26 Dec 2026: waits until they bring it up again, after more games in Liiga and the NHL, where the longer ones felt a bit drawn out, above all lost ones. A whole game took 4.0, 5.6, 7.4 and 9.3 minutes with periods of 1, 1½, 2 and 2½ (`whole.js`, four games each). It turns round "Longer games in harder leagues" in `CLAUDE.md`, and `even`, `slope` and the `how` of the tasks are measured again for it. A faster game was advised against: less time to see a pass, and the scoring balance goes with it
+- Shorter games in the career: periods of 1, 1½ and 2 minutes instead of 1, 2 and 2½, the title like the NHL. Later, by the owner on 26 Dec 2026: waits until they bring it up again, after more games in Liiga and the NHL, where the longer ones felt a bit drawn out, above all lost ones. A whole game took 4.0, 5.6, 7.4 and 9.3 minutes with periods of 1, 1½, 2 and 2½ (`whole.js`, four games each). It turns round "Longer games in harder leagues" in `docs/career.md`, and `even`, `slope` and the `how` of the tasks are measured again for it. A faster game was advised against: less time to see a pass, and the scoring balance goes with it
 
 ## Found by the critic
 

@@ -31,7 +31,7 @@ The page tests open the game at phone size and need Playwright:
     node test/rink.js            # pictures of the rink, in test/
     node test/season.js
 
-Run them from the project folder. See `CLAUDE.md` for what each one checks.
+Run them from the project folder. `CLAUDE.md` and the files in `docs/` say what each one checks.
 
 ## Data
 
