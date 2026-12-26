@@ -5,7 +5,7 @@
 const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
 const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A person takes his time with the puck, so the computer has far more chances to hit his men than the other way round: it is less keen, and both end up with about as many
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
-const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand, LOOSE: how much less they go by him at all, but in front of the net
+const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand. LOOSE: how much less they go by him at all, the more so the further out he is
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
