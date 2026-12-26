@@ -105,7 +105,7 @@ class Climber {
   // M: the game, D: the shootout after it, if it has come to that
   stands(M, D) {
     const [a, b] = M.teams.map(T => T.score), n = k => D.marks[k].reduce((x, y) => x + y, 0), done = D ? D.win >= 0 : a !== b && (M.endAfter || M.state === 'over'), more = k => !D ? 0 : done ? +(D.win === k) : n(k); // endAfter: a goal in overtime, before the result comes up
-    const how = done ? D ? 2 : M.period > 3 ? 1 : 0 : null, us = a + more(0), them = b + more(1), q = this.S.game && this.S.game.task, f = this.facts(M, us, them, how); C.stands(this.S, us, them, M.period, how, this.scorers(M), C.met(q, f), C.missed(q, { ...f, them: b }, M.period, M.goals.length)); // the marks of a shootout are no goals this.local();
+    const how = done ? D ? 2 : M.period > 3 ? 1 : 0 : null, us = a + more(0), them = b + more(1), q = this.S.game && this.S.game.task, f = this.facts(M, us, them, how); C.stands(this.S, us, them, M.period, how, this.scorers(M), C.met(q, f), C.missed(q, { ...f, them: b }, M.period, M.goals.length)); /* b: the marks of a shootout are no goals */ this.local();
   }
   scorers(M) { return M.goals.filter(g => g.team === 0).map(g => ({ who: g.who.id, as: g.as.map(x => x.id) })); }
   result(M) { const [a, b] = M.teams, how = M.so ? 2 : M.period > 3 ? 1 : 0, q = this.S.game && this.S.game.task; this.over(a.score, b.score, how, this.scorers(M), C.met(q, this.facts(M, a.score, b.score, how))); }
