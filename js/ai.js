@@ -401,21 +401,21 @@ const AI = {
     if (carried) this.second(X, c);
   },
 
-  // He has had the puck for a while and nobody has got it off him: now a second man leaves his own and comes too. The first one is after him from the goal side, so the second gets in front of him, where
-  // he is about to be: between the two he has nowhere to go (JAM in the engine). Whoever he leaves is free for as long as that lasts, and a pass to him is the way out. Short of men they wait longer
+  // He has had the puck for a while and nobody has got it off him: now a second man leaves his own and comes too. The nearest one goes right at him, the second gets in front of him, where he is about
+  // to be: between the two he has nowhere to go (JAM in the engine). Whoever he leaves is free for as long as that lasts, and a pass to him is the way out. Short of men they wait longer
   second(X, c) {
-    const { M, T, O } = X, me = X.me, was = X.also, held = M.t - c.gotT - (X.up < 0 ? SHORT : 0); if (held < HOLD || c.pos === 'G' || M.solo) return;
-    const l = me(c), sp = hyp(l.vx, l.vy), S = T.sk.filter(p => !p.fell && !(p.stun > 0)).map(p => [hyp(me(p).x - l.x, me(p).y - l.y), p]).sort((a, b) => a[0] - b[0]); if (S.length < 3) return;
-    const one = S[0][1]; this.shut(X, one, c, 0); let b = 14 + (held - HOLD) * WIDER, two = null;
-    for (const [d, p] of S) { if (p === one) continue; const back = T.sk.some(q => q !== p && q !== one && me(q).y < l.y + 2 && !q.fell); if (!back && l.y > -60) continue; /* somebody stays home */ const q = d - (p === was ? 5 : 0); if (q < b) { b = q; two = p; } }
-    if (!two) return; T.also = two; this.shut(X, two, c, 1);
-    if (held > THIRD && X.up >= 0) for (const [d, p] of S) if (p !== one && p !== two && d < 12) { this.shut(X, p, c, 1); break; }
+    const { M, T } = X, me = X.me, was = X.also, held = M.t - c.gotT - (X.up < 0 ? SHORT : 0); if (held < HOLD || c.pos === 'G' || M.solo) return;
+    const l = me(c), S = T.sk.filter(p => !p.fell && !(p.stun > 0)).map(p => [hyp(me(p).x - l.x, me(p).y - l.y), p]).sort((a, b) => a[0] - b[0]); if (S.length < 3) return;
+    const go = [S[0][1]], may = p => l.y <= -60 || T.sk.some(q => q !== p && !go.includes(q) && !q.fell && me(q).y < l.y + 2); // somebody stays home
+    this.shut(X, go[0], c, 0); let b = 14 + (held - HOLD) * WIDER, two = null;
+    for (const [d, p] of S) { if (go.includes(p) || !may(p)) continue; const q = d - (p === was ? 5 : 0); if (q < b) { b = q; two = p; } }
+    if (!two) return; T.also = two; go.push(two); this.shut(X, two, c, 1);
+    if (held > THIRD && X.up >= 0) for (const [d, p] of S) if (!go.includes(p) && d < 12 && may(p)) { this.shut(X, p, c, 1); break; }
   },
   // straight at the place where he will be when he gets there; ahead: rather in front of him than behind
   shut(X, p, c, ahead) {
     const l = X.me(c), q = X.me(p), d = hyp(l.x - q.x, l.y - q.y), t = clamp(d / 25, 0, 1) + (ahead && d > 5 ? 0.15 : 0), sp = hyp(l.vx, l.vy), wx = c.tx * X.d - l.x, wy = c.ty * X.d - l.y, w = hyp(wx, wy) || 1, k = 0.55 * clamp(t / 0.5, 0, 1); // k: by the way he is about to turn, not only by the way he is going, or a man who skates in circles is never caught
-    const x = l.x + lerp(l.vx, wx / w * sp, k) * t, y = l.y + lerp(l.vy, wy / w * sp, k) * t;
-    p.react = 0; p.slot = null; this.go(X, p, x, y, 1, ahead ? 'second man' : 'on him'); p.tx = x * X.d; p.ty = y * X.d; p.thru = true; p.mark = false; p.look = [X.M.puck.x, X.M.puck.y];
+    p.react = 0; p.slot = null; p.mark = false; this.go(X, p, l.x + lerp(l.vx, wx / w * sp, k) * t, l.y + lerp(l.vy, wy / w * sp, k) * t, 1, ahead ? 'second man' : 'on him'); p.thru = true; p.look = [X.M.puck.x, X.M.puck.y];
   },
 
   // angle the carrier: skate to where he will be, from the goal side
