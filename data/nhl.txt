@@ -1,39 +1,143 @@
-# The three best players of each of the eight NHL teams in the career, by this season's public scoring numbers (2026-27, as of 20 to 24 Dec 2026).
-# Read on 25 Dec 2026 through a search engine that quotes these pages: nhl.com (club and player statistics), puckexpert.com, pucky.com, hockey.com,
-# hockey-reference.com. Where they differed, the line with the most games counts. Sweater numbers and the hand they shoot or catch with are common knowledge,
-# checked only in part; Brady Tkachuk's 8 in Florida is from the news of his move.
+# The three best players of each of the 32 NHL teams, by this season's public scoring numbers (2026-27), and how many points their teams had after the
+# games of 23 Dec 2026, the last before the Christmas break. The career draws eight of the teams.
+# Read on 25 and 26 Dec 2026 through a search engine that quotes these pages: nhl.com (standings, club and player statistics), standingstoday.com (both
+# conferences, 23 and 25 Dec), puckexpert.com, pucky.com, hockey.com, hockey-reference.com, breakawaystats.com. Where they differed, the line with the most games counts.
+# So some lines are a few games behind (Sanderson, Marner, Eichel, Stone, Celebrini).
+# The order of the teams is by the share of points they have won, as they had played between 34 and 40 games: by points alone Edmonton (58 in 39 games) would be
+# ahead of Carolina (57 in 36). Where that is the same, whoever comes first here.
+# Sweater numbers and the hand they shoot or catch with are common knowledge, checked only in part. Looked up: the numbers of those who are new in their team
+# (Nemec, Carlson, Panarin, Barkey, Hutson, Stenberg, Kantserov), Thompson, Dahlin, Benson, Sennecke, Rinzel, Hofer, Montour and Michkov; Brady Tkachuk's 8 in Florida is from the news of his
+# move. The others are from memory.
 # Best: points a game, a defenceman's counted 0.3 higher; a goalie by his save percentage beside the league's 0.892 (puckwired.com, 20 Dec), pulled towards it when he
-# has seen few shots, and only with 15 games or more. No current numbers were found for Montreal's goalies, and Seth Jones's games are reckoned from his team's.
-# @team | number, first name, last name, position, hand, games, goals, assists; a goalie: number, first, last, G, hand, games, saves, goals against
-@CAR
+# has seen few shots, and only with 15 games or more. nhl.py turns that into one rating for all; where the last place is as good as level (0.006), the one with
+# more points has it (Crosby, Guentzel, Coronato, Kantserov). No current numbers were found for the goalies of Montreal, Anaheim and Winnipeg, and Seth Jones's games are reckoned
+# from his team's.
+# @team, games, points, name | number, first name, last name, position, hand, games, goals, assists; a goalie: number, first, last, G, hand, games, saves, goals against
+@CAR 36 57 Carolina Hurricanes
 20 Sebastian Aho C L 36 19 29
 53 Jackson Blake W R 36 14 23
 52 Pyotr Kochetkov G L 21 399 38
-@EDM
+@EDM 39 58 Edmonton Oilers
 97 Connor McDavid C L 39 26 56
 29 Leon Draisaitl C L 39 32 36
 2 Evan Bouchard D R 39 14 42
-@COL
+@COL 36 49 Colorado Avalanche
 8 Cale Makar D R 32 8 31
 29 Nathan MacKinnon C R 21 12 20
 62 Artturi Lehkonen W L 36 21 13
-@MTL
+@MTL 38 44 Montreal Canadiens
 14 Nick Suzuki C R 32 14 21
 48 Lane Hutson D L 38 6 30
 13 Cole Caufield W R 38 15 12
-@FLA
+@FLA 37 47 Florida Panthers
 19 Matthew Tkachuk W L 35 10 34
 3 Seth Jones D R 37 7 29
 8 Brady Tkachuk W L 37 17 19
-@NYR
+@NYR 38 41 New York Rangers
 23 Adam Fox D R 37 3 34
 13 Alexis Lafrenière W L 38 16 22
 93 Mika Zibanejad C R 37 13 20
-@TOR
+@TOR 39 30 Toronto Maple Leafs
 34 Auston Matthews C L 37 16 22
 88 William Nylander W R 37 12 16
 41 Anthony Stolarz G L 19 507 52
-@VAN
+@VAN 39 18 Vancouver Canucks
 40 Elias Pettersson C L 27 7 18
 17 Filip Hronek D R 35 3 21
 6 Brock Boeser W R 39 9 23
+@NJD 38 54 New Jersey Devils
+86 Jack Hughes C L 38 18 33
+43 Luke Hughes D L 38 14 15
+13 Nico Hischier C L 38 19 16
+@MIN 39 55 Minnesota Wild
+43 Quinn Hughes D L 33 9 33
+97 Kirill Kaprizov W L 36 23 32
+12 Matt Boldy W L 39 17 26
+@OTT 38 51 Ottawa Senators
+35 Linus Ullmark G L 23 516 40
+18 Tim Stützle C L 38 20 23
+85 Jake Sanderson D L 30 3 16
+@VGK 38 49 Vegas Golden Knights
+93 Mitch Marner W R 34 7 34
+9 Jack Eichel C R 36 13 30
+61 Mark Stone W R 32 13 17
+@DAL 36 46 Dallas Stars
+21 Jason Robertson W L 36 19 26
+96 Mikko Rantanen W L 34 17 25
+53 Wyatt Johnston C R 34 17 23
+@NSH 37 46 Nashville Predators
+59 Roman Josi D L 37 8 30
+9 Filip Forsberg W R 36 13 28
+91 Steven Stamkos C R 36 19 21
+@TBL 37 45 Tampa Bay Lightning
+86 Nikita Kucherov W L 29 13 25
+74 John Carlson D R 36 8 19
+59 Jake Guentzel W L 36 18 20
+@STL 39 46 St. Louis Blues
+30 Joel Hofer G L 28 759 66
+18 Robert Thomas C R 37 8 33
+6 Philip Broberg D L 39 8 19
+@BUF 37 43 Buffalo Sabres
+26 Rasmus Dahlin D L 34 9 24
+6 Zach Benson W L 35 13 26
+72 Tage Thompson C R 37 21 19
+@NYI 37 43 New York Islanders
+48 Matthew Schaefer D L 37 13 22
+30 Ilya Sorokin G L 26 675 60
+14 Bo Horvat C L 35 13 16
+@UTA 39 45 Utah Mammoth
+98 Mikhail Sergachev D L 31 7 20
+92 Logan Cooley C L 34 18 21
+9 Clayton Keller W L 38 8 31
+@WSH 34 38 Washington Capitals
+44 Cole Hutson D L 34 14 19
+6 Jakob Chychrun D L 24 3 13
+9 Ryan Leonard W R 34 14 16
+@WPG 39 43 Winnipeg Jets
+81 Kyle Connor W L 39 27 20
+55 Mark Scheifele C R 39 13 30
+44 Josh Morrissey D L 24 2 13
+@BOS 37 39 Boston Bruins
+88 David Pastrnak W R 31 11 25
+73 Charlie McAvoy D R 31 4 19
+39 Morgan Geekie C R 37 12 21
+@CBJ 36 37 Columbus Blue Jackets
+8 Zach Werenski D L 36 9 25
+91 Kent Johnson C L 36 11 20
+3 Charlie Coyle C R 36 11 14
+@SEA 36 37 Seattle Kraken
+62 Brandon Montour D R 35 9 19
+7 Jordan Eberle W R 36 15 15
+10 Matty Beniers C L 36 13 16
+@SJS 40 41 San Jose Sharks
+71 Macklin Celebrini C L 36 15 36
+9 Dmitry Orlov D L 38 3 18
+41 Ivar Stenberg W L 38 14 17
+@ANA 39 39 Anaheim Ducks
+2 Jackson LaCombe D L 39 2 37
+61 Cutter Gauthier W L 38 31 14
+45 Beckett Sennecke W R 35 18 22
+@PHI 39 37 Philadelphia Flyers
+9 Jamie Drysdale D R 39 3 19
+39 Matvei Michkov W L 36 16 11
+86 Denver Barkey C L 35 8 16
+@LAK 35 33 Los Angeles Kings
+10 Artemi Panarin W R 31 14 28
+14 Alex Laferriere W R 35 15 20
+9 Adrian Kempe W L 34 13 19
+@DET 37 33 Detroit Red Wings
+23 Lucas Raymond W R 37 14 23
+53 Moritz Seider D R 37 1 21
+93 Alex DeBrincat W R 37 14 14
+@PIT 37 33 Pittsburgh Penguins
+65 Erik Karlsson D R 37 6 27
+71 Evgeni Malkin C L 31 11 20
+87 Sidney Crosby C L 37 11 14
+@CGY 38 32 Calgary Flames
+71 Simon Nemec D R 38 3 14
+86 Joel Farabee W L 38 13 16
+27 Matt Coronato W R 38 8 15
+@CHI 36 28 Chicago Blackhawks
+98 Connor Bedard C R 15 7 11
+6 Sam Rinzel D R 35 4 18
+80 Roman Kantserov W L 36 15 10
