@@ -115,7 +115,7 @@ class Side {
     this.floor(); this.stands(true); this.boards(); this.glow();
 
     // the puck keeps falling for a moment where the engine puts it straight down on the ice
-    const z = pk.z * this.U; this.vz = z >= this.pz ? 0 : (this.vz || 0) - 32 * dt; this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
+    const z = pk.z * this.U; this.vz = z >= this.pz ? 0 : Math.min((this.vz || 0) - 32 * dt, pk.vz * this.U); this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
     const sh = v.shadow(); for (const p of men) { const q = v.rigs.get(p), G = p.pos === 'G', r = G ? 3 : 2.5, s = this.P(p.x + p.vx * fr + (q ? q.ux * 0.6 : 0), p.y + p.vy * fr + (q ? q.uy * 0.6 : 0), 0), f = this.sp * r * s[2] * 1.05; g.drawImage(sh, s[0] - r * s[2] * 1.15, s[1] - f * 0.86, r * s[2] * 2.3, f * 2); }
     const L = men.map(p => ({ w: this.P(p.x, p.y, 0)[3], f: () => p.pos === 'G' ? this.goalie(p, M) : this.player(p, M, fr) }));
     for (const e of [-1, 1]) L.push({ w: this.P(0, 89.4 * e, 0)[3], f: () => this.net(e, M, dt) }); if (!pk.hidden && !pk.inNet) L.push({ w: this.P(pk.x, pk.y, 0)[3], f: () => this.puck(M) });
@@ -123,7 +123,7 @@ class Side {
     for (const o of L.sort((a, b) => b.w - a.w)) o.f();
     this.near = lerp(this.near, pk.x > 33 ? 0.3 : 1, 1 - Math.exp(-dt * 6)); this.front(); this.stands(false);
     { const f = g.createLinearGradient(0, 0, 0, H * 0.3); f.addColorStop(0, 'rgba(10,12,16,.62)'); f.addColorStop(1, 'rgba(10,12,16,0)'); g.fillStyle = f; g.fillRect(0, 0, W, H * 0.3); }
-    v.spark(dt * 2.5, (x, y, z) => this.P(x, y, z * this.U), '255,236,190', 2.5 * v.d); this.ox = ox; this.oy = oy;
+    v.spark(dt, (x, y, z) => this.P(x, y, z * this.U), '255,236,190', 2.5 * v.d); this.ox = ox; this.oy = oy;
   }
 
   // The ice: every row of pixels is one line on the ice at one distance, so the sheet is first turned to face the camera and then laid out row by row

@@ -775,7 +775,7 @@ class Match {
     const v = hyp(pk.vx, pk.vy), va = up ? pk.vz : pk.vx, vy = pk.vy * e, k = (1 + IRON.BACK) * (va * m + vy * n), wa = va - k * m, inner = up ? m < 0 : m * s < 0; let wy = vy - k * n; const goes = inner && wy > 0.1 * Math.abs(wa); if (inner && !goes) wy = Math.min(wy, -3); // along the goal line and no further is not in
     pk.x = x; pk.y = y * e; pk.z = z; pk.vy = wy * e; if (up) { pk.vz = goes ? clamp(wa, -40, -16) : clamp(wa, -40, 22); pk.vx = pk.vx * 0.7 + this.gauss() * 3; } else { pk.vx = wa; pk.vz *= 0.5; } pk.wob = Math.max(pk.wob, up ? 1 : 0.7);
     if (wy > 0 && !inner) { if (up) { pk.z = Math.max(pk.z, IRON.BAR + IRON.H); pk.y = Math.max(y, 89.25) * e; } else pk.x = s * Math.max(x * s, 3.26); } // past the outside of it
-    const goal = goes && this.state === 'play'; if (k < -3) this.emit('post', { v, z, bar: up, in: goal }); /* one that only rolls against it is not heard */ if (goal) { pk.y = Math.max(y, 89.02) * e; this.goal(e, up ? 'bar' : 'post'); } else pk.shot = null; return true;
+    const goal = goes && this.state === 'play'; const rang = k < -3; if (rang) this.emit('post', { v, z, bar: up, in: goal }); /* one that only brushes it is not heard, and no goal off it either */ if (goal) { pk.y = Math.max(y, 89.02) * e; this.goal(e, !rang ? '' : up ? 'bar' : 'post'); } else pk.shot = null; return true;
   }
 
   goal(e, iron) {

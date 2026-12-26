@@ -257,8 +257,9 @@ class View {
     this.spark(dt, (x, y, z) => [...this.up(x, y, z), 1], '255,236,190', 0.2);
   }
   // the flash of a puck on the iron, for every camera: at() goes from the rink to the picture, and says how large a foot is there
+  // swift: in replays it is not slowed down as far as the rest, or it would hang there
   spark(dt, at, col, w) {
-    const q = this.ring; if (!q) return; if ((q.t += dt) >= 0.22) { this.ring = null; return; } const g = this.g, [x, y, k] = at(q.x, q.y, q.z), u = 1 - q.t / 0.22;
+    const q = this.ring; if (!q) return; if ((q.t += dt * (this.swift || 1)) >= 0.22) { this.ring = null; return; } const g = this.g, [x, y, k] = at(q.x, q.y, q.z), u = 1 - q.t / 0.22;
     g.strokeStyle = `rgba(${col},${u})`; g.lineWidth = w; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, r = (0.5 + (1 - u) * 2) * k; g.moveTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke();
   }
 

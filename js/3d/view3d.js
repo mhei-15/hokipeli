@@ -112,10 +112,10 @@ class Side {
     const c = Math.cos(this.tilt), eye = [0, NET.y * e, NET.z], at = [eye[0] + Math.sin(this.yaw) * c, eye[1] - e * Math.cos(this.yaw) * c, eye[2] - Math.sin(this.tilt)], y = clamp(M.puck.y * e, 40, 72) * e;
     v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * this.half, near: 3, reach: 44, reachY: 44, focus: [0, y, 0] }, { cs: 1.3, puck: 2, rings: null, props: A && [A.still, A.far, A.near, ...A.nets, ...(A.fence ? [] : A.above)], panes: null, near: true, high: true, cube: true }); this.flash(dt, eye, at, 2 * this.half);
   }
-  // the spark off the iron lies over the picture, so it has to be worked out where that is. Not slowed down as far as the rest, or it would hang there
+  // the spark off the iron lies over the picture, so it has to be worked out where that is
   flash(dt, eye, at, fov) {
     const v = this.v; if (!v.ring || !v.scene || !v.scene.ready) return; const n = a => { const l = hyp(...a); return a.map(q => q / l); }, f = n(at.map((q, i) => q - eye[i])), r = n([f[1], -f[0], 0]), u = [r[1] * f[2], -r[0] * f[2], r[0] * f[1] - r[1] * f[0]], F = v.h / 2 / Math.tan(fov / 2);
-    v.g.setTransform(v.d, 0, 0, v.d, 0, 0); v.g.globalAlpha = 1; v.spark(dt * 2.5, (x, y, z) => { const p = [x - eye[0], y - eye[1], z * UP - eye[2]], w = Math.max(1, p[0] * f[0] + p[1] * f[1] + p[2] * f[2]), k = F / w; return [v.w / 2 + (p[0] * r[0] + p[1] * r[1]) * k, v.h / 2 - (p[0] * u[0] + p[1] * u[1] + p[2] * u[2]) * k, k]; }, '214,120,20', 2.5);
+    v.g.setTransform(v.d, 0, 0, v.d, 0, 0); v.g.globalAlpha = 1; v.spark(dt, (x, y, z) => { const p = [x - eye[0], y - eye[1], z * UP - eye[2]], w = Math.max(1, p[0] * f[0] + p[1] * f[1] + p[2] * f[2]), k = F / w; return [v.w / 2 + (p[0] * r[0] + p[1] * r[1]) * k, v.h / 2 - (p[0] * u[0] + p[1] * u[1] + p[2] * u[2]) * k, k]; }, '214,120,20', 2.5);
   }
 }
 
