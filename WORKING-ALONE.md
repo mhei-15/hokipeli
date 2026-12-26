@@ -89,6 +89,10 @@ It says so in the report rather than guessing:
 - how fast it runs, or how warm a phone gets: the container draws in software
 - whether a motion is right, without film to lay beside it
 
+## Looking things up
+
+A web search works from every session. Pages can be opened only on the sites the owner has allowed: since 26 Dec 2026 also the Internet Archive, Wikimedia (files and pictures) and YouTube. MobyGames is allowed too, but turns automated visitors away: do not try to get round that. When another site is needed, say in the report which and what for. Pictures and film are for looking at: nothing of them goes into the game or the repository.
+
 ## Never
 
 - Release a C item that nobody has agreed to, however good it looks
