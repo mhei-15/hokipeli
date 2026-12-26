@@ -27,7 +27,7 @@ class Scene {
   dress(home) {
     const g0 = this.stage.g, S = this.S; for (const t of [...this.tags.values(), S.iceT, S.word]) if (t) g0.deleteTexture(t); this.tags.clear(); this.looks.clear(); this.bones.clear(); this.todo = null;
     // the rink of a career (places.js): made when it is first wanted
-    const Q = root.Places3D, at = home.place && Q ? home.place.rink : -1, place = at < 0 ? null : Q.PLACES[at]; if (place && !this.places[at]) this.places[at] = Q.build(this.stage, at, this.usual); this.arena = place ? { ...this.usual, ...this.places[at] } : this.usual; S.roof = place ? place.roof : 1; S.gap = place ? 1 - 0.93 * home.place.fill : 0.07; this.snow = !!(place && place.snow);
+    const Q = root.Places3D, at = home.place && Q && home.place.rink >= 0 ? home.place.rink : -1, place = at < 0 ? null : Q.PLACES[at]; if (place && !this.places[at]) this.places[at] = Q.build(this.stage, at, this.usual); this.arena = place ? { ...this.usual, ...this.places[at] } : this.usual; S.roof = place ? place.roof : 1; S.gap = place ? 1 - 0.93 * home.place.fill : 0.07; this.snow = !!(place && place.snow);
     this.hall.dress(home, place, place && home.place.fill); this.kit(home);
     Object.assign(S, { iceT: this.stage.picture(this.view.ice, { colours: true }), word: this.stage.picture(root.HockeyAds.sheet(home), { colours: true }), hall: this.hall, home: [rgb(home.color), rgb(home.trim)], sheet: this.arena.sheet });
   }
