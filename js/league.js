@@ -6,24 +6,24 @@
 const WINS = 2, PLAYOFF = 8; // a playoff series is first to two; eight clubs get in
 // body, shade, trim, pants, number; ui and deep are the darker pair used behind white text when the jersey itself is light. o: any of these another way, and
 // third: one more colour. home, away: how the sweater and the white one for games away are sewn: the yoke over the shoulders, then five narrow stripes round the arm, from the shoulder down; for the hem, from the
-// bottom up, and the socks, from the ankle up, too, where they are not those of the arm. A letter is a colour: b the club's own, d its shade, t trim, s the third, p the pants, w white, k black, g grey, and a dot the ground of the sweater itself.
+// bottom up, and the socks, from the ankle up, too, where they are not those of the arm. A letter is a colour: b the club's own, d its shade, t trim, s the third, p the pants, w white, k black, r red, and a dot the ground of the sweater itself.
 // A second letter with the yoke is the line along its edge. on: what else the white one goes with, if not the same pants and gloves, and white helmets
 const kit = (body, dark, trim, pants, o) => { const K = Object.assign({ body, dark, trim, light: '#ffffff', num: '#ffffff', pants, helmet: o && o.home ? body : dark, glove: pants, ui: body, deep: dark }, o || {}); if (K.home) K.sew = sew(K, K.home, K.body); return K; };
 const WHITE = '#f3f5f7', reads = (a, b) => { const l = h => { const n = parseInt(h.slice(1), 16), f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return f(n >> 16) * 0.2126 + f(n >> 8 & 255) * 0.7152 + f(n & 255) * 0.0722 + 0.05; }, x = l(a), y = l(b); return Math.max(x, y) / Math.min(x, y); };
 // for HockeyBody.seams()
 function sew(K, how, ground) {
-  const C = { b: K.body, d: K.dark, t: K.trim, s: K.third || K.trim, p: K.pants, w: '#ffffff', k: '#15161a', g: '#a9b1b8', '.': ground }, five = w => [...w].map(c => C[c]), [yoke, arm, hem, sock] = how.split(' ');
+  const C = { b: K.body, d: K.dark, t: K.trim, s: K.third || K.trim, p: K.pants, w: '#ffffff', k: '#15161a', r: '#d0243a', '.': ground }, five = w => [...w].map(c => C[c]), [yoke, arm, hem, sock] = how.split(' ');
   return { yoke: C[yoke[0]], line: C[yoke[1] || yoke[0]], arm: five(arm), hem: five(hem || arm), sock: five(sock || arm), ground };
 }
 const YELLOW = { num: '#15130c', light: '#15130c', helmet: '#15130c', deep: '#0d0c08' };
 const CLUBS = [
-  { name: 'HIFK', short: 'IFK', kit: kit('#c0132c', '#7e0b1c', '#ffffff', '#14234a') },
-  { name: 'HPK', short: 'HPK', kit: kit('#d8541a', '#8a3209', '#15161a', '#15161a', { ui: '#b9440f', deep: '#6f2807' }) },
+  { name: 'HIFK', short: 'IFK', kit: kit('#c0132c', '#7e0b1c', '#ffffff', '#14234a', { home: '. wpppw', away: 'b bpppb', on: { two: '#14234a' } }) },
+  { name: 'HPK', short: 'HPK', kit: kit('#d8541a', '#8a3209', '#15161a', '#15161a', { ui: '#b9440f', deep: '#6f2807', helmet: '#15161a' }) },
   { name: 'Ilves', short: 'ILV', kit: kit('#0d6240', '#063b26', '#f2c230', '#0a2418') },
-  { name: 'Jokerit', short: 'JOK', kit: kit('#1c4fae', '#102f6b', '#f6c21c', '#0f2450') },
+  { name: 'Jokerit', short: 'JOK', kit: kit('#1c4fae', '#102f6b', '#f6c21c', '#0f2450', { third: '#c81f35', home: '. tssst', away: 'bt btstb' }) },
   { name: 'Jukurit', short: 'JUK', kit: kit('#1b3579', '#101f49', '#f3b61f', '#0e1a3b') },
   { name: 'JYP', short: 'JYP', kit: kit('#1a1c26', '#0c0d13', '#e0303c', '#0c0d13') },
-  { name: 'KalPa', short: 'KAL', kit: kit('#f0bf14', '#a97f05', '#15130c', '#15130c', Object.assign({ ui: '#2b2718', accent: '#f0bf14' }, YELLOW)) },
+  { name: 'KalPa', short: 'KAL', kit: kit('#f0bf14', '#a97f05', '#15130c', '#15130c', Object.assign({ ui: '#2b2718', accent: '#f0bf14', home: '. ttwtt', away: 't tbbbt' }, YELLOW)) },
   { name: 'Kiekko-Espoo', short: 'KES', kit: kit('#16295c', '#0c1838', '#f2c230', '#0b142c') },
   { name: 'KooKoo', short: 'KOO', kit: kit('#1d1714', '#0e0b09', '#f0671a', '#0e0b09') },
   { name: 'Kärpät', short: 'KÄR', kit: kit('#17171c', '#0a0a0d', '#f2b41c', '#0a0a0d') },
@@ -33,7 +33,7 @@ const CLUBS = [
   { name: 'Sport', short: 'SPO', kit: kit('#cc1a2c', '#87101c', '#ffffff', '#17181c') },
   { name: 'Tappara', short: 'TAP', kit: kit('#17306e', '#0d1d47', '#f0701c', '#0c1838') },
   { name: 'TPS', short: 'TPS', kit: kit('#191a1e', '#0a0b0d', '#ffffff', '#0a0b0d') },
-  { name: 'Ässät', short: 'ÄSS', kit: kit('#b5102a', '#740a1b', '#ffffff', '#15161a') }
+  { name: 'Ässät', short: 'ÄSS', kit: kit('#b5102a', '#740a1b', '#ffffff', '#15161a', { home: 'k wkkkw', away: 'b bkkkb', on: { two: '#15161a' } }) }
 ];
 const NAMES = 'Ahlroos,Alanko,Anttonen,Eerola,Erkkola,Eskelä,Haapala,Haavisto,Hakkara,Halmela,Hannula,Harjula,Hartola,Hauru,Heikura,Heinola,Hietala,Hiltula,Hirvelä,Honkala,Huhtanen,Huotila,Hyttilä,Ikola,Ilola,Immola,Isotalo,Jaakola,Jokela,Juntula,Juvela,Kaarela,Kaivola,Kalliola,Kangasoja,Kankare,Kantola,Karhula,Karppala,Katajisto,Kauhala,Keskitalo,Kinnula,Kivelä,Kivistö,Koivula,Kokkola,Komula,Kontiola,Korhola,Koskela,Kotila,Kouvola,Kujala,Kukkola,Kulmala,Kuosmala,Kurkela,Kuusisto,Kyllölä,Laakso,Laaksola,Lahtela,Laitila,Lampela,Lankila,Lappala,Lauronen,Lehtola,Leinola,Leppälä,Levola,Lintula,Loukola,Luhtala,Luoma,Lähde,Majala,Manninen,Markula,Marttila,Mattila,Metsola,Mikkola,Moisala,Mustola,Mylläri,Myyrä,Mäenpää,Mökkönen,Naukkari,Nevala,Niemelä,Nikula,Niskala,Norola,Nurmela,Nykälä,Ojala,Oksala,Ollila,Paavola,Pahkala,Pajula,Palola,Peltola,Penttilä,Perälä,Pihlaja,Pirttilä,Pitkälä,Pohjola,Puhakka,Puustola,Pyykölä,Rahkola,Raitala,Rajala,Rantala,Rauhala,Rautiola,Reinikka,Repola,Rintala,Ristola,Ruohola,Ruuskala,Rytkölä,Rönkkö,Saarela,Sahlo,Salmela,Sarkola,Savola,Seppälä,Siltala,Simola,Sipola,Soinila,Suhola,Sulkala,Suutala,Taavila,Takala,Tammela,Tanskala,Tapiola,Tikkala,Toivola,Tolvala,Torkkola,Tuohela,Tuomola,Turkkila,Törmälä,Uimola,Urpola,Uusitalo,Vahtola,Vainiola,Valkama,Vanhala,Varjola,Vartola,Vehkala,Vesala,Viitala,Vilkuna,Virtala,Voutila,Väisälä,Väänälä,Ylitalo,Äijälä'.split(',');
 const FIRST = 'AEHIJKLMNOPRSTV';
@@ -128,7 +128,7 @@ const strength = club => { const w = [0.5, 0.32, 0.18], f = club.lines.reduce((s
 
 // The white sweater for games away. Clubs that do not say how theirs is sewn have coloured shoulders and both of their colours in the stripes
 function white(K) {
-  const both = reads(K.trim, WHITE) > 1.35 && reads(K.trim, K.body) > 1.15, num = reads(K.body, WHITE) >= 4.5 ? K.body : K.deep;
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])), both = far(K.trim, WHITE) > 75 && far(K.trim, K.body) > 60 /* or it would not be seen */, num = reads(K.body, WHITE) >= 4.5 ? K.body : K.deep;
   return Object.assign({ body: WHITE, dark: '#b9c4ce', trim: K.body, two: both ? K.trim : K.deep, light: K.deep, num, pants: K.pants, helmet: '#eef1f4', glove: K.glove, white: true, sew: sew(K, K.away || (both ? 'bt btttb' : 'b dbbbd'), WHITE) }, K.on);
 }
 

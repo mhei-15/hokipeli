@@ -59,15 +59,40 @@ const BEER = [['Jyskän Parsijat', 'PAR', kit('#2f6b3a', '#1b4122', '#e8dcc0', '
   ['HC Selkäsärky', 'SEL', kit('#9c2f45', '#621b2a', '#cfe3ea', '#2c1118')], ['Varikon Väsyneet', 'VÄS', kit('#3a3f45', '#22262a', '#ffb347', '#1a1d20')], ['Kylmä Suihku', 'SUI', kit('#1d6f8c', '#114556', '#e9f6fa', '#0e2f3b')], ['Grillijonon Kunkut', 'KUN', kit('#a8480f', '#6b2d08', '#fff1c9', '#2d1507')]];
 // The table of 23 December 2026 (liiga.fi), as in data/build.py; the order of the NHL is in nhl.js
 const LIIGA = 'LUK ILV SAI JYP JUK KES KÄR IFK TPS TAP ÄSS HPK PEL KAL SPO JOK KOO'.split(' ');
+// What they wear this season, at home and away, from descriptions on nhl.com, sportslogos.net and Wikipedia (26 December 2026); how to read home and away: kit() in league.js. Colours and stripes only, no marks
 const NHL = {
-  CAR: ['Carolina Hurricanes', kit('#c8102e', '#7c0a1c', '#15161a', '#15161a')], EDM: ['Edmonton Oilers', kit('#0b2a5b', '#061837', '#f0561d', '#071c3d')], COL: ['Colorado Avalanche', kit('#6f263d', '#451725', '#3a78b0', '#16324f')], MTL: ['Montreal Canadiens', kit('#a6192e', '#680f1c', '#ffffff', '#1a2560')],
-  FLA: ['Florida Panthers', kit('#b8122b', '#730b1b', '#c9a45c', '#0f1f3d')], NYR: ['New York Rangers', kit('#1440a0', '#0c2966', '#d3202f', '#a3182a')], TOR: ['Toronto Maple Leafs', kit('#0c2a6b', '#071a44', '#ffffff', '#0a2055')], VAN: ['Vancouver Canucks', kit('#0d3a66', '#072340', '#1c8a4c', '#08294a')],
-  NJD: ['New Jersey Devils', kit('#bf0f26', '#780916', '#f3f3f3', '#15161a')], MIN: ['Minnesota Wild', kit('#15472f', '#0a2a1b', '#c22a3a', '#0c2f1f')], OTT: ['Ottawa Senators', kit('#1b1b1e', '#0c0c0e', '#d0202f', '#0f0f11')], VGK: ['Vegas Golden Knights', kit('#343f44', '#1f272b', '#b9975b', '#23292c')],
-  DAL: ['Dallas Stars', kit('#00603c', '#003a25', '#c5cbce', '#101213')], NSH: ['Nashville Predators', kit('#ffb81c', '#b57e08', '#041e42', '#041e42', { num: '#041e42', light: '#041e42', helmet: '#041e42', deep: '#041e42', ui: '#0a2a55', accent: '#ffb81c' })], TBL: ['Tampa Bay Lightning', kit('#0a2f83', '#061d53', '#ffffff', '#071f58')], STL: ['St. Louis Blues', kit('#0b46a0', '#072c66', '#fcb514', '#06204a')],
-  BUF: ['Buffalo Sabres', kit('#0a3290', '#061f5b', '#ffb81c', '#071f55')], NYI: ['New York Islanders', kit('#07499a', '#042d61', '#f47d30', '#053067')], UTA: ['Utah Mammoth', kit('#17191e', '#0a0b0e', '#7ab6e6', '#0c0d10')], WSH: ['Washington Capitals', kit('#c4122c', '#7a0a1a', '#f3f3f3', '#0a1f44')],
-  WPG: ['Winnipeg Jets', kit('#0a2244', '#051229', '#7fa3c7', '#06162d')], BOS: ['Boston Bruins', kit('#17181b', '#0a0a0c', '#f6b52e', '#0c0d0f')], CBJ: ['Columbus Blue Jackets', kit('#0a2858', '#061837', '#ce2036', '#071c3e')], SEA: ['Seattle Kraken', kit('#04263a', '#021622', '#8fd6d6', '#031b29')],
-  SJS: ['San Jose Sharks', kit('#006872', '#003f46', '#f08a24', '#0e1214')], ANA: ['Anaheim Ducks', kit('#e0521a', '#8f310b', '#15161a', '#15161a', { ui: '#ad3a0c', deep: '#6b2407' })], PHI: ['Philadelphia Flyers', kit('#d9470f', '#8a2b07', '#ffffff', '#15161a', { ui: '#b2390a', deep: '#6d2306' })], LAK: ['Los Angeles Kings', kit('#1a1c1f', '#0b0c0e', '#b4bcc2', '#0d0e10')],
-  DET: ['Detroit Red Wings', kit('#c5122b', '#7b0a19', '#ffffff', '#8f0d1f')], PIT: ['Pittsburgh Penguins', kit('#141518', '#08080a', '#ffcf40', '#c69314')], CGY: ['Calgary Flames', kit('#c41230', '#7a0a1c', '#f4bf4a', '#8d0d22')], CHI: ['Chicago Blackhawks', kit('#bd0f2a', '#75091a', '#15161a', '#111215')]
+  CAR: ['Carolina Hurricanes', kit('#1b1c20', '#0b0c0e', '#cc1030', '#15161a', { third: '#6a7076', home: 'st tttt. ttt..', away: '. tt.bb bb.tt', on: { num: '#b8102a', trim: '#cc1030', two: '#1b1c20', pants: '#c00e2c', helmet: '#c8102e', glove: '#c00e2c' } })],
+  EDM: ['Edmonton Oilers', kit('#0b3f9e', '#072a6c', '#f4581c', '#0a3788', { home: 'tw wtttw', away: 'bt btttb' })],
+  COL: ['Colorado Avalanche', kit('#6f263d', '#451725', '#3a78b0', '#245a8a', { helmet: '#245a8a', third: '#a9b1b8', home: '. stttt tttts', away: '. tttbb bbttt', on: { num: '#245a8a' } })],
+  MTL: ['Montreal Canadiens', kit('#ab1a2f', '#6e1120', '#ffffff', '#1a2560', { helmet: '#1a2560', home: '. wpppw', away: 'b ppbbb bbbpp' })],
+  FLA: ['Florida Panthers', kit('#b8122b', '#730b1b', '#c9a45c', '#0f1f3d', { helmet: '#0f1f3d', home: '. twwwt', away: '. tbbbt', on: { two: '#c9a45c' } })],
+  NYR: ['New York Rangers', kit('#1440a0', '#0c2966', '#d3202f', '#a3182a', { glove: '#1440a0', home: '. wtttw', away: 'bt tbbbt' })],
+  TOR: ['Toronto Maple Leafs', kit('#0c2a6b', '#071a44', '#ffffff', '#0a2055', { home: '. ww.ww .www.', away: '. bb.bb .bbb. bb.bb' })],
+  VAN: ['Vancouver Canucks', kit('#0f3b80', '#092654', '#1c8a4c', '#0c2f68', { home: '. wtttw', away: 'bt btttb' })],
+  NJD: ['New Jersey Devils', kit('#bf0f26', '#780916', '#f3f3f3', '#15161a', { home: 'k kwwwk .kkk.', away: 'k kbbbk .bbb.', on: { two: '#15161a' } })],
+  MIN: ['Minnesota Wild', kit('#15472f', '#0a2a1b', '#c22a3a', '#0c2f1f', { third: '#d8c08c', home: '. stsss .sss. sttts', away: 'bt bttsb btttb' })],
+  OTT: ['Ottawa Senators', kit('#1b1b1e', '#0c0c0e', '#d0202f', '#0f0f11', { home: '. tt.tt ttt..', away: '. ttbbb bbbtt' })],
+  VGK: ['Vegas Golden Knights', kit('#b4975a', '#6f5a2e', '#343f44', '#2b3438', { third: '#b8182c', helmet: '#343f44', glove: '#e9ebec', ui: '#343f44', deep: '#1f272b', accent: '#b9975b', home: '. twswt', away: '. tbsbt' })],
+  DAL: ['Dallas Stars', kit('#00603c', '#003a25', '#ffffff', '#101213', { helmet: '#101213', home: '. wkkkw', away: 'bk kbbbk', on: { two: '#15161a' } })],
+  NSH: ['Nashville Predators', kit('#ffb81c', '#b57e08', '#041e42', '#041e42', { num: '#041e42', light: '#041e42', deep: '#041e42', ui: '#0a2a55', accent: '#ffb81c', home: '. twwwt ttt.w', away: 'bt bbbbt tbbbb' })],
+  TBL: ['Tampa Bay Lightning', kit('#0a2f83', '#061d53', '#ffffff', '#071f58', { home: '. .www.', away: '. .bbb.' })],
+  STL: ['St. Louis Blues', kit('#0b55b0', '#07367a', '#fcc414', '#083f88', { home: '. ttwtt', away: '. bbtbb' })],
+  BUF: ['Buffalo Sabres', kit('#0a3290', '#061f5b', '#ffb81c', '#071f55', { home: '. wtttw', away: '. btttb' })],
+  NYI: ['New York Islanders', kit('#07499a', '#042d61', '#f47d30', '#053067', { home: '. ttwtt tttww', away: 'bt tbbbt bbttt' })],
+  UTA: ['Utah Mammoth', kit('#17191e', '#0a0b0e', '#7ab6e6', '#0c0d10', { home: '. wtttw', away: '. btttb' })],
+  WSH: ['Washington Capitals', kit('#c4122c', '#7a0a1a', '#f3f3f3', '#0a1f44', { home: '. wwpww wwp..', away: '. bbpbb bbp..', on: { two: '#0a1f44' } })],
+  WPG: ['Winnipeg Jets', kit('#0a2244', '#051229', '#7fa3c7', '#06162d', { third: '#a9b1b8', home: '.t stttt', away: 'bt tbbbt' })],
+  BOS: ['Boston Bruins', kit('#17181b', '#0a0a0c', '#f6b52e', '#0c0d0f', { home: '. ttwtt', away: '. bbtbb' })],
+  CBJ: ['Columbus Blue Jackets', kit('#0a2858', '#061837', '#ce2036', '#a81a2c', { glove: '#0a2858', home: '. wtttw', away: 'bt btttb', on: { pants: '#071c3e' } })],
+  SEA: ['Seattle Kraken', kit('#04263a', '#021622', '#8fd6d6', '#031b29', { third: '#3f8fa0', home: '. tttsr rsttt', away: '. bbttr rttbb' })],
+  SJS: ['San Jose Sharks', kit('#006872', '#003f46', '#ffffff', '#00565f', { home: '. kwwwk', away: '. kbbbk', on: { two: '#15161a' } })],
+  ANA: ['Anaheim Ducks', kit('#e0521a', '#8f310b', '#15161a', '#d04a14', { third: '#b5985a', ui: '#ad3a0c', deep: '#6b2407', home: '. tswtt ttswt', away: 'b tsw.b bbs.t', on: { two: '#15161a' } })],
+  PHI: ['Philadelphia Flyers', kit('#d9470f', '#8a2b07', '#ffffff', '#15161a', { helmet: '#15161a', ui: '#b2390a', deep: '#6d2306', home: 'w wwwww kkk.. kwwwk', away: 'b bbbbb kkk.. kbbbk', on: { two: '#15161a' } })],
+  LAK: ['Los Angeles Kings', kit('#1a1c1f', '#0b0c0e', '#b4bcc2', '#0d0e10', { home: '. ttwtt', away: '. bbtbb' })],
+  DET: ['Detroit Red Wings', kit('#c5122b', '#7b0a19', '#ffffff', '#a80f24', { home: '. wwwww .www.', away: '. bbbbb .bbb.' })],
+  PIT: ['Pittsburgh Penguins', kit('#141518', '#08080a', '#fcb514', '#0c0d0f', { home: '. ttwtt', away: '. ttbtt' })],
+  CGY: ['Calgary Flames', kit('#c41230', '#7a0a1c', '#f4bf4a', '#a30f27', { home: '. ttwww wwwtt', away: 'bt bbttt tttbb' })],
+  CHI: ['Chicago Blackhawks', kit('#c4112c', '#7a0a1b', '#15161a', '#111215', { helmet: '#111215', home: '. twtwt', away: '. tbtbt' })]
 };
 const POOL = [BEER, LIIGA.map(s => { const c = L.CLUBS.find(c => c.short === s); return [c.name, s, c.kit]; }), root.NHLTable.map(s => [NHL[s][0], s, NHL[s][1]])]; // strongest first, but for beer league, where nobody keeps a table
 const club = s => POOL.flat().find(c => c[1] === s);
@@ -113,7 +138,7 @@ function build(A, key) {
     if (!t) return { name, short, kit: K, ros: squad(R, near.splice(0, 11), POWER(i), id), stars: [], subs: [] };
     if (t > 1) { // the three best stand first; the places of the others are in nhl.js
       const all = root.NHLRosters[short].map(([at, num, name, first, pos, style, left, speed, hand, pass, shot, def], k) => ({ at, p: { id: id + (k < 3 ? 11 + k : at - 1), num, name, first, pos, style, left: !!left, speed, hand, pass, shot, def } })), who = n => all.find(q => q.at === n).p, stars = all.slice(0, 3).map(q => q.p), ros = WHERE.map((_, i) => who(i + 1)), subs = stars.map((p, k) => { const q = who(12 + k); q.id = id + all[k].at - 1; return q; });
-      return below({ name, short, kit: K, ros: shift(ros, POWER(i), [...ros.filter(p => !stars.includes(p)), ...subs]), stars, subs }); }
+      shift(ros, POWER(i), [...ros.filter(p => !stars.includes(p)), ...subs]); const one = ros.find(p => p.pos !== 'G' && !stars.includes(p)); one.speed = r3(one.speed + (POWER(i) - strong(ros)) * 10 / WORTH.speed); /* what rounding has left over: every team exactly as strong as its place */ return below({ name, short, kit: K, ros, stars, subs }); }
     const Q = root.LiigaRosters[short].map(([num, name, pos, style, age, left, speed, hand, pass, shot, def], k) => ({ id: id + k, num, name, pos, style, left: !!left, speed, hand, pass, shot, def })), ros = [...Q.slice(0, 6), ...Q.slice(9, 13), Q.find(p => p.pos === 'G')]; // their first two lines and pairs
     const stars = ros.slice().sort((a, b) => raw(b) - raw(a)).slice(0, STARS.best), rest = Q.filter(p => !ros.includes(p)), subs = stars.map(p => { const q = rest.filter(q => group(q) === group(p)).sort((a, b) => raw(a) - raw(b))[0]; rest.splice(rest.indexOf(q), 1); return q; }); // from the end of the bench: some of their third line are as good
     shift(ros, POWER(i), [...ros, ...subs]); return below({ name, short, kit: K, ros, stars, subs }); });
