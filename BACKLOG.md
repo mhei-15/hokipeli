@@ -6,6 +6,8 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 Nobody. Last round: 29.
 
+The critic's round that was due as 30 is put off to 31, so that the owner's notes from play do not wait. After that it is every fifth round again: 35, 40.
+
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
 ## Next
