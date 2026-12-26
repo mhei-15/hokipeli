@@ -14,7 +14,7 @@ const kit = L.kit;
 // draws, stay: how many opponents ask for a game before the league is booked up, and for how many seconds each
 const TIERS = [
   { name: 'Beer league', win: 500, lose: 100, trip: 0, seat: 5, pts: 2, rest: 1, from: 2, step: 2, low: 0.74, high: 0.89, period: 60, even: 1.05, slope: 10.5, down: 2, blank: false, fine: 300, draws: 4, stay: [11, 16] },
-  { name: 'Liiga', win: 7000, lose: 0, trip: 2000, seat: 9, pts: 6, rest: 2, from: 21, step: 5, low: 0.92, high: 1.05, period: 120, even: 1.3, slope: 12, down: 3, blank: true, fine: 5000, draws: 5, stay: [9, 14] },
+  { name: 'Liiga', win: 7500, lose: 0, trip: 2000, seat: 9, pts: 6, rest: 2, from: 21, step: 5, low: 0.92, high: 1.05, period: 120, even: 1.3, slope: 12, down: 3, blank: true, fine: 5000, draws: 5, stay: [9, 14] },
   { name: 'NHL', win: 60000, lose: 0, trip: 20000, seat: 15, pts: 12, rest: 4, from: 62, step: 12, low: 1.04, high: 1.15, period: 150, even: 1.35, slope: 15.5, down: 4, blank: true, fine: 40000, draws: 6, stay: [7, 12] }
 ];
 // What money buys, one step after the other. [name, price]; the first is what the team starts with
@@ -24,7 +24,7 @@ const GEAR = {
   helmets: { name: 'Helmets', does: 'Defending', add: ['def'], up: [0, 0.085, 0.17, 0.255, 0.34, 0.425], steps: [['Dad’s old helmets, no visors', 0], ['Helmets with a cage', 300], ['Helmets with a visor', 1600], ['Pro helmets, fitted', 7000], ['Prototype helmets, smart foam', 22000], ['Mind-reading helmets', 55000]] },
   pads: { name: 'Goalie gear', does: 'Saves', goalie: true, up: [0, 0.13, 0.26, 0.39, 0.52, 0.65], steps: [['Sofa cushions', 0], ['Pads from the junior team', 400], ['Proper amateur pads', 2000], ['Pro pads', 9000], ['Prototype pads', 28000], ['A force field', 70000]] },
   // slack: how loosely his team plays, for the engine: 1 is nobody at all, 0 what every pro has and every team outside the career. worth: what that is in strength, measured (test/climb-bot.js coach). share: what he gets of all that a game leaves once the stars are paid: never a fixed sum, or a dear coach and a small rink could keep somebody at nothing for good
-  coach: { name: 'Coach', does: 'Reactions, marking and line changes', slack: [1, 0.67, 0.33, 0, -0.3, -0.6], worth: [-0.066, -0.044, -0.022, 0, 0.006, 0.012], share: [0, 0.01, 0.02, 0.03, 0.04, 0.05], steps: [['Everybody shouts at once', 0], ['The goalie’s big sister', 300], ['The coach of the juniors', 1500], ['A professional coach', 6000], ['A coach who has won it all', 10000], ['A chess computer in a tie', 20000]] },
+  coach: { name: 'Coach', does: 'Reactions, marking and line changes', slack: [1, 0.67, 0.33, 0, -0.3, -0.6], worth: [-0.066, -0.044, -0.022, 0, 0.006, 0.012], share: [0, 0.01, 0.02, 0.03, 0.04, 0.05], steps: [['Everybody shouts at once', 0], ['The goalie’s big sister', 300], ['The coach of the juniors', 1500], ['A professional coach', 5000], ['A coach who has won it all', 10000], ['A chess computer in a tie', 20000]] },
   rink: { name: 'Rink', does: 'Room for more people', seats: [120, 300, 800, 2000, 5000, 12000], steps: [['The pond behind the school', 0], ['The pond, with a stand', 600], ['The municipal ice hall', 3000], ['A real arena', 15000], ['An arena with a roof that opens', 50000], ['The Ice Dome, on the Moon', 120000]] }
 };
 const KINDS = Object.keys(GEAR), PIECES = ['sticks', 'skates', 'helmets', 'pads'] /* what can be carried away */, PRO = 3 /* the coach every career from before there were any has: its team goes on playing as it always did */, START = { money: 200, fans: 0.35 };
