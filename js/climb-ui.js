@@ -103,10 +103,12 @@ class Climber {
   asked(q, who) { return ASKS[q.k](q.n, q.k === 'man' && (who || C.men(this.S).find(p => p.id % 100 === q.n).name)); }
   // after a goal: the task has just been done, and nothing can undo it. Said once, on the banner
   cheer(M) { const g = this.S && this.S.game, q = g && g.task; if (!q || this.done || /^(shutout|by|regular)$/.test(q.k) || !C.met(q, this.facts(M, M.teams[0].score, M.teams[1].score, null))) return ''; this.done = true; return `Task done: +${euro(q.pay)}`; }
+  // the man a task wants a goal from, as long as he has not scored it
+  wanted() { const g = this.S && this.S.game, q = g && g.task; return q && q.k === 'man' && !this.done ? C.men(this.S).find(p => p.id % 100 === q.n).id : null; }
   // for the pause screen: the task and how it stands, and what a humiliation would cost
   aim(M) {
     const S = this.S, g = S && S.game, q = g && g.task; if (!g) return ''; const f = this.facts(M, M.teams[0].score, M.teams[1].score, M.period > 3 ? 1 : null), sure = q && !/^(shutout|by|regular)$/.test(q.k) && C.met(q, f), lost = C.missed(q, f, M.period, M.goals.length);
-    return `${q ? `<p><b>Your task: ${esc(this.asked(q)[1])}.</b> ${sure ? `Done: ${euro(q.pay)}.` : lost ? 'Missed this time.' : `It pays ${euro(q.pay)}.`}</p>` : ''}${this.decided ? '' : `<p>${M.period > 3 ? `A loss is no humiliation now. Giving up costs you ${euro(C.shame(S, g.i))}.` : `${this.bad(C.tier(g.i))} costs you ${euro(C.shame(S, g.i))}, and giving up does too.`}</p>`}`;
+    return `${q ? `<p><b>Your task: ${esc(this.asked(q)[1])}.</b> ${sure ? `Done: ${euro(q.pay)}.` : lost ? 'Missed this time.' : `It pays ${euro(q.pay)}.${q.k === 'man' ? ' On the ice he has a double ring.' : ''}`}</p>` : ''}${this.decided ? '' : `<p>${M.period > 3 ? `A loss is no humiliation now. Giving up costs you ${euro(C.shame(S, g.i))}.` : `${this.bad(C.tier(g.i))} costs you ${euro(C.shame(S, g.i))}, and giving up does too.`}</p>`}`;
   }
   bad(t) { const T = C.TIERS[t]; return `Losing by ${WORD[T.down]} or more${T.blank ? ', or without a goal,' : ''}`; }
   // M: the game, D: the shootout after it, if it has come to that
