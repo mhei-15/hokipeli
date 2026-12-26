@@ -144,6 +144,8 @@ const ROOM = 8; // feet of room needed to start a slap shot out of the own zone 
 const LOWREAD = +(typeof process !== 'undefined' && process.env.LR || 0.1);
 const SHARP = +(typeof process !== 'undefined' && process.env.SHARP || 1.2);
 const POKE = +(typeof process !== 'undefined' && process.env.POKE || 0.5);
+const WITH = +(typeof process !== 'undefined' && process.env.WITH || 0.8);
+const TIE2 = +(typeof process !== 'undefined' && process.env.TIE2 || 0.6);
 const TIE = +(typeof process !== 'undefined' && process.env.TIE || 0.9);
 const STICK = 0.2; // how much less often the sticks of a team with a slack of 1 get to a pass or to the puck of a man
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
@@ -551,6 +553,7 @@ class Match {
     // tracks the puck with a small reaction delay
     (g.seen = g.seen || []).push([pk.x, pk.y]); const lag = Math.round((0.15 - 0.05 * (g.a.def - 1)) / dt); while (g.seen.length > lag) g.seen.shift();
     let [sx, sy] = g.seen[0];
+    const c = pk.c; if (c && c.team !== g.team) { const near = clamp((32 - hyp(pk.x, pk.y + 89 * d)) / 10, 0, 1) * WITH * lag * dt; sx += c.vx * near; sy += c.vy * near; } // close to the net he moves along with whoever has the puck, instead of after him: only a sudden turn leaves him behind
     // a pass out from beside or behind his net: once he has seen it leave the stick he goes for the man it is on its way to, not after the puck, or he would still be at his post when the shot comes
     const P = pk.pass, to = P && P.to; if (to && to.team !== g.team && P.sharp && this.t - P.t0 > LOWREAD) { const t = clamp(P.t0 + P.dur - this.t, 0, 1) * 0.9; if ((to.y + to.vy * t) * d > -84) { sx = to.x + to.vx * t + cos(to.face) * 2.2; sy = to.y + to.vy * t + sin(to.face) * 2.2; } }
     const px = sx * d, py = sy * d;
@@ -786,6 +789,7 @@ class Match {
 
   release(c, slap, one) {
     if (this.solo && this.solo.p === c && this.solo.aim) { this.launch(); return; }
+    if (!one && this.tied(c)) return;
     const pk = this.puck, T = c.T, opp = this.teams[1 - c.team], g = opp.g, gy = 89 * T.dir, aim = c.shotAim;
     c.wind = 0; c.noTouch = 0.35;
     const d = hyp(pk.x, gy - pk.y) || 1;
@@ -949,7 +953,7 @@ class Match {
     for (const p of this.players) {
       if (p.pos === 'G' || p.noTouch > 0 || p.stun > 0.25 || caged(p.x, p.y, pk.x, pk.y)) continue;
       const bx = p.x + cos(p.face) * 3, by = p.y + sin(p.face) * 3, one = P && P.to === p && p.one && !p.one.past; let d = Math.min(hyp(bx - pk.x, by - pk.y), hyp(p.x - pk.x, p.y - pk.y) + 0.5);
-      if (one) { if (hyp(p.one.cx - pk.x, p.one.cy - pk.y) < 1.7 + v * dt) { if (this.tied(p)) return; this.gain(p, 'quiet'); if (!p.T.person && pk.c === p) this.shoot(p, 0, true); return; } if (d > 1.6) continue; }
+      if (one) { if (hyp(p.one.cx - pk.x, p.one.cy - pk.y) < 1.7 + v * dt) { if (this.tied(p, true)) return; this.gain(p, 'quiet'); if (!p.T.person && pk.c === p) this.shoot(p, 0, true); return; } if (d > 1.6) continue; }
       if (P && P.hard && v > 48) { // off a slap shot: his own men let it go by, nobody catches it, but a body in the way stops it, and now and then a stick
         if (p.team === P.by.team || P.tried.has(p)) continue; const ux = pk.vx / v, uy = pk.vy / v, rx = p.x - pk.x, ry = p.y - pk.y, al = rx * ux + ry * uy; if (al > 0.6 || al < -2.5) continue; const off = Math.abs(ry * ux - rx * uy); if (off > 3) continue; P.tried.add(p);
         if (this.rand() > (off < 1.6 ? 0.85 : pk.z < 1.5 ? 0.3 : 0.04)) continue; p.T.st.blocks++; this.emit('block', { v, hard: true }); const a = atan2(pk.vy, pk.vx) + Math.PI + (this.rand() < 0.5 ? -1 : 1) * (0.4 + this.rand() * 1.4), w = v * (0.12 + this.rand() * 0.2);
@@ -989,12 +993,15 @@ class Match {
     this.gain(best, v < 10 ? 'quiet' : '');
   }
 
-  // A one-timer in front of the net with a checker right on him: he gets his stick under the other one's or leans on it, and the puck slides through or trickles away
-  tied(p) {
-    const pk = this.puck, d = hyp(p.x, 89 * p.T.dir - p.y); if (d > 30 || pk.pass.free) return false; pk.pass.free = true; let q = 0;
-    for (const o of this.teams[1 - p.team].sk) { const l = hyp(o.x - p.x, o.y - p.y); if (o.stun > 0 || o.fell || l > 6) continue; q = Math.max(q, TIE * clamp((6 - l) / 2.5, 0, 1) * o.a.def / p.a.hand * o.T.bite * (1 - STICK * o.T.slack)); }
-    if (this.rand() >= q) return false;
-    const a = atan2(pk.vy, pk.vx) + this.gauss() * 0.5, w = hyp(pk.vx, pk.vy) * (0.25 + this.rand() * 0.4); pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.pass = null; pk.last = p; p.noTouch = 0.5; p.one = null; this.emit('battle', { v: 20 }); this.emit('tied', { p }); return true;
+  // How well a shooter close to the net is checked, 0 to 1: a stick under his, or somebody leaning on it
+  pinned(p) {
+    let q = 0; if (hyp(p.x, 89 * p.T.dir - p.y) < 30) for (const o of this.teams[1 - p.team].sk) { const l = hyp(o.x - p.x, o.y - p.y); if (l < 6 && !(o.stun > 0) && !o.fell) q = Math.max(q, clamp((6 - l) / 2.5, 0, 1) * o.a.def / p.a.hand * o.T.bite * (1 - STICK * o.T.slack)); }
+    return q;
+  }
+  // then he often does not get it away: a one-timer slides through under his stick, any other shot trickles away
+  tied(p, one) {
+    const pk = this.puck; if (one) { if (pk.pass.free) return false; pk.pass.free = true; } const q = this.pinned(p); if (!q || this.rand() >= q * (one ? TIE : TIE2)) return false;
+    const a = one ? atan2(pk.vy, pk.vx) + this.gauss() * 0.5 : atan2(89 * p.T.dir - p.y, -p.x) + this.gauss() * 0.9, w = one ? hyp(pk.vx, pk.vy) * (0.25 + this.rand() * 0.4) : 10 + this.rand() * 14; pk.c = null; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.pass = null; pk.last = p; pk.lastT = this.t; pk.from = null; p.noTouch = 0.5; p.one = null; p.wind = 0; this.emit('battle', { v: 20 }); this.emit('tied', { p }); return true;
   }
 
   // In their own end, men with a lead to protect all stay on the right side of the puck and get their sticks in; a team that presses is caught up the ice and has fewer there

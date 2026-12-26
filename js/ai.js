@@ -6,6 +6,7 @@ const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff }
 const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A person takes his time with the puck, so the computer has far more chances to hit his men than the other way round: it is less keen, and both end up with about as many
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
 const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand. LOOSE: how much less they go by him at all, the more so the further out he is
+const SEC = +(typeof process !== 'undefined' && process.env.SEC || 1);
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -447,7 +448,9 @@ const AI = {
       let b = 1e9; for (const p of free) { const i = cand.indexOf(p.pos), l = me(p), d = hyp(l.x - cx, l.y - cy); let q = hot ? d + (inner(l) ? 0 : 5 + Math.min(d, 14) * 0.6) + (i < 0 ? 2 : 0) : d + (i < 0 ? 13 : i * 2.5) + (l.y > cy + 3 ? 5 : 0); if (T.press === p) q -= 4; if (q < b) { b = q; pr = p; } }
       T.press = pr; if (hot && inner(me(pr))) this.meet(X, pr); else { const near = hyp(me(pr).x - cx, me(pr).y - cy); if (X.push === 0 && high && near > 6) { const gx = -cx, gy = -89 - cy, g = hyp(gx, gy) || 1; this.go(X, pr, cx + gx / g * 11, cy + gy / g * 11, 0.95, 'block'); } /* in the lane, not out at the point */ else this.pressure(X, pr, X.push === 2 || !(high && Math.abs(px) < 30) || near < 9, high && X.push < 2 ? 'block' : 'pressure'); if (X.push === 2) { pr.hunt = true; if (T.post === 2) T.hunt = true; } }
     }
-    const rest = free.filter(p => p !== pr), gone = pr || busy, Z = Object.assign({}, spots);
+    // right in front of the net one is not enough: the next nearest comes at him as well, from the side he is on
+    let aid = null; if (SEC && pr && Math.abs(cx) < 14 && cy > -86 && dn < 24) { let b = 13; for (const p of free) { if (p === pr) continue; const l = me(p), d = hyp(l.x - cx, l.y - cy); if (d < b) { b = d; aid = p; } } if (aid) this.pressure(X, aid, true, 'pressure'); }
+    const rest = free.filter(p => p !== pr && p !== aid), gone = pr || busy, Z = Object.assign({}, spots);
     if (gone) { // someone fills in for the man who left his spot, the least important one stays empty
       const own = Z[gone.pos]; delete Z[gone.pos];
       if (own && gone.pos === wD) { const f = rest.find(p => p.pos === sD) ? sD : 'C'; Z[f] = [-s * 3.5, -81, 'front']; }
