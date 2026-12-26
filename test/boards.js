@@ -4,7 +4,7 @@
 const path = require('path'), G = process.env.GAME || path.join(__dirname, '..'), A = process.argv.slice(2), show = o => {
   const pc = (a, b) => (100 * (a || 0) / (b || 1)).toFixed(0).padStart(3) + '%';
   console.log(`${o.games} games: ${(o.sent.dump || 0) / o.games} dumps, ${(o.sent.clear || 0) / o.games} clears, ${(o.sent.slap || 0) / o.games} slapped, a game`);
-  for (const k of Object.keys(o.m).sort()) { const c = o.m[k]; console.log('  ' + k.padEnd(44), String(c.n).padStart(5), 'untouched', pc(c.through, c.n), '| his within half a second', pc(c.his, c.n), '| stopped, lies there', pc(c.dead, c.n), '| knocked, slides on', pc(c.slower, c.n)); }
+  for (const k of Object.keys(o.m).sort()) { const c = o.m[k]; console.log('  ' + k.padEnd(44), String(c.n).padStart(5), 'untouched', pc(c.through, c.n), '| his within half a second', pc(c.his, c.n), '| touched, another has it next', pc(c.dead, c.n), '| touched, still loose', pc(c.slower, c.n)); }
   console.log(`  dumps in: got back by who sent them ${pc(o.won, o.in)}, by their goalie ${pc(o.goalie, o.in)}, came back out ${pc(o.out, o.in)}; first at the puck behind the line after ${(o.t / (o.in || 1)).toFixed(1)} s | goals ${(o.goals / o.games).toFixed(2)}`);
 };
 if (A[0] === 'sum') { const S = {}, add = (a, b) => { for (const k in b) if (typeof b[k] === 'object') add(a[k] = a[k] || {}, b[k]); else a[k] = (a[k] || 0) + b[k]; }; for (const f of A.slice(1)) add(S, JSON.parse(require('fs').readFileSync(f, 'utf8').trim().split('\n').pop())); show(S); process.exit(); }
@@ -28,7 +28,7 @@ for (let g = 0; g < N; g++) {
     if (pk.c && pk.c.pos !== 'G' && !D.met.has(pk.c) && Math.hypot(...was) > 20 && M.state === 'play') { const [k, rv, at] = kind(pk.c, ...was); D.met.set(pk.c, { p: pk.c, t: M.t, rv, k, d: 0, edge: at }); } // straight onto his stick
     for (const r of D.met.values()) if (!r.over) { // what has become of him and the puck?
       const p = r.p, t = M.t - r.t; r.d = Math.min(r.d, near(p, pk)); if (pk.c === p) { r.end = 'his'; close(r); } else if (pk.c || M.state !== 'play') { r.end = r.touch ? 'dead' : 'through'; close(r); }
-      else { if (pk.last === p || Math.hypot(pk.vx, pk.vy) < 0.7 * Math.hypot(...was) && Math.hypot(p.x - pk.x, p.y - pk.y) < 5.5) r.touch = true; if (t > 0.5) { r.end = r.touch ? v < 10 ? 'dead' : 'slower' : 'through'; close(r); } }
+      else { if (pk.last === p || Math.hypot(pk.vx, pk.vy) < 0.7 * Math.hypot(...was) && Math.hypot(p.x - pk.x, p.y - pk.y) < 5.5) r.touch = true; if (t > 0.5) { r.end = r.touch ? 'slower' : 'through'; close(r); } }
     }
     if (pk.c || M.state !== 'play' || M.t - D.t0 > 7) { if (D.in && M.state === 'play' && pk.c) { o.in++; o.t += M.t - D.t0; if (pk.c.pos === 'G') o.goalie++; else if (pk.c.team === D.by.team) o.won++; } if (![...D.met.values()].some(r => !r.over)) D = null; if (D && pk.c) D = null; continue; }
     if (v > 20 && pk.z < 6) for (const p of M.players) { if (p.pos === 'G' || p.stun > 0.25 || p.fell || D.met.has(p) || p === D.by && M.t - D.t0 < 1) continue;
