@@ -4,6 +4,7 @@
 const { RINK, clamp, lerp, hyp, sgn, angDiff, board, BODY } = root.Hockey;
 const TAU = Math.PI * 2, PADX = 10, PADY = 17, S = BODY; // players are drawn larger than life so they read on a phone
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+const LIT = '#ffc629', WON = 0.45; // the spot under whoever has the puck, and how long it takes to settle once he has won it
 const TIP = 0.17; // and it is tipped a little, looking up the ice from behind your team, so that you see backs and legs and not just helmets
 const HC = 105; // the camera hangs this many feet above the ice: whatever is up in the air leans away from the middle of the picture, as from the rafters
 const smooth = q => q * q * (3 - 2 * q), rot = (a, x, y) => { const c = Math.cos(a), n = Math.sin(a); return [x * c - y * n, x * n + y * c]; };
@@ -256,11 +257,22 @@ class View {
     const q = this.ring; if (q && (q.t += dt) < 0.22) { const [x, y] = this.up(q.x, q.y, q.z), u = 1 - q.t / 0.22; g.strokeStyle = `rgba(255,236,190,${u})`; g.lineWidth = 0.2; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, r = 0.5 + (1 - u) * 2; g.moveTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); } else this.ring = null;
   }
 
+  // Has the person's team just won the puck, from the others, loose, at a faceoff or behind its own dump? 1 at that moment, 0 from WON seconds later, and 0 for a pass that has
+  // arrived. By the clock of the match, but kept here, never in the match. To be asked every frame, also while play is stopped: then it forgets who had the puck last
+  won(M) {
+    const T = M.teams[M.user], { c, pass } = M.puck, W = this.wins && this.wins.M === M ? this.wins : this.wins = { M, c: null, to: null, t: -9 }; if (M.state !== 'play') { W.c = W.to = null; return 0; }
+    if (!c) W.to = pass && !pass.fo && pass.to || null; else if (c !== W.c) { if (c.team === T.id && !(W.c && W.c.team === T.id && W.to && c.viaPass)) W.t = M.t; W.c = c; W.to = null; }
+    return c && c.team === T.id ? clamp(1 - (M.t - W.t) / WON, 0, 1) : 0;
+  }
+
   rings(M, ui) {
     const g = this.g, u = M.user; if (u < 0 || !ui) return; const T = M.teams[u], c = M.puck.c, live = M.state === 'play';
-    for (const p of T.sk) { if (!live) break; const on = p === c; g.lineWidth = on ? 0.42 : 0.16; g.globalAlpha = on ? 0.95 : T.has ? 0.5 : 0.22; g.strokeStyle = T.def.color; g.beginPath(); g.arc(p.x, p.y, on ? 3.3 + Math.sin(this.time * 7) * 0.1 : 2.9, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+    const ring = (p, r, w, col, a = 1, from = 0, to = TAU) => { g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(p.x, p.y, r, from, to); g.stroke(); g.globalAlpha = 1; };
+    if (live) for (const p of T.sk) if (p !== c) ring(p, 2.9, 0.16, T.def.color, T.has ? 0.5 : 0.22);
+    // whoever has it stands in a yellow spot, over the rings of the others: see marksOf() in view3d.js
+    const now = this.won(M); if (live && T.sk.includes(c)) { const R = 3.6, far = R + now * now * 13; ring(c, R / 2, R, LIT, 0.4 + 0.6 * Math.min(1, now * 2)); ring(c, R, 0.6, LIT); ring(c, R + 0.42, 0.24, '#111820', 0.9); if (now) { ring(c, far, 0.9, LIT); ring(c, far + 0.57, 0.24, '#111820', 0.9); } }
     // your goalie has the puck: the ring runs out like a clock, and then he covers it
-    if (live && c === T.g && c.how !== 'cover') { const left = M.crease(c) ? clamp(1 - (M.t - c.heldT) / root.Hockey.G.hold, 0, 1) : 1; g.lineWidth = 0.16; g.globalAlpha = 0.4; g.strokeStyle = T.def.color; g.beginPath(); g.arc(c.x, c.y, 4.2, 0, TAU); g.stroke(); g.globalAlpha = 0.95; g.lineWidth = 0.5; g.beginPath(); g.arc(c.x, c.y, 4.2, Math.PI / 2, Math.PI / 2 + TAU * left); g.stroke(); g.globalAlpha = 1; }
+    if (live && c === T.g && c.how !== 'cover') { const left = M.crease(c) ? clamp(1 - (M.t - c.heldT) / root.Hockey.G.hold, 0, 1) : 1; ring(c, 4.2, 0.6, LIT, 0.35); ring(c, 4.62, 0.24, '#111820', 0.9); ring(c, 4.2, 0.6, LIT, 1, Math.PI / 2, Math.PI / 2 + TAU * left); }
     const q = M.queue; if (q) { const x = q.k === 'pass' ? q.to.x : 0, y = q.k === 'pass' ? q.to.y : 89 * T.dir, r = 3.7 + Math.sin(this.time * 16) * 0.5; g.setLineDash([1.1, 0.8]); g.lineWidth = 0.4; g.strokeStyle = '#111820'; g.beginPath(); g.arc(x, y, q.k === 'pass' ? r : r + 1.5, 0, TAU); g.stroke(); g.setLineDash([]); }
     for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += 1 / 60; if (f.t > 0.32) { this.fx.splice(i, 1); continue; } if (f.z !== undefined) continue; const x = f.p ? f.p.x : f.x, y = f.p ? f.p.y : f.y; g.strokeStyle = `rgba(17,24,32,${1 - f.t / 0.32})`; g.lineWidth = 0.36; g.beginPath(); g.arc(x, y, 2.4 + f.t * 11, 0, TAU); g.stroke(); }
   }

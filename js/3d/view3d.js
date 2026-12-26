@@ -5,7 +5,7 @@
 'use strict';
 const { Scene, Governor, copy, watch } = root.Scene3D, { rgb } = root.Stage3D, Flat = root.HockeyView, UP = root.HockeySolo.TALL, SIZE = 1.75, $ = id => document.getElementById(id), FOV = 0.8, TAN = Math.tan(FOV / 2);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, hyp = Math.hypot, store = { get(k, d) { try { const v = localStorage.getItem('kaukalo3d.' + k); return v === null ? d : +v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo3d.' + k, v); } catch (e) { } } };
-const LOOK = { angle: 40, wide: 67 }; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
+const LOOK = { angle: 40, wide: 67 }, LIT = [1, 0.776, 0.161]; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
 
 class View extends Flat {
   // The canvas on top is empty most of the time, and an empty one is hidden, or the phone lays it over the picture sixty times a second for nothing.
@@ -73,8 +73,10 @@ class View extends Flat {
   finer(M, dt) { const calm = this.padB > 100 || dt === 0; if (!calm && (this.scene.left < 3 || !(M.state === 'dead' || M.state === 'break' || M.phase === 'ready' || M.phase === 'after')) || (this.rest = (this.rest || 0) + 1) < (calm ? 8 : 40)) return; this.rest = 0; try { this.make.next(); } catch (e) { this.scene.whole = true; } this.idle = 0; }
   marksOf(M) {
     const L = [], u = M.user, T = M.teams[u], c = M.puck.c, live = M.state === 'play'; if (!T) return L; const C = this.col && this.col[0] === T.def.color ? this.col[1] : (this.col = [T.def.color, rgb(T.def.color).map(v => Math.pow(v, 1 / 2.2))])[1], INK = [0.07, 0.09, 0.12];
-    if (live) for (const p of T.sk) { const on = p === c; L.push({ x: p.x, y: p.y, r: on ? 3.2 + Math.sin(this.time * 7) * 0.1 : 2.8, w: on ? 0.55 : 0.22, c: C, a: on ? 0.95 : T.has ? 0.6 : 0.3 }); }
-    if (live && c === T.g && c.how !== 'cover') { const left = M.crease(c) ? clamp(1 - (M.t - c.heldT) / root.Hockey.G.hold, 0, 1) : 1; L.push({ x: c.x, y: c.y, r: 4.2, w: 0.2, c: C, a: 0.4 }, { x: c.x, y: c.y, r: 4.2, w: 0.6, c: C, a: 0.95, part: left }); }
+    if (live) for (const p of T.sk) if (p !== c) L.push({ x: p.x, y: p.y, r: 2.8, w: 0.22, c: C, a: T.has ? 0.6 : 0.3 });
+    // whoever has it stands in a yellow spot, over the rings of the others and in no club's colour: brighter when he has just won it, and a ring closes in on him from around
+    const now = this.won(M); if (live && T.sk.includes(c)) { const R = 3.9, far = R + now * now * 13; L.push({ x: c.x, y: c.y, r: R / 2, w: R, c: LIT, a: 0.4 + 0.6 * Math.min(1, now * 2) }, { x: c.x, y: c.y, r: R, w: 0.75, c: LIT, a: 1 }, { x: c.x, y: c.y, r: R + 0.52, w: 0.3, c: INK, a: 0.9 }); if (now) L.push({ x: c.x, y: c.y, r: far, w: 1.1, c: LIT, a: 1 }, { x: c.x, y: c.y, r: far + 0.7, w: 0.3, c: INK, a: 0.9 }); }
+    if (live && c === T.g && c.how !== 'cover') { const left = M.crease(c) ? clamp(1 - (M.t - c.heldT) / root.Hockey.G.hold, 0, 1) : 1; L.push({ x: c.x, y: c.y, r: 4.2, w: 0.75, c: LIT, a: 0.35 }, { x: c.x, y: c.y, r: 4.72, w: 0.3, c: INK, a: 0.9 }, { x: c.x, y: c.y, r: 4.2, w: 0.75, c: LIT, a: 1, part: left }); }
     const q = M.queue; if (q) { const pass = q.k === 'pass', r = 3.7 + Math.sin(this.time * 16) * 0.5; L.push({ x: pass ? q.to.x : 0, y: pass ? q.to.y : 89 * T.dir, r: pass ? r : r + 1.5, w: 0.45, c: INK, a: 1, dash: 12 }); }
     for (const f of this.fx) if (f.z === undefined) L.push({ x: f.p ? f.p.x : f.x, y: f.p ? f.p.y : f.y, r: 2.4 + f.t * 11, w: 0.4, c: INK, a: 1 - f.t / 0.32 }); return L;
   }
