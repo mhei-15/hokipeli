@@ -106,7 +106,7 @@ class Side {
   draw(M, dt, fr) {
     const v = this.v, A = v.scene && v.scene.arena, e = this.back; if (!e) { const eye = [100, 0, 38], at = [this.x, this.y, 2.6], D = hyp(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]); v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * Math.atan(Math.min(this.w / 2 / D / (v.w / v.h), 0.9)), near: 12, reach: 42, reachY: 42, focus: [at[0], at[1], 0] }, { cs: 1.38, puck: 2, rings: null, props: A && [A.still, A.far, ...A.nets, ...A.above], panes: null, cube: true, low: true }); return; }
     const c = Math.cos(this.tilt), eye = [0, NET.y * e, NET.z], at = [eye[0] + Math.sin(this.yaw) * c, eye[1] - e * Math.cos(this.yaw) * c, eye[2] - Math.sin(this.tilt)], y = clamp(M.puck.y * e, 40, 72) * e;
-    v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * this.half, near: 3, reach: 44, reachY: 44, focus: [0, y, 0] }, { cs: 1.3, puck: 2, rings: null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above], panes: null, near: true, high: true, cube: true });
+    v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * this.half, near: 3, reach: 44, reachY: 44, focus: [0, y, 0] }, { cs: 1.3, puck: 2, rings: null, props: A && [A.still, A.far, A.near, ...A.nets, ...(A.fence ? [] : A.above)], panes: null, near: true, high: true, cube: true });
   }
 }
 
