@@ -153,7 +153,8 @@ const EASE = 0.12; // feet a goalie reaches less for shots from further out, whi
 const STICK = 0.2; // how much less often the sticks of a team with a slack of 1 get to a pass or to the puck of a man
 // Two men on whoever has the puck: one leans on him, the other goes for the puck, and he is not to get away with it for long. NEAR: how close both have to be, in feet. FROM: seconds until it tells.
 // SLOW: how much of his speed it costs him in the end. BEAT: how often a stick tries, in seconds. TAKE, MORE: how likely the first try gets the puck, and how much likelier for every second after it
-const JAM = { NEAR: 4.3, FROM: 0.3, SLOW: 0.5, BEAT: 0.17, TAKE: 0.2, MORE: 0.5 };
+// LONG, LEAN: whoever has had it for that long is leaned on by one man alone as well, which costs him speed as two for LEAN seconds would, but never the puck: that is how the second one catches up with him
+const JAM = { NEAR: 4.3, FROM: 0.4, SLOW: 0.55, BEAT: 0.15, TAKE: 0.3, MORE: 0.6, LONG: 2.5, LEAN: 0.25 };
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
 class Match {
@@ -169,7 +170,7 @@ class Match {
     this.ev = [];
     this.teams = opts.teams.map((d, i) => ({
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, lineT: 0, offs: false, wasIn: false, entryT: 99, side: 1,
-      variant: 0, variantT: 0, chaser: null, lane: null, has: false, hasT: 0,
+      variant: 0, variantT: 0, chaser: null, lane: null, also: null, has: false, hasT: 0,
       slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much further the goalie reaches (feet). Against each other both people have the same
@@ -421,7 +422,7 @@ class Match {
     if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.fling) this.flung(p); else if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' ? 0.62 : 0.34)) p.clip = null;
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
-    let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.T.body && p.T.body.p === p ? 1.1 : p.hunt ? 1.07 : 1);
+    let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt ? 1.07 : 1);
     if (p.bk) max *= 0.82; if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (mine && p.jam > 0) max *= 1 - JAM.SLOW * clamp(p.jam / 0.8, 0, 1); if (p.one) max *= 0.6;
 
     // where to: a settled player drifts in his spot instead of chasing every small change of it
@@ -1022,7 +1023,7 @@ class Match {
   squeeze(dt) {
     const pk = this.puck, c = pk.c; let a = null, b = null, da = JAM.NEAR, db = JAM.NEAR; // a: for the puck, b: for the body
     if (!this.solo && c.pos !== 'G') for (const o of this.teams[1 - c.team].sk) { if (o.fell || o.stun > 0 || hyp(o.x - c.x, o.y - c.y) > JAM.NEAR || caged(o.x, o.y, c.x, c.y)) continue; const d = hyp(o.x - pk.x, o.y - pk.y); if (!a || d < da) { b = a; db = da; a = o; da = d; } else if (!b || d < db) { b = o; db = d; } }
-    if (!b) { c.jam = Math.max(0, c.jam - dt * 1.5); return false; }
+    if (!b) { c.jam = a && this.t - c.gotT > JAM.LONG && c.jam <= JAM.LEAN ? Math.min(JAM.LEAN, c.jam + dt) : Math.max(0, c.jam - dt * 1.5); return false; }
     const was = c.jam; c.jam += dt; if (c.jam < JAM.FROM || c.wind > 0 || Math.floor((was - JAM.FROM) / JAM.BEAT) === Math.floor((c.jam - JAM.FROM) / JAM.BEAT)) return false;
     if (!a.clip) a.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
     if (this.rand() >= clamp((JAM.TAKE + JAM.MORE * (c.jam - JAM.FROM)) * a.T.bite * (1 - STICK * a.T.slack) * a.a.def / c.a.hand, 0.05, 0.8)) { this.emit('battle', { v: 12 }); return false; }
