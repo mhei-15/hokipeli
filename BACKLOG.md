@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 32: the career's badge for the rating, and a save percentage for the goalie (1 under "Next"). Branch `claude/round-32`, entered 26 Dec 2026, 14:00 UTC.
+Nobody. Last round: 32.
 
 The critic's round that was due as 30 waits until the items about the career, the report after a game, the badge for the rating and the shop, are all released, however many rounds they take: the owner wants them first. The report is, since round 31, and the badge, since round 32; the shop is left. The round after that is the critic's, and then it is every fifth round again: 35, 40.
 
