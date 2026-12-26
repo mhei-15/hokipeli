@@ -49,7 +49,7 @@ function frame(t) {
   requestAnimationFrame(frame); let dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; count(t); acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; for (const e of M.ev) if (e.k === 'setup') { view.rigs.clear(); view.feet.clear(); } M.ev.length = 0; }
   draw(dt);
 }
-function report() { const name = (id, v) => $(id).querySelector(`[data-v="${v}"]`).textContent; return gov.report('Kaukalo 3D test: ' + [name('who', opts.who), name('cam', opts.cam), name('det', opts.det)].join(', '), scene); }
+function report() { const name = (id, v) => $(id).querySelector(`[data-v="${v}"]`).textContent; return gov.report('Hoki Off! 3D test: ' + [name('who', opts.who), name('cam', opts.cam), name('det', opts.det)].join(', '), scene); }
 $('copy').addEventListener('click', () => { if (scene) copy($('copy'), $('text'), report()); });
 function draw(dt) {
   if (!scene) return;

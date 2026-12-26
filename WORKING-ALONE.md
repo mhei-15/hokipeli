@@ -64,7 +64,7 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 
 ## The trial version
 
-- `next` and the page "Kaukalo trial" are for what waits for a decision and is better seen than described. `next` is `main` plus those items, each as one merge. With nothing waiting it is the same as `main`.
+- `next` and the page "Hoki Off! trial" are for what waits for a decision and is better seen than described. `next` is `main` plus those items, each as one merge. With nothing waiting it is the same as `main`.
 - After every release merge `main` into `next` and publish the page again, as the owner's notes from play are written there. It has its own saves, so it cannot touch a real season. "Play a friend" does not work there, as the relay only takes the real page.
 
 ## The report

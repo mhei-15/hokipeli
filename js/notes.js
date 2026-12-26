@@ -74,7 +74,7 @@ class Book {
     const sent = this.send(n); sent.then(async yes => { if (yes) for (const x of this.load().slice()) if (!x.sent && !await this.send(x)) break; }).catch(() => { }); return { kept: ok, sent };
   }
   clear() { const known = new Set(this.list.map(n => n.id)); this.list = this.load().filter(n => !known.has(n.id)); this.store(); }
-  words() { return 'Kaukalo notes\n\n' + this.list.map((n, i) => `${i + 1}. ${n.line}\n${n.text}\n${n.data}`).join('\n\n') + '\n'; }
+  words() { return 'Hoki Off! notes\n\n' + this.list.map((n, i) => `${i + 1}. ${n.line}\n${n.text}\n${n.data}`).join('\n\n') + '\n'; }
 }
 root.HockeyNotes = { Past, Book, run, freeze, thaw, pack, unpack, find };
 })(typeof window !== 'undefined' ? window : globalThis);

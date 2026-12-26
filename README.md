@@ -1,4 +1,4 @@
-# Hokipeli
+# Hoki Off!
 
 A top-down ice hockey game for a phone. You only pass and shoot; every skater moves on their own using real positional play.
 There is a season mode with the 17 Liiga clubs: line-ups, chemistry, tactics, a transfer market, playoffs, awards, careers and records.

@@ -1,6 +1,8 @@
-# Hokipeli (working title in the game: "Kaukalo")
+# Hoki Off!
 
 Mobile, single-player, top-down ice hockey. The person only passes and shoots. Not for sale or commercial use.
+
+The name is written "Hoki Off!", with the exclamation mark and without a hyphen, and "Hoki Off" under the icon on the home screen. Until 26 Dec 2026 the game was called "Kaukalo". That name stays wherever people would lose something without it: the keys in the store (`kaukalo.` and `kaukalo3d.`), the caches in `sw.js`, the address of the relay. The repository and the address of the page keep "hokipeli".
 
 "The person" in these notes and in the code is whoever is playing the game.
 
@@ -49,7 +51,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 Several Claude threads may be open on this project at once.
 
 - `main` is the real game. GitHub Pages serves it at https://mhei-15.github.io/hokipeli/, straight from the root of the branch, so a push to `main` is a release. The repository is public for that: nothing private goes into it, not into commit messages either. Write decisions down as plain design rules, not as who said what.
-- The "Kaukalo hockey" artifact is a second copy, for trying things out: publish it only from `main`, after merging. Publishing from a branch that lacks the latest `main` removes other threads' work from the page, with no warning.
+- The artifact "Kaukalo hockey", under the game's old name, is a second copy, for trying things out: publish it only from `main`, after merging. Publishing from a branch that lacks the latest `main` removes other threads' work from the page, with no warning.
 - Merge each feature into `main` as soon as it is done. First bring the latest `main` into the branch, keep both sides' changes, and rerun the tests on the result.
 - One session may be working through `BACKLOG.md` by itself, by the rules in `WORKING-ALONE.md`. It releases what it finishes; only what waits for a decision is on the branch `next`. Other threads leave that branch alone, and need not follow those rules.
 - An idea that is not decided yet is talked through with the skill `/pitch` (`.claude/skills/pitch/`), in a thread of its own. It builds nothing: it ends with a decision and an item in `BACKLOG.md`.
@@ -170,6 +172,7 @@ All of it is in the one block of styles in `index.html`, with its few colours at
 - Money in the career is lit yellow on a black board (`.bar`, `.cash`) from which the tabs hang. It is on every page of it and stays when the page scrolls.
 - How hard an opponent is has colours of its own (`.lv`): green, yellow-green, orange, nearly black. Never red or blue, which are buttons, and never without the word.
 - A club's own colours are never the ground behind a screen: darkened for white words, those of yellow and black clubs were brown. They are cloth: sweaters (`HockeyLook.sweater()`), the stripes along the top of a sheet, the head of the season, the goal banner, the cells of the scoreboard. `HockeyLook.wear()` sets them as `--club` and `--foe`, each with `-ink` for words and `2` for the stripe, and takes the darker shade where the number on the sweater could not be read. The other team wears white, as on the ice.
+- The name on the front page is a drawing (`h1` in `index.html`): the letters are outlines of that same font, so it looks the same offline and before the fonts have arrived. Two sticks lie under it with the puck between their blades, as at a faceoff: they run under both words and tie them together, all in one red, so that "Off!" never stands by itself like a switch.
 - Titles and large buttons are in the heavy slanted cut of the condensed font, numbers and text upright.
 - A new screen rises a little and one wet gleam runs across it, as behind the ice machine. Whatever moves is over in half a second and never lies between a finger and a button: taps count from the first moment.
 - One exception: the report after a game of the career moves for up to three seconds, one thing after the other. The first tap anywhere only brings it to its end, the next one does what it says. It is laid out whole from the start, so nothing jumps, and stands still when the phone asks for less motion. On a low screen the page scrolls along with the count, so that the button never lies over what is being told, but leaves whoever scrolls himself alone.
@@ -318,7 +321,7 @@ Node only:
 - `test/goalie.js <games> <first seed>`: how the 3D goalie moves while he waits: how often he stands like a statue with the puck carried at him (82% of half seconds before 26 Dec 2026, about 5% since), how high his head is by how far the puck is, how much it bobs, how fast his joints go while he waits (not in a save), and how low he is after a goal
 - `test/copy.js <first> <games>`: replays identical to the live game
 - `test/note.js`: moments kept for notes play again the same. `test/note.js page [3d]` (Playwright): the note screen. `test/note.js <file>`: shows the notes in a text somebody has copied out, as strips of pictures
-- `test/trial.js <folder>`: puts the game into a folder, to be published as "Kaukalo trial"
+- `test/trial.js <folder>`: puts the game into a folder, to be published as "Hoki Off! trial"
 - `test/carry.js <games> <first seed> <level>`: what the person's carriers do by themselves. On 23 Dec 2026, per game: turned back with open ice ahead about 2 times (5 before `plan()`), lost the puck about 6 times (10 before)
 - `test/tricks.js <games> <first seed> <level> <habit ...>`: is there one simple habit that beats the computer every time, and a match left for somebody good? `low` (from beside or behind their net out to a one-timer), `eye`, `up`, `ord` and more, goals and wins for each. `HOWS=1` in front: how the goals came about and where the goalie stood, `PACE=1.7`: slow fingers, the second tap too, `RAW=1` and `sum <files>` as with `critic.js`. The numbers of 26 Dec 2026 are in `BACKLOG.md`, 11 under "Found by the critic" and 5 under "Next"
 - `test/shifts.js <games> <first seed> [level|ai]`: tired legs: how long shifts are, how they end, and whether anybody changes once the puck is out of the own zone. `RAW=1` and `sum <files>` the same. Numbers in `BACKLOG.md`, 12
@@ -346,6 +349,7 @@ With Playwright (pictures go to `test/`, ignored by git). Those without "3D" in 
 - `summary.js`: the scoring summary on the result: ten goals on small phones, overtime, a shootout, a season game, both phones of a game between two people, a real game
 - `story.js [folder] [WxH ...]`: the report after a game of the career, moment by moment: a win that overtakes several, one that overtakes nobody, a loss with others going by, one that costs money, one that ends in debt, a task done, everything going wrong at once, the title. Sums, length, taps, closed in the middle, reduced motion, and the total going down in the shop
 - `climbplay.js [folder]`: the career on the page: closed in the middle, given up, won, a shootout, the title, a star who signs, pink sweaters, tasks and humiliations, the loan shark, a save from before there were stars, as text, two devices, nothing drawn behind it in 3D, and the season left alone
+- `update.js <folder of an older copy>`: a phone with a season, a career, settings and notes from an older version (a worktree of `main`, say) gets this one: everything is still there, also offline and from the home screen, and texts copied out before still open. Run it before releasing anything that touches saving, `sw.js` or a key in the store. Needs `openssl`
 - `final.js`: pausing or going to the background just after the final whistle shows the result, and a season game counts
 - `tied.js`: a season game decided by a shootout: the table, the save, nobody's goals counted, none in the playoffs
 - `app.js`: over https in a subfolder, as on GitHub Pages: offline, updates, half an update, carrying a season across, and the insets of an iPhone. Needs `openssl`
