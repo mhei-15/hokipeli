@@ -252,10 +252,10 @@ function veil(dt) {
 
 // ---------- taps ----------
 let lastTap = null, swipe = null; // swipe: a finger that is down during a faceoff
-// A faceoff: a flick, or a tap on a teammate, once the puck has dropped. Up the screen is up the ice. What counts is when the finger moved, by the clock of the match
+// A faceoff: a flick anywhere, or a tap on a teammate, on the ice or on his number in the window, once the puck has dropped. Up the screen is up the ice. What counts is when the finger moved, by the clock of the match
 function flick(a) { const r = tap('flick', a, M.t); if (r) sound.play('press', 0.5); swipe = null; }
 addEventListener('pointermove', e => { if (!swipe || swipe.id !== e.pointerId) return; if (mode !== 'play' || M.state === 'play') { swipe = null; return; } if (M.state !== 'faceoff') { swipe.x = e.clientX; swipe.y = e.clientY; return; } /* resting on the glass until they line up */ const x = e.clientX - swipe.x, y = e.clientY - swipe.y; if (Math.hypot(x, y) >= 14) flick(Math.atan2(-y, x)); });
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (!swipe || swipe.id !== e.pointerId) return; const s = swipe; swipe = null; if (k !== 'pointerup' || !s.tap || mode !== 'play' || M.state !== 'faceoff' || !M.fo) return; const [x, y] = view.toWorld(s.x, s.y), dx = x - M.fo[0], dy = y - M.fo[1]; if (Math.hypot(dx, dy) > 5) flick(Math.atan2(dy, dx)); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (!swipe || swipe.id !== e.pointerId) return; const s = swipe; swipe = null; if (k !== 'pointerup' || !s.tap || mode !== 'play' || M.state !== 'faceoff' || !M.fo) return; const at = faceoff.aim(s.x, s.y); if (at !== null) { if (!isNaN(at)) flick(at); return; } const [x, y] = view.toWorld(s.x, s.y), dx = x - M.fo[0], dy = y - M.fo[1]; if (Math.hypot(dx, dy) > 5) flick(Math.atan2(dy, dx)); });
 // A hurried thumb often comes down beside the Shoot button. So a ring round it, BESIDE wide, counts as the button too, unless a teammate is drawn right under the finger (UNDER): then it is a pass to him. In pixels of the page
 const BESIDE = 32, UNDER = 24, shooter = $('shoot');
 // solo: on a breakaway, where soloTap() has looked for a teammate already
@@ -349,5 +349,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && fr
 { const now = Date.now(); if (opts.gfx && +store.get('tries', 0) > 2) { store.set('tries', 2); store.set('no3d', now); } const ago = now - store.get('no3d', 0), stuck = opts.gfx && ago >= 0 && ago < WEEK; if (stuck) plain(STUCK); looks(opts.gfx); } for (const f of faces) f(); view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 20px "Sofia Sans Extra Condensed"')]).then(() => { HockeyAds.forget(); for (const m of made) if (m) { m.view.sprites = {}; m.view.paintIce(); } }).catch(() => { });
 menu(); friend.begin(); requestAnimationFrame(frame);
-window.__k = { friend, past, book, screen,  get M() { return M; }, get view() { return view; }, get side() { return side; }, get cam() { return cam; }, looks, get mode() { return mode; }, play, sound, office, openOffice, climber, openCareer, front, get rep() { return rep; }, get tape() { return tape; }, opts, shootout, get brk() { return brk; }, get duel() { return duel; } };
+window.__k = { faceoff, friend, past, book, screen,  get M() { return M; }, get view() { return view; }, get side() { return side; }, get cam() { return cam; }, looks, get mode() { return mode; }, play, sound, office, openOffice, climber, openCareer, front, get rep() { return rep; }, get tape() { return tape; }, opts, shootout, get brk() { return brk; }, get duel() { return duel; } };
 }

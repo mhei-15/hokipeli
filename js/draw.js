@@ -1,20 +1,26 @@
-// The faceoff as the person sees it: a window near the top with the dot close up, two sticks and the linesman's hand. What a flick does is in engine.js (flick, face, drop);
+// The faceoff as the person sees it: a window at the bottom, under the thumb, with the dot close up, two sticks and the linesman's hand. What a flick does is in engine.js (flick, face, drop);
 // here it is only drawn, and nothing is kept but how often the words have been shown.
 (function (root) {
 'use strict';
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, smooth = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); }, FONT = '"Sofia Sans Extra Condensed","Arial Narrow",sans-serif';
-const STAY = 0.95; // how long the window stays after the draw is decided
+const STAY = 0.6; // how long the window stays after the draw is decided: the Shoot button comes up there
 
 class Draw {
-  constructor(el, store) { this.el = el; this.g = el.getContext('2d'); this.store = store; this.told = +store.get('drawn', 0); this.on = false; this.was = null; }
-  clear() { this.on = false; this.was = null; this.el.classList.remove('on', 'low'); } // another game
+  constructor(el, store) { this.el = el; this.g = el.getContext('2d'); this.store = store; this.told = +store.get('drawn', 0); this.on = false; this.was = null; this.men = []; }
+  clear() { this.on = false; this.was = null; this.el.classList.remove('on'); } // another game
   // is there anything to show?
   live(M) { const D = M.faceoff; return !!D && M.user >= 0 && (M.state === 'faceoff' || M.state === 'play' && D.won >= 0 && M.t - D.over < STAY); }
   frame(M, dt) {
     const D = M.faceoff; if (D && D !== this.was) { this.was = D; this.time = 0; } const on = this.live(M);
-    if (on !== this.on) { this.on = on; this.el.classList.toggle('on', on); if (on) this.el.classList.toggle('low', M.fo[1] * M.teams[M.user].dir > 30); /* in their end the men are where the window would be */ if (!on && D && D.q[M.user] && this.told < 4) this.store.set('drawn', ++this.told); } if (!on) return;
+    if (on !== this.on) { this.on = on; this.el.classList.toggle('on', on); if (!on && D && D.q[M.user] && this.told < 4) this.store.set('drawn', ++this.told); } if (!on) return;
     this.time = (this.time || 0) + dt; const d = Math.min(root.devicePixelRatio || 1, 2), W = this.el.clientWidth, H = this.el.clientHeight; if (!W) return; if (this.el.width !== Math.round(W * d)) { this.el.width = Math.round(W * d); this.el.height = Math.round(H * d); }
     this.g.setTransform(d, 0, 0, d, 0, 0); this.paint(M, D, W, H);
+  }
+  // A tap in the window means the man whose number is nearest, although he stands somewhere else on the ice: the way to him. null: not in the window, NaN: on the dot, which means nobody
+  aim(x, y) {
+    if (!this.on || !this.men.length) return null; const r = this.el.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
+    const px = x - r.left - this.el.clientLeft, py = y - r.top - this.el.clientTop, W = this.el.clientWidth, H = this.el.clientHeight; if (Math.hypot(px - W / 2, py - H * 0.53) < 22 * H / 170) return NaN;
+    return this.men.reduce((a, b) => Math.hypot(b.x - px, b.y - py) < Math.hypot(a.x - px, a.y - py) ? b : a).a;
   }
   paint(M, D, W, H) {
     const g = this.g, me = M.user, k = H / 170, cx = W / 2, cy = H * 0.53, [A, B] = [M.teams[me], M.teams[1 - me]], fell = D.down ? M.t - D.down : -1, q = D.q[me], foe = D.q[1 - me], won = D.won, since = won >= 0 ? M.t - D.over : -1;
@@ -25,7 +31,7 @@ class Draw {
     g.strokeStyle = '#c8323c'; g.lineWidth = 3.4 * k; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.moveTo(cx + x * 50 * k, cy + y * 66 * k); g.lineTo(cx + x * 50 * k, cy + y * 30 * k); g.lineTo(cx + x * 96 * k, cy + y * 30 * k); g.stroke(); }
     g.fillStyle = '#c8323c'; g.beginPath(); g.arc(cx, cy, 25 * k, 0, TAU); g.fill(); g.fillStyle = '#eef4f8'; g.beginPath(); g.arc(cx, cy, 20 * k, 0, TAU); g.fill(); g.fillStyle = '#c8323c'; g.beginPath(); g.arc(cx, cy, 16 * k, 0, TAU); g.fill();
     // where the others are: a flick that way goes to them
-    const c = A.sk.find(p => p.pos === 'C'), pk = M.fo; if (won < 0) for (const p of A.sk) if (p !== c) { const a = Math.atan2(p.y - pk[1], p.x - pk[0]), x = Math.sin(a) < -0.5 ? cx + (Math.cos(a) < 0 ? -1 : 1) * 92 * k : cx + Math.cos(a) * (W / 2 - 24), y = clamp(cy - Math.sin(a) * (H / 2 + 6), 40 * k, H - 15), hot = q && q.a !== null && Math.abs(Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a))) < 0.5; g.save(); g.translate(x, y); g.rotate(-a); g.fillStyle = hot ? A.def.color : 'rgba(20,24,29,.3)'; g.beginPath(); g.moveTo(17, 0); g.lineTo(8, -7); g.lineTo(8, 7); g.fill(); g.rotate(a); g.fillStyle = hot ? A.def.color : 'rgba(20,24,29,.62)'; g.font = '800 17px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.a.num, 0, 1); g.restore(); }
+    const c = A.sk.find(p => p.pos === 'C'), pk = M.fo; this.men = []; if (won < 0) for (const p of A.sk) if (p !== c) { const a = Math.atan2(p.y - pk[1], p.x - pk[0]), x = Math.sin(a) < -0.5 ? cx + (Math.cos(a) < 0 ? -1 : 1) * 92 * k : cx + Math.cos(a) * (W / 2 - 24), y = clamp(cy - Math.sin(a) * (H / 2 + 6), 40 * k, H - 15), hot = q && q.a !== null && Math.abs(Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a))) < 0.5; this.men.push({ x, y, a }); g.save(); g.translate(x, y); g.rotate(-a); g.fillStyle = hot ? A.def.color : 'rgba(20,24,29,.3)'; g.beginPath(); g.moveTo(17, 0); g.lineTo(8, -7); g.lineTo(8, 7); g.fill(); g.rotate(a); g.fillStyle = hot ? A.def.color : 'rgba(20,24,29,.62)'; g.font = '800 17px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.a.num, 0, 1); g.restore(); }
     // the puck: in his hand, on its way down, on the dot, and off with whoever has won it
     let x = cx, y = cy, s = 1; const hand = smooth(1 - fell / 0.2), sway = Math.sin(this.time * 5.2) * 2.4 + Math.sin(this.time * 8.7) * 1.3; if (fell < 0) { x += sway; y += Math.cos(this.time * 4.1) * 1.6; s = 1.75; } else if (fell < 0.1) s = lerp(1.75, 1, fell / 0.1);
     let dir = null; if (won >= 0) { const P = M.puck, T = M.teams[won], mine = D.q[won]; dir = mine && mine.a !== null ? mine.a : P.pass && P.pass.to ? Math.atan2(P.pass.to.y - pk[1], P.pass.to.x - pk[0]) : -Math.PI / 2 * T.dir; const l = since * 620 * k; x += Math.cos(dir) * l; y -= Math.sin(dir) * l; }
