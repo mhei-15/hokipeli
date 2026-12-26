@@ -4,6 +4,7 @@
 'use strict';
 const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
 const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A person takes his time with the puck, so the computer has far more chances to hit his men than the other way round: it is less keen, and both end up with about as many
+const CREASE = 6.8; // ft from the middle of the goal line: the blue paint is 6, and a man takes some room
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
 const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand. LOOSE: how much less they go by him at all, the more so the further out he is
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
@@ -234,18 +235,20 @@ const AI = {
   umbrella(X, lead) {
     const { T, s, M } = X, n = T.sk.length, Z = n >= 5 ? [[0, 34, 'point'], [-29, 61, 'left flank'], [29, 61, 'right flank'], [0, 64, 'bumper'], [0, 82, 'net front']] : n === 4 ? [[0, 34, 'point'], [-26, 61, 'left flank'], [26, 61, 'right flank'], [0, 80, 'net front']] : [[0, 38, 'point'], [-20, 66, 'left flank'], [20, 66, 'right flank']];
     if (n > 5) Z.push([s * 12, 76, 'back door']);
+    { const z = Z.find(z => z[2] === 'net front'), { px, py } = X, l = hyp(px, 89 - py) || 1; if (z && py > 26) { if (Math.abs(px) > 16) { z[0] = -sgn(px) * 5.5; z[1] = 83; } else { z[0] = px / l * 7.6; z[1] = 89 - (89 - py) / l * 7.6; } } } // puck on the side: at the far post, for the pass across. In the middle: between puck and goalie
     const cost = (p, z) => { const l = X.me(p); let c = hyp(l.x + l.vx * 0.3 - z[0], l.y + l.vy * 0.3 - z[1]); if (p.slot === z[2] || p.spot === z[2]) c -= 14; const b = z[2]; if (!isF(p)) c += b === 'point' ? -12 : b.includes('flank') ? 6 : 26; else if (b === 'point') c += 18; if (side(p) && b.includes('flank') && sgn(z[0]) !== side(p)) c += 5; return c; };
     const a = assign(T.sk, Z, cost); T.sk.forEach((p, i) => { const z = Z[a[i]]; p.spot = z[2]; if (p === lead) { T.spot = z; if (M.puck.c === p) this.carry(X, p); else this.chase(X, p); } else this.support(X, p, z, 0.85, z[2] === 'point' ? 5 : 4, lead); });
   },
 
   // Take the spot, but drift around it to be a real passing option.
+  // nobody waits in the crease (CREASE, engine units from the middle of the goal line): he takes the goalie's eyes from in front of it, or waits at the far post
   support(X, p, z, urg, loose, lead) {
     const { M, T, d } = X, pk = M.puck, me = X.me(p); let [x, y, role] = z;
     if (loose) {
       const net = role === 'net front', r = (net ? 3 : loose) * (1 - 0.4 * X.slack), ax = pk.x, ay = pk.y; let best = -1e9, bx = x, by = y;
       for (let i = 0; i < 13; i++) {
         const a = i * Math.PI / 3 + (i > 6 ? 0.5 : 0), q = i === 0 ? 0 : i > 6 ? r * 1.7 : r, cx = x + cos(a) * q, cy = y + sin(a) * q;
-        if (board(cx, cy).d < 2.5) continue; if (X.py > 25.3 && y > 26 && cy < 27.5) continue;
+        if (board(cx, cy).d < 2.5) continue; if (X.py > 25.3 && y > 26 && cy < 27.5) continue; if (hyp(cx, 89 - cy) < CREASE) continue;
         let sep = 99; for (const o of X.O.sk) { const l = X.me(o); sep = Math.min(sep, hyp(l.x + l.vx * 0.3 - cx, l.y + l.vy * 0.3 - cy)); }
         let v = lane(M, T, ax, ay, cx * d, cy * d, 65) * 1.1 + Math.min(sep, 13) * 0.055 - q * 0.028 - hyp(cx - me.x, cy - me.y) * 0.006;
         if (y > 26) v += xg(cx, cy) * 1.6;
@@ -607,11 +610,11 @@ const AI = {
     // dump it in, or clear it
     if (me.y > 0.5 && me.y < 25 && isF(c) && !c.alone) { // two or more standing up at the line: put it behind them
       const wall = X.pp && press < 0.6 ? 0 : O.filter(o => { const l = X.me(o); return l.y > me.y - 1 && l.y < me.y + 34 && Math.abs(l.x - me.x) < 22; }).length;
-      const want = wall >= 3 ? 0.62 : wall === 2 ? 0.36 : X.pp ? 0 : 0.1; // with forwards coming back in their lanes there is nearly always somebody ahead
+      const want = wall >= 3 ? 0.62 : c.driving ? 0 /* the ice before him is open, and whoever is there is beside him: he skates in */ : wall === 2 ? 0.36 : X.pp ? 0 : 0.1; // with forwards coming back in their lanes there is nearly always somebody ahead
       if (c.dumpQ < want && (me.y > 11 || press > 0.3) && !inside) best = { k: 'dump', v: 1 };
     }
     // a man on him and nobody to give it to further up: he does not wait to lose it, but puts it in deep, or before centre off the boards to where a forward gets to it
-    if (mid && !few && best.k === 'carry' && press > (me.y > 0.5 ? 0.45 : 0.68) && ahead > 0 && held > 0.35 && !c.alone && !inside && c.dumpQ < (X.pp ? 0.3 : 0.7)) best = { k: 'dump', v: 1, soft: true };
+    if (mid && !few && best.k === 'carry' && press > (me.y > 0.5 ? 0.45 : 0.68) && ahead > 0 && held > 0.35 && !c.alone && !c.driving && !inside && c.dumpQ < (X.pp ? 0.3 : 0.7)) best = { k: 'dump', v: 1, soft: true };
     if (me.y < -30 && press > 0.6 && ahead >= 1) { const v = -0.012 + noise(); if (v > best.v) best = { k: 'clear', v }; }
     if (me.y < -30 && me.y > -84 && press > 0.5 && ahead > 0 && best.k === 'pass' && best.on < -6 && c.dumpQ < 0.6) best = { k: 'clear', v: 0 }; // rather out than further back with a man on him
     // hemmed in on tired legs, or hanging on to a lead late: any way out will do, even all the way down
