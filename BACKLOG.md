@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 39, from 26 Dec 2026, 23:04 UTC, branch `claude/round-39`: item 1, off the post and in.
+Nobody. Last round: 39.
 
 The critic's last round was 35, the next are 40 and 45, every fifth.
 
