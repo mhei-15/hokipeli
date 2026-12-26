@@ -6,7 +6,7 @@
 const { B, HIP } = root.Skater3D, hyp = Math.hypot, TAU = Math.PI * 2;
 // where the points are on the sculpted man, and on which bone. pull: how firmly the cloth comes back, damp: how soon it is still again, air: how much the wind does,
 // down: how far it hangs, most: how far it ever gets away from him. Feet on the rink, on men as large as they are drawn in play
-const HEM = { pull: 78, damp: 6, air: 0.9, down: 0.17, most: 0.5 }, SLEEVE = { pull: 125, damp: 10, air: 1, down: 0.15, most: 0.3 };
+const HEM = { pull: 78, damp: 6, air: 0.75, down: 0.17, most: 0.42 }, SLEEVE = { pull: 125, damp: 10, air: 1, down: 0.15, most: 0.3 };
 const POINTS = [[B.pelvis, [-0.05, 0.5, HIP - 0.3], HEM], [B.pelvis, [-0.05, -0.5, HIP - 0.3], HEM], [B.foL, [0, 1.52, HIP + 0.28], SLEEVE], [B.foR, [0, -1.52, HIP + 0.28], SLEEVE]], N = POINTS.length;
 const STEP = 1 / 120, GAP = 0.3, FAST = 45, WRAP = TAU * 10; // a longer gap than that and he is somewhere else: a faceoff, a replay
 
@@ -24,7 +24,7 @@ class Cloth {
       let l = 0; for (let j = 0; j < 3; j++) { mean[j] = (now[j] - at[o + j]) / dt; l += mean[j] ** 2; at[o + j] = now[j]; } l = Math.sqrt(l); if (l > FAST) for (let j = 0; j < 3; j++) mean[j] *= FAST / l; if (i < 2) speed += Math.min(l, FAST) / 2;
       for (let j = 0; j < 3; j++) { if (v[o + j] !== v[o + j]) v[o + j] = mean[j]; let q = off[o + j], w = v[o + j]; const rest = j === 2 ? -C.down : 0; for (let m = 0; m < n; m++) { w += h * (-C.pull * (q - rest) - C.damp * (w - mean[j]) - C.air * w); q += h * (w - mean[j]); } off[o + j] = q; v[o + j] = w; if (i < 2) shake += Math.abs(w - mean[j]) / 2; }
     }
-    if (fresh) { s.stir = 0; s.t = t; } else { s.t = t; s.stir += (Math.min(1, speed / 32 + shake / 14) - s.stir) * (1 - Math.exp(-dt * 6)); s.run = (s.run + dt * (3 + speed * 0.34)) % WRAP; }
+    if (fresh) { s.stir = 0; s.t = t; } else { s.t = t; s.stir += (Math.min(1, speed / 32 + shake / 14) - s.stir) * (1 - Math.exp(-dt * 6)); s.run = (s.run + dt * (speed * 0.42 + shake * 0.3)) % WRAP; }
     const z = loose * k / 1.75; for (let i = 0; i < N; i++) { const o = i * 3, l = hyp(off[o], off[o + 1], off[o + 2]), f = z / Math.sqrt(1 + (l / POINTS[i][2].most) ** 2); for (let j = 0; j < 3; j++) out[o + j] = off[o + j] * f; }
     out[N * 3] = z * (0.025 + 0.06 * s.stir); out[N * 3 + 1] = s.run; return out;
   }
@@ -36,7 +36,7 @@ const SWING = `
 uniform vec3 uCloth[${N + 1}];
 float give(vec3 o, vec3 n) { return .1 + .9 * smoothstep(-.3, .6, dot(o, n) / (length(o) + .03)); }
 void swing(inout vec3 w, inout vec3 n, mat3 m, vec3 p, vec4 bone, vec4 wgt) {
-  float k = length(n), arm = dot(step(2.5, bone) * step(bone, vec4(7.5)), wgt), sd = p.y < 0. ? -1. : 1., amp = uCloth[${N}].x, run = uCloth[${N}].y; vec3 N = n / k; float kk = dot(m[2], m[2]);
+  float k = length(n), arm = dot(step(2.5, bone) * step(bone, vec4(8.5)), wgt), sd = p.y < 0. ? -1. : 1., amp = uCloth[${N}].x, run = uCloth[${N}].y; vec3 N = n / k; float kk = dot(m[2], m[2]);
   float u = clamp((4.6 - p.z) / 1.45, 0., 1.), h = u * u * (3. - 2. * u) * (1. - arm), dh = -6. * u * (1. - u) / 1.45 * (1. - arm); vec3 o = mix(uCloth[1], uCloth[0], smoothstep(-.6, .6, p.y)); float g = give(o, N);
   float s = (abs(p.y) - .63) * .669 - (p.z - 4.77) * .743, a = clamp((s - .4) / .8, 0., 1.), c = clamp((2. - s) / .5, 0., 1.), e = a * a * (3. - 2. * a) * c * c * (3. - 2. * c) * arm, de = (6. * a * (1. - a) / .8 * c * c * (3. - 2. * c) - 6. * c * (1. - c) / .5 * a * a * (3. - 2. * a)) * arm; vec3 q = p.y > 0. ? uCloth[2] : uCloth[3]; float r = give(q, N);
   float an = atan(p.y, p.x), f1 = 3. * an + 4.6 * p.z + run, f2 = 5. * an - 3.4 * p.z + 1.7 * run + 2., f3 = 7. * s - 1.3 * run + sd, high = amp * h * (.35 + .65 * g), low = amp * e * .8; // the folds: round the trunk, and along the sleeves
