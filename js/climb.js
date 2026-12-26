@@ -1,9 +1,9 @@
 // The career: from a team of nobodies in beer league to beating the champions of the NHL, after the old Death Rally. Rules and tables only: no drawing and no
 // storage, so that thousands of careers can be played in tests (test/climb.js). The screens are in climb-ui.js. It has nothing to do with the season but the
-// line-ups and colours of eight Liiga clubs, which it borrows from league.js and liiga.js. The stars of the NHL are in nhl.js.
+// line-ups and colours of the Liiga clubs, which it borrows from league.js and liiga.js. The stars of the NHL are in nhl.js.
 (function (root) {
 'use strict';
-const L = root.HockeyLeague, V = 3 /* 1: before there were stars, 2: before tasks and the loan shark */, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
+const L = root.HockeyLeague, V = 4 /* 1: before there were stars, 2: before tasks and the loan shark, 3: when every career had the same clubs */, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
 
 const kit = L.kit;
 // ---------- everything that can be tuned ----------
@@ -48,16 +48,31 @@ const HUSH = 0.15; // how many stay away after a humiliation, on top of those an
 // How hard an opponent is for the team as it is now, by how often an ordinary person beats him: [what it is called, at least so often]. An equal is just about easy, in beer league with its short games not quite
 const STEPS = [['Easy', 0.75], ['Medium', 0.55], ['Hard', 0.35], ['Very hard', 0]];
 
-// ---------- the 24 others, strongest first in each league ----------
+// ---------- the clubs ----------
+// Every one there is. A career draws eight of each league, at its beginning, and keeps them in its save by their three letters: so none may ever be taken out here, or get other letters
 const YELLOW = { num: '#15130c', light: '#15130c', helmet: '#15130c', deep: '#0d0c08' };
-const OTHERS = [
-  [['Jyskän Parsijat', 'PAR', kit('#2f6b3a', '#1b4122', '#e8dcc0', '#1c2a1e')], ['Sunnuntain Sankarit', 'SAN', kit('#8c2f6b', '#571b42', '#f4d35e', '#2a1322')], ['HC Kolmas Puoliaika', 'KOL', kit('#8a4b16', '#55300f', '#f3e3b3', '#2b1a0c')], ['Polvituki -82', 'P82', kit('#3b4a8c', '#232d59', '#e4572e', '#1a2142')],
-    ['Saunan Lämmittäjät', 'LÄM', kit('#a63a1e', '#6a2412', '#f2c14e', '#2a1510')], ['Takapenkin Tähdet', 'TÄH', kit('#214e5c', '#12303a', '#f2f0e6', '#10242b')], ['Nakkikioski United', 'NAK', kit('#c0392b', '#7d2419', '#f6d13d', '#33221c')], ['HC Keski-ikä', 'IKÄ', kit('#5a5f66', '#383c41', '#d9c7a3', '#26292d')]],
-  ['LUK', 'SAI', 'JYP', 'KÄR', 'IFK', 'TAP', 'KAL', 'JOK'].map(s => { const c = L.CLUBS.find(c => c.short === s); return [c.name, s, c.kit]; }),
-  [['Carolina Hurricanes', 'CAR', kit('#c8102e', '#7c0a1c', '#15161a', '#15161a')], ['Edmonton Oilers', 'EDM', kit('#0b2a5b', '#061837', '#f0561d', '#071c3d')], ['Colorado Avalanche', 'COL', kit('#6f263d', '#451725', '#3a78b0', '#16324f')], ['Montreal Canadiens', 'MTL', kit('#a6192e', '#680f1c', '#ffffff', '#1a2560')],
-    ['Florida Panthers', 'FLA', kit('#b8122b', '#730b1b', '#c9a45c', '#0f1f3d')], ['New York Rangers', 'NYR', kit('#1440a0', '#0c2966', '#d3202f', '#a3182a')], ['Toronto Maple Leafs', 'TOR', kit('#0c2a6b', '#071a44', '#ffffff', '#0a2055')], ['Vancouver Canucks', 'VAN', kit('#0d3a66', '#072340', '#1c8a4c', '#08294a')]]
-];
-const CHAMPS = 16; // Carolina: its number among the 24
+const BEER = [['Jyskän Parsijat', 'PAR', kit('#2f6b3a', '#1b4122', '#e8dcc0', '#1c2a1e')], ['Sunnuntain Sankarit', 'SAN', kit('#8c2f6b', '#571b42', '#f4d35e', '#2a1322')], ['HC Kolmas Puoliaika', 'KOL', kit('#8a4b16', '#55300f', '#f3e3b3', '#2b1a0c')], ['Polvituki -82', 'P82', kit('#3b4a8c', '#232d59', '#e4572e', '#1a2142')],
+  ['Saunan Lämmittäjät', 'LÄM', kit('#a63a1e', '#6a2412', '#f2c14e', '#2a1510')], ['Takapenkin Tähdet', 'TÄH', kit('#214e5c', '#12303a', '#f2f0e6', '#10242b')], ['Nakkikioski United', 'NAK', kit('#c0392b', '#7d2419', '#f6d13d', '#33221c')], ['HC Keski-ikä', 'IKÄ', kit('#5a5f66', '#383c41', '#d9c7a3', '#26292d')],
+  ['Perjantain Pettymys', 'PET', kit('#4a3f73', '#2d2549', '#ff9f6b', '#1d1830')], ['Luistimet Hukassa', 'HUK', kit('#7a5230', '#4b311b', '#9fd6d2', '#2a1c10')], ['HC Kotona Yhdeltä', 'KOT', kit('#1f4d7a', '#122f4c', '#ffd9a0', '#0f2338')], ['Myöhästyneet -79', 'M79', kit('#556b1f', '#354312', '#f7e08a', '#232c0e')],
+  ['HC Selkäsärky', 'SEL', kit('#9c2f45', '#621b2a', '#cfe3ea', '#2c1118')], ['Varikon Väsyneet', 'VÄS', kit('#3a3f45', '#22262a', '#ffb347', '#1a1d20')], ['Kylmä Suihku', 'SUI', kit('#1d6f8c', '#114556', '#e9f6fa', '#0e2f3b')], ['Grillijonon Kunkut', 'KUN', kit('#a8480f', '#6b2d08', '#fff1c9', '#2d1507')]];
+// The table of 23 December 2026 (liiga.fi), as in data/build.py; the order of the NHL is in nhl.js
+const LIIGA = 'LUK ILV SAI JYP JUK KES KÄR IFK TPS TAP ÄSS HPK PEL KAL SPO JOK KOO'.split(' ');
+const NHL = {
+  CAR: ['Carolina Hurricanes', kit('#c8102e', '#7c0a1c', '#15161a', '#15161a')], EDM: ['Edmonton Oilers', kit('#0b2a5b', '#061837', '#f0561d', '#071c3d')], COL: ['Colorado Avalanche', kit('#6f263d', '#451725', '#3a78b0', '#16324f')], MTL: ['Montreal Canadiens', kit('#a6192e', '#680f1c', '#ffffff', '#1a2560')],
+  FLA: ['Florida Panthers', kit('#b8122b', '#730b1b', '#c9a45c', '#0f1f3d')], NYR: ['New York Rangers', kit('#1440a0', '#0c2966', '#d3202f', '#a3182a')], TOR: ['Toronto Maple Leafs', kit('#0c2a6b', '#071a44', '#ffffff', '#0a2055')], VAN: ['Vancouver Canucks', kit('#0d3a66', '#072340', '#1c8a4c', '#08294a')],
+  NJD: ['New Jersey Devils', kit('#bf0f26', '#780916', '#f3f3f3', '#15161a')], MIN: ['Minnesota Wild', kit('#15472f', '#0a2a1b', '#c22a3a', '#0c2f1f')], OTT: ['Ottawa Senators', kit('#1b1b1e', '#0c0c0e', '#d0202f', '#0f0f11')], VGK: ['Vegas Golden Knights', kit('#343f44', '#1f272b', '#b9975b', '#23292c')],
+  DAL: ['Dallas Stars', kit('#00603c', '#003a25', '#c5cbce', '#101213')], NSH: ['Nashville Predators', kit('#ffb81c', '#b57e08', '#041e42', '#041e42', { num: '#041e42', light: '#041e42', helmet: '#041e42', deep: '#041e42', ui: '#0a2a55', accent: '#ffb81c' })], TBL: ['Tampa Bay Lightning', kit('#0a2f83', '#061d53', '#ffffff', '#071f58')], STL: ['St. Louis Blues', kit('#0b46a0', '#072c66', '#fcb514', '#06204a')],
+  BUF: ['Buffalo Sabres', kit('#0a3290', '#061f5b', '#ffb81c', '#071f55')], NYI: ['New York Islanders', kit('#07499a', '#042d61', '#f47d30', '#053067')], UTA: ['Utah Mammoth', kit('#17191e', '#0a0b0e', '#7ab6e6', '#0c0d10')], WSH: ['Washington Capitals', kit('#c4122c', '#7a0a1a', '#f3f3f3', '#0a1f44')],
+  WPG: ['Winnipeg Jets', kit('#0a2244', '#051229', '#7fa3c7', '#06162d')], BOS: ['Boston Bruins', kit('#17181b', '#0a0a0c', '#f6b52e', '#0c0d0f')], CBJ: ['Columbus Blue Jackets', kit('#0a2858', '#061837', '#ce2036', '#071c3e')], SEA: ['Seattle Kraken', kit('#04263a', '#021622', '#8fd6d6', '#031b29')],
+  SJS: ['San Jose Sharks', kit('#006872', '#003f46', '#f08a24', '#0e1214')], ANA: ['Anaheim Ducks', kit('#e0521a', '#8f310b', '#15161a', '#15161a', { ui: '#ad3a0c', deep: '#6b2407' })], PHI: ['Philadelphia Flyers', kit('#d9470f', '#8a2b07', '#ffffff', '#15161a', { ui: '#b2390a', deep: '#6d2306' })], LAK: ['Los Angeles Kings', kit('#1a1c1f', '#0b0c0e', '#b4bcc2', '#0d0e10')],
+  DET: ['Detroit Red Wings', kit('#c5122b', '#7b0a19', '#ffffff', '#8f0d1f')], PIT: ['Pittsburgh Penguins', kit('#141518', '#08080a', '#ffcf40', '#c69314')], CGY: ['Calgary Flames', kit('#c41230', '#7a0a1c', '#f4bf4a', '#8d0d22')], CHI: ['Chicago Blackhawks', kit('#bd0f2a', '#75091a', '#15161a', '#111215')]
+};
+const POOL = [BEER, LIIGA.map(s => { const c = L.CLUBS.find(c => c.short === s); return [c.name, s, c.kit]; }), root.NHLTable.map(s => [NHL[s][0], s, NHL[s][1]])]; // strongest first, but for beer league, where nobody keeps a table
+const club = s => POOL.flat().find(c => c[1] === s);
+// Which 24 play in a career, by their three letters: eight of each league, strongest first
+const pick = seed => { const R = L.rng((seed ^ 0x5bd1e995) >>> 0); return POOL.flatMap((A, t) => { const Q = mix(R, A).slice(0, 8); return (t ? Q.sort((a, b) => A.indexOf(a) - A.indexOf(b)) : Q).map(c => c[1]); }); };
+const OLD = 'PAR SAN KOL P82 LÄM TÄH NAK IKÄ LUK SAI JYP KÄR IFK TAP KAL JOK CAR EDM COL MTL FLA NYR TOR VAN'.split(' '); // those of every career begun before 26 December 2026
+const CHAMPS = 16; // the number among the 24 of the best NHL club that was drawn: it plays for the title
 // Made up, all of them
 const FAR = 'Abernash,Alderwick,Ambrault,Andrekov,Arkwell,Ashcombe,Bancrofton,Barrowby,Beaumarais,Bellinger,Birchall,Blackthorne,Boisclair,Borgquist,Bramwell,Brindley,Brodovin,Carnaby,Carrivault,Castellane,Chernakov,Clairmont,Coldbrook,Corbeil,Crowhurst,Dahlvik,Danforth,Delacroy,Desrivieres,Dragomirov,Dunmore,Eastwick,Ekenstam,Ellsworthy,Fairbourne,Falkenrud,Fenwright,Fontenelle,Forsgard,Galbrook,Garrivier,Glenholm,Gravelin,Grenholt,Hadleigh,Halvorstad,Harrowgate,Hawksworth,Hedlinger,Holbeck,Ironside,Jarnkvist,Jessop,Kalenkov,Kingsmere,Kirkbride,Kovarik,Lachambre,Langstrom,Larivee,Leclair-Roy,Lindermark,Lockhurst,Lonergan,Madderly,Malinovec,Marchbanks,Merriweather,Montclerc,Morozenko,Northcott,Nyqvarn,Oakhurst,Ostergard,Paquinville,Pemberton,Petrakov,Prudhomme,Quillfeather,Radcliffe,Ravenscroft,Rochemont,Rostovin,Sandelund,Severinov,Shackleby,Silverthorn,Stavenger,Sundholm,Tarrington,Tremaine,Tverdokhin,Underhill,Valcourtois,Vandermeer,Vinterberg,Wainscott,Westerlund,Whitlock,Winterbourne,Yarrowby,Zelinkov'.split(',');
 const JOBS = 'Plumber,Taxi driver,Dentist,Baker,Postal worker,Shop teacher,Bus driver,Accountant,Electrician,Night guard,Fisher,Priest,Barber,Farmer,Cook,Librarian,Bricklayer,Vet,Gravedigger,DJ'.split(',');
@@ -84,29 +99,34 @@ function squad(R, names, to, id, stars) {
     ATTR.forEach((a, k) => { p[a] = r3(1 + f[k] + (pos === 'G' ? 0 : better + (R() + R() - 1) * 0.03)); }); return p;
   }); if (!stars) return shift(ros, to);
   // real stars take the best places there are for them; whoever stood there fills in if the star leaves
-  const subs = stars.map((q, k) => { const i = { C: [1, 0, 2], W: [0, 2, 1], D: [6, 7, 8], G: [10] }[q.pos].find(i => !stars.includes(ros[i])), p = ros[i]; q.id = id + 11 + k; ros[i] = q; return p; }); return { ros: shift(ros, to, [...ros.filter(p => !stars.includes(p)), ...subs]), stars, subs };
+  const subs = stars.map((q, k) => { const i = { C: [1, 0, 2], W: [0, 2, 3], D: [6, 7, 8], G: [10] }[q.pos].find(i => !stars.includes(ros[i])), p = ros[i]; q.id = id + 11 + k; ros[i] = q; return p; }); return { ros: shift(ros, to, [...ros.filter(p => !stars.includes(p)), ...subs]), stars, subs };
 }
 const mix = (R, A) => { A = A.slice(); for (let i = A.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [A[i], A[j]] = [A[j], A[i]]; } return A; };
-// The 24 are the same in every career, and are worked out when somebody asks for them
-let all = null; const TIER = i => i >> 3, POWER = i => { const T = TIERS[TIER(i)]; return T.high - (T.high - T.low) * (i & 7) / 7; };
-function teams() {
-  if (all) return all; const R = L.rng(1982), near = mix(R, L.NAMES), far = mix(R, FAR);
-  all = OTHERS.flatMap((A, t) => A.map(([name, short, K], j) => { const i = t * 8 + j, id = 1000 + i * 20;
+// The 24 of a career S (or of a list as pick() gives it), worked out when somebody asks for them. The same list always gives the same men
+const TIER = i => i >> 3, POWER = i => { const T = TIERS[TIER(i)]; return T.high - (T.high - T.low) * (i & 7) / 7; };
+// whoever fills in for a star is no better than he: a strong place can make all the others of a team as good as its stars, and Kiekko-Espoo has two goalies about level
+const below = t => { t.subs.forEach((q, k) => { const d = raw(q) - raw(t.stars[k]) + 0.01; if (d > 0.01) for (const a of q.pos === 'G' ? ['def'] : ATTR) q[a] = r3(q[a] - d); }); return t; };
+const made = new Map(); let now = {};
+function teams(S) { const A = S.clubs || S; if (now.A !== A) { const k = A.join(' '); if (!made.has(k)) { if (made.size > 7) made.clear(); made.set(k, build(A, k)); } now = { A, T: made.get(k) }; } return now.T; }
+function build(A, key) {
+  const R = L.rng(key === OLD.join(' ') ? 1982 : [...key].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261)), near = mix(R, L.NAMES), far = mix(R, FAR);
+  return A.map((s, i) => { const t = TIER(i), [name, short, K] = club(s), id = 1000 + i * 20;
     if (!t) return { name, short, kit: K, ros: squad(R, near.splice(0, 11), POWER(i), id), stars: [], subs: [] };
-    if (t > 1) return { name, short, kit: K, ...squad(R, far.splice(0, 11), POWER(i), id, root.NHLStars[short].map(([num, name, first, pos, style, left, speed, hand, pass, shot, def]) => ({ num, name, first, pos, style, left: !!left, speed, hand, pass, shot, def }))) };
+    if (t > 1) return below({ name, short, kit: K, ...squad(R, far.splice(0, 11), POWER(i), id, root.NHLStars[short].map(([num, name, first, pos, style, left, speed, hand, pass, shot, def]) => ({ num, name, first, pos, style, left: !!left, speed, hand, pass, shot, def }))) });
     const Q = root.LiigaRosters[short].map(([num, name, pos, style, age, left, speed, hand, pass, shot, def], k) => ({ id: id + k, num, name, pos, style, left: !!left, speed, hand, pass, shot, def })), ros = [...Q.slice(0, 6), ...Q.slice(9, 13), Q.find(p => p.pos === 'G')]; // their first two lines and pairs
     const stars = ros.slice().sort((a, b) => raw(b) - raw(a)).slice(0, STARS.best), rest = Q.filter(p => !ros.includes(p)), subs = stars.map(p => { const q = rest.filter(q => group(q) === group(p)).sort((a, b) => raw(a) - raw(b))[0]; rest.splice(rest.indexOf(q), 1); return q; }); // from the end of the bench: some of their third line are as good
-    shift(ros, POWER(i), [...ros, ...subs]); return { name, short, kit: K, ros, stars, subs }; })); return all;
+    shift(ros, POWER(i), [...ros, ...subs]); return below({ name, short, kit: K, ros, stars, subs }); });
 }
 
 // ---------- a career ----------
 const roll = S => { S.seed = (S.seed + 1) >>> 0; return L.rng(S.seed)(); }; // the dice are kept with the career: closing the game does not throw them again
 // three letters of its own: the views keep their pictures by them
-const three = name => { const w = name.toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g, ''), had = new Set(teams().map(t => t.short)), c = w.replace(/^HC/, ''); for (const s of [c.slice(0, 3), c.slice(0, 2) + c.slice(-1), c.slice(0, 1) + c.slice(-2), 'OMA']) if (s.length === 3 && !had.has(s)) return s; };
-function create(name, k, seed, born) {
-  const R = L.rng(seed), names = new Set(teams().slice(0, 8).flatMap(t => t.ros.map(p => p.name))), ros = squad(R, mix(R, L.NAMES.filter(n => !names.has(n))).slice(0, 11), BENCH, 1), jobs = mix(R, JOBS);
+const three = (name, clubs) => { const w = name.toUpperCase().replace(/[^A-ZÅÄÖ0-9]/g, ''), had = new Set(clubs), c = w.replace(/^HC/, ''); for (const s of [c.slice(0, 3), c.slice(0, 2) + c.slice(-1), c.slice(0, 1) + c.slice(-2), 'OMA']) if (s.length === 3 && !had.has(s)) return s; };
+// clubs: which 24 it is played against; those the seed draws if none are given
+function create(name, k, seed, born, clubs = pick(seed)) {
+  const R = L.rng(seed), names = new Set(teams(clubs).slice(0, 8).flatMap(t => t.ros.map(p => p.name))), ros = squad(R, mix(R, L.NAMES.filter(n => !names.has(n))).slice(0, 11), BENCH, 1), jobs = mix(R, JOBS);
   ros.forEach((p, i) => Object.assign(p, { job: jobs[i], g: 0, a: 0 }));
-  const S = { v: V, born: born || 0, seed: Math.floor(R() * 4e9), name, short: three(name), kit: k, ros, money: START.money, fans: START.fans, pts: 0, others: teams().map((t, i) => { const T = TIERS[TIER(i)]; return T.from + T.step * (7 - (i & 7)); }), gear: Object.fromEntries(KINDS.map(k => [k, 0])), log: [], game: null, last: null, won: 0, stars: [], offer: null, debt: 0, part: 0, loan: null };
+  const S = { v: V, born: born || 0, seed: Math.floor(R() * 4e9), name, short: three(name, clubs), kit: k, clubs, ros, money: START.money, fans: START.fans, pts: 0, others: clubs.map((s, i) => { const T = TIERS[TIER(i)]; return T.from + T.step * (7 - (i & 7)); }), gear: Object.fromEntries(KINDS.map(k => [k, 0])), log: [], game: null, last: null, won: 0, stars: [], offer: null, debt: 0, part: 0, loan: null };
   draw(S); return S;
 }
 // A career from a save, or from a text somebody has pasted, built anew from what is known to belong in one: whatever is missing, of the wrong kind or out of
@@ -114,15 +134,15 @@ function create(name, k, seed, born) {
 function open(X) {
   const no = () => { throw 0; }, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b ? v : no(), real = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : no(), text = v => typeof v === 'string' && v.trim() ? v.slice(0, 18) : no(), list = (v, n) => Array.isArray(v) && (n === undefined || v.length === n) ? v : no(), MANY = 1e12;
   try {
-    if (![1, 2, V].includes(X.v)) return null; const old = X.v === 1, name = text(X.name), S = { v: V, born: real(X.born, 0, 1e14), seed: int(X.seed, 0, 4294967295), name, short: three(name), kit: int(X.kit, 0, KITS.length - 1), money: int(X.money, 0, MANY), fans: real(X.fans, FEW, 1), pts: int(X.pts, 0, MANY), won: int(X.won, 0, list(X.log).length), at: real(X.at || 0, 0, 1e14) };
+    if (![1, 2, 3, V].includes(X.v)) return null; const old = X.v === 1, name = text(X.name), clubs = X.v < 4 ? OLD.slice() : list(X.clubs, 24).map((s, i) => POOL[TIER(i)].some(c => c[1] === s) ? s : no()), S = { v: V, born: real(X.born, 0, 1e14), seed: int(X.seed, 0, 4294967295), name, short: three(name, clubs), clubs, kit: int(X.kit, 0, KITS.length - 1), money: int(X.money, 0, MANY), fans: real(X.fans, FEW, 1), pts: int(X.pts, 0, MANY), won: int(X.won, 0, list(X.log).length), at: real(X.at || 0, 0, 1e14) }; if (new Set(clubs).size < 24) no();
     S.ros = list(X.ros, 11).map((p, i) => { const q = { id: int(p.id, 1, 11), num: int(p.num, 1, 99), name: text(p.name), pos: ['C', 'W', 'D', 'G'].includes(p.pos) && group(p) === group({ pos: WHERE[i] }) ? p.pos : no() /* a centre and a wing may have traded places */, style: p.pos === 'G' ? 'Goalie' : typeof p.style === 'string' && Object.hasOwn(L.FEEL, p.style) ? p.style : no(), left: !!p.left, job: text(p.job), g: int(p.g, 0, MANY), a: int(p.a, 0, MANY) }; for (const a of ATTR) q[a] = real(p[a], 0.4, 1.6); return q; }); if (new Set(S.ros.map(p => p.id)).size < 11) no();
     S.others = list(X.others, 24).map(v => int(v, 0, MANY)); S.gear = Object.fromEntries(KINDS.map(k => [k, int(X.gear[k], 0, GEAR[k].steps.length - 1)]));
-    S.slots = list(X.slots, 3).map((q, t) => { const n = TIERS[t].draws; return { q: list(q.q, n).map(i => int(i, t * 8, t * 8 + 7)), s: list(q.s, n).map(v => real(v, 1, 60)), n: int(q.n, 0, n), b: X.v < V ? new Array(n).fill(null) : list(q.b, n).map(b => task(b, t, int)) }; });
+    S.slots = list(X.slots, 3).map((q, t) => { const n = TIERS[t].draws; return { q: list(q.q, n).map(i => int(i, t * 8, t * 8 + 7)), s: list(q.s, n).map(v => real(v, 1, 60)), n: int(q.n, 0, n), b: X.v < 3 ? new Array(n).fill(null) : list(q.b, n).map(b => task(b, t, int)) }; });
     S.log = X.log.map(r => [int(r[0], 0, 23), int(r[1], 0, 99), int(r[2], 0, 99), int(r[3], 0, 4)]); S.last = null; S.game = null;
     S.stars = old ? [] : list(X.stars).map(p => { const q = { id: int(p.at, 1, 11) + 100, at: p.at, i: int(p.i, 8, 23), num: int(p.num, 1, 99), name: text(p.name), first: p.first === '' ? '' : text(p.first), pos: ['C', 'W', 'D', 'G'].includes(p.pos) && group(p) === group(S.ros.find(o => o.id === p.at)) ? p.pos : no(), style: p.pos === 'G' ? 'Goalie' : typeof p.style === 'string' && Object.hasOwn(L.FEEL, p.style) ? p.style : no(), left: !!p.left, g: int(p.g, 0, MANY), a: int(p.a, 0, MANY) }; for (const a of ATTR) q[a] = real(p[a], 0.4, 1.6); return q; }); if (new Set(S.stars.map(p => p.at)).size < S.stars.length || new Set(S.stars.map(p => p.i + full(p))).size < S.stars.length) no();
     S.debt = old ? 0 : int(X.debt, 0, MANY); S.part = old ? 0 : Math.max(int(X.part, 0, MANY), Math.ceil(S.debt / DEBT.parts)); S.loan = X.loan && !S.debt ? { owe: int(X.loan.owe, 1, MANY), left: int(X.loan.left, 1, LOAN.games) } : null; S.offer = null; if (!old && X.offer && wanted(S, int(X.offer.i, 8, 23)).some(p => full(p) === X.offer.who)) S.offer = { i: X.offer.i, who: X.offer.who }; // somebody who is no star any more no longer asks
     if (!old && X.last && !X.game) S.last = again(S, X.last, int); // the last game, whose report nobody has put away yet
-    if (X.game) { const i = int(X.game.i, 0, 23), g = S.game = { i, trip: TIERS[TIER(i)].trip, title: X.game.title === true && i === CHAMPS }; if (X.v === V && !g.title) g.task = task(X.game.task, TIER(i), int); else g.task = null; if (X.game.again) g.again = 1; if (X.game.now) { const n = X.game.now; g.now = { us: int(n.us, 0, 99), them: int(n.them, 0, 99), period: int(n.period, 1, 999), how: n.how === null ? null : int(n.how, 0, 2), goals: list(n.goals).map(o => ({ who: int(o.who, 1, 111), as: list(o.as).map(v => int(v, 1, 111)) })), met: n.met === true, gone: n.gone === true }; } }
+    if (X.game) { const i = int(X.game.i, 0, 23), g = S.game = { i, trip: TIERS[TIER(i)].trip, title: X.game.title === true && i === CHAMPS }; if (X.v > 2 && !g.title) g.task = task(X.game.task, TIER(i), int); else g.task = null; if (X.game.again) g.again = 1; if (X.game.now) { const n = X.game.now; g.now = { us: int(n.us, 0, 99), them: int(n.them, 0, 99), period: int(n.period, 1, 999), how: n.how === null ? null : int(n.how, 0, 2), goals: list(n.goals).map(o => ({ who: int(o.who, 1, 111), as: list(o.as).map(v => int(v, 1, 111)) })), met: n.met === true, gone: n.gone === true }; } }
     return S;
   } catch (e) { return null; }
 }
@@ -131,7 +151,7 @@ function open(X) {
 const task = (b, t, int) => { if (!b) return null; if (!Object.hasOwn(TASKS, b.k)) throw 0; const G = TASKS[b.k], q = { k: b.k, n: b.k === 'man' ? int(b.n, 1, 11) : G.n ? G.n[t] : 0 }; q.pay = int(b.pay, 1, TIERS[t].win * 3); return q; };
 function again(S, r, int) {
   try {
-    const n = k => int(r[k], 0, 1e12), i = int(r.i, 0, 23), T = teams(), q = { i, us: int(r.us, 0, 99), them: int(r.them, 0, 99), how: int(r.how, 0, 4), title: r.title === true && i === CHAMPS }; for (const k of ['trip', 'prize', 'gate', 'crowd', 'next', 'was', 'now', 'pts', 'back', 'owed', 'wages', 'money']) q[k] = n(k); for (const k of ['extra', 'paid', 'fine', 'off']) q[k] = r[k] === undefined ? 0 : n(k); q.shame = r.shame === true; q.who = r.who || ''; if (q.who && !S.ros.some(p => p.name === q.who) && !T.some(t => t.stars.some(p => p.name === q.who))) throw 0; q.task = task(r.task, TIER(i), int); q.took = (r.took || []).slice(0, 40).map(([k, v]) => { if (k === 'rink' || !Object.hasOwn(GEAR, k)) throw 0; return [k, int(v, 1, GEAR[k].steps.length - 1)]; });
+    const n = k => int(r[k], 0, 1e12), i = int(r.i, 0, 23), T = teams(S), q = { i, us: int(r.us, 0, 99), them: int(r.them, 0, 99), how: int(r.how, 0, 4), title: r.title === true && i === CHAMPS }; for (const k of ['trip', 'prize', 'gate', 'crowd', 'next', 'was', 'now', 'pts', 'back', 'owed', 'wages', 'money']) q[k] = n(k); for (const k of ['extra', 'paid', 'fine', 'off']) q[k] = r[k] === undefined ? 0 : n(k); q.shame = r.shame === true; q.who = r.who || ''; if (q.who && !S.ros.some(p => p.name === q.who) && !T.some(t => t.stars.some(p => p.name === q.who))) throw 0; q.task = task(r.task, TIER(i), int); q.took = (r.took || []).slice(0, 40).map(([k, v]) => { if (k === 'rink' || !Object.hasOwn(GEAR, k)) throw 0; return [k, int(v, 1, GEAR[k].steps.length - 1)]; });
     q.gone = r.gone.slice(0, 11).map(w => { if (!T.some(t => t.stars.some(p => full(p) === w))) throw 0; return w; }); q.clear = r.clear === true; q.star = S.offer && S.offer.who; q.gain = r.gain.slice(0, 24).map(([k, v]) => [int(k, 0, 23), int(v, 1, S.others[k])]);
     const l = S.log[S.log.length - 1], at = r => ladder(S, r).findIndex(x => x.me) + 1; return l && [i, q.us, q.them, q.how].every((v, k) => v === l[k]) && q.money === S.money && q.pts <= S.pts && q.now === at() && q.was === at(q) && q.money - q.prize - q.gate - q.extra + q.trip + q.back + q.wages + q.paid + q.fine - q.owed >= 0 ? q : null;
   } catch (e) { return null; }
@@ -144,12 +164,12 @@ function geared(S, p) { const q = Object.assign({}, p); for (const k of KINDS) {
 // the eleven who play for the person: the originals, and the stars in the places of those who have made room (their id is his and 100)
 const men = S => S.stars && S.stars.length ? S.ros.map(p => S.stars.find(q => q.at === p.id) || p) : S.ros;
 const full = p => p.first && !p.name.startsWith(p.first) ? p.first + ' ' + p.name : p.name, hired = (S, i, p) => !!S && S.stars.some(q => q.i === i && full(q) === full(p)); // full: as people say his name
-const squadOf = (i, S) => { const t = teams()[i]; return S && S.stars.length ? t.ros.map(p => { const k = t.stars.indexOf(p); return k >= 0 && hired(S, i, p) ? t.subs[k] : p; }) : t.ros; }; // team i without those who have left it for the person's
+const squadOf = (i, S) => { const t = teams(S)[i]; return S.stars && S.stars.length ? t.ros.map(p => { const k = t.stars.indexOf(p); return k >= 0 && hired(S, i, p) ? t.subs[k] : p; }) : t.ros; }; // team i without those who have left it for the person's
 const mine = S => strong(men(S).map(p => geared(S, p))), theirs = (i, S) => strong(squadOf(i, S)), chance = (S, i) => 1 / (1 + Math.exp((theirs(i, S) - mine(S)) * K));
 const odds = (S, i) => { const T = TIERS[TIER(i)]; return 1 / (1 + Math.exp((theirs(i, S) - mine(S)) * T.slope - T.even)); }, hard = (S, i) => { const p = odds(S, i); return STEPS.findIndex(s => p >= s[1]); }; // chance is without the person: what people expect of the team
 const place = S => 1 + S.others.filter(p => p >= S.pts).length;
 // r: a last game, as settle() gives it: the ladder as it was before that one
-function ladder(S, r) { const less = i => r ? (r.gain.find(g => g[0] === i) || [0, 0])[1] : 0; return [...S.others.map((pts, i) => ({ i, name: teams()[i].name, short: teams()[i].short, pts: pts - less(i), tier: TIER(i) })), { i: -1, name: S.name, short: S.short, pts: S.pts - (r ? r.pts : 0), me: true }].sort((a, b) => b.pts - a.pts || (a.me ? 1 : 0) - (b.me ? 1 : 0) || b.i - a.i); }
+function ladder(S, r) { const less = i => r ? (r.gain.find(g => g[0] === i) || [0, 0])[1] : 0; return [...S.others.map((pts, i) => ({ i, name: teams(S)[i].name, short: teams(S)[i].short, pts: pts - less(i), tier: TIER(i) })), { i: -1, name: S.name, short: S.short, pts: S.pts - (r ? r.pts : 0), me: true }].sort((a, b) => b.pts - a.pts || (a.me ? 1 : 0) - (b.me ? 1 : 0) || b.i - a.i); }
 
 // ---------- who wants to play ----------
 // One queue for each league: q the opponents in the order they ask, s how long each of them waits, n which one is asking now (q.length: booked up)
@@ -173,7 +193,7 @@ function rescue(S) { if (TIERS.some((T, t) => can(S, t) && asks(S, t) >= 0)) ret
 
 // ---------- stars ----------
 const wage = p => Math.round(STARS.pay * Math.exp((raw(p) - 1) * STARS.steep) / 100) * 100, bill = S => S.stars.reduce((s, p) => s + wage(p), 0);
-const wanted = (S, i) => teams()[i].stars.filter(p => !hired(S, i, p)), asking = S => S.offer && wanted(S, S.offer.i).find(p => full(p) === S.offer.who) || null; // who of team i could still come; and who is waiting for an answer
+const wanted = (S, i) => teams(S)[i].stars.filter(p => !hired(S, i, p)), asking = S => S.offer && wanted(S, S.offer.i).find(p => full(p) === S.offer.who) || null; // who of team i could still come; and who is waiting for an answer
 // How strong the team is with star p in the place of the man in place at (an original's id), and the places he could have, the best first
 const having = (S, p, at) => mine({ ros: S.ros, gear: S.gear, stars: [...S.stars.filter(q => q.at !== at), { ...p, at }] }), rooms = (S, p) => S.ros.filter(o => group(o) === group(p)).map(o => ({ at: o.id, now: having(S, p, o.id) })).sort((a, b) => b.now - a.now);
 // After a win over team i one of its stars may want to join: only one who makes the team better, and nobody wants to wear pink
@@ -233,7 +253,7 @@ function swap(S, a, b) { a %= 100; b %= 100; /* a star has the place of an origi
 
 // ---------- what the match wants ----------
 function def(name, short, K, R) { const P = R.map(p => { const { job, at, i, first, ...q } = p; return Object.assign({ ini: '', age: 25, g: 0, a: 0, chem: 0.5 }, q); }); return { name, short, tac: 1, kit: K, color: K.ui, dark: K.deep, trim: K.accent || K.trim, lines: [P.slice(0, 3), P.slice(3, 6)], pairs: [P.slice(6, 8), P.slice(8, 10)], goalie: P[10] }; }
-const wear = S => S.debt ? PINK : KITS[S.kit], team = S => def(S.name, S.short, wear(S), men(S).map(p => geared(S, p))), other = (i, S) => { const t = teams()[i]; return def(t.name, t.short, L.white(t.kit), squadOf(i, S)); };
+const wear = S => S.debt ? PINK : KITS[S.kit], team = S => def(S.name, S.short, wear(S), men(S).map(p => geared(S, p))), other = (i, S) => { const t = teams(S)[i]; return def(t.name, t.short, L.white(t.kit), squadOf(i, S)); };
 
-root.HockeyClimb = { TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, FEW, STEPS, odds, hard, create, open, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other, STARS, DEBT, SAUSAGE, men, full, wage, bill, asking, rooms, having, sign, refuse, release, wear, squadOf, TASKS, brings, met, missed, period, shame, shamed, LOAN, SHARK, cost, lends, borrow, repay };
+root.HockeyClimb = { TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, POOL, OLD, pick, club, FEW, STEPS, odds, hard, create, open, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, mine, theirs, chance, place, ladder, step, coming, seats, came, asks, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other, STARS, DEBT, SAUSAGE, men, full, wage, bill, asking, rooms, having, sign, refuse, release, wear, squadOf, TASKS, brings, met, missed, period, shame, shamed, LOAN, SHARK, cost, lends, borrow, repay };
 })(typeof window !== 'undefined' ? window : globalThis);
