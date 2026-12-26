@@ -29,13 +29,11 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - Goes with it: the button, its `stance` tap in play and over the line, and its part of "How to play". A club's own tactic in the season ("How you start games") stays as the lean it starts from.
    - Done when: no team that is behind sits back at the end, a level game sees small changes and no pattern, two phones still work out the same game (`test/two.js`, `test/same.js`), late goals for and against are measured, and a lead is still worth having.
    - Before: a goal or two behind in the last 30 s, with the puck at the other team, the computer has nobody within 15 ft of it 22% of the time, and 12% of the time its nearest man is over 9 ft away and not coming nearer. An ordinary person's team: 14% and 16% (`test/critic.js`, 48 games; the person's team is seldom behind, so its numbers are rough).
-5. **The 3D goalie as good as the skaters (B).** Close up his shoulders and chest are one smooth dome, his arms are tubes without folds, and he looks stiff beside the skaters. While an attack comes at him he does not move at all for half a second and more (`test/film3d.js save goalie`): a real one shifts, follows the puck with his head and settles deeper as it comes near.
-   - Done when: he stands up to photographs as the skaters do (`test/looks.js close`), at the size `cover()` takes him to be (`test/solo3d.js goalie`).
-6. **Somebody on the man in the slot (B).** The rule is that the nearest defender steps out to him. With the puck there and the defence at home, nobody is within 8 ft of him 32% of the time, and the nearest checker is typically 6.5 ft away (`test/shape.js`, 20 games). A man down it is the same: an opponent without the puck in the slot has nobody within 7 ft 34% of the time (`test/critic.js`).
+5. **Somebody on the man in the slot (B).** The rule is that the nearest defender steps out to him. With the puck there and the defence at home, nobody is within 8 ft of him 32% of the time, and the nearest checker is typically 6.5 ft away (`test/shape.js`, 20 games). A man down it is the same: an opponent without the puck in the slot has nobody within 7 ft 34% of the time (`test/critic.js`).
    - Done when: that is clearly rarer, and goals for and against on Normal and Hard are within 0.2 of what they were.
-7. **Different faces (B).** Every skater in 3D has the same one. A handful of faces, with beards and skin tones, fixed for each player.
-8. **Jerseys that move (B).** Cloth that swings a little with turns, stops and hits, if it costs no more than about a twentieth of a frame.
-9. **A replay from behind the net (B).** Now and then, for goals where that angle shows more than the side.
+6. **Different faces (B).** Every skater in 3D has the same one. A handful of faces, with beards and skin tones, fixed for each player.
+7. **Jerseys that move (B).** Cloth that swings a little with turns, stops and hits, if it costs no more than about a twentieth of a frame.
+8. **A replay from behind the net (B).** Now and then, for goals where that angle shows more than the side.
 
 ## To be checked, then fixed if real (A)
 
@@ -56,6 +54,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - In goal replays on an upright phone the lower part of the screen is plain black under the crowd while the puck is near the boards on the camera's side: 27% to 37% of the picture all through one of three replays, 10% at the start of another. The hall ends there. More rows of spectators, or the camera tilted a little higher?
 - The gear of the career is seen only on the ice. A picture of each step in the shop, and the person's own rink behind the front page when the career is up, would show what has been bought at the moment it is bought (B, small).
 - The coach of the career is only heard of in the shop. Somebody behind the bench who fits him, from the goalie’s big sister to a chess computer in a tie, would show him (B, small).
+- The 3D goalie was built anew in round 21 without photographs, as the session could not reach any: lay `test/looks.js goalie` beside some when there is a chance, above all the folds of the jersey, the shoulders and how tall he stands while the puck is far away.
 - 3D that stays black or hangs without an error is not noticed: the start counts as a good one as soon as the page is left. Nobody has reported it. There is no switch back to classic any more, so it matters more than before.
 
 ## Needs a decision (C)
