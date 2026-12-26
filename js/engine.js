@@ -157,6 +157,7 @@ class Match {
     this.teams = opts.teams.map((d, i) => ({
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, lineT: 0, offs: false, wasIn: false, entryT: 99, side: 1,
       variant: 0, variantT: 0, chaser: null, has: false, hasT: 0,
+      slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, longer and later line changes (here and in ai.js), but nobody decides anything worse for it
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much further the goalie reaches (feet). Against each other both people have the same
       ...(two ? DUEL : people.includes(i) ? { bite: 1, stray: 1 - soft * 0.5, reach: soft * 0.25 } : { bite: people.length ? L[1] : 1, stray: 1 + soft * 0.6, reach: -soft }),
@@ -202,14 +203,14 @@ class Match {
     const theirs = O.has && (pk.c || pk.pass && pk.pass.to), spot = p => -9 * d + (POS.indexOf(p.pos) - 2) * 3.2, far = p => hyp(-40 - p.x, spot(p) - p.y), isD = p => p.pos[1] === 'D';
     for (const p of T.sk) {
       if (!p.sub || p.fell) continue; const D = far(p);
-      if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = 0; T.subs = T.subs || { n: 0 }; T.subs.n++; this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
+      if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = 0; if (T.slack > 0) p.react = 0.8 * T.slack; /* nobody has told him where to go */ T.subs = T.subs || { n: 0 }; T.subs.n++; this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
       if (!even || pk.c === p || (pk.pass && pk.pass.to === p) || (theirs && D > (isD(p) ? 10 : 16)) || (isD(p) && T.has && (pk.c || pk.pass) && py > 25 && D > 12) || this.t - p.subT > 5) { p.sub = null; p.subT = this.t + 1.5; continue; }
       p.tx = -40; p.ty = spot(p); p.urg = 1; p.thru = D > 9; p.rest = false; p.slot = null; p.role = 'line change';
     }
     if (T.subs && T.sk.every(p => p.a === this.nextUp(T, p))) { T.line++; T.subs = null; }
     if (!even || theirs) return; const off = T.sk.filter(p => p.sub); if (off.length > 1) return;
     const dumped = !T.has && !pk.c && py > 48, ours = T.has && pk.c, regroup = ours && py < -20 && Math.min(...O.sk.map(o => hyp(o.x - pk.x, o.y - pk.y))) > 24, held = ours && py > 30 && T.entryT > 2; if (!dumped && !regroup && !held) return;
-    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.map(p => p.a)); let pick = null, best = 23;
+    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.map(p => p.a)); let pick = null, best = 23 + 10 * T.slack; // without a coach everybody thinks he can stay a little longer
     for (const p of T.sk) {
       const a = this.nextUp(T, p), D = far(p); if (p === near || p.sub || p.fell || !a || on.has(a) || p.shT < best || this.t < (p.subT || 0) || D > 72) continue;
       if (isD(p) ? !dumped || !pk.dump || p.y * d > 25 || off.some(isD) : held || p.y * d > 72) continue; // forwards not in the middle of an attack
@@ -283,7 +284,7 @@ class Match {
     const pk = this.puck;
     Object.assign(pk, { x: fx, y: fy, vx: 0, vy: 0, z: 0, vz: 0, wob: 0, c: null, pass: null, shot: null, last: null, from: null, hidden: true, inNet: false, dump: false }); this.ic = null;
     this.fo = [fx, fy]; this.state = 'faceoff'; this.stateT = 1.25; this.hush(); this.faceoff = this.draws ? { down: 0, q: [null, null], won: -1, over: 0 } : null; if (this.draws) this.stateT = 1.15 + this.rand() * 1.15; // nobody can count on when it falls
-    for (const T of this.teams) { if ((T.lineT > (this.why === 'icing' ? 10 : 32) || T.subs && T.subs.n > 1) && this.offender !== T.id) T.line++; if (T.back || T.out === 1) { T.out = 0; T.back = false; } }
+    for (const T of this.teams) { if ((T.lineT > (this.why === 'icing' ? 10 : 32 + 10 * T.slack) || T.subs && T.subs.n > 1) && this.offender !== T.id) T.line++; if (T.back || T.out === 1) { T.out = 0; T.back = false; } }
     for (const T of this.teams) { T.subs = null; for (const p of T.all) p.sub = null; }
     for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && T.sk.length === 5 && !T.box.length && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out
     for (const T of this.teams) {
@@ -331,7 +332,7 @@ class Match {
     pk.vx = dx / d * v + this.gauss() * 2; pk.vy = dy / d * v + this.gauss() * 2;
     pk.pass = { by: ctr(W), to, t0: this.t, tried: new Set(this.players.filter(p => p.team !== W.id && p.pos !== 'G' && hyp(p.x - pk.x, p.y - pk.y) < 20)), fo: true, sauce: false, len: d };
     ca.noTouch = cb.noTouch = 0.5;
-    for (const T of this.teams) for (const p of T.sk) p.react = T === W ? 0.1 : 0.25;
+    for (const T of this.teams) for (const p of T.sk) p.react = (T === W ? 0.1 : 0.25) * (1 + T.slack);
     this.emit('faceoff', { team: W.id });
   }
 
