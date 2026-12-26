@@ -31,9 +31,8 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - Before: a goal or two behind in the last 30 s, with the puck at the other team, the computer has nobody within 15 ft of it 22% of the time, and 12% of the time its nearest man is over 9 ft away and not coming nearer. An ordinary person's team: 14% and 16% (`test/critic.js`, 48 games; the person's team is seldom behind, so its numbers are rough).
 5. **Somebody on the man in the slot (B).** The rule is that the nearest defender steps out to him. With the puck there and the defence at home, nobody is within 8 ft of him 32% of the time, and the nearest checker is typically 6.5 ft away (`test/shape.js`, 20 games). A man down it is the same: an opponent without the puck in the slot has nobody within 7 ft 34% of the time (`test/critic.js`).
    - Done when: that is clearly rarer, and goals for and against on Normal and Hard are within 0.2 of what they were.
-6. **Different faces (B).** Every skater in 3D has the same one. A handful of faces, with beards and skin tones, fixed for each player.
-7. **Jerseys that move (B).** Cloth that swings a little with turns, stops and hits, if it costs no more than about a twentieth of a frame.
-8. **A replay from behind the net (B).** Now and then, for goals where that angle shows more than the side.
+6. **Jerseys that move (B).** Cloth that swings a little with turns, stops and hits, if it costs no more than about a twentieth of a frame.
+7. **A replay from behind the net (B).** Now and then, for goals where that angle shows more than the side.
 
 ## To be checked, then fixed if real (A)
 
@@ -54,6 +53,8 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - In goal replays on an upright phone the lower part of the screen is plain black under the crowd while the puck is near the boards on the camera's side: 27% to 37% of the picture all through one of three replays, 10% at the start of another. The hall ends there. More rows of spectators, or the camera tilted a little higher?
 - The gear of the career is seen only on the ice. A picture of each step in the shop, and the person's own rink behind the front page when the career is up, would show what has been bought at the moment it is bought (B, small).
 - The coach of the career is only heard of in the shop. Somebody behind the bench who fits him, from the goalie’s big sister to a chess computer in a tie, would show him (B, small).
+- Long hair is stiff: when a head turns far to the side it stays where it was on the shoulders, and stands out a little. Does it show in replays?
+- Beards that grow in the playoffs, a little more each round, as real teams do (B, small). Everybody has a face and a beard of his own since round 22 (`js/3d/faces.js`), so only how thick and long it is would change.
 - The 3D goalie was built anew in round 21 without photographs, as the session could not reach any: lay `test/looks.js goalie` beside some when there is a chance, above all the folds of the jersey, the shoulders and how tall he stands while the puck is far away.
 - 3D that stays black or hangs without an error is not noticed: the start counts as a good one as soon as the page is left. Nobody has reported it. There is no switch back to classic any more, so it matters more than before.
 
@@ -91,6 +92,7 @@ Round 20 found two more, 9 and 10, again with the last numbers. 9 comes first of
 
 4. **The goal nobody sees (B).** Scoring is the best feeling the vision knows, but the celebration cannot be seen. The banner covers the middle 33% to 40% of an upright phone, below it is empty ice, and the players are left with a narrow strip above it, where a man is about 5% of the height of the screen. The scorer and those who skate to him end up right on the upper edge of the banner: over the first three seconds 2.3 of the five are seen whole, and after three seconds one, the others cut off or gone (`test/goalseen.js`, 5 goals; picture in `lab/goal.jpg`).
    - To be tried: after a goal the camera glides in on the scorer and the men around him, while the banner is low and lies at the bottom, over the ice nobody is on. When the other team scores it can stay as it is. No slow motion, as live play has none, and the replay comes when it does now.
+   - Since round 22 every man has a face of his own, which is hardly ever seen large enough to know him by: this would show it.
    - Done when: the scorer is seen whole from one second after the goal until the replay, at least twice as tall as now, with most of his mates; goals, assists and where it went in can still be read; and it holds upright and sideways, on breakaways and in the shootout.
 5. **Dump it in, and nobody gets there (B, gameplay).** The vision says dump it into the corner and chase it. One in four to six comes back to the team that dumped it (17% in round 10, 23% in round 15, for the computer on Normal and between two computers), nearly half go straight to a skater of the other team, the rest to their goalie. A second and a half after the dump the nearest forward is 52 ft from the puck, the nearest opponent 42 ft, and when their man has it the nearest checker is typically 9 to 11 ft away, so he turns and passes in peace (`test/habits.js`, 70 games). `test/dump.js`, which counts a little differently, says 21%; it was over a quarter once.
    - The forwards do go: two or three of them are over the line or on their way. They start too late, or the puck goes where they are not. Find out which first.
