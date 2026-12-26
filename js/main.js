@@ -68,6 +68,7 @@ function alone(e) {
 }
 function up() { if (!brk) return; brk = null; $('tip').replaceChildren(); document.body.classList.toggle('duel', !!duel); if (!M.free) $('call').classList.remove('away'); /* the word of a penalty shot is still up there */ }
 function dive(dt) { // the camera on its way down, down there, or on its way back
+  view.won(M); // the rings are not drawn down there, but it has to see every pass
   if (!brk.s.over) brk.u = Math.min(1, brk.u + dt / DOWN); else if ((brk.hold -= dt) <= 0) brk.u -= dt / BACK;
   if (brk.u <= 0) { cam.follow(brk.s, dt, false, 0); cam.frame(M, brk.s, dt, acc); melt(); up(); return; } cam.follow(brk.s, dt, false, brk.u); cam.frame(M, brk.s, dt, acc);
 }
@@ -272,9 +273,9 @@ $('rink').addEventListener('pointerdown', e => {
   const onMate = T.sk.some(p => p !== M.puck.c && Math.hypot(p.x - x, p.y - y) < 4);
   // the net: left, middle or right of it, and its roof for a high shot, the ice in front for a low one. Low in the middle is between his legs
   if (up > -5 && ly > 85 && ly < 98 && Math.abs(x) < 9.5 && !onMate) { const a = x > 1.5 ? 1 : x < -1.5 ? -1 : 0, h = ly > 91 ? 1 : ly < 88.4 ? -1 : 0; shoot(a, h, false, e.pointerId); view.fx.push({ x: a * 2.4, y: 89 * T.dir, z: h > 0 ? 3.3 : h < 0 ? 0.4 : 1.9, t: 0 }); return; }
-  const near = beside(e);
   // the same man again while the puck is on its way: he shoots first time
   const still = lastTap && M.t - lastTap.t < 1.6 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30, two = second(x, y, still ? lastTap.to : null);
+  const c = M.puck.c, his = still && (two ? two.to === lastTap.to : c === lastTap.to && M.t - c.gotT < 0.5), near = !his && beside(e); // his: tapped twice on the same spot, it means him, wherever he has skated to by then, and not the button beside him
   if (two && (two.on || !near)) { if (two.on) { shoot(0, 0, two.then, e.pointerId); view.fx.push({ p: two.to, t: 0 }); } return; }
   if (near) { button(e.pointerId); return; }
   const r = tap('tapPass', x, y); lastTap = r && r.k === 'pass' ? { x: e.clientX, y: e.clientY, t: M.t, to: r.to } : null; if (r) view.fx.push(r.k === 'space' ? { x: r.pt[0], y: r.pt[1], t: 0 } : { p: r.to, t: 0 });

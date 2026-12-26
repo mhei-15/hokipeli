@@ -92,7 +92,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - The 3D goalie was built anew in round 21 without photographs, as the session could not reach any: lay `test/looks.js goalie` beside some when there is a chance, above all the folds of the jersey, the shoulders and how tall he stands while the puck is far away.
 - 3D that stays black or hangs without an error is not noticed: the start counts as a good one as soon as the page is left. Nobody has reported it. There is no switch back to classic any more, so it matters more than before.
 
-- `test/feel.js`, "their shots: not lit", fails about once in twelve runs, before round 30 too, perhaps when the person's goalie covers the shot at once: then the button is lit for that. A test only, not the game.
+- `test/feel.js`, "their shots: not lit", fails about once in twelve runs, before round 30 too, perhaps when the person's goalie covers the shot at once: then the button is lit for that. `test/again.js`, "a little late: he still shoots", fails about twice in a hundred, before round 30 too (counted on both): a second tap 0.07 s after he has got the puck then does nothing. The first is a test only, the second may be the game.
 - In the classic look the ring that closes in on whoever has won the puck is painted over the boards and the crowd when he is right at the boards. In 3D they hide that part of it.
 
 ## Needs a decision (C)
