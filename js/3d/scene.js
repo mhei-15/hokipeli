@@ -53,7 +53,7 @@ class Scene {
     if (this.snow) for (let i = 0; i < 150 && n < 519; i++, n++) { const a = Math.sin(i * 91.7) * 43758.5, b = Math.sin(i * 47.3) * 24634.6, u = a - Math.floor(a), v = b - Math.floor(b), h = (v * 7 + i * 0.13 - this.clock * (0.055 + 0.03 * u)) % 1, z = (h < 0 ? h + 1 : h) * 30; SNOW[n * 4] = S.at[0] + (u - 0.5) * 110 + Math.sin(this.clock * 0.6 + i) * 1.6; SNOW[n * 4 + 1] = S.at[1] + (v - 0.5) * 150; SNOW[n * 4 + 2] = z; SNOW[n * 4 + 3] = 0.75; } // it snows a little out there
     { let joy = 0; for (let i = 0; i < 2; i++) if (view.lamp[i] > 0) joy = view.crest && M.teams[i ? 0 : 1].def.name === view.crest.name ? 0.9 : 0.1; this.hall.tick(dt, joy, view.gov ? view.gov.sharp : 1); this.hall.board(M, view.crest); S.cube = !!o.cube; S.low = !!o.low; }
     const N = [0, 1].find(i => view.bulge[i] > 0.01), net = N === undefined ? [0, 0, 0] : [view.dent[N][0], view.dent[N][1] * UP, (N ? 1 : -1) * Math.sin(view.bulge[N] * 9) * view.bulge[N] * 1.1];
-    Object.assign(S, { men, flakes: SNOW.subarray(0, n * 4), props: o.props, cast: this.arena.nets, panes: o.panes, twins: [this.arena.still, ...this.arena.nets], rings: o.rings, net }); this.stage.detail = o.high ? 1 : 0; this.stage.draw(S);
+    Object.assign(S, { men, flakes: SNOW.subarray(0, n * 4), props: o.props, cast: this.arena.nets, panes: o.panes, twins: [this.arena.still, ...(this.arena.fence || []), ...this.arena.nets], rings: o.rings, net }); this.stage.detail = o.high ? 1 : 0; this.stage.draw(S);
   }
 }
 // The counter, and the governor: a phone slows down as it warms up, so when frames start to come late the picture gets a little less sharp, one step at a
