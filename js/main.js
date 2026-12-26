@@ -92,7 +92,7 @@ function shootout(base) {
 }
 function tie(m) { if (M !== m || duel) return; if (mode === 'paused') { setTimeout(() => tie(m), 400); return; } if (mode === 'play') shootout(m); }
 function turn() { // the next man is at centre ice
-  const me = M.side === M.user ? 0 : 1; call(me ? 'You\u2019re in goal' : 'You shoot', 1.3); $('call').classList.toggle('away', !!me); tips(me); set('who', M.solo.p.a.num + ' ' + M.solo.p.a.name); cls('who', 'off', false);
+  const me = M.side === M.user ? 0 : 1; call(me ? 'You\u2019re in goal' : 'You shoot', 1.3); $('call').classList.toggle('away', !!me); tips(me); named(M.solo.p.a, !!me); cls('who', 'off', false);
   duel.how = ''; duel.seen = false; n = 0; struck = null; cut(); view.lamp = [0, 0]; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(M.solo, 0, true); fade = 1; marks();
 }
 function marks() {
@@ -177,9 +177,14 @@ function hud() {
     cls('shoot', 'lit', !!(M.queue && (M.queue.k === 'shoot' || M.queue.then)) || !!duo() && duo().pace.waiting().some(t => t[0] === 's' || t[0] === 't') || !!(c && c.team === M.user && c.wind > 0) || home && c.how === 'cover'); // the press counted: lit until the shot goes, the whistle blows, or the press runs out
     const post = asked && M.t >= asked.t && M.t - asked.t < 1 ? asked.v : T.post; if (shown.post !== post) { shown.post = post; set('mood', MOOD[post]); $('stance').dataset.v = post; }
     // late and behind: offer the extra attacker
-    const dn = O.score - T.score, late = M.period === 3 && M.clock < M.periodLen * 0.3 && (M.state === 'play' || M.state === 'faceoff'); cls('pull', 'off', !!M.phase || !(late && dn > 0 && dn < 4) && !(T.out && late)); set('pull', T.out ? 'Goalie back' : 'Pull goalie'); if (p && p.a) set('who', p.a.num + ' ' + p.a.name); if (M.free) { const a = M.free.a; set('who', a.num + ' ' + a.name); cls('who', 'off', M.phase === 'after'); } else cls('who', 'off', !p || up < -45 || M.state !== 'play');
-  } else { const c = M.puck.c; if (c) set('who', c.a.num + ' ' + c.a.name); cls('who', 'off', !c); }
+    const dn = O.score - T.score, late = M.period === 3 && M.clock < M.periodLen * 0.3 && (M.state === 'play' || M.state === 'faceoff'); cls('pull', 'off', !!M.phase || !(late && dn > 0 && dn < 4) && !(T.out && late)); set('pull', T.out ? 'Goalie back' : 'Pull goalie'); 
+    // who has the puck, or gets the pass, theirs too, in their colours. It lies over a corner of the ice: gone while the person's team is down there, and for theirs whenever the puck comes near it
+    if (M.free) { named(M.free.a, M.free.team !== M.user); cls('who', 'off', M.phase === 'after'); }
+    else { const q = p || c || M.puck.pass && M.puck.pass.to; if (q && q.a) named(q.a, !p); cls('who', 'off', !q || M.state !== 'play' || (p ? up < -45 : !brk && covers())); }
+  } else { const c = M.puck.c; if (c) named(c.a, c.team === 1); cls('who', 'off', !c); }
 }
+function named(a, foe) { set('who', a.num + ' ' + a.name); cls('who', 'foe', foe); }
+function covers() { const [x, y] = view.toScreen(M.puck.x, M.puck.y, 0); if (y < innerHeight * 0.6) return false; const r = $('who').getBoundingClientRect(); return x > r.left - 34 && x < r.right + 34 && y > r.top - 34; } // would the name lie over the puck?
 // power play strip: who is up, and for how long
 function strip() {
   const [A, B] = M.teams, n = Math.max(1, A.sk.length) + ' on ' + B.sk.length, u = M.up(A), sec = L => { const t = Math.ceil(Math.max(0, L.box[0].t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
