@@ -153,8 +153,9 @@ const EASE = 0.12; // feet a goalie reaches less for shots from further out, whi
 const STICK = 0.2; // how much less often the sticks of a team with a slack of 1 get to a pass or to the puck of a man
 // Two men on whoever has the puck: one leans on him, the other goes for the puck, and he is not to get away with it for long. NEAR: how close both have to be, in feet. FROM: seconds until it tells.
 // SLOW: how much of his speed it costs him in the end. BEAT: how often a stick tries, in seconds. TAKE, MORE: how likely the first try gets the puck, and how much likelier for every second after it.
-// LONG, LEAN: whoever has had it for that long is leaned on by one man alone as well, and slowed by up to so much. That is how the second one catches up with him; it never costs him the puck
-const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.9, LONG: 2.5, LEAN: 0.34 };
+// LONG, LEAN: whoever has had it for that long is leaned on by one man alone as well, and slowed by up to so much. That is how the second one catches up with him; it never costs him the puck.
+// PAST: how fast he goes by them, in ft/s, for the time to count less than half
+const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.9, LONG: 2.5, LEAN: 0.34, PAST: 18 };
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
 class Match {
@@ -1025,7 +1026,7 @@ class Match {
     if (!this.solo && c.pos !== 'G') for (const o of this.teams[1 - c.team].sk) { if (o.fell || o.stun > 0 || hyp(o.x - c.x, o.y - c.y) > JAM.NEAR || caged(o.x, o.y, c.x, c.y)) continue; const d = hyp(o.x - pk.x, o.y - pk.y); if (!a || d < da) { b = a; db = da; a = o; da = d; } else if (!b || d < db) { b = o; db = d; } }
     c.lean = a && this.t - c.gotT > JAM.LONG ? Math.min(JAM.LEAN, (c.lean || 0) + dt * 0.7) : Math.max(0, (c.lean || 0) - dt);
     if (!b) { c.jam = Math.max(0, (c.jam || 0) - dt * 1.5); return false; }
-    const was = c.jam || 0; c.jam = was + dt; if (c.jam < JAM.FROM || c.wind > 0 || Math.floor((was - JAM.FROM) / JAM.BEAT) === Math.floor((c.jam - JAM.FROM) / JAM.BEAT)) return false;
+    const by = o => hyp(o.vx - c.vx, o.vy - c.vy), was = c.jam || 0; c.jam = was + dt * clamp(1.45 - Math.min(by(a), by(b)) / JAM.PAST, 0.25, 1); /* two he flies past have hardly a chance, with one who goes along with him they do */ if (c.jam < JAM.FROM || c.wind > 0 || Math.floor((was - JAM.FROM) / JAM.BEAT) === Math.floor((c.jam - JAM.FROM) / JAM.BEAT)) return false;
     if (!a.clip) a.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
     if (this.rand() >= clamp((JAM.TAKE + JAM.MORE * (c.jam - JAM.FROM)) * a.T.bite * (1 - STICK * a.T.slack) * a.a.def / c.a.hand, 0.05, 0.8)) { this.emit('battle', { v: 12 }); return false; }
     const at = atan2(c.y - b.y, c.x - b.x); a.T.st.take++; if (!(b.wind > 0)) b.clip = { k: 'check', t0: this.t, a: at }; c.clip = { k: 'stagger', t0: this.t, a: at }; c.vx += cos(at) * 4; c.vy += sin(at) * 4; c.stun = Math.max(c.stun, 0.35); c.cool = 0.6;

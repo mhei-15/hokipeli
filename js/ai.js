@@ -8,7 +8,7 @@ const CREASE = 6.8; // ft from the middle of the goal line: the blue paint is 6,
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
 const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand. LOOSE: how much less they go by him at all, the more so the further out he is
 const LANE = 19, GAP = 11, GROW = 0.2, SIDE = 15, CUT = 1.1; // a rush up the middle, see stand(). LANE: so far off the middle at most. GAP: how far in front of him the defenceman is at his own blue line, GROW: and how much more for every foot before it. SIDE: how far beside him the other one. CUT: how much of the gap he gives up to get into the lane, for every foot he is off it
-const HOLD = 2.6, WIDER = 9, THIRD = 7, SHORT = 2.5; // somebody keeps the puck: after HOLD seconds the next nearest comes at him as well, see second(). WIDER: from how much further away for every second more, in feet. THIRD: after so long whoever else is right there helps. SHORT: how much longer a team that is short of men leaves it at one
+const HOLD = 2.6, WIDER = 9, THIRD = 7, SHORT = 2.5, STAY = 8; // somebody keeps the puck: after HOLD seconds the next nearest comes at him as well, see second(). WIDER: from how much further away for every second more, in feet. THIRD: after so long whoever else is right there helps. SHORT: how much longer a team that is short of men leaves it at one. STAY: how much faster than he, in ft/s, they are at most once they have him
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -142,14 +142,14 @@ const AI = {
   },
 
   // send p to a local spot
-  go(X, p, x, y, urg, role) {
+  go(X, p, x, y, urg, role, now) { // now: straight there, not a part of the way first
     if (p.react > 0 && p !== X.M.puck.c) return;
     const { T, d, py } = X;
     if (!(X.M.puck.c === p)) { if (T.offs) y = Math.min(y, 22); else if (py < 25.3) y = Math.min(y, 23.8); }
     const b = board(x, y); if (b.d < 2) { x += b.nx * (2 - b.d); y += b.ny * (2 - b.d); }
     y = offNet(x, y);
     const out = !(X.M.puck.c === p) && X.me(p).y > 24.5 && (T.offs || py < 25.3) && T.has; if (out) { x = X.me(p).x; y = 20; urg = 1; p.rest = false; } // caught inside: straight out before anyone can go back in
-    const k = Math.min(1, (p.slot === role && urg < 1 ? 0.4 : 1) * (out ? 1 : 1 - LATE * T.slack)); p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
+    const k = now ? 1 : Math.min(1, (p.slot === role && urg < 1 ? 0.4 : 1) * (out ? 1 : 1 - LATE * T.slack)); p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
   },
 
   // Playing the body. One man of a team at a time makes up his mind to run somebody over: the man with the puck, or the one who has just moved it on (he finishes his check).
@@ -415,7 +415,7 @@ const AI = {
   // straight at the place where he will be when he gets there; ahead: rather in front of him than behind
   shut(X, p, c, ahead) {
     const l = X.me(c), q = X.me(p), d = hyp(l.x - q.x, l.y - q.y), t = clamp(d / 25, 0, 1) + (ahead && d > 5 ? 0.15 : 0), sp = hyp(l.vx, l.vy), wx = c.tx * X.d - l.x, wy = c.ty * X.d - l.y, w = hyp(wx, wy) || 1, k = 0.55 * clamp(t / 0.5, 0, 1); // k: by the way he is about to turn, not only by the way he is going, or a man who skates in circles is never caught
-    p.react = 0; p.slot = null; p.mark = false; this.go(X, p, l.x + lerp(l.vx, wx / w * sp, k) * t, l.y + lerp(l.vy, wy / w * sp, k) * t, 1, ahead ? 'second man' : 'on him'); p.thru = true; p.look = [X.M.puck.x, X.M.puck.y];
+    p.react = 0; p.slot = null; p.mark = false; this.go(X, p, l.x + lerp(l.vx, wx / w * sp, k) * t, l.y + lerp(l.vy, wy / w * sp, k) * t, 1, ahead ? 'second man' : 'on him', true); p.thru = true; if (d < 5) p.urg = clamp((sp + STAY) / 27, 0.5, 1); /* there he goes along with him, not past him */ p.look = [X.M.puck.x, X.M.puck.y];
   },
 
   // angle the carrier: skate to where he will be, from the goal side
