@@ -243,7 +243,7 @@ class Match {
   // ---------- penalties ----------
   // v: the man with the puck, if he was fouled from behind. Alone with the goalie that is a penalty shot instead
   foul(p, kind, v) {
-    if (this.delayed || this.state !== 'play' || v && this.hauled(p, v, kind) || p.T.box.length > 1) return;
+    if (this.delayed || this.state !== 'play' || v && this.solos && this.hauled(p, v, kind) || p.T.box.length > 1) return;
     this.delayed = { p: p.a, T: p.T, kind, t: this.t }; this.emit('arm', { team: p.team });
     const c = this.puck.c; if (c && c.team === p.team || !c && p.T.has) this.penalise();
   }
@@ -285,7 +285,7 @@ class Match {
   }
 
   setupFaceoff(fx, fy) {
-    this.settled(); const pk = this.puck;
+    if (this.free) this.settled(); const pk = this.puck;
     Object.assign(pk, { x: fx, y: fy, vx: 0, vy: 0, z: 0, vz: 0, wob: 0, c: null, pass: null, shot: null, last: null, from: null, hidden: true, inNet: false, dump: false }); this.ic = null;
     this.fo = [fx, fy]; this.state = 'faceoff'; this.stateT = 1.25; this.hush(); this.faceoff = this.draws ? { down: 0, q: [null, null], won: -1, over: 0 } : null; if (this.draws) this.stateT = 1.15 + this.rand() * 1.15; // nobody can count on when it falls
     for (const T of this.teams) { if ((T.lineT > (this.why === 'icing' ? 10 : 32 + 10 * T.slack) || T.subs && T.subs.n > 1) && this.offender !== T.id) T.line++; if (T.back || T.out === 1) { T.out = 0; T.back = false; } }
@@ -379,7 +379,7 @@ class Match {
     this.runQueue();
   }
 
-  finish() { this.settled(); this.state = 'over'; this.emit('final', {}); }
+  finish() { if (this.free) this.settled(); this.state = 'over'; this.emit('final', {}); }
 
   glide(dt) {
     // after a goal the scorer peels off towards the corner with his arms up and the others skate to him

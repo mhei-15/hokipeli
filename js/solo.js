@@ -98,7 +98,7 @@ const solo = {
     if (this.res) return; const s = this.solo; s.over = this.res = res; this.phase = 'after'; this.phT = 0; if (res !== 'goal') { this.state = 'dead'; this.why = res; this.stateT = 2.4; this.emit('whistle', { why: 'over' }); }
     this.solo = null; this.emit('solo', { on: false, why: res, me: s.me, free: true }); this.emit('done', { res, team: this.side });
   },
-  settled() { if (!this.free) return; if (this.phase) this.level(this.lvN, true); this.phase = ''; this.free = this.res = null; }, // back to the game
+  settled() { if (this.phase) this.level(this.lvN, true); this.phase = ''; this.free = this.res = null; }, // back to the game
 
   // ---------- taps ----------
   // where in the net, x across (as the camera sees it) and z up, both in feet
