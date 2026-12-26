@@ -3,7 +3,7 @@
 // which of them is up, and the settings, which lie in the same place so that nothing moves.
 (function (root) {
 'use strict';
-const $ = id => document.getElementById(id), Look = root.HockeyLook, CALM = 450; // ms in which a career's button does nothing yet after it has changed: a second tap on Done must not pay for a trip
+const $ = id => document.getElementById(id), Look = root.HockeyLook, CALM = 450; // ms in which a career's button does nothing yet after it has changed: a tap that was meant for what was there before must not pay for a trip
 
 class Front {
   // o: store, office, climber, quick() starts a quick game, club() puts the person's club on, team() the career's, fit() after the page has changed its height

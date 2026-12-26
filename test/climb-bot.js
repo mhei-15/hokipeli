@@ -5,7 +5,7 @@
 for (const f of ['engine', 'spots', 'ai', 'solo', 'liiga', 'league', 'nhl', 'climb']) require('../js/' + f + '.js');
 const C = HockeyClimb, N = +process.argv[2] || 10, SEED = +process.argv[3] || 1, FIX = /\d/.test(process.argv[4] || '') ? process.argv[4].split(',').map(Number) : null, OP = /\d/.test(process.argv[5] || '') ? +process.argv[5] : -1;
 // node test/climb-bot.js hard <games> <first seed>: what a person wins against each of the four steps of difficulty an opponent is shown with, one line a game
-// Those two with the periods of each league. All other modes but tasks play two minutes a period
+// stars, hard and tasks play with the periods of each league, the other modes two minutes a period
 // check: who is on the ice with two lines only: everybody somebody, nobody twice
 function game(teams, seed, title, o, check) { // plays one game and says how it went
   const M = new Hockey.Match({ teams, seed, user: 0, level: 1, solos: true, ends: title ? 0 : 1, ...o }), T = M.teams[0]; let who = null, next = 0, cue = null, cueT = 0, shotAt = 20, so = null, end = false;
