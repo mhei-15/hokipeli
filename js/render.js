@@ -186,7 +186,7 @@ class View {
     if (e.k === 'boards' && e.v > 40) this.shake = Math.min(1, e.v / 130); if (e.k === 'hit') { this.shake = e.big ? 1.3 : 0.6; this.burst(e.x, e.y, 0, 0, e.big ? 20 : 9, e.big ? 13 : 9); if (e.big) this.burst(e.x + Math.cos(e.a) * 3, e.y + Math.sin(e.a) * 3, Math.cos(e.a) * 9, Math.sin(e.a) * 9, 12, 7); }
     if ((e.k === 'shot' || e.k === 'dump') && e.slap) { this.burst(e.x, e.y, 0, 0, 12, 13); this.shake = Math.max(this.shake, 0.4); } if (e.k === 'rim') this.burst(e.x, e.y, 0, 0, 5, 7); if (e.k === 'block') { this.burst(e.x, e.y, 0, 0, e.hard ? 9 : 5, 9); if (e.hard) this.shake = 0.5; } if (e.k === 'shot' && e.one) this.burst(e.x, e.y, 0, 0, 9, 9); if (e.k === 'goal') { const i = e.team ? 0 : 1; this.lamp[i] = 3.4; this.dent[i] = [e.x, e.g.z]; this.bulge[i] = 1; this.shake = 0.5; if (e.g.z > 2.5) this.bottle[i] = { x: 0, y: 1.1, z: 4.2, vx: (Math.random() - 0.5) * 9, vy: 7 + Math.random() * 6, vz: 13 + Math.random() * 6, a: 0, va: 9 + Math.random() * 9 }; }
     if (e.k === 'twine') { const i = e.y > 0 ? 1 : 0; this.dent[i] = [e.x, e.z]; this.bulge[i] = Math.max(this.bulge[i], clamp(e.v / 70, 0.3, 1)); }
-    if (e.k === 'post') { this.burst(e.x, e.y, 0, 0, 7, 11); this.shake = 0.45; this.ring = { x: e.x, y: e.y, z: e.bar ? 4 : 1.5, t: 0 }; }
+    if (e.k === 'post') { const k = Math.min(1, e.v / 100); this.burst(e.x, e.y, 0, 0, Math.round(7 * k), 11); this.shake = Math.max(this.shake, 0.6 * k); if (k > 0.3) this.ring = { x: e.x, y: e.y, z: e.z, t: 0 }; }
     if (e.k === 'save') this.burst(e.x, e.y, 0, 0, 6, 8); if (e.k === 'setup') { this.trail.length = 0; this.feet.clear(); this.rigs.clear(); this.parts.length = 0; this.bottle = [null, null]; this.bulge = [0, 0]; } if (e.k === 'period') this.zamboni();
   }
   burst(x, y, vx, vy, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random() * sp; this.parts.push({ x, y, vx: vx + Math.cos(a) * s, vy: vy + Math.sin(a) * s, t: 0, l: 0.25 + Math.random() * 0.35, r: 0.18 + Math.random() * 0.3 }); } }
@@ -254,7 +254,12 @@ class View {
   // where the person aimed in the net, and the flash of a puck on the iron
   marksman(dt) {
     const g = this.g; for (const f of this.fx) if (f.z !== undefined) { const u = f.t / 0.32, [x, y] = this.up(f.x, f.y, f.z), r = 0.75 + (1 - u) * 0.9; g.globalAlpha = Math.min(1, 1.6 * (1 - u)); g.strokeStyle = '#fff'; g.lineWidth = 0.42; for (let i = 0; i < 2; i++) { g.beginPath(); g.arc(x, y, r, 0, TAU); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + a * r * 0.55, y + b * r * 0.55); g.lineTo(x + a * r * 1.5, y + b * r * 1.5); } g.stroke(); g.strokeStyle = '#d0202e'; g.lineWidth = 0.2; } g.globalAlpha = 1; }
-    const q = this.ring; if (q && (q.t += dt) < 0.22) { const [x, y] = this.up(q.x, q.y, q.z), u = 1 - q.t / 0.22; g.strokeStyle = `rgba(255,236,190,${u})`; g.lineWidth = 0.2; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, r = 0.5 + (1 - u) * 2; g.moveTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); } else this.ring = null;
+    this.spark(dt, (x, y, z) => [...this.up(x, y, z), 1], '255,236,190', 0.2);
+  }
+  // the flash of a puck on the iron, for every camera: at() goes from the rink to the picture, and says how large a foot is there
+  spark(dt, at, col, w) {
+    const q = this.ring; if (!q) return; if ((q.t += dt) >= 0.22) { this.ring = null; return; } const g = this.g, [x, y, k] = at(q.x, q.y, q.z), u = 1 - q.t / 0.22;
+    g.strokeStyle = `rgba(${col},${u})`; g.lineWidth = w; g.beginPath(); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, r = (0.5 + (1 - u) * 2) * k; g.moveTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke();
   }
 
   // Has the person's team just won the puck, from the others, loose, at a faceoff or behind its own dump? 1 at that moment, 0 from WON seconds later, and 0 for a pass that has

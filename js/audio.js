@@ -191,20 +191,20 @@ class Sound {
       case 'save': this.play('pad', e.how === 'glove' ? 1 : 0.95, e.x, { glove: 1.75, blocker: 1.5, stick: 1.35, chest: 0.72 }[e.how] || 1, 0.5); this.mood = Math.min(1, this.mood + 0.35); break;
       case 'pad': case 'block': this.play('pad', Math.min(0.8, 0.25 + v / 160), e.x, 1.1, 0.4); break;
       case 'rim': this.play('body', Math.min(0.5, v / 110), e.x, 1.15, 0.6); this.play('pad', Math.min(0.7, 0.2 + v / 140), e.x, 1.15, 0.4); if (!e.stop) this.play('boards', Math.min(0.5, v / 130), e.x, 1.1, 0.6, 0.05); break; // body and skate against the boards, and the puck into them
-      case 'post': this.play('post', 0.95, e.x, 1, 0.8); this.mood = 1; break;
+      case 'post': this.play('post', Math.max(0.12, Math.min(1.4, v / 100)), e.x, 1, 0.8); if (e.in) { this.mood = 0; this.held = 0.4; } else if (v > 50) this.mood = 1; break; // the harder, the louder. Off the iron and in, the house holds its breath: first the ping, then the crowd, then the horn
       case 'net': this.play('net', 0.3, e.x, 1, 0.2); this.play('thud', 0.25, e.x, 1.6, 0.2); break;
       case 'poke': case 'deflect': case 'steal': case 'tip': case 'battle': this.play(e.k !== 'battle' && this.real ? 'knock' : 'clash', Math.min(0.6, 0.22 + v / 160), e.x, 1, 0.3); break;
       case 'down': this.play('tap', 0.5, e.x, 0.8, 0.4); break;
       case 'faceoff': this.play('clash', 0.6, e.x, 0.9, 0.3); this.play('clash', 0.5, e.x, 1.1, 0.3, 0.05); break;
       case 'whistle': this.play('whistle', 0.4, e.x, 1, 0.6); break;
-      case 'goal': this.play('net', 0.6, e.x, 1, 0.3); this.play('horn', M.user < 0 || e.team === M.user ? 0.6 : 0.2, 0, 1, 0.7, 0.35); this.mood = 1; this.cheer = M.user < 0 || e.team === M.user ? 4 : 1; break;
+      case 'goal': this.play('net', 0.6, e.x, 1, 0.3, e.g.iron ? 0.07 : 0); this.play('horn', M.user < 0 || e.team === M.user ? 0.6 : 0.2, 0, 1, 0.7, e.g.iron ? 0.8 : 0.35); this.mood = 1; this.cheer = M.user < 0 || e.team === M.user ? 4 : 1; break;
       case 'buzzer': this.play('buzzer', 0.4, 0, 1, 0.8); break;
     }
   }
   frame(M, dt) {
     const c = this.ctx; if (!c) return; const p = M.puck, danger = M.state === 'play' ? Math.max(0, (Math.abs(p.y) - 45) / 45) * 0.35 : 0;
-    this.cheer = Math.max(0, (this.cheer || 0) - dt); this.mood = Math.max(danger, this.mood - dt * 0.45); const t = c.currentTime;
-    const h = this.house === undefined ? 1 : this.house; /* how large the crowd is: less than 1 only in the small rinks of a career */ this.crowd.g.gain.setTargetAtTime((0.085 + this.mood * 0.12 + (this.cheer > 0 ? 0.35 : 0)) * h, t, 0.25); this.roar.g.gain.setTargetAtTime((this.mood * 0.11 + (this.cheer > 0 ? 0.5 : 0)) * h, t, 0.18);
+    const hush = this.held > 0 ? 0 : 1; if (!hush) this.held -= dt; else { this.cheer = Math.max(0, (this.cheer || 0) - dt); this.mood = Math.max(danger, this.mood - dt * 0.45); } const t = c.currentTime;
+    const h = this.house === undefined ? 1 : this.house; /* how large the crowd is: less than 1 only in the small rinks of a career */ this.crowd.g.gain.setTargetAtTime((0.085 * (hush ? 1 : 0.4) + hush * (this.mood * 0.12 + (this.cheer > 0 ? 0.35 : 0))) * h, t, hush ? 0.25 : 0.05); this.roar.g.gain.setTargetAtTime(hush * (this.mood * 0.11 + (this.cheer > 0 ? 0.5 : 0)) * h, t, hush ? 0.18 : 0.05);
     const k = p.c, s = k ? Math.hypot(k.vx, k.vy) : 0; let turn = 0; if (k) { const a = Math.atan2(k.vy, k.vx); turn = Math.abs(Math.atan2(Math.sin(a - (this.la || a)), Math.cos(a - (this.la || a)))) / Math.max(dt, 0.004); this.la = a; } this.turn = (this.turn || 0) * 0.85 + turn * 0.15;
     const live = M.state === 'play'; let push = 0; for (const p of M.players) push += p.pushing; push /= 10;
     this.edge.g.gain.setTargetAtTime(live && k ? Math.min(0.11, s * 0.0012 + this.turn * s * 0.0017) : 0, t, 0.06); this.edge.fl.frequency.setTargetAtTime(1500 + s * 110, t, 0.08); this.bed.g.gain.setTargetAtTime(live ? 0.015 + push * 0.045 : 0, t, 0.25);

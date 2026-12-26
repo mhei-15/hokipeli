@@ -772,10 +772,10 @@ class Match {
     const far = dy + oy > 89 ? clamp((89 + IRON.R - oy) / dy, 1, 1 + 0.4 / hyp(dx, dy)) : 1, s = sgn(ox + dx * clamp((89 - oy) / dy, 0, far)); // which post
     const p = meet(ox - s * IRON.POST, oy - 89, dx, dy, IRON.R, far), b = meet(oz - IRON.BAR, oy - 89, dz, dy, IRON.H, far), post = p < 9 && oz + dz * p < IRON.BAR, bar = b < 9 && Math.abs(ox + dx * b) < IRON.POST; if (!post && !bar) return false;
     const up = bar && !(post && p <= b), t = up ? b : p, x = ox + dx * t, y = oy + dy * t, z = Math.max(0, oz + dz * t), q = up ? z - IRON.BAR : x - s * IRON.POST, l = hyp(q, y - 89) || 1, m = q / l, n = (y - 89) / l; // m, n: from the middle of the pipe to the puck, across and along the ice
-    const v = hyp(pk.vx, pk.vy), va = up ? pk.vz : pk.vx, vy = pk.vy * e, k = (1 + IRON.BACK) * (va * m + vy * n), wa = va - k * m, wy = vy - k * n, inner = up ? m < 0 : m * s < 0, goes = inner && wy > 0.1 * Math.abs(wa);
-    pk.x = x; pk.y = y * e; pk.z = z; pk.vy = wy * e; if (up) { pk.vz = clamp(wa, -40, 22); pk.vx = pk.vx * 0.7 + this.gauss() * 3; } else { pk.vx = wa; pk.vz *= 0.5; } pk.wob = Math.max(pk.wob, up ? 1 : 0.7);
-    if (wy > 0 && !inner) { if (up) pk.z = Math.max(pk.z, IRON.BAR); else pk.x = s * Math.max(x * s, 3.26); } // past the outside of it
-    const goal = goes && this.state === 'play'; this.emit('post', { v, z, bar: up, in: goal }); if (goal) { pk.y = Math.max(y, 89.02) * e; this.goal(e, up ? 'bar' : 'post'); } else pk.shot = null; return true;
+    const v = hyp(pk.vx, pk.vy), va = up ? pk.vz : pk.vx, vy = pk.vy * e, k = (1 + IRON.BACK) * (va * m + vy * n), wa = va - k * m, inner = up ? m < 0 : m * s < 0; let wy = vy - k * n; const goes = inner && wy > 0.1 * Math.abs(wa); if (inner && !goes) wy = Math.min(wy, -3); // along the goal line and no further is not in
+    pk.x = x; pk.y = y * e; pk.z = z; pk.vy = wy * e; if (up) { pk.vz = goes ? clamp(wa, -40, -16) : clamp(wa, -40, 22); pk.vx = pk.vx * 0.7 + this.gauss() * 3; } else { pk.vx = wa; pk.vz *= 0.5; } pk.wob = Math.max(pk.wob, up ? 1 : 0.7);
+    if (wy > 0 && !inner) { if (up) { pk.z = Math.max(pk.z, IRON.BAR + IRON.H); pk.y = Math.max(y, 89.25) * e; } else pk.x = s * Math.max(x * s, 3.26); } // past the outside of it
+    const goal = goes && this.state === 'play'; if (k < -3) this.emit('post', { v, z, bar: up, in: goal }); /* one that only rolls against it is not heard */ if (goal) { pk.y = Math.max(y, 89.02) * e; this.goal(e, up ? 'bar' : 'post'); } else pk.shot = null; return true;
   }
 
   goal(e, iron) {
