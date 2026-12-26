@@ -6,7 +6,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 Round 30: "Near their net: no pass by mistake, and seeing that one has the puck", on `claude/round-30`, entered 26 Dec 2026, 12:13 UTC.
 
-The critic's round that was due as 30 is put off to 31, so that the owner's notes from play do not wait. After that it is every fifth round again: 35, 40.
+The critic's round that was due as 30 waits until the two items about the career, the report after a game and the shop, are both released, however many rounds they take: the owner wants them first. The round after that is the critic's, and then it is every fifth round again: 35, 40.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
