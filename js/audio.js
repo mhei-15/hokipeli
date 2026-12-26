@@ -190,6 +190,7 @@ class Sound {
         this.mood = Math.min(1, this.mood + (e.big ? 0.75 : 0.25)); break;
       case 'save': this.play('pad', e.how === 'glove' ? 1 : 0.95, e.x, { glove: 1.75, blocker: 1.5, stick: 1.35, chest: 0.72 }[e.how] || 1, 0.5); this.mood = Math.min(1, this.mood + 0.35); break;
       case 'pad': case 'block': this.play('pad', Math.min(0.8, 0.25 + v / 160), e.x, 1.1, 0.4); break;
+      case 'rim': this.play('body', Math.min(0.5, v / 110), e.x, 1.15, 0.6); this.play('pad', Math.min(0.7, 0.2 + v / 140), e.x, 1.15, 0.4); if (!e.stop) this.play('boards', Math.min(0.5, v / 130), e.x, 1.1, 0.6, 0.05); break; // body and skate against the boards, and the puck into them
       case 'post': this.play('post', 0.95, e.x, 1, 0.8); this.mood = 1; break;
       case 'net': this.play('net', 0.3, e.x, 1, 0.2); this.play('thud', 0.25, e.x, 1.6, 0.2); break;
       case 'poke': case 'deflect': case 'steal': case 'tip': case 'battle': this.play(e.k !== 'battle' && this.real ? 'knock' : 'clash', Math.min(0.6, 0.22 + v / 160), e.x, 1, 0.3); break;
