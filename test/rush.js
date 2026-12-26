@@ -1,0 +1,37 @@
+// How attacks come up the ice and how they are met: do the defencemen skate backwards in front of a rush, what comes of odd-man rushes, how wide a team comes up, whether anybody is ahead of the puck, what a man alone does with the puck, passes and turnovers in the own zone.
+// Usage: rush.js <games> <first seed> [level|ai] [seconds a period]. ai: two computers at full strength, both counted; with a level an ordinary person's bot is team 0 and only the computer is counted. SLACK=0.8 in front: both teams as loosely drilled as in beer league. RAW=1 and rush.js sum <files> add up runs made side by side. SHOW=1: odd-man rushes one by one
+for (const f of ['engine', 'spots', 'ai', 'teams', 'solo']) require('../js/' + f + '.js');
+const H = Hockey, hyp = Math.hypot, N = +process.argv[2] || 12, S0 = +(process.argv[3] || 1), AI = (process.argv[4] || 'ai') === 'ai', SL = +process.env.SLACK || 0, D = p => p.pos[1] === 'D', turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * 180 / Math.PI; let R = {}, A = {}, n = 0;
+const add = (k, v = 1) => R[k] = (R[k] || 0) + v, put = (k, v) => (A[k] = A[k] || []).push(Math.round(v * 10) / 10);
+if (process.argv[2] === 'sum') { for (const f of process.argv.slice(3)) { const z = JSON.parse(require('fs').readFileSync(f, 'utf8').trim().split('\n').pop()); n += z.n; for (const k in z.R) add(k, z.R[k]); for (const k in z.A) A[k] = (A[k] || []).concat(z.A[k]); } show(); process.exit(); }
+let sd = S0 * 7919; const rnd = () => { sd = (sd * 1103515245 + 12345) % 2147483648; return sd / 2147483648; };
+for (let g = 0; g < N; g++) {
+  const teams = HockeyTeams.map(t => ({ ...t, slack: SL })), M = new H.Match({ teams, seed: S0 + g, user: AI ? -1 : 0, level: AI ? undefined : +process.argv[4], auto: true, period: +process.argv[5] || undefined }), J = [{}, {}]; let k = 0, who = null, nx = 0, lost = null; n += AI ? 2 : 1;
+  while (M.state !== 'over' && M.period < 4) {
+    M.step(1 / 120); const pk = M.puck, c = pk.c; k++; const counts = T => AI || T.id === 1;
+    for (const e of M.ev) {
+      if (e.k === 'shot' || e.k === 'goal' || e.k === 'pass' || e.k === 'dump') { const T = e.k === 'goal' ? M.teams[e.team] : e.p.T, j = J[T.id].rush; if (j) { if (e.k === 'shot') { j.shot = 1; if (j.pass) j.after = 1; } else if (e.k === 'goal') j.goal = 1; else if (e.k === 'pass') j.pass = (j.pass || 0) + 1; else j.dump = 1; }
+        if (e.k === 'dump' && counts(T) && e.p.pos !== 'G') { const p = e.p, d = T.dir, y = p.y * d, O = M.teams[1 - T.id], front = O.sk.filter(o => o.y * d > y - 2).length, mates = T.sk.filter(o => o !== p && o.y * d > y - 12).length; if (y > -25) { add('sent in from the middle or beyond'); if (front < 2) add('  with at most one man to beat'); if (p.alone) add('  alone with the goalie'); if (mates + 1 > front) add('  with more men than they have back'); } } } }
+    M.ev.length = 0;
+    if (M.state !== 'play') { for (const j of J) { if (j.rush) end(j); j.rush = null; j.last = 99; } who = null; continue; }
+    if (!AI && c && c.team === 0 && c.wind <= 0) { const T = M.teams[0]; if (who !== c) { who = c; nx = M.t + .45 + rnd() * .5; } if (M.t >= nx) { nx = M.t + .3; const d = hyp(c.x, 89 - c.y); let best = null, bv = -9; for (const m of T.sk) if (m !== c) { const v = HockeyAI.lane(M, T, pk.x, pk.y, m.x, m.y, 65) * 1.2 + (m.y - c.y) * .022 + rnd() * .5 - (c.y > 25 && m.y < 27 ? 1 : 0); if (v > bv) { bv = v; best = m; } } if (c.y > 30 && c.y < 86 && d < 42 && rnd() < (d < 30 ? .65 : .3)) M.tapShoot(rnd() < .5 ? 0 : rnd() < .5 ? -1 : 1); else if (rnd() < .6) M.tapPass(best.x, best.y); } } else if (!c || c.team !== 0) who = null;
+    if (k % 12) continue;
+    for (const T of M.teams) { const j = J[T.id], O = M.teams[1 - T.id], d = T.dir, py = pk.y * d, px = pk.x * d, mine = c && c.team === T.id && c.pos !== 'G', even = !M.up(T) && !T.out && !O.out;
+      // an attack that comes over their line with more men in it than they have between the puck and the net
+      if (mine && py > 25 && j.last <= 25 && even) { const y = c.y * d, att = 1 + T.sk.filter(p => p !== c && p.y * d > y - 14).length, def = O.sk.filter(p => p.y * d > y - 1).length; if (counts(T)) add('carried over their line'); if (att > def && def > 0 && att > 1) { if (j.rush) end(j); j.rush = { t: M.t, att, def, T, g: S0 + g, near: 99 }; } }
+      if (c || !T.has) j.last = mine ? py : 99; if (j.rush) { if (M.t - j.rush.t > 4.5 || c && c.team !== T.id) { end(j); j.rush = null; } }
+      if (!even) continue;
+      // somebody to pass to further up: a forward has it between the lines. Only as far as a pass ahead stays onside
+      if (mine && !D(c) && py > -25 && py < 12) { const w = AI || T.id ? '' : 'you: ', L = T.sk.filter(p => p !== c), a = Math.max(...L.map(p => p.y * d - py)), s = M.t - c.gotT; add(w + 't a forward has it in the middle'); put(w + 'furthest mate ahead of the puck, ft' + (s < .5 ? ', at first' : s > 2 ? ', after 2 s' : ', in between'), a); if (a >= 8) add(w + '  a mate 8 ft or more ahead'); if (L.some(p => p.y * d > py + 8 && HockeyAI.lane(M, T, pk.x, pk.y, p.x, p.y, 65) > .6)) add(w + '  and a clear lane to one'); }
+      // coming up with the puck, between the own circles and their line
+      if (counts(T) && mine && py > -60 && py < 25 && c.vy * d > 8) { const f = T.sk.filter(p => !D(p)); if (f.length === 3) { const xs = f.map(p => p.x * d).sort((a, b) => a - b); add('t coming up'); put('forwards across, ft', xs[2] - xs[0]); if (xs[2] - xs[0] < 25) add('t coming up, all three within 25 ft across'); if (T.sk.some(p => p !== c && hyp(p.x - c.x, p.y - c.y) < 10)) add('t coming up, a mate within 10 ft of the puck'); } }
+      // their rush, and the defencemen goal side of it
+      if (counts(T) && c && c.team !== T.id && c.pos !== 'G' && py > -45 && py < 45 && c.vy * d < -8) for (const p of T.sk) if (D(p) && p.y * d < py - 4 && hyp(p.vx, p.vy) > 6 && p.vy * d < -4) { const w = turn(p.face, Math.atan2(p.vy, p.vx)), see = turn(p.face, Math.atan2(c.y - p.y, c.x - p.x)); add('t a defenceman in front of a rush'); if (w > 110) add('  backwards'); else if (w < 60) add('  forwards'); if (see > 90) add('  his back to the puck'); put('his speed, ft/s', hyp(p.vx, p.vy)); }
+      // the own zone
+      if (counts(T) && mine && py < -25) j.own = (j.own || 0) + .1; else if (counts(T) && j.own) { if (c && c.team !== T.id && c.pos !== 'G' && py < -25) { add('lost in the own zone'); if (hyp(px, py + 89) < 40) add('  within 40 ft of the net'); j.own = 0; } else if (py > -25) { add('brought out'); j.own = 0; } }
+    }
+  }
+}
+function end(j) { const r = j.rush, T = r.T; if (!AI && T.id === 0) return; add('odd-man rushes'); add(`  ${r.att} on ${r.def}`); if (r.shot) add('  a shot'); if (r.after) add('  a shot after a pass'); if (r.goal) add('  a goal'); if (r.dump) add('  thrown away'); if (!r.shot) add('  no shot'); if (process.env.SHOW) console.log(r.g, r.t.toFixed(1), T.id, r.att + ' on ' + r.def, 'passes', r.pass || 0, r.goal ? 'goal' : r.shot ? 'shot' : 'nothing'); }
+if (process.env.RAW) console.log(JSON.stringify({ R, A, n })); else show();
+function show() { console.log(`${n} times a team a game (t: tenths of a second)`); for (const k of Object.keys(R)) console.log('  ' + k.padEnd(52) + (R[k] / n).toFixed(2).padStart(9)); for (const k in A) { const a = A[k].sort((x, y) => x - y), q = p => a[Math.floor(a.length * p)]; console.log('  ' + k.padEnd(52) + ` ${a.length}: ${q(.1)} / ${q(.5)} / ${q(.9)}`); } }
