@@ -158,8 +158,8 @@ const STICK = 0.2; // how much less often the sticks of a team with a slack of 1
 const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.9, LONG: 2.5, LEAN: 0.34, PAST: 18 };
 // A puck that was dumped or cleared, and somebody at the boards it slides along (rim). MAN, PUCK: how close to them both have to be, in feet, HIGH: over that it flies past him on the glass.
 // STOP: how often it dies at his feet when it comes at 46 ft/s, as seen from him, LESS: so much less for every ft/s more, SLAP: a slapped one. Else it gets past him with a knock, and KEEP to
-// KEEP + VARY of its speed. SET: how long before it gets there he gets down for it, in seconds
-const RIM = { MAN: 5, PUCK: 3.5, HIGH: 4, STOP: 0.8, LESS: 0.02, SLAP: 0.5, KEEP: 0.45, VARY: 0.3, SET: 0.3 };
+// KEEP + VARY of its speed. SET: how long before it gets there he gets down for it, in seconds. OUT: so much of that against a clear on its way out, or the button would hardly get it out of the own zone
+const RIM = { MAN: 5, PUCK: 3.5, HIGH: 4, STOP: 0.8, LESS: 0.02, SLAP: 0.5, KEEP: 0.45, VARY: 0.3, SET: 0.3, OUT: 0.45 };
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
 class Match {
@@ -957,10 +957,10 @@ class Match {
       if (al > 0 && d < 2 + rv * RIM.SET && !p.clip && !(p.wind > 0)) p.clip = { k: 'rim', t0: this.t, a: atan2(-b.ny, -b.nx), x: p.x - b.nx * (board(p.x, p.y).d - 0.8), y: p.y - b.ny * (board(p.x, p.y).d - 0.8) };
       if (d < md && (d < 2.4 || al < 0 && d < 3.4)) { md = d; m = p; }
     }
-    if (!m) return false; const p = m, rv = hyp(pk.vx - p.vx, pk.vy - p.vy), sees = Math.abs(angDiff(atan2(-uy, -ux), p.face)) < 1.9; p.rim = pk.sentT;
-    const q = sees ? (RIM.STOP - (rv - 46) * RIM.LESS) * (p.a.def + p.a.hand) / 2 * (0.5 + 0.5 * p.T.bite) * (1 - STICK * p.T.slack) * (pk.dump === 2 ? RIM.SLAP : 1) : 0, stop = this.rand() < clamp(q, 0, 0.92);
+    if (!m) return false; const p = m, rv = hyp(pk.vx - p.vx, pk.vy - p.vy), sees = Math.abs(angDiff(atan2(-uy, -ux), p.face)) < 1.9, out = pk.from && pk.from[2] !== p.team && pk.y * p.T.dir > 5; p.rim = pk.sentT;
+    const q = sees ? (RIM.STOP - (rv - 46) * RIM.LESS) * (p.a.def + p.a.hand) / 2 * (0.5 + 0.5 * p.T.bite) * (1 - STICK * p.T.slack) * (pk.dump === 2 ? RIM.SLAP : 1) * (out ? RIM.OUT : 1) : 0, stop = this.rand() < clamp(q, 0, 0.92);
     if (stop) { pk.vx = p.vx * 0.5 + this.gauss() * 2.5; pk.vy = p.vy * 0.5 + this.gauss() * 2.5; pk.dump = false; pk.z = pk.vz = 0; p.noTouch = 0.18; }
-    else { const w = v * (RIM.KEEP + this.rand() * RIM.VARY), a = atan2(pk.vy, pk.vx) + this.gauss() * 0.3; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 5; p.noTouch = 0.35; }
+    else { const w = v * (RIM.KEEP + (out ? 0.15 : 0) + this.rand() * RIM.VARY), a = atan2(pk.vy, pk.vx) + this.gauss() * 0.3; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 5; p.noTouch = 0.35; }
     pk.pass = pk.shot = pk.from = null; pk.last = p; pk.wob = Math.max(pk.wob, 0.5); this.touch(p); this.emit('rim', { v: rv, p, stop }); return true;
   }
 
