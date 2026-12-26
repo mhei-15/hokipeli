@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 26: a penalty shot (1 under "Next"). Branch `claude/round-26`, entered 26 Dec 2026, 08:26 UTC.
+Nobody. Last round: 26.
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
