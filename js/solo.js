@@ -71,7 +71,7 @@ const solo = {
   // o has fouled p from behind. Is that a penalty shot? Then down he goes, and nobody goes to the box. Not between two people: nobody would play the goalie
   hauled(o, p, kind) {
     const pk = this.puck, d = p.T.dir; if (!this.solos || this.duo || this.phase || pk.c !== p || p.wind > 0 || !this.clear(p)) return false;
-    this.fall(p, hyp(p.vx, p.vy) > 1 ? atan2(p.vy, p.vx) : p.face, 0, false, board(p.x, p.y)); this.loosen(p, p.vx, p.vy, 9);
+    this.fall(p, hyp(p.vx, p.vy) > 1 ? atan2(p.vy, p.vx) : p.face, 0, false, board(p.x, p.y)); Object.assign(p.fell, { k: 'front', dur: 2 }); /* flat on his front, for all to see */ this.loosen(p, p.vx, p.vy, 9);
     this.free = { a: p.a, team: p.team, by: o.a, kind }; this.whistle('shot', sgn(pk.x || 1) * 22, 69 * d); this.stateT = 3; this.emit('award', { team: p.team, a: p.a, by: o.a, kind }); return true;
   },
   // everybody is on his feet again: he takes it himself
