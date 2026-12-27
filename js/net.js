@@ -155,7 +155,9 @@ class Pair {
   took(M) { this.pace.took(() => M.sum()); if (this.pace.apart) this.done('apart'); }
   wake() { if (!this.over && this.link.wake) this.link.wake(); }
   frame() { if (this.over || !this.pace) return; this.tell(); if (this.pace.apart) { this.done('apart'); return; } if (this.away || this.cut) return; const m = this.pace.say(this.now()); if (m) this.link.send(JSON.stringify([this.game, ...m])); }
-  tap(M, f, a) { const { t, r } = mean(M, this.user, this.pace.waiting(), f, a); if (t) { this.pace.tap(t); this.frame(); } return r; }
+  tap(M, f, a) { let { t, r } = mean(M, this.user, this.pace.waiting(), f, a); if (f === 'swipe') r = this.intime(M, a); if (t) { this.pace.tap(t); this.frame(); } return r; }
+  // Will a swipe still find the shot it is meant for? By the step at which it counts it may have left, so a copy is played on until then with our own taps that are on their way. It is sent all the same: this is only for what the person sees
+  intime(M, a) { const P = this.pace, C = M.copy(), end = Math.max(P.h + 1, P.n + P.lead); for (let k = P.n; ; k++) { for (const [s, t] of P.mine) if (s === k) count(C, this.user, t, (f, b) => C[f](...b)); if (k >= end) return C.swipe(a[0], a[1], a[2], this.user); C.step(1 / 120); C.ev.length = 0; } }
   again(M, x, y, same) { return again(M, this.user, this.pace.waiting(), x, y, same); }
   rate() { return this.pace ? this.pace.rate(this.now()) : 1; }
 

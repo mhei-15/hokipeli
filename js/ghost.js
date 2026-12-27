@@ -46,7 +46,7 @@ class Net {
   }
   see(M, D) { return this.S = M.sight(this.at[0], this.at[1], D.g); }
   // The canvas reaches further towards the middle of the screen than the net does, for a goalie who is caught out there. MID: the middle of the net, in pixels from the side of the screen the puck is on
-  get mid() { return document.body.classList.contains('lefty') ? MID : this.W - MID; }
+  get mid() { return document.body.classList.contains('lefty') ? MID : this.el.clientWidth - MID; }
   // where things are on the canvas, in its own pixels: feet across from the middle of the net, height in feet, and how much larger it looks than at the net
   spot(x, z, q) { const k = this.k; return [this.mid + x * k, this.H - 20 - (LOW + (z * TALL - LOW) * q) * k]; }
   paint(g, T) {
@@ -63,7 +63,7 @@ class Net {
 }
 // The goalie from in front, in feet from his middle and as high as he is drawn, on his feet and down on his pads (dn 0 to 1): as wide as PICK.WIDE in the engine says he looks. hs: the side of the picture his glove is on
 const UP = [[0.12, 0.5], [0.3, 0], [1.4, 0], [1.6, 0.5], [1.3, 1.5], [1.0, 2.2], [1.25, 2.35], [1.7, 2.5], [1.75, 3.3], [1.35, 3.55], [1.2, 3.75], [0.95, 4.1], [0.3, 4.1], [0.5, 4.3], [0.42, 4.85], [0.12, 4.95]];
-const DOWN = [[0.05, 0.3], [0.3, 0], [2.2, 0], [2.5, 0.4], [2.2, 1.05], [1.0, 1.05], [1.15, 1.35], [1.5, 1.5], [1.5, 2.3], [1.15, 2.6], [1.1, 2.85], [0.85, 3.15], [0.35, 3.15], [0.5, 3.25], [0.42, 3.8], [0.12, 3.9]];
-function outline(dn, hs) { const half = s => UP.map(([x, z], i) => { const hand = i > 5 && i < 10 && s !== hs ? 0.12 : 0; return [s * (lerp(x, DOWN[i][0], dn) - hand), lerp(z, DOWN[i][1], dn) - hand]; }); return [...half(-1), ...half(1).reverse()]; }
+const DOWN = [[0.05, 0.3], [0.3, 0], [2.2, 0], [2.5, 0.4], [2.2, 1.05], [1.0, 1.05], [1.15, 1.35], [1.5, 1.5], [1.5, 2.3], [1.15, 2.6], [1.1, 2.85], [1.05, 3.2], [0.45, 3.3], [0.55, 3.5], [0.45, 3.9], [0.12, 4]];
+function outline(dn, hs) { const half = s => UP.map(([x, z], i) => { const hand = i > 5 && i < 12 && s === hs ? 0.1 : 0; return [s * (lerp(x, DOWN[i][0], dn) - hand), lerp(z, DOWN[i][1], dn) - hand]; }); return [...half(-1), ...half(1).reverse()]; }
 root.HockeyGhost = { SWIPE, Thumb, Net, shooter, outline };
 })(typeof window !== 'undefined' ? window : globalThis);
