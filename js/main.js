@@ -93,7 +93,7 @@ let duel = null; const SAVES = { glove: 'Glove save', blocker: 'Blocker save', p
 // ---------- target practice ----------
 // How it goes is in target.js: M is the practice while it lasts, and what tells it from a game is M.pucks. The game's own loop plays it, seen by the camera of a breakaway
 const AIMS = [['Tap the lit part of the net', 'Tap during the pass: a one-timer counts double']]; let hinted = 0;
-const aiming = () => !!(M && M.pucks) && mode !== 'menu', above = () => aiming() ? innerHeight > 480 ? 124 : 62 : 72; // above: how much of the screen the scoreboard takes, with what is lit under it, or beside it on a phone on its side
+const aiming = () => !!(M && M.pucks) && mode !== 'menu', above = () => aiming() ? innerHeight > 480 || innerWidth < 560 /* as in the styles */ ? 124 : 62 : 72; // above: how much of the screen the scoreboard takes, with what is lit under it, or beside it on a phone on its side
 function targets(g) {
   faceoff.clear(); past.fresh(); gem = null; gemT = 0; sound.start(); game = g || null; drill = duel = null; up(); const [teams, home] = sides(0); sound.house = 0.35; view.dress(home, teams); theme(teams[0]); $('n0').textContent = teams[0].short;
   mode = 'play'; M = new HockeyTarget.Target({ teams }); M.ev.length = 0; n = 0; cut(); struck = null; swipe = lastTap = null; view.zamboni(); view.feet.clear(); view.rigs.clear(); view.fx.length = 0; view.zoom = 1; view.lamp = [0, 0]; repT = goalT = 0; acc = 0; shown = {}; $('goal').classList.remove('on'); $('call').classList.remove('on', 'away'); $('rep').hidden = true; screen(null); view.camera(M, 0, true); cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(HockeyTarget.scene(M), 0, true); fade = 1; aimed(); hint();
