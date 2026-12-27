@@ -1130,7 +1130,7 @@ class Match {
 
   // Hybrid icing, the way the linesmen call it. Sent from the own half and on its way over the far goal line with nobody touching
   // it: the arm goes up. Once it is over the line the first man level with the faceoff dots decides: a defender and it is icing, a
-  // chasing forward and it is waved off. So is anything the goalie plays, anything that dies short, and any puck from a team a man down.
+  // chasing forward and it is waved off. If both are past the dots by then, it is whoever gets to the puck first. So is anything the goalie plays, anything that dies short, and any puck from a team a man down.
   icing(dt) {
     const pk = this.puck, I = this.ic, F = pk.from;
     if (!I) {
@@ -1143,7 +1143,9 @@ class Match {
     if (pk.c || pk.from !== F || !F || F[2] !== T.id || pk.last.team !== T.id) { if (I.over && pk.c && pk.c.team === D.id && pk.c.pos !== 'G') return call(); return wave(pk.last && pk.last.pos === 'G' ? 'goalie' : 'touch'); }
     if (!I.over) { if (pk.y * d > 89) I.over = 1e-6; else { if (hyp(pk.vx, pk.vy) < 6) wave('short'); return; } }
     I.over += dt; const eta = S => Math.min(...S.sk.map(p => Math.max(0, 69 - p.y * d) / Math.max(14, p.vy * d))), a = eta(D), b = eta(T);
-    if (Math.min(a, b) < 0.05 || I.over > 2.5) a <= b + 0.02 ? call() : wave('race');
+    if (Math.min(a, b) >= 0.05 && I.over <= 2.5) return; let first = a <= b + 0.02;
+    if (!a && !b) { const P = root.HockeyAI.path(pk), soon = S => Math.min(...S.sk.map(p => root.HockeyAI.reach(p, P)[0])); first = soon(D) <= soon(T); } // both were past the dots before the puck was over the line: the one who gets to it first
+    first ? call() : wave('race');
   }
 
   // ---------- the person's taps ----------
