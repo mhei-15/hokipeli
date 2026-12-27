@@ -48,7 +48,7 @@ const TASK = { often: 0.5, worth: 0.4, most: 1.5, top: 0.2 }; // how many bring 
 const LOAN = { sums: [400, 1000, 2500, 6000, 15000, 40000, 80000], share: 0.5, back: 1.6, games: 5, used: 0.5, most: 3 }, SHARK = 'Aimo Korko';
 // Practice before a big game: one drill, one go, never needed. how: how often an ordinary person meets its aim (test/drills.js aims): the rarer, the more it pays. aim: the points wanted in target practice
 // worth: what one offer is worth to him, as a share of the prize: small, so that nobody has to practise to keep up. gap: so many games between two offers at least, soon: none before so many. top: how many of a league are big opponents
-const DRILLS = { power: { how: 0.49 }, shootout: { how: 0.75 }, target: { how: 0.57, aim: 4 } }, WARM = { worth: 0.06, gap: 5, soon: 2, top: 2 };
+const DRILLS = { power: { how: 0.49 }, shootout: { how: 0.75 }, target: { how: 0.58, aim: 5 } }, WARM = { worth: 0.06, gap: 5, soon: 2, top: 2 };
 const HUSH = 0.15; // how many stay away after a humiliation, on top of those any loss costs, by how likely a win was
 // How hard an opponent is for the team as it is now, by how often an ordinary person beats him: [what it is called, at least so often]. An equal is just about easy, in beer league with its short games not quite
 const STEPS = [['Easy', 0.75], ['Medium', 0.55], ['Hard', 0.35], ['Very hard', 0]];

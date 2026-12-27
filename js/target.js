@@ -108,10 +108,11 @@ class Target extends Match {
 // BACK: how far behind him, UP: how high, OFF: how far beside the net he is seen, on the side the pass does not come from (radians). One each for upright and sideways
 const BACK = [24, 24], UP = [20, 12], OFF = [0, 0.57], WAY = 1.1; // WAY: seconds on the way to the next spot
 // W, H: the size of the picture, top: how much of it the scoreboard takes. Returns a pose as shotcam.js knows it
+const tan = a => sin(a) / cos(a);
 function stand(M, W, H, top) {
-  const { at, from } = M.spot, t = clamp((W / H - 0.7) / 0.8, 0, 1), D = lerp(...BACK, t), Z = lerp(...UP, t), a = Math.atan2(at[0], 89 - at[1]) + Math.sign(from[0] - at[0]) * lerp(...OFF, t), X = clamp(at[0] + Math.sin(a) * D, -38, 38), Y = at[1] - Math.cos(a) * D;
-  let lo = 9, hi = -9; for (const [x, y, r] of [[...from, 2.6], [-3.2, 89, 0], [3.2, 89, 0], [...at, 4.6]]) { const m = Math.atan2(x - X, y - Y), w = r / hyp(x - X, y - Y); lo = Math.min(lo, m - w); hi = Math.max(hi, m + w); }
-  const up = Math.atan2(Z - 5.2, hyp(X, 89 - Y)), low = Math.atan2(Z, D - 1), end = H * 0.93; return { X, Y, Z, tilt: (up + low) / 2, yaw: Math.PI / 2 + (lo + hi) / 2, F: Math.min(W * 0.485 / Math.tan((hi - lo) / 2), (end - top) / 2 / Math.tan((low - up) / 2)), oy: (top + end) / 2 };
+  const { at, from } = M.spot, t = clamp((W / H - 0.7) / 0.8, 0, 1), D = lerp(...BACK, t), Z = lerp(...UP, t), a = atan2(at[0], 89 - at[1]) + Math.sign(from[0] - at[0]) * lerp(...OFF, t), X = clamp(at[0] + sin(a) * D, -38, 38), Y = at[1] - cos(a) * D;
+  let lo = 9, hi = -9; for (const [x, y, r] of [[...from, 2.6], [-3.2, 89, 0], [3.2, 89, 0], [...at, 4.6]]) { const m = atan2(x - X, y - Y), w = r / hyp(x - X, y - Y); lo = Math.min(lo, m - w); hi = Math.max(hi, m + w); }
+  const up = atan2(Z - 5.2, hyp(X, 89 - Y)), low = atan2(Z, D - 1), end = H * 0.93; return { X, Y, Z, tilt: (up + low) / 2, yaw: Math.PI / 2 + (lo + hi) / 2, F: Math.min(W * 0.485 / tan((hi - lo) / 2), (end - top) / 2 / tan((low - up) / 2)), oy: (top + end) / 2 };
 }
 // what the camera of a breakaway asks for, as if it were one
 const scene = M => ({ p: M.spot.p, g: null, e: 1, me: true, over: '', spot: M.spot, way: WAY, stand: (W, H, top) => stand(M, W, H, top) });

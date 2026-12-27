@@ -19,7 +19,7 @@ if (process.env.PART) {
   for (let g = A; g < A + 3; g++) { const M = new HockeyShootout.Shootout({ teams: HockeyTeams, seed: g, level: 1 }); let q = g + 5; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
     do { while (!M.res) { if (r() < 0.02) { const u = r() * 6 - 3, z = r() * 4; M.side ? M.stop(u, z) : r() < 0.3 ? M.fire(u, z) : M.cut(u * 8); } M.step(1 / 120); M.ev.length = 0; } out.push(M.sum()); } while (M.another()); out.push('shootout ' + g + ' ' + M.marks.map(L => L.join('')).join('|')); }
   for (let g = A; g < A + 3; g++) { let M = new HockeyTarget.Target({ teams: HockeyTeams, seed: g }), q = g + 7, n = 0; const r = () => (q = q * 16807 % 2147483647) / 2147483647; // target practice
-    while (M.leg !== 'over') { if (r() < 0.01) M.tapShoot(Math.floor(r() * 3) - 1, Math.floor(r() * 3) - 1, r() < 0.4); if (r() < 0.02) M.lift(); M.step(1 / 120); M.ev.length = 0; if (++n % 120 === 0) out.push(M.sum()); if (n === 900) M = M.copy(); } out.push('practice ' + g + ' ' + M.pucks.map(p => p.points).join('') + ' ' + M.sum()); }
+    while (M.leg !== 'over') { if (r() < 0.01) r() < 0.3 ? M.tapShoot(0, 0) : M.fire(r() * 6 - 3, r() * 4); if (r() < 0.02) M.lift(); M.step(1 / 120); M.ev.length = 0; if (++n % 120 === 0) out.push(M.sum()); if (n === 900) M = M.copy(); } out.push('practice ' + g + ' ' + M.pucks.map(p => p.points).join('') + ' ' + M.sum()); }
   console.log(out.join('\n')); process.exit(0);
 }
 
