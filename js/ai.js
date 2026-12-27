@@ -346,7 +346,7 @@ const AI = {
 
   // Open ice ahead: how far in towards the net does he bend? As far as it does not cost him his lead on whoever is behind him: across the front of that man he would only give it away. Returns the x he makes for at y
   bend(X, c, y, most) {
-    const me = X.me(c), on = clamp(me.x + (me.vy > 6 ? me.vx / me.vy : 0) * (y - me.y), -33, 33), in_ = me.x * most, O = X.O.sk.filter(o => { const l = X.me(o); return !o.fell && l.y < me.y + 1 && hyp(l.x - me.x, l.y - me.y) < 30; }); if (!O.length || on * me.x < 0 || Math.abs(on) < Math.abs(in_)) return in_;
+    const me = X.me(c), w = Math.min(Math.abs(me.x), 33), on = clamp(me.x + (me.vy > 6 ? me.vx / me.vy : 0) * (y - me.y), -w, w) /* on the way he is going, but not further out */, in_ = me.x * most, O = X.O.sk.filter(o => { const l = X.me(o); return !o.fell && l.y < me.y + 1 && hyp(l.x - me.x, l.y - me.y) < 30; }); if (!O.length || on * me.x < 0 || Math.abs(on) < Math.abs(in_)) return in_;
     const lead = x => { const [way] = this.skate(X, c, x, y, 1, LEAD); let t = LEAD / 10; for (const o of O) t = Math.min(t, reach(o, way)[0]); return t; }, was = lead(on);
     for (const k of [1, 0.75, 0.5, 0.25]) { const x = lerp(on, in_, k); if (lead(x) >= was - 0.05) return x; }
     return on;
@@ -390,7 +390,7 @@ const AI = {
       if (T.offs || (waiting && me.y > 8)) { goals = [[-ox * 24, me.y - 9, 0], [ox * 34, me.y - 11, 1]]; urg = 0.75; }
       else goals = [[ox * 31, 60, 0], [ox * 8, 60, -3], [-ox * 20, 60, -8]];
     } else if (f) {
-      if (T.entryT < 2.2 && me.y < 66) goals = me.vx * ox < -5 ? [[ox * 4, 78, 0], [-ox * 16, 74, -3], [ox * 32, 70, -6]] /* he has cut inside and goes on that way */ : [[ox * 32, 70, 0], [ox * 6, 78, -4]];
+      if (T.entryT < 2.2 && me.y < 66) goals = me.vx * ox < -1 ? [[ox * 4, 78, 0], [-ox * 16, 74, -3], [ox * 32, 70, -6]] /* he has cut inside and goes on that way */ : [[ox * 32, 70, 0], [ox * 6, 78, -4]];
       else if (me.y > 74) goals = [[ox * 32, 58, -4], [ox * 8, 80, 1], [-ox * 13, 95, -2], [ox * 24, 93, -6]];
       else goals = [[ox * 33, 78, 0], [ox * 5, 74, -4], [ox * 31, 56, -2]];
       urg = T.entryT < 2.2 && me.y < 58 && sp > 18 ? 0.98 : 0.9; // whoever comes in with speed keeps it as far as the circles
