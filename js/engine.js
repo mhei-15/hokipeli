@@ -158,6 +158,7 @@ const STICK = 0.2; // how much less often the sticks of a team with a slack of 1
 // Two men on whoever has the puck: one leans on him, the other goes for the puck, and he is not to get away with it for long. NEAR: how close both have to be, in feet. FROM: seconds until it tells.
 // SLOW: how much of his speed it costs him in the end. BEAT: how often a stick tries, in seconds. TAKE, MORE: how likely the first try gets the puck, and how much likelier for every second after it.
 // LONG, LEAN: whoever has had it for that long is leaned on by one man alone as well, and slowed by up to so much. That is how the second one catches up with him; it never costs him the puck.
+// CLOSE: only the time with one of them this near counts for it, in feet, and none of it while he has open ice ahead and skates up it (c.kept)
 // PAST: how fast he goes by them, in ft/s, for the time to count less than half
 const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.9, LONG: 2.5, LEAN: 0.34, CLOSE: 12, PAST: 18 };
 // A puck that was dumped or cleared, and somebody at the boards it slides along (rim). MAN, PUCK: how close to them both have to be, in feet, HIGH: over that it flies past him on the glass.
