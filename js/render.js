@@ -40,8 +40,8 @@ class View {
   // how far a foot of height moves a point on the picture, and a point at a height
   tilt(x, y) { const h = HC / this.zoom; return [(x - this.cam.x) / h, (y - this.cam.y) / h + TIP]; }
   up(x, y, z) { const t = this.tilt(x, y); return [x + t[0] * z, y + t[1] * z]; }
-  toWorld(cx, cy) { return [(cx - this.w / 2) / this.k + this.cam.x, this.cam.y - (cy - this.h / 2) / this.k]; }
-  toScreen(x, y) { return [(x - this.cam.x) * this.k + this.w / 2, this.h / 2 - (y - this.cam.y) * this.k]; }
+  toWorld(cx, cy) { const k = this.k * this.zoom; return [(cx - this.w / 2) / k + this.cam.x, this.cam.y - (cy - this.h / 2) / k]; }
+  toScreen(x, y) { const k = this.k * this.zoom; return [(x - this.cam.x) * k + this.w / 2, this.h / 2 - (y - this.cam.y) * k]; }
 
   // ---------- the rink ----------
   // A Finnish rink from above: lines painted under clear ice, international crease and officials' crease, dasher boards with
@@ -176,7 +176,7 @@ class View {
 
   // ---------- one frame ----------
   camera(M, dt, snap) {
-    const p = M.puck, dir = M.user === 1 ? -1 : 1, zk = this.k * this.zoom, vy = this.h / zk / 2; let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + (this.padT - this.padB) / this.k / 2 + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.55, 0, 14) : 0); const top = this.padT / this.k, bot = this.padB / this.k;
+    if (M.pucks) { this.zoom = root.HockeyTarget.ZOOM; M = root.HockeyTarget.eye(M); } const p = M.puck, dir = M.user === 1 ? -1 : 1, zk = this.k * this.zoom, vy = this.h / zk / 2; let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + (this.padT - this.padB) / this.k / 2 + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.55, 0, 14) : 0); const top = this.padT / this.k, bot = this.padB / this.k;
     const lim0 = -RINK.H - 3 - bot + vy, lim1 = RINK.H + 3 + top - vy; ty = lim0 > lim1 ? (top - bot) / 2 : clamp(ty, lim0, lim1);
     const vx = this.w / zk / 2, lx = Math.max(0, RINK.W + 6 - vx), tx = clamp(p.x * Math.min(1, 0.42 + (this.zoom - 1) * 1.1), -lx, lx), k = snap ? 1 : 1 - Math.exp(-dt * (3.4 + (this.zoom - 1) * 4));
     this.cam.x = lerp(this.cam.x, tx, k); this.cam.y = lerp(this.cam.y, ty, k);

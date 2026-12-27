@@ -90,20 +90,23 @@ class Target extends Match {
 }
 
 // ---------- the picture ----------
+// What the cameras go by: nearer than in a game, and quieter than the puck, as everything is in their zone and the net has to stay in the picture
+const ZOOM = 1.3, eye = M => { const p = M.puck; return Object.create(M, { puck: { value: { x: p.x * 0.3, y: clamp(p.y, 56, 68), vx: 0, vy: 0, z: 0, c: p.c } } }); };
 // What is lit, and what came of the shot, over the picture of either look. P(x, y, z): where a spot of the rink is in it, k: how large a foot is there. flat: seen from straight above, where the net has hardly
-// any height, so what is lit is where a finger aims at that part: behind the goal line for the top, in front of it for the ice
+// any height, so what is lit is where a finger aims at that part: behind the goal line for the top, in front of it for the ice. lies(): x across and z up in a part, as a spot of the rink
+const lies = (Q, x, z, flat) => flat ? [x * 1.2, Q.z === TOP ? 91.2 + (z - TOP[0]) * 1.5 : 85.4 + z * 2.2, 0] : [x, 89, z];
 const INK = '#11161d', LIT = '255,198,41';
 function light(g, M, P, k, flat) {
-  if (!M.pucks || M.leg === 'over') return; const Q = M.part, R = M.leg === 'after' ? M.pucks[M.pucks.length - 1] : null, top = Q.z === TOP, w = flat ? 1.2 : 1, out = 1 / k, t = M.legT; // out: a pixel
-  const at = flat ? (x, z) => P(x * w, top ? 91.2 + (z - TOP[0]) * 1.5 : 85.4 + z * 2.2, 0) : (x, z) => P(x, 89, z), box = m => { g.beginPath(); for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) g.lineTo(...at(Q.x[i] + (i ? m : -m), Q.z[j] + (j ? m : -m))); g.closePath(); };
+  if (!M.pucks || M.leg === 'over') return; const Q = M.part, R = M.leg === 'after' ? M.pucks[M.pucks.length - 1] : null, out = 1 / k, t = M.legT; // out: a pixel
+  const at = (x, z) => P(...lies(Q, x, z, flat)), box = m => { g.beginPath(); for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) g.lineTo(...at(Q.x[i] + (i ? m : -m), Q.z[j] + (j ? m : -m))); g.closePath(); };
   const line = (c, l) => { g.strokeStyle = c; g.lineWidth = l * out; g.stroke(); }; g.lineJoin = 'round';
   if (!R) { // it swells and fades slowly, and when it has just come up a frame closes in on it from around
-    const u = 0.5 + 0.5 * Math.sin(M.t * 6); box(0.12); g.fillStyle = `rgba(${LIT},${0.62 + 0.3 * u})`; g.fill(); line(INK, 5); line(`rgb(${LIT})`, 2.4); if (M.leg === 'set' && t < 0.6) { const f = 1 - t / 0.6; box(0.2 + f * f * 6); line(INK, 5.5); line(`rgb(${LIT})`, 3); }
+    const u = 0.5 + 0.5 * sin(M.t * 6); box(0.12); g.fillStyle = `rgba(${LIT},${0.62 + 0.3 * u})`; g.fill(); line(INK, 4); line(`rgb(${LIT})`, 2); if (M.leg === 'set' && t < 0.6) { const f = 1 - t / 0.6; box(0.2 + f * f * 6); line(INK, 5.5); line(`rgb(${LIT})`, 3); }
     return;
   }
-  const f = Math.max(0, 1 - t / 0.5); box(0.12); g.fillStyle = R.hit ? `rgba(255,255,255,${0.4 + 0.6 * f})` : 'rgba(17,22,29,.3)'; g.fill(); line(INK, 5); line(R.hit ? `rgb(${LIT})` : '#c3ccd3', 2.4); if (R.hit && f) for (const m of [1, 0.55]) { box((1 - f) * 5 * m); line(`rgba(${LIT},${f})`, 4); }
+  const f = Math.max(0, 1 - t / 0.5); box(0.12); g.fillStyle = R.hit ? `rgba(255,255,255,${0.4 + 0.6 * f})` : 'rgba(17,22,29,.3)'; g.fill(); line(INK, 4); line(R.hit ? `rgb(${LIT})` : '#c3ccd3', 2); if (R.hit && f) for (const m of [1, 0.55]) { box((1 - f) * 5 * m); line(`rgba(${LIT},${f})`, 4); }
   if (R.shot) { const [x, y] = at(Math.max(-9, Math.min(9, R.x)), Math.min(7, R.z)), r = Math.max(5.5 * out, 0.42); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = INK; g.fill(); line('#fff', 2.2); } // where it went
 }
 
-root.HockeyTarget = { Target, PARTS, LIMIT, light };
+root.HockeyTarget = { Target, PARTS, LIMIT, ZOOM, eye, lies, light };
 })(typeof window !== 'undefined' ? window : globalThis);
