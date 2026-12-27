@@ -168,6 +168,7 @@ const RIM = { MAN: 5, PUCK: 3.5, HIGH: 4, STOP: 0.8, LESS: 0.02, SLAP: 0.5, KEEP
 const IRON = { POST: 3.05, BAR: 4, R: 0.2, H: 0.225, BACK: 0.2 };
 // something at x, y that moves by dx, dy, and a pipe of radius r round 0, 0: how much of the move it takes to get there, at most far. 9: it does not
 const meet = (x, y, dx, dy, r, far) => { const a = dx * dx + dy * dy, b = x * dx + y * dy, c = x * x + y * y - r * r, q = b * b - a * c; if (b >= 0 || q < 0) return 9; const t = c <= 0 ? 0 : (-b - Math.sqrt(q)) / a; return t <= far ? t : 9; };
+const FETCHED = 1, BLOCKED = 1; // somebody dumps the puck in: how much he minds, in seconds, that their goalie gets to it, and that a stick is in the way at the line
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
 class Match {
@@ -240,7 +241,7 @@ class Match {
     const dumped = !T.has && !pk.c && py > 48, ours = T.has && pk.c, regroup = ours && py < -20 && Math.min(...O.sk.map(o => hyp(o.x - pk.x, o.y - pk.y))) > 24, held = ours && py > 30 && T.entryT > 2; if (!dumped && !regroup && !held) return;
     const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.map(p => p.a)); let pick = null, best = 23 + 10 * T.slack; // without a coach everybody thinks he can stay a little longer
     for (const p of T.sk) {
-      const a = this.nextUp(T, p), D = far(p); if (p === near || p.sub || p.fell || !a || on.has(a) || p.shT < best || this.t < (p.subT || 0) || D > 72) continue;
+      const a = this.nextUp(T, p), D = far(p); if (p === near || dumped && (p === T.press || p === T.chaser) || p.sub || p.fell || !a || on.has(a) || p.shT < best || this.t < (p.subT || 0) || D > 72) continue;
       if (isD(p) ? !dumped || !pk.dump || p.y * d > 25 || off.some(isD) : held || p.y * d > 72) continue; // forwards not in the middle of an attack
       best = p.shT; pick = p;
     }
@@ -539,8 +540,8 @@ class Match {
   homeFirst(T) { const e = S => Math.min(...S.sk.map(p => Math.max(0, p.y * T.dir + 69) / Math.max(14, -p.vy * T.dir))); return e(T) <= e(this.teams[1 - T.id]); }
 
   // Where a goalie can meet a loose puck: the first place on its way that he reaches before it has gone past, near enough to his net, and well before any opponent. Null if there is none
-  fetch(g) {
-    const T = g.T, d = T.dir, AI = root.HockeyAI, P = AI.path(this.puck), out = g.away, spare = out ? 0.7 : 1.1;
+  fetch(g, P = root.HockeyAI.path(this.puck)) {
+    const T = g.T, d = T.dir, AI = root.HockeyAI, out = g.away, spare = out ? 0.7 : 1.1;
     const skate = (x, y) => { let l = hyp(x - g.x, y - g.y); if (segBox(g.x, -g.y * d, x, -y * d, 4.4, 87.2, 94)) l = 1e9; for (const cx of l > 1e8 ? [-6, 6] : []) for (const cy of [-86.4, -95.2]) { const q = hyp(cx - g.x, cy * d - g.y) + hyp(x - cx, y - cy * d) + (segBox(cx, -cy, x, -y * d, 4.4, 87.2, 94) ? 9 : 0) + (segBox(g.x, -g.y * d, cx, -cy, 4.4, 87.2, 94) ? 9 : 0); if (q < l) l = q; } return (out ? 0.1 : 0.3) + Math.max(0, l - 2.5) / 18; };
     let foe = 9, own = 9; for (const o of this.teams[1 - T.id].sk) foe = Math.min(foe, AI.reach(o, P)[0]); for (const o of T.sk) own = Math.min(own, AI.reach(o, P)[0]);
     for (let i = 0; i < P.length; i++) {
@@ -1235,14 +1236,15 @@ class Match {
   // which way, and how hard: { at, v, clear }. For a tap
   way(c, far, soft) {
     const pk = this.puck, T = c.T, O = this.teams[1 - T.id], d = T.dir, y = c.y * d, x = c.x * d, short = this.up(T) < 0, AI = root.HockeyAI, clear = pk.y * d < 0.3 && !short; let best = null, bv = -1e9;
-    const C = clear ? [[42, y + 26], [-42, y + 26], [42, y + 44], [-42, y + 44], [x * 0.6, 40]] : [[41.5, 58], [-41.5, 58], [40.5, 74], [-40.5, 74], [35, 92], [-35, 92], [22, 99], [-22, 99]];
-    for (const [ax, ay] of C) for (const v of clear ? [34, 42, 52] : short ? [84] : [62, 73, 84]) {
+    const C = clear ? [[42, y + 26], [-42, y + 26], [42, y + 44], [-42, y + 44], [x * 0.6, 40]] : [[41.5, 58], [-41.5, 58], [40.5, 74], [-40.5, 74], [35, 92], [-35, 92], [22, 99], [-22, 99], ...(short ? [] : [[41.5, 42], [-41.5, 42]])];
+    for (const [ax, ay] of C) for (const v of clear ? [34, 42, 52] : short ? [84] : [46, 54, 62, 73, 84]) {
       if (caged(pk.x, pk.y, ax * d, ay * d)) continue; // not through his own net
       const D = hyp(ax - x, ay - y) || 1, P = AI.path({ x: pk.x, y: pk.y, vx: (ax * d - pk.x) / D * v, vy: (ay * d - pk.y) / D * v, dump: true }); let ok = true, deep = false; const L = hyp(P[1][0] - pk.x, P[1][1] - pk.y); if (!L) continue;
       for (const [px, py] of P) { const l = py * d; if (l > 32) deep = true; if (Math.abs(px) < 7 && l > 82 && l < 93) ok = false; if (!clear && deep && l < 27) ok = false; if (clear && l > 84) ok = false; } if (!ok) continue;
       let us = 9, them = 9, at = 0; let slow = 0; for (let i = 1; i < P.length && i < 24; i++) if (P[i][2] < 16) slow++; // a puck that dies in the corner is easy for them
       for (const q of T.sk) { const r = AI.reach(q, P); const t = r[0] + (q === c ? 0.35 : 0); if (t < us) { us = t; at = r[2] * d; } } for (const q of O.sk) them = Math.min(them, AI.reach(q, P)[0]);
-      const w = them - us + (clear ? clamp(at, -60, 30) * 0.01 : clamp(at - 40, -20, 50) * 0.012) - slow * 0.07 + this.rand() * 0.25; if (w > bv) { bv = w; best = [ax, ay, v]; }
+      if (!clear && !short && this.fetch(O.g, P)) them = Math.min(them, us - FETCHED); // their goalie would come out and stop it behind his net
+      const w = them - us - (clear ? 0 : (1 - AI.lane(this, T, pk.x, pk.y, P[4][0], P[4][1], v)) * BLOCKED) + (clear ? clamp(at, -60, 30) * 0.01 : clamp(at - 40, -20, 50) * 0.012) - slow * 0.07 + this.rand() * 0.25; if (w > bv) { bv = w; best = [ax, ay, v]; }
     }
     best = best || (clear ? [sgn(x || 1) * 42, Math.min(30, y + 44), 40] : [sgn(x || 1) * 40.5, 74, 70]);
     // a clear with a man on top of him is hurried: it can come off the stick far too hard and go all the way down
