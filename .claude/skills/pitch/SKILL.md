@@ -14,6 +14,10 @@ If nothing stands there and none has been told in the conversation, ask for it i
 
 **Nothing is built here**, however small it looks: no code, no trial version. The rounds described in `WORKING-ALONE.md` do that, from the backlog.
 
+## 0. Name the thread
+
+As soon as the idea is known, rename this session, so that the owner can tell it from the rounds in the list: `Pitch: <the idea in two to five plain words>`, such as "Pitch: puck drop on the ice". `get_session` of the claude-code-remote tools without an id gives this session's id, `set_session_title` the name. Only this session, and only if these tools are there; if it does not work, go on without a word. Do not mention it. If the idea turns into another one, change the name.
+
 ## 1. Look it up first
 
 Bring in the latest `main` (`git fetch origin main`) and read from `origin/main`, not from memory:
