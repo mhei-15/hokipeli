@@ -18,7 +18,7 @@ function freeze(M) {
 function thaw(list) {
   const all = list.map(o => Array.isArray(o) ? [] : o['~set'] ? new Set() : {}), get = v => Array.isArray(v) ? all[v[0]] : back(v);
   list.forEach((o, i) => { const t = all[i]; if (Array.isArray(o)) for (const v of o) t.push(get(v)); else if (o['~set']) for (const v of o['~set']) t.add(get(v)); else for (const k of Object.keys(o)) t[k] = get(o[k]); });
-  const M = all[0]; Object.setPrototypeOf(M, (M.marks && root.HockeyShootout ? root.HockeyShootout.Shootout : root.Hockey.Match).prototype); M.teams.forEach((T, i) => { if (T.slack === undefined) T.slack = 0; /* a note from before there were coaches */ if (T.ctx) T.ctx.me = p => p.l[i]; }); return M;
+  const M = all[0]; Object.setPrototypeOf(M, (M.marks && root.HockeyShootout ? root.HockeyShootout.Shootout : root.Hockey.Match).prototype); M.teams.forEach((T, i) => { if (T.slack === undefined) T.slack = 0; /* a note from before there were coaches */ if (T.nerve === undefined) Object.assign(T, { play: 1, mood: 0, nerve: 0.5 }); /* or while the person chose how the team plays */ if (T.ctx) T.ctx.me = p => p.l[i]; }); return M;
 }
 
 // ---------- the last seconds ----------
@@ -41,7 +41,7 @@ class Past {
 }
 // Play it: each(M, i) is called after every step, with what happened in M.ev. Returns the match at the end, and whether it is the one that was seen
 function run(moment, each) {
-  const M = thaw(moment.from), taps = moment.taps.slice(); let i = 0; const due = () => { while (taps.length && taps[0][0] <= i) { const [, f, a] = taps.shift(), v = a.map(back); if (f === '=') M[v[0]] = v[1]; else M[f](...v); } };
+  const M = thaw(moment.from), taps = moment.taps.slice(); let i = 0; const due = () => { while (taps.length && taps[0][0] <= i) { const [, f, a] = taps.shift(), v = a.map(back); if (f === '=') M[v[0]] = v[1]; else if (M[f]) M[f](...v); /* one from before may have a tap that is gone */ } };
   for (due(); i < moment.n;) { M.step(1 / 120); i++; if (each) each(M, i); M.ev.length = 0; due(); } return { M, same: M.sum() === moment.sum };
 }
 
