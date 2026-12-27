@@ -1,6 +1,6 @@
 # How it plays
 
-Passes, shots, goalies, defence, hits, faceoffs, posture, line changes, the taps and the Shoot button: `engine.js`, `ai.js`, `spots.js`, `draw.js`, and the input in `main.js`. One against one is in `duel.md`, two people in `friend.md`.
+Passes, shots, goalies, defence, hits, faceoffs, posture, line changes, the taps and the Shoot button: `engine.js`, `ai.js`, `spots.js`, `draw.js`, `ghost.js`, and the input in `main.js`. One against one is in `duel.md`, two people in `friend.md`.
 
 ## How the code works
 
