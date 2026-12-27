@@ -33,13 +33,13 @@ function threat(x, y) {
 const trace = M => path(M.puck);
 function path(pk, len = 32) { // len: how far ahead, in tenths of a second
  
-  const out = []; let { x, y, vx, vy } = pk;
+  const out = []; let { x, y, vx, vy, dump } = pk;
   for (let i = 0; i <= len; i++) {
     const v = hyp(vx, vy); out.push([x, y, v]); if (v < 0.5) continue;
     const n = board(x, y).d < v * 0.1 + 1 ? 5 : 1, h = 0.1 / n; // small steps near the boards, so the corners come out right
     for (let j = 0; j < n; j++) {
       const s = hyp(vx, vy) || 1, f = Math.max(0, s - (G.friction + s * G.drag) * h) / s; vx *= f; vy *= f; x += vx * h; y += vy * h;
-      const b = board(x, y); if (b.d < 0.2) { const vn = vx * b.nx + vy * b.ny; x += b.nx * (0.2 - b.d); y += b.ny * (0.2 - b.d); if (vn < 0) [vx, vy] = bounce(vx, vy, b.nx, b.ny, pk.dump); }
+      const b = board(x, y); if (b.d < 0.2) { const vn = vx * b.nx + vy * b.ny; x += b.nx * (0.2 - b.d); y += b.ny * (0.2 - b.d); if (vn < 0) { [vx, vy] = bounce(vx, vy, b.nx, b.ny, dump); if (dump === 3) dump = true; } }
     }
   }
   return out;
@@ -137,7 +137,7 @@ const AI = {
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
     T.leadP = lead; T.hunt = false; T.lane = T.also = null;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.look = [pk.x, pk.y]; }
-    if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
+    if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead); if (pk.pass && pk.pass.firm && pk.pass.by.team !== T.id && M.t - pk.pass.t0 > 0.15 || pk.c && pk.c.team !== T.id && pk.c.wind > 0 && pk.c.fling && pk.c.fling.out) this.retreat(T.ctx);
     this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
 
@@ -599,6 +599,12 @@ const AI = {
     ff.forEach(p => { const z = py > 25 ? [-s * 5, clamp(py - 50, -8, 8), 'centre'] : [-s * 8, py - 17, 'centre']; if (me(p).y > py - 4) this.go(X, p, z[0], z[1] - 5, 1, z[2]); else this.cover(X, p, z, 0.3, taken); });
     const y = py > 25 ? clamp(py - 72, -30, -14) : clamp(py - (cv < -14 ? 21 : 17), -58, -18), L = [...D].sort((a, b) => me(a).x - me(b).x);
     L.forEach((p, i) => { const e = L.length < 2 ? 0 : i ? 1 : -1, l = me(p), x = clamp(px * 0.45 + e * 11, -26, 26), near = sgn(px) === e || L.length < 2; if (near && py < 0 && l.y < py && hyp(l.x - px, l.y - py) < 9) { this.pressure(X, p, true, 'step up'); return; } this.go(X, p, x, near ? y : y - 3, l.y > py - 6 ? 1 : 0.9, 'hold line'); });
+  },
+
+  // A clear is on its way out past them (firm in engine.js): defencemen at the line who will not get to it first turn at once and go back with whoever will, or he is alone with their goalie
+  retreat(X) {
+    const { M, T, O, d } = X, me = X.me, o = O.chaser; if (!o || !T.chaser) return; const x = o.rt[1] * d, y = o.rt[2] * d, up = Math.min(...O.sk.map(q => me(q).y)); if (!M.puck.c && O.ct > T.ct + 0.25 && !isF(T.chaser)) return;
+    const back = Math.max(-60, Math.min(y, up, 12) - 12); for (const p of T.sk) if (!isF(p) && !p.fell && !p.sub && !(p === T.chaser && T.ct < O.ct - 0.2) && me(p).y > back - 4) { p.react = 0; this.go(X, p, lerp(p.tx * d, clamp(x * 0.6, -16, 16) + side(p) * 6, 0.7), Math.min(p.ty * d, back), 1, 'gap', true); p.thru = true; }
   },
 
   // Deep in their end: 1-2-2. F1 hunts, F2 takes the strong wall, F3 stays high in the middle, D hold the line. Trailing late: 2-1-2.
