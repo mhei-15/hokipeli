@@ -43,7 +43,7 @@ class View extends Flat {
     const x = p.x + p.vx * 0.2, h = half(p.y, 0) - PAN.puck - Math.max(0, 70 - this.look.wide) * 0.4 /* with less ice in view they do not all fit, and the puck comes first */, l = Math.max(0, 47 - this.look.wide / 2 + PAN.more); return clamp(clamp(lo > hi ? (lo + hi) / 2 : clamp(at, lo, hi), x - h, x + h), -l, l);
   }
   camera(M, dt, snap) { // narrower than 65 ft and teammates on the far side are off the screen too often to pass to
-    if (M.pucks) { this.zoom = root.HockeyTarget.ZOOM; M = root.HockeyTarget.eye(M); } const p = M.puck, dir = M.user === 1 ? -1 : 1, top = this.padT / this.h, bot = this.padB / this.h, mid = this.ahead((1 + top - bot) / 2); let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + 6 - mid + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.4, 0, 10) : 0);
+    if (M.pucks) { this.zoom = root.HockeyTarget.zoom(this); M = root.HockeyTarget.eye(M); } const p = M.puck, dir = M.user === 1 ? -1 : 1, top = this.padT / this.h, bot = this.padB / this.h, mid = this.ahead((1 + top - bot) / 2); let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + 6 - mid + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.4, 0, 10) : 0);
     const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2); if (snap) this.f.y = ty; /* across() reckons with it */ const tx = this.across(M, clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx)), k = snap ? 1 : 1 - Math.exp(-dt * 3.4);
     if (snap) { this.f.x = tx; this.vx = 0; } else { const o = this.f.x - tx, j = this.vx + PAN.k * o, q = Math.exp(-PAN.k * dt); this.f.x = tx + (o + j * dt) * q; this.vx = (this.vx - PAN.k * j * dt) * q; } // to the side on a spring, which starts and stops gently, or it would jerk when somebody new counts
     this.f.y = lerp(this.f.y, ty, k); this.cam.x = this.f.x; this.cam.y = this.f.y;
@@ -79,7 +79,7 @@ class View extends Flat {
   }
   // The finer models, one now and then. Each holds the picture up for a moment, so never while the puck is in play or a faceoff is on: behind the menu, at a pause or
   // a whistle, between two turns of a shootout. At a whistle not so often, and without the two finest, which take the longest. Without them the game goes on with the rougher ones
-  finer(M, dt) { const calm = this.padB > 100 || dt === 0; if (!calm && (this.scene.left < 3 || !(M.state === 'dead' || M.state === 'break' || M.phase === 'ready' || M.phase === 'after')) || (this.rest = (this.rest || 0) + 1) < (calm ? 8 : 40)) return; this.rest = 0; try { this.make.next(); } catch (e) { this.scene.whole = true; } this.idle = 0; }
+  finer(M, dt) { const calm = this.padB > 100 || dt === 0; if (!calm && (this.scene.left < 3 || !(M.state === 'dead' || M.state === 'break' || M.phase === 'ready' || M.phase === 'after' || M.pucks && (M.leg === 'after' || M.leg === 'over'))) || (this.rest = (this.rest || 0) + 1) < (calm ? 8 : 40)) return; this.rest = 0; try { this.make.next(); } catch (e) { this.scene.whole = true; } this.idle = 0; }
   marksOf(M) {
     const L = [], u = M.user, T = M.teams[u], c = M.puck.c, live = M.state === 'play'; if (!T) return L; const C = this.col && this.col[0] === T.def.color ? this.col[1] : (this.col = [T.def.color, rgb(T.def.color).map(v => Math.pow(v, 1 / 2.2))])[1], INK = [0.07, 0.09, 0.12];
     if (live) for (const p of T.sk) if (p !== c) L.push({ x: p.x, y: p.y, r: 2.8, w: 0.22, c: C, a: T.has ? 0.6 : 0.3 });

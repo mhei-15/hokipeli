@@ -176,7 +176,7 @@ class View {
 
   // ---------- one frame ----------
   camera(M, dt, snap) {
-    if (M.pucks) { this.zoom = root.HockeyTarget.ZOOM; M = root.HockeyTarget.eye(M); } const p = M.puck, dir = M.user === 1 ? -1 : 1, zk = this.k * this.zoom, vy = this.h / zk / 2; let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + (this.padT - this.padB) / this.k / 2 + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.55, 0, 14) : 0); const top = this.padT / this.k, bot = this.padB / this.k;
+    if (M.pucks) { this.zoom = root.HockeyTarget.zoom(this, true); M = root.HockeyTarget.eye(M); } const p = M.puck, dir = M.user === 1 ? -1 : 1, zk = this.k * this.zoom, vy = this.h / zk / 2; let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + (this.padT - this.padB) / this.k / 2 + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.55, 0, 14) : 0); const top = this.padT / this.k, bot = this.padB / this.k;
     const lim0 = -RINK.H - 3 - bot + vy, lim1 = RINK.H + 3 + top - vy; ty = lim0 > lim1 ? (top - bot) / 2 : clamp(ty, lim0, lim1);
     const vx = this.w / zk / 2, lx = Math.max(0, RINK.W + 6 - vx), tx = clamp(p.x * Math.min(1, 0.42 + (this.zoom - 1) * 1.1), -lx, lx), k = snap ? 1 : 1 - Math.exp(-dt * (3.4 + (this.zoom - 1) * 4));
     this.cam.x = lerp(this.cam.x, tx, k); this.cam.y = lerp(this.cam.y, ty, k);
