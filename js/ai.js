@@ -245,7 +245,7 @@ const AI = {
     // The cycle: while the puck is on the wall, one forward works low behind the carrier on the same side and one goes to the net
     T.cyc = null; let cy = null; if (py > 38 && lf && Math.abs(px) > 17 && T.entryT > 1 && F.length >= 1) { cy = [s * (py > 72 ? 24 : 35), clamp(py + 18, 68, 93), 'cycle low']; const b = F.length > 1 ? fs.reduce((m, z, i) => hyp(z[0] - cy[0], z[1] - cy[1]) < hyp(fs[m][0] - cy[0], fs[m][1] - cy[1]) ? i : m, 0) : 0; fs = fs.slice(); fs[b] = cy; if (fs.length > 1) fs[1 - b] = [-s * 2, 79, 'net front']; }
     // Somebody is always at the net, or on his way there as soon as they are in: in the goalie's eyes while the puck is out at the line, for a tip or the rebound, and at the far post while it is on the side
-    let eyes = null; if (X.up === 0 && py > 25.3 && !G && T.entryT > DRIVE && F.length) {
+    let eyes = null; if (X.up === 0 && !lf && py > 25.3 && !G && T.entryT > DRIVE && F.length) {
       const l = hyp(px, 89 - py) || 1, at = Math.abs(px) > 16 && py > DEEP || py > 78 ? [-s * 5.5, 83, 'net front'] : [px / l * SIGHT, 89 - (89 - py) / l * SIGHT, 'net front']; let i = -1, b = 1e9; eyes = at; fs = fs.slice(); fs.forEach((z, j) => { if (z === cy) return; const q = z[2] === 'net front' ? -1 : hyp(z[0], z[1] - 84); if (q < b) { b = q; i = j; } }); if (i >= 0) fs[i] = at;
     }
     if (X.up < 0 && py > -24) { // a man down: one forward goes along, everybody else stays behind the play
