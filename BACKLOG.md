@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 51.
+Round 52: a Clear button that clears (item 1 of "Next"), branch `claude/round-52`, since 27 Dec 2026, 15:16 UTC. Last round: 51.
 
 The critic's last round was 40, the next is 56, then every fifth again. 45 was left out and 50 moved: the owner wants dumped pucks (round 50), goals to watch again (51, done), the Clear button (52), the carrier with open ice (53), a break between periods (54) and goalies who play the puck (55) first (27 Dec 2026).
 
