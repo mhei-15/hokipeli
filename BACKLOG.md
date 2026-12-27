@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 42.
+**Round 43**, item 1 of "Next" (a match on Hard for somebody with an eye for the game), branch `claude/round-43`, since 27 Dec 2026, 02:52 UTC. Last round: 42.
 
 The critic's last round was 40, the next are 45 and 50, every fifth.
 
