@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 44: 7 under "Found by the critic", the best pass goes to somebody who cannot be seen. Branch `claude/round-44`, since 27 Dec 2026, 06:55 UTC. Last round: 43.
+Nobody. Last round: 44.
 
 The critic's last round was 40, the next are 50 and 55, every fifth. 45 is left out: the owner wants the first four of "Next" before it (27 Dec 2026).
 
