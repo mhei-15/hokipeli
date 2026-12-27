@@ -79,7 +79,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 #menu .meet{flex:1;margin:0 0 10px;padding:0;align-items:center;border-radius:8px}#menu .meet .sweater{width:88px}#menu .meet.cup .sweater{width:98px}
 .rack{flex:1;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.rack .sweater{width:19%}.rack .sweater:nth-child(odd){transform:rotate(-3deg)}.rack .sweater:nth-child(even){transform:rotate(3deg)}
 .asks{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:4px}.asks>*{display:flex;flex-direction:column;align-items:center;text-align:center;border:2px solid var(--ink);border-radius:9px;background:#fff;color:var(--ink);padding:3px 2px 0;overflow:hidden;font-size:13px;line-height:1.25;transition:transform .07s,box-shadow .07s}.asks button{box-shadow:0 4px 0 var(--red2);border-color:var(--red)}.asks button:active{transform:translateY(4px);box-shadow:none}.asks .sweater{width:46px;flex:none}.asks b{font:800 19px/.95 var(--big);max-width:100%;max-height:37px;overflow:hidden;overflow-wrap:anywhere;margin:auto 0 2px;padding:0 2px}.asks i{align-self:stretch;margin:auto -2px 0;background:var(--red);color:#fff;font:italic 900 24px/1 var(--big);padding:4px 0 6px}.asks button:disabled{border-color:var(--line);box-shadow:none}.asks button:disabled i{background:var(--groove);color:var(--soft)}.asks .off b{margin:0 0 4px}.asks .off{justify-content:center;background:none;border-color:var(--line);padding:8px}
-#menu .row{margin-top:8px}#practice .next{margin-top:20px}@media(max-height:480px) and (min-width:560px){#practice>div{align-items:end}#practice .next{margin-top:0}#practice>div>.row{grid-column:1/-1}}#menu .row button,#practice .row .blue{font:italic 900 24px/1 var(--big);padding-bottom:3px}
+#menu .row{margin-top:8px}#practice .next{margin-top:20px}#practice .more{margin-top:20px}@media(max-height:480px) and (min-width:560px){#practice>div{align-items:end}#practice .next{margin-top:0}#practice>div>.row{grid-column:1/-1}}#menu .row button,#practice .row .blue{font:italic 900 24px/1 var(--big);padding-bottom:3px}
 .words{display:flex;justify-content:space-around;margin-top:8px}.words button{min-height:44px;padding:0 6px;font-weight:700;color:var(--blue);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}.words [aria-expanded=true]{color:var(--ink);text-decoration-color:var(--red)}
 /* buttons: red goes ahead, blue is the next thing to do, white the rest. All are slabs that sink when pressed */
 .big,.blue,.row button,.ghost,#fjoin,.mk button{display:block;border-radius:8px;background:#fff;border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-weight:700;color:var(--ink);transition:transform .07s,box-shadow .07s}
@@ -150,7 +150,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 .task{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:9px 0 0;padding:6px 0 0;border-top:2px solid var(--groove);font-weight:700;font-size:15px;line-height:1.25;text-align:left}.task span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.task b,.lend b{font:800 24px/1 var(--big);white-space:nowrap}.hero .task{margin:0 0 14px;padding:9px 2px;border-bottom:2px solid var(--groove)}
 .plus{align-self:stretch;font:800 15px/.95 var(--big);white-space:nowrap}.plus span{display:block;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 /* the loan shark */
-.hai{width:44px;height:44px;flex:none}.hero .hai{width:112px;height:112px;display:block;margin:-4px auto 4px}.lender{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:5px 12px;margin-bottom:10px;border:2px solid var(--ink);border-radius:12px;background:#fff;text-align:left;font-size:14px;line-height:1.25}.lender strong{display:block;font:800 22px/1 var(--big);margin-bottom:2px}
+.hai,.lender .sweater{width:44px;height:44px;flex:none}.gym{padding-top:10px}.gym .sweater{display:block;width:56px;height:56px;margin:0 auto}.hero>.lender{margin:12px 0 0}#career .gym h3{margin:0 0 4px}#career .gym p{margin-bottom:8px;line-height:1.35}.gym .pay{margin-bottom:10px}#career .gym .note{margin:12px 0 8px}.hero .hai{width:112px;height:112px;display:block;margin:-4px auto 4px}.lender{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:5px 12px;margin-bottom:10px;border:2px solid var(--ink);border-radius:12px;background:#fff;text-align:left;font-size:14px;line-height:1.25}.lender strong{display:block;font:800 22px/1 var(--big);margin-bottom:2px}
 .lend{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:9px 0;border-top:2px solid var(--groove)}:is(#office,#career) .lend p{margin:0;line-height:1.25}.lend span{display:block}.lend button{min-width:78px;min-height:50px;padding:0 10px 2px;border-radius:8px;background:var(--blue);box-shadow:0 4px 0 var(--blue2);color:#fff;font:italic 900 26px/1 var(--big);white-space:nowrap}.lend button:active{transform:translateY(4px);box-shadow:none}.lend+.ghost{margin-top:10px}
 /* the money, lit up as on a scoreboard, with the tabs hanging from it: at the top of every page of the career */
 .bar{position:sticky;top:max(4px,env(safe-area-inset-top));z-index:2;margin-bottom:16px;border-radius:9px;background:var(--groove)}.bar::before{content:"";position:absolute;left:-4px;right:-4px;bottom:100%;height:max(4px,env(safe-area-inset-top));background:var(--ice)}#career .bar nav{position:relative;top:0;margin:0;flex:1}#career .bar nav::before{content:none}
@@ -225,8 +225,10 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <h2>Practice</h2>
 <div><p>Five passes, five shots at the part of the net that is lit. A one-timer counts double.<span id="tbest"></span></p>
 <button class="big" id="target">Target practice</button></div>
-<div class="next"><p>Power plays, one after the other. Each lasts until you score, or until it is over and they have the puck out.</p>
-<div class="row"><button class="blue" id="pp4">5 on 4</button><button class="blue" id="pp3">5 on 3</button></div></div>
+<div class="next"><p>Three attacks with a man more, or three shots each in a shootout.</p>
+<div class="row"><button class="blue" id="attacks">Power play</button><button class="blue" id="shots">Shootout</button></div>
+<p class="more">Or power plays for as long as you like.</p>
+<div class="row"><button id="pp4">5 on 4</button><button id="pp3">5 on 3</button></div></div>
 <div class="row"><button id="pback">Back to menu</button></div>
 </div></section>
 <section class="sheet" id="friend" hidden><div>
@@ -309,6 +311,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <script src="js/solo.js"></script>
 <script src="js/shootout.js"></script>
 <script src="js/target.js"></script>
+<script src="js/power.js"></script>
 <script src="js/shotcam.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/turn.js"></script>
