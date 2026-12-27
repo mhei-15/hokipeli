@@ -11,10 +11,12 @@ function winner(marks, rounds) {
 
 class Shootout extends Match {
   constructor(o) {
-    super({ teams: o.teams, user: 0, level: o.level, seed: o.seed, period: 600, fouls: 0 }); this.ev.length = 0; this.rounds = o.rounds || 5; this.marks = [[], []]; this.log = []; this.win = -1; this.level(o.level);
+    super({ teams: o.teams, user: 0, level: o.level, seed: o.seed, period: 600, fouls: 0 }); this.ev.length = 0; this.rounds = o.rounds || 5; this.all = !!o.all; this.marks = [[], []]; this.log = []; this.win = -1; this.level(o.level);
     // the best hands and shots go first; everybody has been once before anybody goes twice
     this.order = this.teams.map(T => [...T.def.lines.flat(), ...T.def.pairs.flat()].sort((a, b) => b.shot + b.hand - a.shot - a.hand)); this.begin(0);
   }
+  // all: every shot is taken, and it can end level, in practice; else it is over once it is decided
+  get over() { return this.all ? Math.min(...this.marks.map(L => L.length)) >= this.rounds : this.win >= 0; }
   copy() { return Object.setPrototypeOf(super.copy(), Shootout.prototype); }
 
   begin(team) {
@@ -22,9 +24,9 @@ class Shootout extends Match {
     this.emit('setup', {});
   }
   // the next man, or false when it is over
-  another() { if (this.win >= 0) return false; this.begin(this.marks[0].length > this.marks[1].length ? 1 : 0); return true; }
+  another() { if (this.over) return false; this.begin(this.marks[0].length > this.marks[1].length ? 1 : 0); return true; }
 
-  done(res) { if (this.res) return; const p = this.solo.p; this.solo.over = this.res = res; this.marks[this.side].push(res === 'goal' ? 1 : 0); this.log.push({ team: this.side, a: p.a, res }); this.win = winner(this.marks, this.rounds); this.phase = 'after'; this.phT = 0; if (this.state === 'play') { this.state = 'dead'; this.why = res; this.stateT = 99; } this.emit('done', { res, team: this.side }); }
+  done(res) { if (this.res) return; const p = this.solo.p; this.solo.over = this.res = res; this.marks[this.side].push(res === 'goal' ? 1 : 0); this.log.push({ team: this.side, a: p.a, res }); const [a, b] = this.marks.map(L => L.reduce((x, y) => x + y, 0)); this.win = !this.all ? winner(this.marks, this.rounds) : this.over && a !== b ? +(b > a) : -1; this.phase = 'after'; this.phT = 0; if (this.state === 'play') { this.state = 'dead'; this.why = res; this.stateT = 99; } this.emit('done', { res, team: this.side }); }
 
   step(dt) {
     this.t += dt; this.phT += dt; const pk = this.puck; if (this.phase !== 'after') { this.attempt(dt); return; }

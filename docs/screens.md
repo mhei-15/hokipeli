@@ -8,6 +8,7 @@ Front page, settings, strip and scoreboard, the result, how to play, notes, soun
 - On an artifact page with a database notes also go to its collection `notes`, for a session to read (`db_list`). To see one: save its `data` in a file, then `node test/note.js <file>`.
 - `window.claude` exists only when the game runs as a claude.ai artifact. Everywhere else the season is in localStorage only. The two do not sync: "Back up or move this season" on the Game tab carries it over as text.
 - `sw.js` always starts the stored copy, then looks for a new one and stores it only when every file has arrived. `app.js` reloads the page for it at the menu, never in a game. So a file the game needs must be named in `index.html` (`src` or `href`), or it is missing offline.
+- A click on the result counts only if the finger came down after the result was there (`endT` in `main.js`): the tap that skips the last replay would press its button.
 - `viewport-fit=cover` is set by `app.js`, only from the home screen: in the Claude app a page that has it is drawn under the top bar. Anything at an edge of the screen needs `env(safe-area-inset-*)`.
 
 ## The look of the screens
@@ -47,6 +48,7 @@ All of it is in the one block of styles in `index.html`, with its few colours at
 - `front.js`: the front page: what it opens on, one tap to the next game, everything else in two, the settings of a season, a career's opponents and their money, a season that arrives late from the store
 - `watch.js <seed> [from=] [to=] [step=] [size=] [career=] [gear=]`: a game as the person sees it, the whole screen moment by moment in sheets of pictures, played by a bot that taps the screen. The same seed is the same game, wherever the pictures begin. `career=0` to `2`: a game of the career in that league. `idle`: nobody touches the phone. For looking at a game without a phone
 - `whole.js <games> <first seed> [size=] [len=] [wide=]`: whole games on the page, not drawn and so quick: how long a game really takes and what the time goes to (7.5 minutes on 25 Dec 2026, 6 of them play), how long the person waits for the puck, which teammates and best passes are off the screen or under a button, and that every goal replay shows its goal. `play3d.js taps` says less about teammates off the screen, as nobody passes in its games
+- `drills.js page`: practice and its result, see `play.md`
 - `summary.js`: the scoring summary on the result: ten goals on small phones, overtime, a shootout, a season game, both phones of a game between two people, a real game
 - `update.js <folder of an older copy>`: a phone with a season, a career, settings and notes from an older version (a worktree of `main`, say) gets this one: everything is still there, also offline and from the home screen, and texts copied out before still open. Run it before releasing anything that touches saving, `sw.js` or a key in the store. Needs `openssl`
 - `final.js`: pausing or going to the background just after the final whistle shows the result, and a season game counts
