@@ -1116,7 +1116,7 @@ class Match {
       const af = Math.abs(angDiff(atan2(pk.y - o.y, pk.x - o.x), o.face)); if (af > 1.5) continue;
       o.cool = 0.42 + this.rand() * 0.25; if (!o.clip) o.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
       const ang = Math.abs(angDiff(atan2(o.y - c.y, o.x - c.x), c.face)), front = ang < 1 ? 1.25 : ang < 2 ? 0.9 : 0.55;
-      const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * o.T.bite * (1 - STICK * o.T.slack) * this.tight(o.T) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1) * (c.wind > 0 && c.fling && c.fling.out ? CLEAR.OPEN * Math.min(1, c.T.bite / o.T.bite) * (1 + CLEAR.RASH * c.fling.rash) : 1), 0.04, 0.6);
+      const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * o.T.bite * (1 - STICK * o.T.slack) * this.tight(o.T) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1) * (c.wind > 0 && c.fling && c.fling.out ? Math.max(1, CLEAR.OPEN * Math.min(1, c.T.bite / o.T.bite)) * (1 + CLEAR.RASH * c.fling.rash) : 1), 0.04, 0.6);
       if (this.rand() < pr) {
         c.cool = 0.5; o.T.st.take++;
         if (this.rand() < 0.35) { this.gain(o); c.noTouch = 0.45; }
@@ -1252,7 +1252,7 @@ class Match {
   // The way out: hard up the boards, on either side and at any angle. He plays each of them out in his head with the real board physics and takes the one with the fewest bodies and sticks in its way, but not through his own slot, nor all the way down
   // if he can help it. With time he puts it up on the glass, over the sticks, with a man on top of him it often stays on the ice. side: the one he has turned to already
   outlet(c, far, side, rash) {
-    const pk = this.puck, T = c.T, O = this.teams[1 - T.id], d = T.dir, x = pk.x * d, y = pk.y * d, h = this.hurried(c), up = this.rand() > CLEAR.PRESS * h, iced = !far && this.up(T) >= 0, kill = up && !far; /* all the way down if need be: past the glass, not into it */ let best = null, bv = -1e9;
+    const pk = this.puck, T = c.T, O = this.teams[1 - T.id], d = T.dir, x = pk.x * d, y = pk.y * d, h = this.hurried(c), up = this.rand() > CLEAR.PRESS * h, iced = !far && this.up(T) >= 0, kill = up && !far; /* the glass takes some of its speed, but not when he means it to go all the way down */ let best = null, bv = -1e9;
     const net = (tx, ty) => [0, 0.6].some(m => caged(pk.x, (y + m) * d, tx * d, (ty + m) * d));
     for (const s of side ? [side, -side] : [1, -1]) { if (side && s !== side && best) break;
       for (const l of [48, 36, 26, 18, 11, 5, 0, -4]) {
@@ -1271,7 +1271,7 @@ class Match {
     }
     if (!best) best = { s: sgn(x || 1), tx: sgn(x || 1) * 44.5, ty: y + 1, v: CLEAR.V[0], D: Math.max(1, 44.5 - Math.abs(x)) };
     const a = this.gauss() * (CLEAR.OFF + CLEAR.HASTE * h) * (2.05 - c.a.pass), n = cos(a), o = sin(a), dx = best.tx - x, dy = best.ty - y, t = Math.max(0.12, best.D / best.v * clamp((42.3 - x * best.s) / (44.5 - x * best.s), 0, 1)); // until it meets the glass
-    return { at: [x + dx * n - dy * o, y + dx * o + dy * n], v: best.v * (0.97 + this.rand() * 0.06), vz: up ? Math.min(t < 0.13 ? 16 /* right at the boards already: they do not slow its climb */ : 24, CLEAR.GLASS / t + G.fall / 2 * t) : this.rand() * 4, side: best.s, kill, clear: true, firm: true, off: a, rash: rash || 0 };
+    return { at: [x + dx * n - dy * o, y + dx * o + dy * n], v: best.v * (0.97 + this.rand() * 0.06), vz: up ? Math.min(Math.abs(dx) / best.D * best.v < 18 ? 16 /* along the boards rather than into them: they do not slow its climb */ : 24, CLEAR.GLASS / t + G.fall / 2 * t) : this.rand() * 4, side: best.s, kill, clear: true, firm: true, off: a, rash: rash || 0 };
   }
   hurried(c) { let near = 99; for (const q of this.teams[1 - c.team].sk) if (!q.fell) near = Math.min(near, hyp(q.x - c.x, q.y - c.y)); return clamp(1.3 - near / 9, 0, 1); } // 0 with time, 1 with a man on top of him
   // Out of the own zone to the spot that was tapped: through a gap it gets out. As firm as it can be without icing
