@@ -97,7 +97,7 @@ const AI = {
   // Who is in control, and who is first to a loose puck
   read(M) {
     const pk = M.puck; M.path = trace(M);
-    for (const T of M.teams) { const was = T.sent; T.sent = !!pk.dump && !pk.c && !!pk.from && pk.from[2] === T.id && pk.from[1] * T.dir > 0 && pk.sentY < 25.3 /* further in it is a pass to an empty spot */ && !T.offs && M.up(T) >= 0 && M.path.some(q => q[1] * T.dir > 45); T.after = T.sent || was; } // their own dump is on its way in, and nobody has touched it yet
+    for (const T of M.teams) { const was = T.sent; T.sent = !!pk.dump && !pk.c && !!pk.from && pk.from[2] === T.id && pk.from[1] * T.dir > 0 && pk.sentY < 28 /* he may have skated on over the line; further in it is a pass to an empty spot */ && !T.offs && M.up(T) >= 0 && M.path.some(q => q[1] * T.dir > 45); T.after = T.sent || was; } // their own dump is on its way in, and nobody has touched it yet
     for (const T of M.teams) {
       let b = null, bt = 1e9, sec = null, st = 1e9;
       for (const p of T.sk) { let [t, x, y] = reach(p, M.path); p.rt = [t, x, y]; const adj = t - (p === T.chaser ? 0.18 : 0); if (adj < bt) { sec = b; st = bt; bt = adj; b = p; } else if (adj < st) { st = adj; sec = p; } }
