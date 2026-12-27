@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 45.
+Round 46: practice drills with an end, and in the career (item 1 of "Next"). Branch `claude/round-46`, since 27 Dec 2026, 08:03 UTC.
 
 The critic's last round was 40, the next are 50 and 55, every fifth. 45 was left out: the owner wants target practice, done in round 45, and the first three of "Next" before it (27 Dec 2026).
 
@@ -12,13 +12,11 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 
 ## Next
 
-1. **Practice drills with an end, and in the career (B, screens and play).** Agreed by the owner on 26 Dec 2026. Large: the two drills first, the career after that, if it does not fit one round.
-   - Target practice, the third, is there since round 45: `Target` in `js/target.js`, five pucks and up to 10 points (`M.points`), about 30 s, with `targets()` and `aimsOver()` in `main.js` for the page. For the career it would take the person's own team and an aim, say 4 points: somebody who taps right makes 4.3 without one-timers, somebody who only presses Shoot 0.7. Whether it is fun is for the owner to say.
-   - Shootout: three shots each, no sudden death, a tie is a tie. Mostly there (`shootout.js`, `duel` in `main.js`). Power play: three attacks, 5 on 4, each over with a goal, a clear, a covered puck or when its time is up; the aim is to score at least once. Mostly there (`drill` in `main.js`), but it has no end yet; practice without end stays.
-   - In the career now and then beside a big game, one drill, picked by the game: the shootout against the next opponent's own shooters and goalie, the power play with the person's own lines, or target practice. Always to be skipped, never in the way, on the page where one gets ready, where nothing runs down.
-   - One go, also when the page is closed in the middle. A small payment if the aim is met, nothing lost if not. Nothing on ratings: it would upset how hard games are and make skipping a mistake.
-   - To be settled while building: which games are big, how often, how much, the time limit. Careers must not get shorter by more than a game or two (`test/climb.js`), and nobody should have to practise to keep up.
-   - Left for later: faceoffs, breakaways alone, penalty killing, keep-away.
+1. **Target practice seen from behind the shooter (B, camera and play).** Asked for by the owner on 27 Dec 2026, who had imagined it with the camera of a breakaway, not from above as round 45 built it. Comes before the defencemen.
+   - The camera stands low behind the shooter and looks at the net, as `shotcam.js` does on a breakaway and in the shootout, in 3D and in the classic look. The net is then large, so aiming at the part that is lit is easier to see and to do.
+   - The passes are the hard part: a one-timer needs the passer and the puck in the picture before it comes, also on an upright phone. So the spots of passers and shooters may move (a passer ahead of the shooter, at the side or behind the net), and the camera may stand a little higher or further back than on a breakaway. Between two pucks it goes over calmly to the next spot, or cuts.
+   - What a finger means is what it means on a breakaway from that camera, and points, five pucks and the best result stay as they are. Practice in the career (round 46) uses the same `targets()`, so it gets the camera by itself; its aim there, 4 points, was met 57% of the time by an ordinary person's bot (`test/drills.js aims`). If it gets easier or harder to hit, set `DRILLS.target` in `climb.js` again.
+   - Done when: every pass can be seen from the moment it leaves, upright and sideways, on a small phone too; somebody who taps exactly what is lit hits about as often as now or more, first time too, and only pressing Shoot stays far behind (`test/target.js`); nothing of it is left in a normal game, and breakaways and the shootout are as they were. Pictures of it beside one of a breakaway go into the report.
 2. **Defencemen who shoot (B, gameplay).** Moved up by the owner on 27 Dec 2026. 8 under "Found by the critic", with what is there to try and when it is done. Somebody in front of the net comes first.
 3. **Power plays of the computer that get going (B, gameplay).** Moved up by the owner on 27 Dec 2026. 1 under "Found by the critic". May go together with the one before.
 4. **Win back more dumped pucks (B, gameplay).** Moved up by the owner on 27 Dec 2026, to come after the power plays. 5 under "Found by the critic".
@@ -89,6 +87,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - It matters less than it looks: 45% of the shots by a man alone go in, 38% with a man 4 ft from him or nearer (`test/slot.js`, 120 games). A third of it is power plays, where it is right, and in a good part of the rest he is skating away from the net.
 - Shots after Laine, Matthews and Bedard: dropped by the owner
 - Playing from the side view
+- More practice drills: faceoffs, breakaways alone, penalty killing, keep-away. Left for later when target practice, the power play of three attacks and the shootout of three each were built (rounds 45 and 46), until it is known whether those are fun
 - Shorter games in the career: periods of 1, 1½ and 2 minutes instead of 1, 2 and 2½, the title like the NHL. Later, by the owner on 26 Dec 2026: waits until they bring it up again, after more games in Liiga and the NHL, where the longer ones felt a bit drawn out, above all lost ones. A whole game took 4.0, 5.6, 7.4 and 9.3 minutes with periods of 1, 1½, 2 and 2½ (`whole.js`, four games each). It turns round "Longer games in harder leagues" in `docs/career.md`, and `even`, `slope` and the `how` of the tasks are measured again for it. A faster game was advised against: less time to see a pass, and the scoring balance goes with it
 - The Liiga's sweaters beside pictures: they stay as they are for now, by the owner on 26 Dec 2026, until pictures turn up or one looks wrong. What is left of the item of round 34. Main colours are the clubs' own, but how the stripes and shoulders run, and pants, helmets and gloves, are from memory or the usual pattern, but for KooKoo, set right on 26 Dec 2026 after photographs of this season. Seen as well: Kärpät black and yellow at home (2023, fits), Lukko golden yellow with thin navy stripes away (2025) and Tappara with orange shoulders edged in white at home (2021), both from before the new sweaters these two have this season, so not copied. No usable picture yet of the other 13. Of the NHL the stripes of Tampa Bay, Washington, Columbus and Vancouver and the helmets of Montreal and Florida are as unsure. Wikimedia (`thumb.wikimedia.org` is allowed now) turns a session away after some seven pictures, so a few at a time, or pictures from the owner. `test/kits.js` shows ours to lay beside them.
 
