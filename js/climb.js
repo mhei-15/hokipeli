@@ -272,7 +272,7 @@ function invite(S) {
 }
 const fee = d => { const t = TIER(d.i), u = [10, 100, 1000][t]; return Math.max(u, Math.round(TIERS[t].win * WARM.worth / DRILLS[d.k].how / u) * u); }; // what it pays
 // What is offered now, or null: only until the next game, and as long as that opponent is there. Money makes no difference, or it would come and go in the shop under a finger
-const warm = S => { const d = S.drill; return d && !d.on && d.at === S.log.length && !S.game && (d.title ? final(S) : asks(S, TIER(d.i)) === d.i) ? { ...d, pay: fee(d), why: d.title ? 'title' : why(S, d.i) } : null; };
+const warm = S => { const d = S.drill; return d && !d.on && d.at === S.log.length && !S.game && (d.title ? final(S) : asks(S, TIER(d.i)) === d.i && why(S, d.i)) ? { ...d, pay: fee(d), why: d.title ? 'title' : why(S, d.i) } : null; };
 const train = S => { if (!warm(S)) return false; S.drill.on = 1; return true; }, reached = S => { if (S.drill && S.drill.on === 1) S.drill.met = true; }; // it begins: from here on it is used up; and its aim is reached, which nothing can undo
 // it is over, to its end or left in the middle. Returns what it has paid
 function trained(S) { const d = S.drill; if (!d || d.on !== 1) return 0; d.on = 2; const v = d.met ? fee(d) : 0; S.money += v; return v; }

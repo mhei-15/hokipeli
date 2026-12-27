@@ -8,6 +8,7 @@ Front page, settings, strip and scoreboard, the result, how to play, notes, soun
 - On an artifact page with a database notes also go to its collection `notes`, for a session to read (`db_list`). To see one: save its `data` in a file, then `node test/note.js <file>`.
 - `window.claude` exists only when the game runs as a claude.ai artifact. Everywhere else the season is in localStorage only. The two do not sync: "Back up or move this season" on the Game tab carries it over as text.
 - `sw.js` always starts the stored copy, then looks for a new one and stores it only when every file has arrived. `app.js` reloads the page for it at the menu, never in a game. So a file the game needs must be named in `index.html` (`src` or `href`), or it is missing offline.
+- A click on the result counts only if the finger came down after the result was there (`endT` in `main.js`): the tap that skips the last replay would press its button.
 - `viewport-fit=cover` is set by `app.js`, only from the home screen: in the Claude app a page that has it is drawn under the top bar. Anything at an edge of the screen needs `env(safe-area-inset-*)`.
 
 ## The look of the screens
