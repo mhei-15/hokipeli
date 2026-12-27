@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 49.
+Round 50: win back more dumped pucks (5 under "Found by the critic"). Branch `claude/round-50`, entered 27 Dec 2026, 13:16 UTC. Last round: 49.
 
 The critic's last round was 40, the next are 51 and 55. 45 was left out and 50 moved to 51: the owner wants practice, defencemen who shoot, power plays and winning back dumped pucks first (27 Dec 2026). Round 50 takes the first of "Next".
 
