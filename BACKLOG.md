@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 40.
+Round 41: passes as good as the passer's position (1 under "Next"). Branch `claude/round-41`. Began 27 Dec 2026, 00:20 UTC.
 
 The critic's last round was 40, the next are 45 and 50, every fifth.
 
