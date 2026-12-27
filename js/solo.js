@@ -37,6 +37,9 @@ const KNOWS = { part: 0.4, read: 0.06, miss: 0.4 };
 // Where a swipe at a corner of the net sends the puck: how far from the middle, how high at the top and along the ice, in feet
 const SPOT = { X: 2.35, TOP: 3.2, LOW: 0.4 }, spot = (aim, high) => [aim * SPOT.X, aim ? high > 0 ? SPOT.TOP : SPOT.LOW : 0.1];
 
+// how far to the side of him, across the rink, a shot leaves p's stick when he goes towards e
+const stick = (p, e) => (p.a.left ? -1 : 1) * e * SET.hand;
+
 const solo = {
   // sharp: in a game their goalie is a little better than in the shootout, or breakaways alone would add a goal a game
   level(n, sharp) { this.lvN = n; this.lv = {}; for (const k in LV) this.lv[k] = LV[k][n === undefined ? 1 : n]; this.lv.slim = sharp ? 1 : SET.slim; if (sharp) { this.lv.read *= 0.88; this.lv.miss *= 0.75; } },
@@ -122,8 +125,8 @@ const solo = {
   cut(x, u = this.user) { const s = this.solo; if (!s || !s.me || s.p.team !== u || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return false; const p = s.p, m = clamp((89 - p.y * s.e) * 0.6, 8, 28), d = sgn(x - p.x); s.lane = clamp(d * Math.max(8, Math.abs(x - p.x)) + p.x, -m, m); p.deke = 0; return true; },
   // your goalie goes for a spot in the net. Once he has gone it takes him a moment to get back
   stop(x, z) { const s = this.solo; if (!s || s.me || s.wait) return false; const v = s.g.sv; if (v && this.t - v.t0 < 0.5) return false; this.goFor(clamp(x, -3, 3), clamp(z, 0, 3.8)); return true; },
-  // a tap on the puck: he picks the spot
-  sense(aim, high) { const s = this.solo, a = aim || (s.g.x - this.puck.x * 0.12 > 0 ? -1 : 1); s.aim = !aim && high < 0 ? [this.legs(), 0.1] : [a * (2.1 + this.rand() * 0.4), high > 0 || !high && this.rand() < 0.55 ? 3 + this.rand() * 0.4 : 0.3]; this.draw(); },
+  // a tap on the puck: he picks the spot, on the side where the goalie leaves more, seen from where the shot will leave the stick
+  sense(aim, high) { const s = this.solo, { p, g, e } = s, x = p.x + stick(p, e), a = aim || (x + (g.x - x) * (89 * e - p.y - 4 * e) / ((g.y - p.y - 4 * e) || e) + (this.rand() - 0.5) * 2 /* nor does he see it to the inch */ > 0 ? -1 : 1); s.aim = !aim && high < 0 ? [this.legs(), 0.1] : [a * (2.1 + this.rand() * 0.4), high > 0 || !high && this.rand() < 0.55 ? 3 + this.rand() * 0.4 : 0.3]; this.draw(); },
 
   // the wind-up of a wrist shot, as in Match.windUp()
   draw() { const s = this.solo, { p, g } = s; p.wind = CLIPS.snap.pre; p.deke = 0; p.load = 0; p.clip = { k: 'snap', t0: this.t + p.wind, a: atan2(89 * s.e - p.y, s.aim[0] - p.x) }; s.from = this.t; s.takes = this.lv.read * (2 - g.a.def) + this.gauss() * 0.045; s.readT = this.reads(); this.emit('wind', { snap: true, p }); },
@@ -146,7 +149,7 @@ const solo = {
   },
   // follows the puck from side to side and backs in as it comes, a step behind (Match.moveGoalie() without the loose pucks and passes)
   track(g, dt) {
-    const s = this.solo, pk = this.puck, e = s.e, mine = !s.me; g.down = Math.max(0, g.down - dt); (g.seen = g.seen || []).push([pk.x, pk.y, s.p.x - (s.p.a.left ? 1 : -1) * e * SET.hand]); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
+    const s = this.solo, pk = this.puck, e = s.e, mine = !s.me; g.down = Math.max(0, g.down - dt); (g.seen = g.seen || []).push([pk.x, pk.y, s.p.x + stick(s.p, e)]); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
     const [sx, sy, hx] = g.seen[0], dy = Math.max(1, 89 - sy * e), wide = x => clamp((Math.abs(x) / hyp(x, dy) - 0.15) * 2, 0, 1), dx = mine || hx === undefined ? sx : lerp(sx, hx, SET.square * (1 - wide(sx))), l = hyp(dx, dy), side = wide(dx), dep = clamp(1.4 + l * 0.085, 1.8, 5) * lerp(1, SET.flat, side), busy = g.sv && this.t - g.sv.t0 < 0.6, tx = busy ? g.x : clamp(dx / l * dep + sgn(dx) * side * SET.post, -2.9, 2.9) + (mine ? 0 : clamp(s.p.vx * this.lv.cheat, -SET.cap, SET.cap) * clamp((60 - l) / 25, 0, 1)), ty = (89 - Math.max(1, dy / l * dep)) * e, wx = (tx - g.x) * 9, wy = (ty - g.y) * 9, sp = hyp(wx, wy), m = g.down > 0.15 ? 4 : mine ? 12 : this.lv.quick * g.a.speed, k = sp > m ? m / sp : 1, ac = 70 * dt;
     g.vx += clamp(wx * k - g.vx, -ac, ac); g.vy += clamp(wy * k - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4;
     const f = -e * Math.PI / 2, to = f + clamp(angDiff(atan2(pk.y - g.y, pk.x - g.x), f), -1.15, 1.15); if (!(pk.shot && pk.shot.solo)) g.face += clamp(angDiff(to, g.face), -9 * dt, 9 * dt); s.low += ((g.down > 0.05 ? 1 : 0) - s.low) * (1 - exp(-dt * 20));
