@@ -89,6 +89,7 @@ class Target extends Match {
   // Only the shot is the person's, the passes come by themselves. A tap while the pass is on its way is a one-timer, as in a game. One from before it is not lost: he takes the pass and then shoots there
   whose(u) { return u === 0 && this.leg === 'go' && !this.fired ? this.teams[0] : null; }
   tapPass() { return null; }
+  swipe() { return null; } // here the net itself is large enough to aim at
   // the button: he picks the spot
   tapShoot(aim, high, held, u = this.user) { return this.order(null, u); }
   // a finger on the net: that spot, x across and z up in feet, as on a breakaway (solo.js)

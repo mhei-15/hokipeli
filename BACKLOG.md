@@ -6,7 +6,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 Round 55: a carrier with open ice goes to the net (item 1). Branch `claude/round-55`, begun 27 Dec 2026, 18:50 UTC.
 
-The critic's last round was 40, the next is 59, then every fifth again. 45 was left out and 50 moved: the owner wants dumped pucks (round 50), goals to watch again (51, done), the Clear button (52, done), a puck to shoot with (53, done, for the trial page only), northern lights for the best gear (54, done), the carrier with open ice (55), a break between periods (56), a hard career (57) and goalies who play the puck (58) first (27 Dec 2026).
+The critic's last round was 40, the next is 59, then every fifth again. 45 was left out and 50 moved: the owner wants dumped pucks (round 50), goals to watch again (51, done), the Clear button (52, done), a puck to shoot with (53, done), northern lights for the best gear (54, done), the carrier with open ice (55), a break between periods (56), a hard career (57) and goalies who play the puck (58) first (27 Dec 2026).
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
@@ -124,6 +124,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - It matters less than it looks: 45% of the shots by a man alone go in, 38% with a man 4 ft from him or nearer (`test/slot.js`, 120 games). A third of it is power plays, where it is right, and in a good part of the rest he is skating away from the net.
 - Shots after Laine, Matthews and Bedard: dropped by the owner
 - Playing from the side view
+- The puck to shoot with (round 53) for clears and dumps too: a swipe for the side, pulled back for a hard one, and the boards or the corners on the puck in place of the net. Later, until the swipe at the net has been played for a while. Not known yet: whether a swipe near the edge of the screen sets off a gesture of the phone's own. After a pull back 86 in 100 swipes find their corner, where 90 were asked for
 - The other two All-Star teams after the title, so that a career goes on to a second and a third one. Later, by the owner on 27 Dec 2026: waits until "All-Stars of a decade play for the title" has been played and the owner knows whether one wants more of it
 - More practice drills: faceoffs, breakaways alone, penalty killing, keep-away. Left for later when target practice, the power play of three attacks and the shootout of three each were built (rounds 45 and 46), until it is known whether those are fun
 - Shorter games in the career: periods of 1, 1½ and 2 minutes instead of 1, 2 and 2½, the title like the NHL. Later, by the owner on 26 Dec 2026: waits until they bring it up again, after more games in Liiga and the NHL, where the longer ones felt a bit drawn out, above all lost ones. A whole game took 4.0, 5.6, 7.4 and 9.3 minutes with periods of 1, 1½, 2 and 2½ (`whole.js`, four games each). It turns round "Longer games in harder leagues" in `docs/career.md`, and `even`, `slope` and the `how` of the tasks are measured again for it. A faster game was advised against: less time to see a pass, and the scoring balance goes with it
@@ -215,10 +216,4 @@ Round 40 found two more, 16 and 17, and a fault that stands under "To be checked
 
 ## Waiting to be tried
 
-- **A puck to shoot with, and a net on it to aim at (B; round 53).** On `next` and the trial page, not in `main`, until the owner has played it. Picture: `lab/puck.jpg` on `next`; how it works and what is decided is in `docs/play.md` there, and "How to play" has it too.
-   - First try, 27 Dec 2026: the goalie was in the net as an outline, where the shooter sees him. Following him was too much effort for the owner, so he is out of it: the net is drawn after a real goal, never changes and is only there to aim at. Where he leaves room is seen on the ice.
-   - What to look at: whether the swipe comes easily to the thumb and goes to the corner that was meant, and whether the net is right. Whether a swipe to the edge of the screen sets off a gesture of the phone's own could not be tried.
-   - Measured (27 Dec 2026, an ordinary person's bot): a swipe at the side the goalie leaves open, high or low at random, scores 22% on Normal and 25% on Hard, a tap from the same chances 20% and 15%, a swipe at random 15% and 17%. In whole games (200 each) tapping only 2.4 to 1.0 on Normal and 1.8 to 1.2 on Hard, the same games to the bit as before; swiping at the most open corner every time 3.0 to 0.9 and 2.2 to 1.2; at random 2.2 to 1.0 and 1.6 to 1.2.
-   - Taps of a hurried thumb that are taken for swipes: 1 in 2000. Swipes that go to the corner they were meant for: 95 in 100, and after a pull back 86, as from further down the corners lie closer together. That is below the nine in ten that was asked for. The thumb in that test is a guess.
-   - If it is to go into `main`: merge `claude/round-53` there. "Take it out": revert its merge on `next`.
-   - Left for later, if it is liked: the same for clears and dumps, with a swipe for the side and a pull back for a hard one, and a ghost of the boards or the corners in place of the net.
+Nothing.
