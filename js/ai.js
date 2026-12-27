@@ -633,10 +633,10 @@ const AI = {
     if (X.O.out && best.k !== 'shoot' && me.y < 25 && me.y > -86 && held > 0.25 && !M.crowded(c, 9) && (me.y > 0.5 || press > 0.25 || M.rand() < 0.05)) { M.hurl(c); return; }
     // pass
     for (const m of T.sk) {
-      if (m === c || m.stun > 0) continue; const l = X.me(m), [tx, ty] = M.lead(c, m, 65), lx = tx * d, ly = ty * d, L = hyp(tx - pk.x, ty - pk.y);
+      if (m === c || m.stun > 0) continue; const l = X.me(m), [tx, ty] = M.lead(c, m, 65), lx = tx * d, ly = ty * d, L = hyp(tx - pk.x, ty - pk.y), u = M.awkward(c, atan2(ty - pk.y, tx - pk.x)); // behind his back it is soft and goes wide
       if (me.y > 26 && (l.y < 27.5 || ly < 27)) continue; // once in, it stays in
       if (mid && ly < me.y - 5 && !back) continue; if (L < 7 || L > 105) continue; if (ly > 25 && (T.offs || (me.y < 25.3 && T.sk.some(p => p !== c && X.me(p).y > 26)))) continue; if (me.y < 0 && ly > 24 && L > 70) continue;
-      let P = lane(M, T, pk.x, pk.y, tx, ty, clamp(44 + L * 0.62, 50, 86)) * (1 - L * 0.0016); let sep = 99; for (const o of O) { const q = X.me(o); sep = Math.min(sep, hyp(q.x + q.vx * 0.3 - lx, q.y + q.vy * 0.3 - ly)); }
+      let P = lane(M, T, pk.x, pk.y, tx, ty, M.pace(L, u)) * (1 - L * 0.0016) * (1 - u * (0.12 + L * 0.006)); let sep = 99; for (const o of O) { const q = X.me(o); sep = Math.min(sep, hyp(q.x + q.vx * 0.3 - lx, q.y + q.vy * 0.3 - ly)); }
       P *= clamp(0.62 + sep * 0.045, 0.6, 1);
       if (me.y < -60 && Math.abs(pk.x) < 40 && ly < -62 && Math.abs(lx) < 18 && Math.abs(me.x) > 18 && ly > -86) P *= 0.75; // no pucks through your own slot
       let val = threat(lx, ly) * (0.8 + Math.min(sep, 14) * 0.028); if (ly > 50 && xg(lx, ly) > 0.07 && Math.abs(lx - me.x) > 14) val += 0.03; // cross-ice, goalie has to move

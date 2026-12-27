@@ -149,6 +149,9 @@ const WITH = 0.8; // how much of the way of a carrier close to the net the goali
 // How often a shot does not come off with a checker right on the shooter: a one-timer in front of the net, any other from the doorstep (DOOR: that many feet out).
 // MILD: so much of it when a person's man checks one of the computer's. In full it took a third of the computer's goals on Hard
 const TIED = { ONE: 0.9, SHOT: 0.6, DOOR: 16, MILD: 0.35 };
+// A pass from an awkward position (awkward()), as seen from his chest and from the side the puck is on. ACROSS, OUT: how far round he passes as well as straight ahead, across his body and away from it, in radians, and
+// over how much more it gets as bad as it can be. BACKHAND: what the other side of the blade costs. SOFT: how much of its speed the worst one loses, WIDE: how far off it goes (radians, one sigma)
+const TURNED = { ACROSS: [1.75, 1.2], OUT: [1.15, 1.3], BACKHAND: 0.15, SOFT: 0.37, WIDE: 0.1 };
 const EASE = 0.12; // feet a goalie reaches less for shots from further out, which makes up for what the ones above cost ordinary players
 const STICK = 0.2; // how much less often the sticks of a team with a slack of 1 get to a pass or to the puck of a man
 // Two men on whoever has the puck: one leans on him, the other goes for the puck, and he is not to get away with it for long. NEAR: how close both have to be, in feet. FROM: seconds until it tells.
@@ -175,7 +178,7 @@ class Match {
     this.user = opts.user === undefined ? 0 : opts.user; const people = opts.people || (this.user < 0 ? [] : [this.user]), two = people.length > 1; // people: the teams played by somebody
     if (two && !opts.seed) throw new Error('Two people need the same seed, and not 0, or each phone throws dice of its own'); this.periodLen = opts.period || G.period;
     // the computer side: slower reads and softer sticks on easy, sharper on hard
-    const L = [[0.5, 0.52, 2.4, 1.1], [0.2, 0.7, 1.5, 0.54], [0.06, 0.86, 1.1, 0.37]][!people.length || opts.level === undefined ? 2 : opts.level], soft = people.length ? L[3] : 0; this.lag = L[0]; this.fuzz = L[2];
+    const L = [[0.5, 0.5, 2.4, 1.1], [0.2, 0.67, 1.5, 0.54], [0.06, 0.81, 1.1, 0.37]][!people.length || opts.level === undefined ? 2 : opts.level], soft = people.length ? L[3] : 0; this.lag = L[0]; this.fuzz = L[2];
     this.t = 0; this.clock = this.periodLen; this.period = 1;
     this.ev = [];
     this.teams = opts.teams.map((d, i) => ({
@@ -928,16 +931,25 @@ class Match {
     return [tx, ty, t];
   }
 
+  // How awkward is a pass that way for him, 0 to 1? Straight ahead and across his body it is not, out to the side the puck is on a little, behind his back it is
+  awkward(c, a) {
+    const pk = this.puck, hs = c.a.left ? 1 : -1, fore = ((pk.y - c.y) * cos(c.face) - (pk.x - c.x) * sin(c.face)) * hs > -0.8, r = angDiff(a, c.face) * (fore ? hs : -hs), [from, over] = r < 0 ? TURNED.ACROSS : TURNED.OUT;
+    return clamp(clamp((Math.abs(r) - from) / over, 0, 1) + (fore ? 0 : TURNED.BACKHAND), 0, 1);
+  }
+  // how hard a pass over l feet comes off his stick
+  pace(l, u) { return clamp(44 + l * 0.62, G.passMin, G.passMax) * (1 - TURNED.SOFT * u); }
+
   pass(c, m, pt, sp) {
     const pk = this.puck, T = c.T, opp = this.teams[1 - c.team];
     if (c.wind > 0) c.wind = 0; c.deke = 0; c.fling = null; if (c.pos === 'G') { this.letGo(c); c.how = ''; c.reb = this.t + 0.6; c.playT = this.t + 3; }
     const d0 = hyp((pt ? pt[0] : m.x) - pk.x, (pt ? pt[1] : m.y) - pk.y);
-    let v = clamp(44 + d0 * 0.62, G.passMin, G.passMax); if (pt) v = clamp(26 + d0 * 0.55, 30, 84); if (sp) v = sp;
+    const [wx, wy] = pt || this.lead(c, m, 65), u = sp || c.pos === 'G' ? 0 : this.awkward(c, atan2(wy - pk.y, wx - pk.x)); // by the way it goes, not by where the man is now, and as decide() reckons it. Clears and dumps come with a speed of their own, and the goalie turns to where he plays it
+    let v = this.pace(d0, u); if (pt) v = clamp(26 + d0 * 0.55, 30, 84) * (1 - TURNED.SOFT * u); if (sp) v = sp;
     const [tx, ty] = pt || this.lead(c, m, v);
     let near = 99, hunt = 0; for (const o of opp.sk) { const q = hyp(o.x - c.x, o.y - c.y); near = Math.min(near, q); if (o.hunt) hunt = Math.max(hunt, clamp((14 - q) / 7, 0, 1)); } // hunted by a pressing team, the pass is hurried
-    const a = atan2(ty - pk.y, tx - pk.x) + this.gauss() * 0.017 * (1.35 - 0.7 * (m && m.a.chem !== undefined && c.a.chem !== undefined ? Math.min(c.a.chem, m.a.chem) : 0.5)) * (2.1 - c.a.pass) * Math.max(near < 5 ? 1.8 : 1, 1 + hunt * 7), d = hyp(tx - pk.x, ty - pk.y);
+    const a = atan2(ty - pk.y, tx - pk.x) + this.gauss() * 0.017 * (1.35 - 0.7 * (m && m.a.chem !== undefined && c.a.chem !== undefined ? Math.min(c.a.chem, m.a.chem) : 0.5)) * (2.1 - c.a.pass) * Math.max(near < 5 ? 1.8 : 1, 1 + hunt * 7) + (u ? this.gauss() * TURNED.WIDE * u * (2 - c.a.pass) : 0), d = hyp(tx - pk.x, ty - pk.y);
     // lift it over a stick in the middle of the lane
-    let sauce = false; if (d > 16 && d < 75) for (const o of opp.sk) { const q = segNear(pk.x, pk.y, tx, ty, o.x, o.y); if (q[1] < 4 && q[0] > 0.2 && q[0] < 0.72) sauce = this.rand() < 0.3 + (c.a.pass - 1) * 2; }
+    let sauce = false; if (d > 16 && d < 75) for (const o of opp.sk) { const q = segNear(pk.x, pk.y, tx, ty, o.x, o.y); if (q[1] < 4 && q[0] > 0.2 && q[0] < 0.72) sauce = this.rand() < (0.3 + (c.a.pass - 1) * 2) * (1 - u); }
     pk.c = null; pk.shot = null; pk.dump = !!pt; pk.sentT = this.t; pk.z = pk.vz = pk.wob = 0; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team];
     pk.pass = { by: c, to: pt ? null : m, t0: this.t, dur: d / v, tried: new Set(), sauce, len: d, sharp: !pt && pk.y * T.dir > 50 && (pk.y * T.dir > 78 || 89 - pk.y * T.dir < Math.abs(pk.x)) && Math.abs(tx) < 18 && ty * T.dir > 55 && ty * T.dir < 87 };
     c.noTouch = pt ? 0.6 : 0.4; c.clip = { k: 'pass', t0: this.t, a };
