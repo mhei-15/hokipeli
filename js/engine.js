@@ -177,8 +177,8 @@ const IRON = { POST: 3.05, BAR: 4, R: 0.2, H: 0.225, BACK: 0.2 };
 const meet = (x, y, dx, dy, r, far) => { const a = dx * dx + dy * dy, b = x * dx + y * dy, c = x * x + y * y - r * r, q = b * b - a * c; if (b >= 0 || q < 0) return 9; const t = c <= 0 ? 0 : (-b - Math.sqrt(q)) / a; return t <= far ? t : 9; };
 // A shot at a corner that was picked with a swipe (swipe, gap). WIDE: half as wide as the goalie looks, in feet, on his feet and down on his pads: along the ice, up high on the blocker's side, and up high on the glove's.
 // What is left beside him, to the post, is the gap. NONE: with so much of it he stops as much as of a tapped shot, and NEAR: with so much less from close in, where he has less time (not off a pass); for every foot more he reaches PULL ft less, for every foot less so much further, at most MOST either way.
-// SURE: how far off it goes, against a tapped shot. LOAD: how long the stick stays back at most while the finger is, in seconds, WRIST, SLAP: and how long before the shot it waits there
-const PICK = { WIDE: [[1.5, 1.35, 1.25], [2.3, 0.7, 0.6]], NONE: 1.25, NEAR: 0.35, PULL: 2.4, MOST: 1.6, SURE: 0.75, LOAD: 0.6, WRIST: 0.1, SLAP: 0.2 };
+// LESS: how much of what a corner shows less than the best one is taken off once more. SURE: how far off it goes, against a tapped shot. LOAD: how long the stick stays back at most while the finger is, in seconds, WRIST, SLAP: and how long before the shot it waits there
+const PICK = { WIDE: [[1.5, 1.35, 1.25], [2.3, 0.7, 0.6]], NONE: 1.25, NEAR: 0.35, PULL: 2.4, MOST: 1.6, SURE: 0.75, LESS: 1.2, LOAD: 0.6, WRIST: 0.1, SLAP: 0.2 };
 const FETCHED = 1, BLOCKED = 1; // somebody dumps the puck in: how much he minds, in seconds, that their goalie gets to it, and that a stick is in the way at the line
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
@@ -824,7 +824,7 @@ class Match {
     if (c && c.team === T.id) {
       if (c.pos === 'G' || !(c.wind > 0) || c.fling || !c.clip || s && s.p === c) return null;
       if (back) { if (c.clip.k !== 'slap' && this.bomb(c)) this.windUp(c, 'slap', c.clip.a); c.load = this.t + PICK.LOAD; return { k: 'back' }; }
-      c.shotAim = aim; c.shotHigh = high; c.pick = true; c.seen = [aim, high, this.gap(...this.eye(c), this.teams[1 - T.id].g, aim, high > 0)]; c.load = 0; // seen: how it looked when the finger went
+      c.shotAim = aim; c.shotHigh = high; c.pick = true; c.seen = [aim, high, this.room(c, aim, high > 0)]; c.load = 0; // seen: how it looked when the finger went
      
     } else { if (!q || q.k !== 'shoot') return null; if (back) { q.back = 1; return { k: 'back' }; } q.aim = aim; q.high = high; q.pick = true; if (q.back) q.back = 2; }
     T.held = false; return { k: 'shoot', aim, high }; // the finger is on its way over the glass: it does not hold the shot any more
@@ -862,7 +862,7 @@ class Match {
     const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
     pk.c = null; pk.pass = null; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
     pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: 0, delay: 0, counted: false };
-    if (c.pick && !opp.out) { const now = this.gap(...this.eye(c), g, side, up), W = c.seen; pk.shot.open = W && W[0] === aim && aim ? (now + W[2]) / 2 : now; } c.pick = false; c.seen = null;
+    if (c.pick && !opp.out) { const W = c.seen; pk.shot.open = W && W[0] === aim && aim ? (this.gap(...this.eye(c), g, side, up) + W[2]) / 2 : this.room(c, side, up); } c.pick = false; c.seen = null;
     this.loft(Math.max(0, tz + this.gauss() * (0.28 + d * 0.018) * (2 - c.a.shot) * (slap ? 1.2 : 1)), Math.abs(gy - pk.y) / Math.max(0.2, Math.abs(sin(a)))); pk.wob = slap ? 0.5 * this.rand() : 0;
     T.st.att++; this.touch(c);
     this.emit('shot', { v, slap: !!slap, one: !!one, p: c, d });
@@ -881,6 +881,11 @@ class Match {
   gap(ex, ey, g, side, high) {
     const S = this.sight(ex, ey, g), i = side > 0 ? 1 : 0, o = S.posts[i][0] > S.posts[1 - i][0] ? 1 : -1, glove = (g.a.left ? 1 : -1) === o; // o: that post is on the right of the picture (1) or the left. He looks the other way, so his left hand is on the right
     return o * (S.posts[i][0] - S.g[0]) - PICK.WIDE[S.down][high ? glove ? 2 : 1 : 0] * S.g[1];
+  }
+
+  // The same for the one with the puck, as it counts for his shot: a corner that shows less than the best one is the one their goalie minds, and counts for less again
+  room(c, side, high) {
+    const e = this.eye(c), g = this.teams[1 - c.team].g, own = this.gap(...e, g, side, high); let best = own; for (const s of [-1, 1]) for (const h of [false, true]) best = Math.max(best, this.gap(...e, g, s, h)); return own - PICK.LESS * (best - own);
   }
 
   // sends the shot up so that it comes down to height z after l feet: it rises off the ice and drops again on the way
