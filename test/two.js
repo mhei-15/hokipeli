@@ -25,7 +25,7 @@ function person(u, r, how) {
     else if (r() < 0.6) { tap('tapPass', best.x, best.y); if (best.y * d > 50 && best.y * d < 85 && r() < 0.35) tap('tapShoot', 0, 0, false); }
   };
 }
-const ARGS = { swipe: 3, tapPass: 2, tapShoot: 3, lift: 0, fire: 2, cut: 1 }, act = (M, u, f, a) => { a = a.slice(); a.length = ARGS[f]; return M[f](...a, u); }; // the team comes last
+const ARGS = { swipe: 3, tapPass: 2, tapShoot: 3, lift: 0, cut: 1 }, act = (M, u, f, a) => { a = a.slice(); a.length = ARGS[f]; return M[f](...a, u); }; // the team comes last
 const print = M => [M.sum(), ...M.teams.flatMap(T => [T.g.x, T.g.y, T.g.vx, T.g.how, T.g.down]), M.t, M.rs, M.state, M.puck.x, M.puck.y, M.puck.z, ...M.teams.flatMap(T => [T.score, T.held, T.queue ? T.queue.k : '-', ...T.sk.flatMap(p => [p.x, p.y, p.vx, p.face])])].join();
 const CHECK = E.CHECK !== '0'; let bad = 0; const ok = (what, yes) => { if (!yes) bad++; console.log(yes ? 'ok ' : 'BAD', what); };
 

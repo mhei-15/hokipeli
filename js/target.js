@@ -101,8 +101,8 @@ class Target extends Match {
 // Which way that shows the net largest hangs on the shape of the screen, so a few hundred ways are tried, once: OFF how far beside the net he is seen (radians), UP how high the camera is, BACK how far behind him.
 // Upright it comes out higher up, with him below the net, sideways lower, with him beside it, on the side away from the puck
 const OFF = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6], UP = [10, 13, 16, 20, 24], BACK = [20, 25, 31];
-// who and what has to be seen: from x0 to x1 (across, about the middle of it), y, up to z. LD and RD, the net, the shooter with his stick and the step he takes, and his body alone
-const SEE = [[...FROM.LD, 2.8, 7.5], [...FROM.RD, 2.8, 7.5], [0, 89, 3.2, 4.2], [...AT, 4.6, 7.5], [...AT, 3.2, 7]];
+// who and what has to be seen: from x0 to x1 (across, about the middle of it), y, up to z. LD and RD, the net, the shooter with his stick and the steps he takes, and his body alone
+const SEE = [[...FROM.LD, 2.8, 7.5], [...FROM.RD, 2.8, 7.5], [0, 89, 3.2, 4.2], [AT[0], AT[1] - 1.8, 4.6, 7.5], [...AT, 3.2, 7]];
 // W, H: the size of the picture, top: how much of it the scoreboard takes, box: where the puck and its net begin, { x, y, left }, x the edge towards the middle, y the upper one. Returns a pose as shotcam.js knows it
 function stand(W, H, top, box) {
   const L = W * 0.01, R = W * 0.99, E = H * 0.95, free = [[L, R, E], [L, R, Math.min(E, box.y)], box.left ? [box.x, R, E] : [L, box.x, E]]; let best = null, any = null, most = 0;
