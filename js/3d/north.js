@@ -11,7 +11,7 @@ const WAVE = { wait: 0.25, on: 0.17, glow: 0.75, again: 1.5, times: 2 };
 
 // How brightly the gear of this man shines, 0 to 1. From the scorer to those who passed to him, then to the others and last to the goalie
 function shine(M, p) {
-  const T = p.T, i = M.teams.indexOf(T), t = i < 0 ? -1 : M.t - M.teams[1 - i].g.sad - WAVE.wait, g = M.goals && M.goals[M.goals.length - 1]; if (!(t > 0) || t > WAVE.times * WAVE.again + 2 || M.state === 'play' && !M.phase) return 0;
+  const T = p.T, i = M.teams.indexOf(T), t = i < 0 ? -1 : M.t - M.teams[1 - i].g.sad - WAVE.wait, g = M.goals && M.goals[M.goals.length - 1]; if (!(t > 0) || t > WAVE.times * WAVE.again + 2 || M.state === 'play' && M.phase !== 'after') return 0; // never while somebody plays, nor in the next attempt of a shootout
   const first = g ? [g.who, ...g.as] : [], rank = q => q === T.g ? 9 : first.includes(q.a) ? first.indexOf(q.a) - 5 : T.sk.indexOf(q), n = T.sk.reduce((k, q) => k + (q !== p && rank(q) < rank(p) ? 1 : 0), 0);
   let v = 0; for (let k = 0; k < WAVE.times; k++) { const u = (t - k * WAVE.again - n * WAVE.on) / WAVE.glow; if (u > 0 && u < 1) v = Math.max(v, Math.sin(Math.PI * Math.sqrt(u)) ** 2); } return v;
 }
@@ -35,6 +35,6 @@ const VERT = `layout(location=0) in vec4 aPos; layout(location=1) in vec2 aHow; 
 const FRAG = `in vec3 vQ; in float vK; in vec2 vP; out vec4 o; uniform float uTime; uniform vec2 uPuck;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 void main() { float u = vQ.y, s = vQ.z, v = vQ.x + u * .5 * sin(s * .55 + uTime * 2.), fold = noise(vec2(s * 1.1, uTime * 1.3 + v)), h = clamp(v * .5 + .5 + (fold - .5) * .5, 0., 1.); vec3 c = mix(mix(vec3(.04, .78, .5), vec3(.12, .55, .95), smoothstep(.25, .6, h)), vec3(.55, .25, .92), smoothstep(.55, .9, h));
-  o = vec4(c, min(vK, .8) * pow(1. - u, 1.35) * smoothstep(1., .4, abs(v)) * (.74 + .5 * fold) * smoothstep(1.4, 4.5, length(vP - uPuck))); }`;
+  o = vec4(c, min(vK, .8) * pow(max(1. - u, 0.), 1.35) * smoothstep(1., .4, abs(v)) * (.74 + .5 * fold) * smoothstep(1.4, 4.5, length(vP - uPuck))); }`;
 root.North3D = { Ribbons, shine, VERT, FRAG, SIZE, RIBBON, WAVE };
 })(typeof window !== 'undefined' ? window : globalThis);
