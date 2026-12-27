@@ -131,7 +131,7 @@ const solo = {
   // the wind-up of a wrist shot, as in Match.windUp()
   draw() { const s = this.solo, { p, g } = s; p.wind = CLIPS.snap.pre; p.deke = 0; p.load = 0; p.clip = { k: 'snap', t0: this.t + p.wind, a: atan2(89 * s.e - p.y, s.aim[0] - p.x) }; s.from = this.t; s.takes = this.lv.read * (2 - g.a.def) + this.gauss() * 0.045; s.readT = this.reads(); this.emit('wind', { snap: true, p }); },
   // when their goalie has read the shot: so long after it began (from), and later if he is caught going the wrong way
-  reads() { const s = this.solo, g = s.g; return s.from + s.takes - KNOWS.read * this.known() + (g.vx * (s.aim[0] - g.x) < 0 ? Math.min(0.12, Math.abs(g.vx) * 0.018) : 0); },
+  reads() { const s = this.solo, g = s.g; s.known = this.known(); /* before this shot counts in it as well */ return s.from + s.takes - KNOWS.read * s.known + (g.vx * (s.aim[0] - g.x) < 0 ? Math.min(0.12, Math.abs(g.vx) * 0.018) : 0); },
   launch() {
     const s = this.solo, pk = this.puck, p = s.p, gy = 89 * s.e; if (s.legs) s.aim[0] = this.legs(); if (s.me) { const i = this.whither(), T = p.T; T.likes = (T.likes || [0, 0, 0, 0, 0]).map((v, k) => v * (1 - KNOWS.part) + (k === i ? KNOWS.part : 0)); } const d = hyp(pk.x, gy - pk.y), off = (2 - p.a.shot) * this.lv.wild * (0.65 + d * 0.02 + Math.abs(p.vx) * 0.02);
     const tx = s.aim[0] + this.gauss() * 0.24 * off, tz = Math.max(0, s.aim[1] + this.gauss() * 0.2 * off), a = atan2(gy - pk.y, tx - pk.x), v = G.wrist * (0.95 + this.rand() * 0.07) * (0.6 + 0.4 * p.a.shot);
@@ -182,7 +182,7 @@ const solo = {
   minder(dt) {
     const s = this.solo, { p, g, e } = s, pk = this.puck, S = pk.shot; this.reach(); if (!s.me) { if (S && !g.sv && this.t - S.t0 > 0.1) g.down = Math.max(g.down, 0.4); return; }
     const back = s.aim && pk.c === p && p.load > this.t && p.T.held; if (back) { s.from = this.t + p.wind - CLIPS.snap.pre; s.readT = this.reads(); } /* the stick is back and waits for the finger: that is no shot yet, and he can still poke at the puck */
-    else if (s.aim) { if (this.t > s.readT && !g.sv && !(S && S.done)) { const m = this.lv.miss * (1 - KNOWS.miss * this.known()); this.goFor(s.aim[0] + this.gauss() * m, s.aim[1] + this.gauss() * m * 0.8); } return; }
+    else if (s.aim) { if (this.t > s.readT && !g.sv && !(S && S.done)) { const m = this.lv.miss * (1 - KNOWS.miss * s.known); this.goFor(s.aim[0] + this.gauss() * m, s.aim[1] + this.gauss() * m * 0.8); } return; }
     if (!s.dropped && 89 - pk.y * e < s.dropAt) { s.dropped = true; g.down = 0.8; } if (pk.c !== p || p.wind > 0 && !back) return;
     const D = hyp(pk.x - g.x, pk.y - g.y); if (D > 3.2 && p.y * e < 82 && !(D < 6.5 && this.rand() < this.lv.poke * dt)) return;
     if (back) { p.wind = p.load = 0; p.clip = null; } const a = -e * Math.PI / 2 + (this.rand() - 0.5) * 2; pk.c = null; pk.last = g; pk.vx = cos(a) * 26; pk.vy = sin(a) * 26; p.noTouch = 0.6; g.reb = this.t + 0.5; g.sv = { k: 'stick', off: clamp((pk.y - g.y) * cos(g.face) - (pk.x - g.x) * sin(g.face), -1, 1), z: 0, t0: this.t, hit: this.t }; g.down = 0.6; this.emit('poke', { v: 30 }); this.leave('poke');

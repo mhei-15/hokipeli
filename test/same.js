@@ -10,7 +10,7 @@ if (process.env.PART) {
   for (let g = A; g < A + N; g++) { // two people, one with breakaways, or nobody
     const k = g % 3, M0 = new Hockey.Match(Object.assign({ teams: HockeyTeams, seed: g, period: 80, level: g % 2 + 1 }, [{ people: [0, 1], solos: true, user: process.env.PART === 'off' ? 1 : 0 }, { user: 0, solos: true }, { user: -1 }][k])); let M = M0, q = g * 7 + 1, n = 0; const sw = [-1, -1]; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
     while (M.state !== 'over' && M.period < 5) {
-      for (const T of M.teams) if (T.person) { if (M.solo && r() < 0.03) { const u = r() * 6 - 3, z = r() * 4; const t = M.solo.p.team; M.solo.me ? r() < 0.4 ? M.fire(u, z, t) : M.cut(u * 8, t) : M.stop(u, z); }
+      for (const T of M.teams) if (T.person) { if (M.solo && r() < 0.03) { const u = r() * 6 - 3, z = r() * 4; const t = M.solo.p.team; M.solo.me ? r() < 0.4 ? M.tapShoot(0, 0, true, t) : r() < 0.6 ? M.swipe(Math.abs(u) < 1 ? 0 : u < 0 ? -1 : 1, z > 2 && Math.abs(u) >= 1 ? 1 : -1, r() < 0.2, t) : M.cut(u * 8, t) : M.stop(u, z); }
         if (r() < 0.013) { const p = T.sk[Math.floor(r() * T.sk.length)]; r() < 0.3 ? (M.tapShoot(Math.floor(r() * 3) - 1, Math.floor(r() * 3) - 1, r() < 0.4, T.id), sw[T.id] = n + 6) : M.tapPass(p.x, p.y, T.id); } if (n === sw[T.id]) { const back = r() < 0.3; M.swipe(r() < 0.5 ? -1 : 1, r() < 0.5 ? -1 : 1, back, T.id); if (back) sw[T.id] = n + 20; } if (r() < 0.02) M.lift(T.id); }
       M.step(1 / 120); M.ev.length = 0; if (++n % 600 === 0) out.push(M.sum()); if (n === 9000) M = M.copy(); }
     out.push('game ' + g + ' ' + M.teams.map(T => T.score).join('-') + ' ' + M.sum()); }
