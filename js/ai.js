@@ -197,7 +197,7 @@ const AI = {
   // ================= with the puck =================
   attack(X, lead) {
     const { M, T, px, py, s } = X, pk = M.puck;
-    if (X.pp && py > 25.3 && T.entryT > 1.6) { this.umbrella(X, lead); return; } if (T.spot) { T.spot = null; for (const p of T.sk) p.spot = null; }
+    if (X.pp && py > 25.3 && T.entryT > 1.6) { this.umbrella(X, lead); return; } if (T.spot && !T.person) for (const p of T.sk) p.spot = null; T.spot = null; // the next attack begins anew, or whoever brings the puck in is still the man at the net
     const G = lead.pos === 'G'; if (G) { } else if (pk.c === lead) this.carry(X, lead); else this.chase(X, lead);
     const F = T.sk.filter(p => isF(p) && p !== lead), D = T.sk.filter(p => !isF(p) && p !== lead), lf = isF(lead);
     let fs, ds, urg = 0.85, loose = 0;
@@ -263,11 +263,12 @@ const AI = {
   // Man up and set: point, two flanks, a bumper in the middle and one at the net front (a diamond with four, two at the net with six).
   // Whoever has the puck works from the spot he is in; the others hold theirs and slide to be open.
   umbrella(X, lead) {
-    const { T, s, M } = X, n = T.sk.length, Z = n >= 5 ? [[clamp(X.px * 0.3, -9, 9), 36, 'point'], [-29, 61, 'left flank'], [29, 61, 'right flank'], [0, 63, 'bumper'], [0, 82, 'net front']] : n === 4 ? [[0, 34, 'point'], [-26, 61, 'left flank'], [26, 61, 'right flank'], [0, 80, 'net front']] : [[0, 38, 'point'], [-20, 66, 'left flank'], [20, 66, 'right flank']];
+    const { T, s, M } = X, n = T.sk.length, Z = n >= 5 ? [[0, 34, 'point'], [-29, 61, 'left flank'], [29, 61, 'right flank'], [0, 64, 'bumper'], [0, 82, 'net front']] : n === 4 ? [[0, 34, 'point'], [-26, 61, 'left flank'], [26, 61, 'right flank'], [0, 80, 'net front']] : [[0, 38, 'point'], [-20, 66, 'left flank'], [20, 66, 'right flank']];
     if (n > 5) Z.push([s * 12, 76, 'back door']);
-    if (n > 3 && !T.person) for (const z of Z) if (z[2].includes('flank') && z[0] * X.px < 0 && Math.abs(X.px) > 12) { z[0] = sgn(z[0]) * DOT[0]; z[1] = DOT[1]; } // the one on the far side waits further in, to hit it first time. A person's men stay where they have more room: he mostly has somebody else in mind
+    // The computer's point man goes along with the puck, and the man on the far side waits further in, to hit it first time. A person's men stay where they have more room: he mostly has somebody else in mind
+    if (!T.person) for (const z of Z) if (z[2] === 'point' && n > 4) { z[0] = clamp(X.px * 0.3, -9, 9); z[1] = 36; } else if (z[2].includes('flank') && n > 3 && z[0] * X.px < 0 && Math.abs(X.px) > 12) { z[0] = sgn(z[0]) * DOT[0]; z[1] = DOT[1]; }
     { const z = Z.find(z => z[2] === 'net front'), { px, py } = X, l = hyp(px, 89 - py) || 1; if (z && py > 26) { if (Math.abs(px) > 16) { z[0] = -sgn(px) * 5.5; z[1] = 83; } else { z[0] = px / l * 7.6; z[1] = 89 - (89 - py) / l * 7.6; } } } // puck on the side: at the far post, for the pass across. In the middle: between puck and goalie
-    const cost = (p, z) => { const l = X.me(p); let c = hyp(l.x + l.vx * 0.3 - z[0], l.y + l.vy * 0.3 - z[1]); if (p.slot === z[2] || p.spot === z[2]) c -= 14; const b = z[2], inner = b === 'bumper' || b === 'net front' || b === 'back door'; if (p === lead) return hyp(l.x - z[0], l.y - z[1]) - (p.spot === b ? 5 : 0) + (inner && !(Math.abs(l.x) < 13 && l.y > 52) ? 60 : 0); /* the puck stays outside unless it is in the slot already: he takes the spot he is at, and the others the rest */ if (!isF(p)) c += b === 'point' ? -12 : b.includes('flank') ? 6 : 26; else if (b === 'point') c += 18; if (side(p) && b.includes('flank') && sgn(z[0]) !== side(p)) c += 5; return c; };
+    const cost = (p, z) => { const l = X.me(p); let c = hyp(l.x + l.vx * 0.3 - z[0], l.y + l.vy * 0.3 - z[1]); if (p.slot === z[2] || p.spot === z[2]) c -= 14; const b = z[2], inner = b === 'bumper' || b === 'net front' || b === 'back door'; if (p === lead && !T.person) return hyp(l.x - z[0], l.y - z[1]) - (p.spot === b ? 5 : 0) + (inner && !(Math.abs(l.x) < 13 && l.y > 52) ? 60 : 0); /* the puck stays outside unless it is in the slot already: he takes the spot he is at, and the others the rest */ if (!isF(p)) c += b === 'point' ? -12 : b.includes('flank') ? 6 : 26; else if (b === 'point') c += 18; if (side(p) && b.includes('flank') && sgn(z[0]) !== side(p)) c += 5; return c; };
     const a = assign(T.sk, Z, cost); T.sk.forEach((p, i) => { const z = Z[a[i]]; p.spot = z[2]; if (p === lead) { T.spot = z; if (M.puck.c === p) this.carry(X, p); else this.chase(X, p); } else this.support(X, p, z, 0.85, z[2] === 'point' ? 5 : 4, lead); });
   },
 
