@@ -6,7 +6,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 Nobody. Last round: 49.
 
-The critic's last round was 40, the next are 50 and 55, every fifth. 45 was left out: the owner wants target practice, done in round 45, and the first three of "Next" before it (27 Dec 2026).
+The critic's last round was 40, the next are 51 and 55. 45 was left out and 50 moved to 51: the owner wants practice, defencemen who shoot, power plays and winning back dumped pucks first (27 Dec 2026). Round 50 takes the first of "Next".
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
