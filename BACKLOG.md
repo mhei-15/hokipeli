@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 52.
+Round 53: "A puck to shoot with, and a ghost net to aim at", on `claude/round-53`, since 27 Dec 2026, 17:02 UTC. Last round: 52.
 
 The critic's last round was 40, the next is 57, then every fifth again. 45 was left out and 50 moved: the owner wants dumped pucks (round 50), goals to watch again (51, done), the Clear button (52, done), a puck to shoot with (53, for the trial page only), the carrier with open ice (54), a break between periods (55) and goalies who play the puck (56) first (27 Dec 2026).
 
