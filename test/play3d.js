@@ -8,7 +8,7 @@ const { chromium } = require('playwright'), path = require('path'), part = proce
   if (part !== 'flow') {
     // ---- by the numbers, with the picture switched off
     await p.evaluate(() => { window.requestAnimationFrame = () => 0; }); await p.tap('#play'); await p.waitForTimeout(500); const r = await p.evaluate(() => {
-      const K = __k, v = K.view, out = { round: 0, proj: 0 }; v.look = { angle: 40, wide: 67 }; const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+      const K = __k, v = K.view, out = { round: 0, proj: 0 }; v.look = { angle: 40, wide: 70 }; const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
       const sit = (angle, res, seed) => { const D = K.M.teams.map(T => T.def), M = new Hockey.Match({ teams: D, user: 0, level: 1, period: 120, seed }), T = M.teams[0]; res = res || { mate: 0, right: 0, seen: 0, net: 0, aim: 0 }; v.look.angle = angle; v.M = M; v.rigs.clear(); v.camera(M, 0, true);
         for (let i = 0; i < 120 * 90; i++) { M.step(1 / 120); for (const e of M.ev) if (e.k === 'setup') v.camera(M, 0, true); M.ev.length = 0; v.camera(M, 1 / 120); if (i % 60 || M.state !== 'play') continue; v.shake = 0;
           for (const [x, y, z] of [[3, 40, 0], [-20, 80, 0]]) { const s = v.toScreen(x, y, z), { o, d } = v.ray(s[0], s[1]), g = [o[0] - d[0] * o[2] / d[2], o[1] - d[1] * o[2] / d[2]]; out.round = Math.max(out.round, Math.hypot(g[0] - x, g[1] - y)); }
