@@ -25,7 +25,7 @@ for(let g=0;g<N;g++){
       if(e.k==='goal'&&shot&&shot.T.id===e.team){ const s=shot,t=e.team; add(t,'goals'); add(t,'goals '+(s.solo?'on a breakaway':s.how)); if(s.one)add(t,'goals by one-timer'); if(s.seam)add(t,'goals after a pass across'); if(s.low)add(t,'goals after a pass from below'); if(s.reb)add(t,'goals off a rebound'); if(s.near>10)add(t,'goals with nobody within 10 ft of the shooter'); }
     }
     M.ev.length=0;
-    if(M.solo){ const s=M.solo; if(s.me&&89-s.p.y<18)M.fire((M.rand()<.5?-1:1)*2.3,M.rand()<.5?3.1:.5); if(!s.me&&s.cue&&!s.did&&(s.did=1))M.stop(s.cue.x+(rnd()-.5)*1.4,s.cue.z+(rnd()-.5)*1.1); continue; }
+    if(M.solo){ const s=M.solo; if(s.me&&89-s.p.y<18)M.solo.aim || (M.tapShoot(0, 0, true), M.swipe(M.rand() < .5 ? -1 : 1, M.rand() < .5 ? 1 : -1)); if(!s.me&&s.cue&&!s.did&&(s.did=1))M.stop(s.cue.x+(rnd()-.5)*1.4,s.cue.z+(rnd()-.5)*1.1); continue; }
     if(M.state!=='play'){ for(const T of M.teams){const j=J[T.id]; done(T,j); j.pin=0; j.zp=0; j.in=0;} who=null; continue; }
     if(!AI&&c&&c.team===0&&c.wind<=0){ const T=M.teams[0]; if(who!==c){who=c;nx=M.t+.45+rnd()*.5;} if(M.t>=nx){ nx=M.t+.3; const d=hyp(c.x,89-c.y); let best=null,bv=-9; for(const m of T.sk)if(m!==c){const v=HockeyAI.lane(M,T,pk.x,pk.y,m.x,m.y,65)*1.2+(m.y-c.y)*.022+rnd()*.5-(c.y>25&&m.y<27?1:0); if(v>bv){bv=v;best=m;}} if(c.y>30&&c.y<86&&d<42&&rnd()<(d<30?.65:.3))M.tapShoot(rnd()<.5?0:rnd()<.5?-1:1); else if(rnd()<.6){M.tapPass(best.x,best.y); if(best.y>50&&best.y<85&&rnd()<.35)M.tapShoot(0);} } } else if(!c||c.team!==0)who=null;
     if(n%12)continue; // ten looks a second

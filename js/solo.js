@@ -35,7 +35,7 @@ const HAUL = { often: 0.5, near: 6 }, TRIPS = ['Tripping', 'Hooking', 'Slashing'
 const KNOWS = { part: 0.4, read: 0.06, miss: 0.4 };
 
 // Where a swipe at a corner of the net sends the puck: how far from the middle, how high at the top and along the ice, in feet
-const SPOT = { X: 2.35, TOP: 3.2, LOW: 0.4 };
+const SPOT = { X: 2.35, TOP: 3.2, LOW: 0.4 }, spot = (aim, high) => [aim * SPOT.X, aim ? high > 0 ? SPOT.TOP : SPOT.LOW : 0.1];
 
 const solo = {
   // sharp: in a game their goalie is a little better than in the shootout, or breakaways alone would add a goal a game
@@ -111,7 +111,7 @@ const solo = {
   // A swipe, after the press that was a shot already (sense): that corner, or 0 and -1 between the legs. Called by Match.swipe(). Pulled back first, the stick waits for the corner, and so does their goalie
   corner(aim, high, back) {
     const s = this.solo, p = s.p; if (!s.me || !s.aim || !(p.wind > 0)) return null; if (back) { p.load = this.t + PICK.LOAD; return { k: 'back' }; }
-    s.aim = aim ? [aim * SPOT.X, high > 0 ? SPOT.TOP : SPOT.LOW] : [this.legs(), 0.1]; s.legs = !aim; p.load = 0; p.clip.a = atan2(89 * s.e - p.y, s.aim[0] - p.x); s.readT = this.reads(); p.T.held = false; return { k: 'shoot', aim, high };
+    s.aim = aim ? spot(aim, high) : [this.legs(), 0.1]; s.legs = !aim; p.load = 0; p.clip.a = atan2(89 * s.e - p.y, s.aim[0] - p.x); s.readT = this.reads(); p.T.held = false; return { k: 'shoot', aim, high };
   },
   // Which of the five s.aim is, seen from the shooter's stick: 0 and 1 the side he holds it on, top and low, 2 and 3 the other one, 4 between the legs. And how well their goalie knows by now that this team likes it, 0 to 1
   whither() { const { p, e, aim, legs } = this.solo; return legs || Math.abs(aim[0]) < 1 ? 4 : (aim[0] * e * (p.a.left ? -1 : 1) > 0 ? 0 : 2) + (aim[1] > 1.8 ? 0 : 1); },
@@ -206,5 +206,5 @@ const solo = {
   }
 };
 for (const k in solo) { if (k in Match.prototype) throw new Error('solo.js would replace Match.' + k); Match.prototype[k] = solo[k]; }
-root.HockeySolo = { LV, SET, TALL, HAUL, SPOT };
+root.HockeySolo = { LV, SET, TALL, HAUL, at: spot };
 })(typeof window !== 'undefined' ? window : globalThis);

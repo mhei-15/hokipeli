@@ -21,7 +21,7 @@ function shots(teams, seed, o) {
   const M = new Shootout({ teams, level: 1, seed, ...o }), r = rnd(seed * 104729 % 2147483646 + 1), g = () => (r() + r() + r() + r() - 2) * 1.22; let k = 0;
   for (;;) {
     const at = 17 + g() * 2.5, s = r() < 0.5 ? -1 : 1, cut = r() < 0.4, T = Math.max(0.2, 0.45 + g() * 0.07); let n = 0, cue = null, go = 0; k++;
-    while (!M.res && M.t < 900) { M.step(DT); M.ev.length = 0; if (M.res || M.phase !== 'go') continue; const S = M.solo; if (S.me) { const p = S.p, d = 89 - p.y; if (cut && !n && d < at + 15) { n = 1; M.cut(p.x + s * 9); } if (d < at) M.fire(-s * 2.35 + g() * 0.5, (r() < 0.5 ? 3.2 : 0.4) + g() * 0.35); } else { const q = S.cue; if (q && q !== cue) { cue = q; go = M.t + T; } if (cue && go && M.t >= go) { go = 0; const u = Math.max(0, 1 - (M.t - cue.t0) / (cue.len * 0.75)); M.stop(cue.x + cue.ex * u + g() * 0.5, cue.z + cue.ez * u + g() * 0.4); } } }
+    while (!M.res && M.t < 900) { M.step(DT); M.ev.length = 0; if (M.res || M.phase !== 'go') continue; const S = M.solo; if (S.me) { const p = S.p, d = 89 - p.y; if (cut && !n && d < at + 15) { n = 1; M.cut(p.x + s * 9); } if (d < at) M.solo.aim || (M.tapShoot(0, 0, true), M.swipe(-s, r() < 0.5 ? 1 : -1)); } else { const q = S.cue; if (q && q !== cue) { cue = q; go = M.t + T; } if (cue && go && M.t >= go) { go = 0; const u = Math.max(0, 1 - (M.t - cue.t0) / (cue.len * 0.75)); M.stop(cue.x + cue.ex * u + g() * 0.5, cue.z + cue.ez * u + g() * 0.4); } } }
     if (!M.another() || k > 80) break;
   } return M;
 }

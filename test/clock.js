@@ -18,7 +18,7 @@ for(let g=0;g<N;g++){ const M=new H.Match({teams:HockeyTeams,seed:S0+g,user:AI?-
       if(M.delayed&&dl&&mine(M.teams[1-dl.T.id])&&M.teams[1-dl.T.id].out)dl.out=1; }
     if(dl&&!M.delayed){ if(mine(M.teams[1-dl.T.id])){ put('delayed, s until the whistle',M.t-dl.t); if(M.t-dl.t>2.5)add('delayed penalties for them: over 2.5 s'); if(dl.out)add('delayed penalties for them: the goalie is off (at the end of a game, behind)'); if(lastShot[1-dl.T.id]>dl.t)add('delayed penalties for them: a shot before the whistle'); } dl=null; }
     if(snap&&(M.state!=='play'||M.period!==snap.per)){ if(snap.T&&lastShot[snap.T.id]>snap.t)add('4 s to go, puck in '+snap.z+': then a shot'); snap=null; }
-    if(M.solo&&!AI){ const s=M.solo; if(s.me&&89-s.p.y<18)M.fire((M.rand()<.5?-1:1)*2.3,M.rand()<.5?3.1:.5); if(!s.me&&s.cue&&!s.did&&(s.did=1))M.stop(s.cue.x+(rnd()-.5)*1.4,s.cue.z+(rnd()-.5)*1.1); continue; }
+    if(M.solo&&!AI){ const s=M.solo; if(s.me&&89-s.p.y<18)M.solo.aim || (M.tapShoot(0, 0, true), M.swipe(M.rand() < .5 ? -1 : 1, M.rand() < .5 ? 1 : -1)); if(!s.me&&s.cue&&!s.did&&(s.did=1))M.stop(s.cue.x+(rnd()-.5)*1.4,s.cue.z+(rnd()-.5)*1.1); continue; }
     if(AI||M.state!=='play'){who=null;continue;}
     if(c&&c.team===0&&c.wind<=0){ const T=M.teams[0]; if(who!==c){who=c;nx=M.t+.45+rnd()*.5;} if(M.t>=nx){ nx=M.t+.3; const d=hyp(c.x,89-c.y); let best=null,bv=-9; for(const m of T.sk)if(m!==c){const v=HockeyAI.lane(M,T,pk.x,pk.y,m.x,m.y,65)*1.2+(m.y-c.y)*.022+rnd()*.5-(c.y>25&&m.y<27?1:0); if(v>bv){bv=v;best=m;}} if(c.y>30&&c.y<86&&d<42&&rnd()<(d<30?.65:.3))M.tapShoot(rnd()<.5?0:rnd()<.5?-1:1); else if(rnd()<.6)M.tapPass(best.x,best.y); } } else if(!c||c.team!==0)who=null;
   } }
