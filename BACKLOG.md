@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 53.
+Round 54: northern lights, the best gear of the career (item 1). Branch `claude/round-54`, begun 27 Dec 2026, 17:59 UTC.
 
 The critic's last round was 40, the next is 58, then every fifth again. 45 was left out and 50 moved: the owner wants dumped pucks (round 50), goals to watch again (51, done), the Clear button (52, done), a puck to shoot with (53, done, for the trial page only), northern lights for the best gear (54), the carrier with open ice (55), a break between periods (56) and goalies who play the puck (57) first (27 Dec 2026).
 
