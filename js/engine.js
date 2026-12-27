@@ -949,7 +949,7 @@ class Match {
     const a = atan2(ty - pk.y, tx - pk.x) + this.gauss() * 0.017 * (1.35 - 0.7 * (m && m.a.chem !== undefined && c.a.chem !== undefined ? Math.min(c.a.chem, m.a.chem) : 0.5)) * (2.1 - c.a.pass) * Math.max(near < 5 ? 1.8 : 1, 1 + hunt * 7) + (u ? this.gauss() * TURNED.WIDE * u * (2 - c.a.pass) : 0), d = hyp(tx - pk.x, ty - pk.y);
     // lift it over a stick in the middle of the lane
     let sauce = false; if (d > 16 && d < 75) for (const o of opp.sk) { const q = segNear(pk.x, pk.y, tx, ty, o.x, o.y); if (q[1] < 4 && q[0] > 0.2 && q[0] < 0.72) sauce = this.rand() < (0.3 + (c.a.pass - 1) * 2) * (1 - u); }
-    pk.c = null; pk.shot = null; pk.dump = !!pt; pk.sentT = this.t; pk.z = pk.vz = pk.wob = 0; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team];
+    pk.c = null; pk.shot = null; pk.dump = !!pt; pk.sentT = this.t; pk.sentY = c.y * T.dir; /* how far up he was, not the puck */ pk.z = pk.vz = pk.wob = 0; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team];
     pk.pass = { by: c, to: pt ? null : m, t0: this.t, dur: d / v, tried: new Set(), sauce, len: d, sharp: !pt && pk.y * T.dir > 50 && (pk.y * T.dir > 78 || 89 - pk.y * T.dir < Math.abs(pk.x)) && Math.abs(tx) < 18 && ty * T.dir > 55 && ty * T.dir < 87 };
     c.noTouch = pt ? 0.6 : 0.4; c.clip = { k: 'pass', t0: this.t, a };
     if (!pt && !T.person) { const lx = tx * T.dir, ly = ty * T.dir; pk.pass.one = ly > 32 && ly < 85 && d > 12 && root.HockeyAI.xg(lx, ly) > 0.05 && this.rand() < 0.75; }
