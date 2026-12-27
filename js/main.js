@@ -374,7 +374,7 @@ function shoot(aim, high, then, by) { if (mode !== 'play' || M.user < 0 || !(the
 const pop = () => { const b = $('shoot').classList; b.toggle('pop2', !b.toggle('pop')); };
 function button(by, e) { shoot(0, 0, false, by); $('shoot').classList.add('hit'); thumb = e && mode === 'play' && !M.pucks && !M.phase && !M.solo && finger === by ? Object.assign(new HockeyGhost.Thumb(e.clientX, e.clientY, e.timeStamp / 1000, lean()), { id: by }) : null; }
 // The finger slides off the puck: that corner of the net, or pulled back first. The press was a shot already, so nothing waits for this, and while there is no ghost of the net it means nothing
-let thumb = null; const lean = () => { const a = shooter.getBoundingClientRect(), b = $('ghost').getBoundingClientRect(); return b.width ? b.left + b.width / 2 - a.left - a.width / 2 : 0; };
+let thumb = null; const lean = () => { const a = shooter.getBoundingClientRect(), b = $('ghost').getBoundingClientRect(); return b.width ? b.left + net.mid - a.left - a.width / 2 : 0; };
 addEventListener('pointermove', e => {
   if (!thumb || thumb.id !== e.pointerId) return; if (mode !== 'play' || !net.on) return; const w = thumb.move(e.clientX, e.clientY, e.timeStamp / 1000); if (!w || !tap('swipe', w.aim || 0, w.high || 0, !!w.back) || w.back) return;
   net.lit(w.aim, w.high); sound.play('press', 0.4); view.fx.push({ x: w.aim * 2.4, y: 89 * M.teams[M.user].dir, z: w.high > 0 ? 3.3 : 0.4, t: 0 });
