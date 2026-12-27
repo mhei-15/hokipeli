@@ -19,7 +19,7 @@ const PUCKS = [
 // Whoever is not needed waits: the shooters where the camera does not see them, those who pass beside the net
 const HOME = { LW: [-10, 46], C: [0, 42], RW: [10, 46], LD: [-11, 90], RD: [11, 90] }, FLIP = { LW: 'RW', RW: 'LW', LD: 'RD', RD: 'LD', C: 'C' };
 // Seconds: LOOK from the moment a part lights up until the pass at the earliest, SHOW what came of a shot, and the whole of the last one, LIMIT to shoot once he has the puck
-const FLY = 0.78; // every pass takes about so many seconds, near or far: time to see it coming, and a rhythm to learn
+const FLY = 0.78; // every pass is as long under way, near or far, about so many seconds to where he hits it first time, a little less to his stick: time to see it coming, and a rhythm to learn
 const LOOK = 2.6, FIRST = 3.2, SHOW = 1.4, LAST = 1.8, LIMIT = 4, SOON = 0.35; // SOON: a tap so shortly before the pass counts as one while it is on its way
 
 class Target extends Match {
@@ -99,7 +99,7 @@ class Target extends Match {
   }
   // the shot is the game's own, with its spread, only the spot is his: the engine reckons it across from the middle in 2.45 ft, and never 0, which would mean he picks
   release(c, slap, one) { if (this.want) { c.shotAim = this.want[0] / 2.45 || 1e-3; c.shotHigh = 1; } super.release(c, slap, one); }
-  loft(z, l) { const s = this.puck.shot; super.loft(this.want ? Math.max(0, this.want[1] + this.gauss() * (0.28 + s.d * 0.018) * (2 - s.by.a.shot)) : z, l); }
+  loft(z, l) { const s = this.puck.shot; super.loft(this.want ? Math.max(0, this.want[1] + this.gauss() * (0.28 + s.d * 0.018) * (2 - s.by.a.shot) * (s.slap ? 1.2 : 1)) : z, l); }
 }
 
 // ---------- the picture ----------
@@ -110,7 +110,7 @@ const BACK = [24, 24], UP = [20, 12], OFF = [0, 0.57], WAY = 1.1; // WAY: second
 // W, H: the size of the picture, top: how much of it the scoreboard takes. Returns a pose as shotcam.js knows it
 const tan = a => sin(a) / cos(a);
 function stand(M, W, H, top) {
-  const { at, from } = M.spot, t = clamp((W / H - 0.7) / 0.8, 0, 1), D = lerp(...BACK, t), Z = lerp(...UP, t), a = atan2(at[0], 89 - at[1]) + Math.sign(from[0] - at[0]) * lerp(...OFF, t), X = clamp(at[0] + sin(a) * D, -38, 38), Y = at[1] - cos(a) * D;
+  const { at, from } = M.spot, t = clamp((W / H - 0.7) / 0.8, 0, 1), D = lerp(...BACK, t), Z = lerp(...UP, t), a = atan2(at[0], 89 - at[1]) + Math.sign(from[0] - at[0]) * lerp(...OFF, Math.min(1, t * 2)), X = clamp(at[0] + sin(a) * D, -38, 38), Y = at[1] - cos(a) * D;
   let lo = 9, hi = -9; for (const [x, y, r] of [[...from, 2.6], [-3.2, 89, 0], [3.2, 89, 0], [...at, 4.6]]) { const m = atan2(x - X, y - Y), w = r / hyp(x - X, y - Y); lo = Math.min(lo, m - w); hi = Math.max(hi, m + w); }
   const up = atan2(Z - 5.2, hyp(X, 89 - Y)), low = atan2(Z, D - 1), end = H * 0.93; return { X, Y, Z, tilt: (up + low) / 2, yaw: Math.PI / 2 + (lo + hi) / 2, F: Math.min(W * 0.485 / tan((hi - lo) / 2), (end - top) / 2 / tan((low - up) / 2)), oy: (top + end) / 2 };
 }
@@ -123,7 +123,7 @@ function light(g, M, P) {
   const at = (x, z) => P(x, 89, z).slice(0, 2), box = m => { g.beginPath(); for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) g.lineTo(...at(Q.x[i] + (i ? m : -m), Q.z[j] + (j ? m : -m))); g.closePath(); };
   const line = (c, l) => { g.strokeStyle = c; g.lineWidth = l; g.stroke(); }; g.lineJoin = 'round';
   if (!R) { // it swells and fades slowly, and when it has just come up a frame closes in on it from around
-    const u = 0.5 + 0.5 * sin(M.t * 6); box(0.12); g.fillStyle = `rgba(${LIT},${0.62 + 0.3 * u})`; g.fill(); line(INK, 4); line(`rgb(${LIT})`, 2); if (M.leg === 'set' && t < 0.6) { const f = 1 - t / 0.6; box(0.2 + f * f * 6); line(INK, 5.5); line(`rgb(${LIT})`, 3); }
+    const u = 0.5 + 0.5 * sin(M.t * 6); box(0.12); g.fillStyle = `rgba(${LIT},${M.fired ? 0.25 : 0.62 + 0.3 * u})` /* once he has shot, the puck is to be seen in front of it */; g.fill(); line(INK, 4); line(`rgb(${LIT})`, 2); if (M.leg === 'set' && t < 0.6) { const f = 1 - t / 0.6; box(0.2 + f * f * 6); line(INK, 5.5); line(`rgb(${LIT})`, 3); }
     return;
   }
   const f = Math.max(0, 1 - t / 0.5); box(0.12); g.fillStyle = R.hit ? `rgba(255,255,255,${0.4 + 0.6 * f})` : 'rgba(17,22,29,.3)'; g.fill(); line(INK, 4); line(R.hit ? `rgb(${LIT})` : '#c3ccd3', 2); if (R.hit && f) for (const m of [1, 0.55]) { box((1 - f) * 5 * m); line(`rgba(${LIT},${f})`, 4); }
