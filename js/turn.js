@@ -27,7 +27,7 @@ const Turn = {
   },
   off(M) { const old = undo.get(M); if (!old) return; undo.delete(M); for (let i = old.length - 3; i >= 0; i -= 3) old[i][old[i + 1]] = old[i + 2]; },
   // A tap as the match wants it: f and its arguments a, as they are on this phone's screen
-  tap(M, f, a) { return !undo.has(M) ? a : f === 'tapPass' ? [-a[0], -a[1], ...a.slice(2)] : f === 'flick' ? [a[0] > 0 ? a[0] - HALF : a[0] + HALF, ...a.slice(1)] : f === 'tapShoot' ? [-a[0] || 0, ...a.slice(1)] : f === 'fire' || f === 'cut' ? [-a[0], ...a.slice(1)] : a; },
+  tap(M, f, a) { return !undo.has(M) ? a : f === 'tapPass' ? [-a[0], -a[1], ...a.slice(2)] : f === 'flick' ? [a[0] > 0 ? a[0] - HALF : a[0] + HALF, ...a.slice(1)] : f === 'tapShoot' || f === 'swipe' ? [-a[0] || 0, ...a.slice(1)] : f === 'fire' || f === 'cut' ? [-a[0], ...a.slice(1)] : a; },
   // and what came of it, for the ring on the ice. Not changed in place: it may be what is waiting in the queue
   spot(M, r) { return r && r.pt && undo.has(M) ? Object.assign({}, r, { pt: r.pt.map(v => -v) }) : r; }
 };
