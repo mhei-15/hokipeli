@@ -31,8 +31,8 @@ const SET = { cap: 0.7, flat: 0.7, post: 0.7, slim: 1.03, hand: 3.7, square: 0.9
 // A beaten man who is still within a stick's length behind him hooks him down now and then: how often a second, and how near (feet)
 const HAUL = { often: 0.5, near: 6 }, TRIPS = ['Tripping', 'Hooking', 'Slashing'];
 
-// Their goalie learns where a team likes to shoot when it is alone with him: part: how much the latest shot counts in that. Twice running to the same place is a coincidence, after that he is so much quicker to read it (read, in seconds) and goes for it more exactly (miss)
-const KNOWS = { part: 0.4, read: 0.06, miss: 0.4 };
+// Their goalie learns where a team likes to shoot when it is alone with him: part: how much the latest shot counts in that. side: how much it is worth to him to know only the side. Twice running to the same place, or three times to the same side, is a coincidence, after that he is so much quicker to read it (read, in seconds) and goes for it more exactly (miss)
+const KNOWS = { part: 0.4, side: 0.8, read: 0.06, miss: 0.4 };
 
 // Where a swipe at a corner of the net sends the puck: how far from the middle, how high at the top and along the ice, in feet
 const SPOT = { X: 2.35, TOP: 3.2, LOW: 0.4 }, spot = (aim, high) => [aim * SPOT.X, aim ? high > 0 ? SPOT.TOP : SPOT.LOW : 0.1];
@@ -46,7 +46,7 @@ const solo = {
   // p is alone with the other team's goalie
   alone(p) {
     const O = this.teams[1 - p.team], g = O.g, e = p.T.dir, me = p.T.person, D = 89 - p.y * e, r = () => this.rand();
-    const s = this.solo = { p, g, e, me, over: '', wait: false, aim: null, cue: null, lane: null, low: 0, sway: r() * 6.28, dropped: false, readT: 0, dropAt: 0, plan: null, t0: this.t, held: 0 }; g.sv = null; g.slide = 0; g.post = 0; g.away = false;
+    const s = this.solo = { p, g, e, me, over: '', wait: false, aim: null, cue: null, lane: null, low: 0, sway: r() * 6.28, dropped: false, readT: 0, dropAt: 0, plan: null, t0: this.t, held: 0, out: this.puck.y * e < 25 }; g.sv = null; g.slide = 0; g.post = 0; g.away = false;
     if (me) s.dropAt = r() < this.lv.drop ? 13 + r() * 7 : 0;
     else { const u = r(), wide = Math.abs(p.x) > 10, side = wide ? sgn(p.x) : r() < 0.5 ? -1 : 1, k = wide || u < 0.35 ? 'wide' : u < 0.72 ? 'deke' : 'straight'; s.plan = { k, s: side, at: Math.min(k === 'deke' ? 13 + r() * 4 : k === 'wide' ? 14 + r() * 9 : 20 + r() * 9, Math.max(12, D - 24)), far: 13 + r() * 9, fake: r() < this.lv.fake, lane: (r() - 0.5) * 8 }; }
     return s;
@@ -111,6 +111,8 @@ const solo = {
   settled() { if (this.phase) this.level(this.lvN, true); this.phase = ''; this.free = this.res = null; }, // back to the game
 
   // ---------- taps ----------
+  // Just after a breakaway has begun outside their zone a press may still have been meant for the word that was on the button before, Dump: then it is no shot from out there. Between two people a tap counts later than it was made
+  hasty() { const s = this.solo; return s.out && !this.phase && this.t - s.t0 < (this.duo ? 0.55 : 0.3); },
   // A swipe, after the press that was a shot already (sense): that corner, or 0 and -1 between the legs. Called by Match.swipe(). Pulled back first, the stick waits for the corner, and so does their goalie
   corner(aim, high, back) {
     const s = this.solo, p = s.p; if (!s.me || !s.aim || !(p.wind > 0)) return null; if (back) { p.load = this.t + PICK.LOAD; return { k: 'back' }; }
@@ -118,7 +120,8 @@ const solo = {
   },
   // Which of the five s.aim is, seen from the shooter's stick: 0 and 1 the side he holds it on, top and low, 2 and 3 the other one, 4 between the legs. And how well their goalie knows by now that this team likes it, 0 to 1
   whither() { const { p, e, aim, legs } = this.solo; return legs || Math.abs(aim[0]) < 1 ? 4 : (aim[0] * e * (p.a.left ? -1 : 1) > 0 ? 0 : 2) + (aim[1] > 1.8 ? 0 : 1); },
-  known() { const L = this.solo.p.T.likes; return L ? clamp((L[this.whither()] - KNOWS.part) / (1 - KNOWS.part), 0, 1) : 0; },
+  // the place itself, or a little less the side, or top and low in turn on one side would never be found out
+  known() { const L = this.solo.p.T.likes; if (!L) return 0; const i = this.whither(), one = (v, p) => clamp((v - p) / (1 - p), 0, 1), p = KNOWS.part; return Math.max(one(L[i], p), i < 4 ? KNOWS.side * one(L[i] + L[i ^ 1], 1 - (1 - p) * (1 - p)) : 0); },
   // where on the goal line a shot between his legs, as he stands now, would go in
   legs() { const { g, e } = this.solo, pk = this.puck; return clamp(pk.x + (g.x - pk.x) * (89 * e - pk.y) / ((g.y - pk.y) || e), -2.62, 2.62); },
   // u: whose tap it is. Towards x across the ice: the further out the net is, the wider he can go

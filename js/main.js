@@ -70,7 +70,7 @@ function free(e) {
 const IRON = { post: 'In off the post', bar: 'In off the bar' };
 const ENDS = { post: 'Off the iron', miss: 'Wide', poke: 'Poked away' };
 function alone(e) {
-  if (e.on) { if (!M.solo) return; const s = M.solo; if (s.me && s.p.team !== M.user) { call('Breakaway against you', 1.1); return; } /* the friend's: he has the camera, his shot meets our goalie by himself */ melt(); brk = { s, u: brk && brk.s.me === s.me ? brk.u : 0, hold: 0, word: $('shoot').textContent }; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, brk.u); const me = s.me ? 0 : 1; tips(me); call(me ? 'Breakaway, you\u2019re in goal' : 'Breakaway', 1.1); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel'); }
+  if (e.on) { if (!M.solo) return; const s = M.solo; if (s.me && s.p.team !== M.user) { call('Breakaway against you', 1.1); return; } /* the friend's: he has the camera, his shot meets our goalie by himself */ melt(); brk = { s, u: brk && brk.s.me === s.me ? brk.u : 0, hold: 0 }; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, brk.u); const me = s.me ? 0 : 1; tips(me); call(me ? 'Breakaway, you\u2019re in goal' : 'Breakaway', 1.1); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel'); }
   else if (brk && brk.s.over && !brk.hold) { brk.hold = { goal: 99, save: 0.4, poke: 0.4, shot: 0.7 }[e.why] || 0.05; $('tip').replaceChildren(); }
 }
 function up() { if (!brk) return; brk = null; $('tip').replaceChildren(); document.body.classList.toggle('duel', !!duel); if (!M.free) $('call').classList.remove('away'); /* the word of a penalty shot is still up there */ }
@@ -377,8 +377,7 @@ $('pull').addEventListener('pointerdown', e => { e.preventDefault(); if (mode ==
 let finger = null;
 function shoot(aim, high, then, by) { if (mode !== 'play' && mode !== 'duel' || M.user < 0 || !(then ? tap('tapThen') : tap('tapShoot', aim, high, true))) return; if (!then) finger = by; sound.play('press', 0.6); pop(); }
 const pop = () => { const b = $('shoot').classList; b.toggle('pop2', !b.toggle('pop')); };
-const SEEN = 0.3; // so long after a breakaway has begun a press may still have been meant for the word that was on the button before, Dump: then it is no shot from out there
-function button(by, e) { if (brk && M.solo === brk.s && brk.word && brk.word !== 'Shoot' && M.t - brk.s.t0 < SEEN) return; shoot(0, 0, false, by); $('shoot').classList.add('hit'); thumb = e && finger === by ? Object.assign(new HockeyGhost.Thumb(e.clientX, e.clientY, e.timeStamp / 1000, lean()), { id: by }) : null; }
+function button(by, e) { shoot(0, 0, false, by); $('shoot').classList.add('hit'); thumb = e && finger === by ? Object.assign(new HockeyGhost.Thumb(e.clientX, e.clientY, e.timeStamp / 1000, lean()), { id: by }) : null; }
 // The finger slides off the puck: that corner of the net, or pulled back first. The press was a shot already, so nothing waits for this, and while there is no ghost of the net it means nothing
 let thumb = null; const lean = () => { const a = shooter.getBoundingClientRect(), b = $('ghost').getBoundingClientRect(); return b.width ? b.left + b.width / 2 - a.left - a.width / 2 : 0; };
 addEventListener('pointermove', e => {

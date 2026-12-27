@@ -1251,6 +1251,7 @@ class Match {
   lift(u = this.user) { const T = this.teams[u]; if (!T) return; T.held = false; const c = this.puck.c; if (c && c.team === T.id && c.fling && !c.fling.out && c.wind > 0 && c.clip && c.clip.k !== 'slap' && this.state === 'play') this.letFly(c); }
   tapShoot(aim, high, held, u = this.user) {
     if (this.phase) { const s = this.solo; if (!s || !s.me || s.p.team !== u || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return null; s.p.T.held = !!held; this.sense(aim, high); return { k: 'shoot', aim, high }; } // a penalty shot: nobody to pass to, and nothing to wait for
+    const z = this.solo; if (z && z.p.team === u && this.hasty()) return null;
     const T = this.whose(u); if (!T) return null; T.held = !!held;
     const c = this.puck.c, cmd = { k: 'shoot', aim, high };
     if (c && c.team === T.id) { this.exec(c, cmd); return cmd; }
