@@ -943,7 +943,7 @@ class Match {
     const pk = this.puck, T = c.T, opp = this.teams[1 - c.team];
     if (c.wind > 0) c.wind = 0; c.deke = 0; c.fling = null; if (c.pos === 'G') { this.letGo(c); c.how = ''; c.reb = this.t + 0.6; c.playT = this.t + 3; }
     const d0 = hyp((pt ? pt[0] : m.x) - pk.x, (pt ? pt[1] : m.y) - pk.y);
-    const u = sp || c.pos === 'G' ? 0 : this.awkward(c, atan2((pt ? pt[1] : m.y) - pk.y, (pt ? pt[0] : m.x) - pk.x)); // clears and dumps have their own, and the goalie turns to where he plays it
+    const [wx, wy] = pt || this.lead(c, m, 65), u = sp || c.pos === 'G' ? 0 : this.awkward(c, atan2(wy - pk.y, wx - pk.x)); // by the way it goes, not by where the man is now, and as decide() reckons it. Clears and dumps come with a speed of their own, and the goalie turns to where he plays it
     let v = this.pace(d0, u); if (pt) v = clamp(26 + d0 * 0.55, 30, 84) * (1 - TURNED.SOFT * u); if (sp) v = sp;
     const [tx, ty] = pt || this.lead(c, m, v);
     let near = 99, hunt = 0; for (const o of opp.sk) { const q = hyp(o.x - c.x, o.y - c.y); near = Math.min(near, q); if (o.hunt) hunt = Math.max(hunt, clamp((14 - q) / 7, 0, 1)); } // hunted by a pressing team, the pass is hurried
