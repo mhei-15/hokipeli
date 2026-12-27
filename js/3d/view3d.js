@@ -5,7 +5,8 @@
 'use strict';
 const { Scene, Governor, copy, watch } = root.Scene3D, { rgb } = root.Stage3D, Flat = root.HockeyView, UP = root.HockeySolo.TALL, SIZE = 1.75, $ = id => document.getElementById(id), FOV = 0.8, TAN = Math.tan(FOV / 2);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, hyp = Math.hypot, store = { get(k, d) { try { const v = localStorage.getItem('kaukalo3d.' + k); return v === null ? d : +v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo3d.' + k, v); } catch (e) { } } };
-const LOOK = { angle: 40, wide: 67 }, LIT = [1, 0.776, 0.161]; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
+const LOOK = { angle: 40, wide: 70 }, LIT = [1, 0.776, 0.161]; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
+const PAN = { soon: 0.4, near: 16, full: 8, edge: 3.5, puck: 3, more: 3, k: 5 }; // it moves over for whoever can be passed to. soon: where they are in so many seconds, near, full: who counts, from so many feet behind the man with the puck a little, from there on wholly, edge, puck: how far inside the picture they and the puck stay, more: how much further to the side it may go than for the puck alone, k: how quickly it follows
 
 class View extends Flat {
   // The canvas on top is empty most of the time, and an empty one is hidden, or the phone lays it over the picture sixty times a second for nothing.
@@ -15,7 +16,7 @@ class View extends Flat {
   wipe() { const g = this.ctx; if (this.used) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, this.el.width, this.el.height); this.used = false; this.quiet = 0; } else if (!this.blank && ++this.quiet > 3) { this.blank = true; this.el.style.opacity = 0; } }
   constructor(el) {
     super(el); // asked for first, or it would not be see-through
-    this.look = { angle: store.get('angle', LOOK.angle), wide: store.get('wide', LOOK.wide) }; this.cv3 = $('ice3d'); this.f = { x: 0, y: 0 }; this.gov = new Governor(() => this.sharpen()); this.idle = 0; this.stale = true;
+    this.look = { angle: store.get('angle', LOOK.angle), wide: store.get('wide', LOOK.wide) }; this.cv3 = $('ice3d'); this.f = { x: 0, y: 0 }; this.vx = 0; this.gov = new Governor(() => this.sharpen()); this.idle = 0; this.stale = true;
     const beat = t => { this.beat = t; requestAnimationFrame(beat); }; this.beat = 0; requestAnimationFrame(beat); // when the screen shows the frames, however long the game takes over each
     this.set(); const on = () => document.body.classList.contains('d3'); watch(this.cv3, () => { // nobody can play without a picture. If the phone does not give the graphics back, say what helps
       this.scene = null; $('part').style.width = '0'; $('wait').hidden = false; if (!on()) return; if (!$('pause').hidden) $('pause').click(); let left = 6; clearInterval(this.hope); this.hope = setInterval(() => { if (on() && !$('pause').hidden) $('pause').click(); /* a replay has no pause button: then as soon as it is over */ if (!document.hidden && --left <= 0) { clearInterval(this.hope); if (this.fail) this.fail(true); } }, 1000); }, () => { this.set(); if (!this.scene && on() && this.fail) this.fail(true); });
@@ -34,10 +35,18 @@ class View extends Flat {
   far() { return Math.max(this.look.wide / (2 * TAN * (this.w / this.h)), 112) / this.zoom; }
   // how far ahead of the middle of the picture the ice is that shows at this height of the screen, 0 top to 1 bottom
   ahead(at) { const e = this.look.angle * Math.PI / 180, D = this.far(), a = e - Math.atan(TAN * (1 - 2 * at)); return a < 0.06 ? 400 : D * Math.sin(e) / Math.tan(a) - D * Math.cos(e); }
+  // How far to the side the camera stands: where the puck wants it (at), but no further than lets teammates be seen who are level with the puck or ahead of it. That goes for a loose
+  // puck and one on its way as well, so that they are in the picture before somebody has it. If two are too far apart for one picture, it stands between them
+  across(M, at) {
+    const T = M.teams[M.user], p = M.puck, c = p.c; if (!T || M.phase || this.zoom > 1.05 || c && c !== T.g && !T.sk.includes(c)) return at; const e = this.look.angle * Math.PI / 180, dir = M.user === 1 ? -1 : 1, D = this.far(), cy = c ? c.y : p.y, half = (y, z) => Math.max(1, D + (y - this.f.y) * Math.cos(e) - z * Math.sin(e)) * TAN * this.w / this.h; let lo = -99, hi = 99;
+    for (const m of T.sk) { if (m === c) continue; const x = m.x + m.vx * PAN.soon, y = m.y + m.vy * PAN.soon, u = clamp(((y - cy) * dir + PAN.near) / (PAN.near - PAN.full), 0, 1); if (!u) continue; const h = half(y, 3) - PAN.edge + (1 - u) * 15; lo = Math.max(lo, x - h); hi = Math.min(hi, x + h); }
+    const x = p.x + p.vx * 0.2, h = half(p.y, 0) - PAN.puck, l = Math.max(0, 47 - this.look.wide / 2 + PAN.more); return clamp(clamp(lo > hi ? (lo + hi) / 2 : clamp(at, lo, hi), x - h, x + h), -l, l);
+  }
   camera(M, dt, snap) { // narrower than 65 ft and teammates on the far side are off the screen too often to pass to
     const p = M.puck, dir = M.user === 1 ? -1 : 1, top = this.padT / this.h, bot = this.padB / this.h, mid = this.ahead((1 + top - bot) / 2); let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + 6 - mid + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.4, 0, 10) : 0);
-    const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2), tx = clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx), k = snap ? 1 : 1 - Math.exp(-dt * 3.4);
-    this.f.x = lerp(this.f.x, tx, k); this.f.y = lerp(this.f.y, ty, k); this.cam.x = this.f.x; this.cam.y = this.f.y;
+    const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2), tx = this.across(M, clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx)), k = snap ? 1 : 1 - Math.exp(-dt * 3.4);
+    if (snap) { this.f.x = tx; this.vx = 0; } else { const o = this.f.x - tx, j = this.vx + PAN.k * o, q = Math.exp(-PAN.k * dt); this.f.x = tx + (o + j * dt) * q; this.vx = (this.vx - PAN.k * j * dt) * q; } // to the side on a spring, which starts and stops gently, or it would jerk when somebody new counts
+    this.f.y = lerp(this.f.y, ty, k); this.cam.x = this.f.x; this.cam.y = this.f.y;
   }
   // where the camera is, and which way is right, up and forward for it
   aim() { const e = this.look.angle * Math.PI / 180, D = this.far(), c = Math.cos(e), s = Math.sin(e), sh = this.shake, jx = (Math.random() - 0.5) * sh * 0.4, jy = (Math.random() - 0.5) * sh * 0.4, x = this.f.x + jx, y = this.f.y + jy; return { eye: [x, y - D * c, D * s], at: [x, y, 0], up: [0, s, c], fov: FOV, near: 12, D, e, reach: Math.min(56, this.look.wide * 0.85 + 8), reachY: 88, focus: [this.f.x * 0.4, y + 22, 0] }; }
