@@ -232,7 +232,7 @@ const AI = {
     // Between the lines everybody has a lane of his own and somebody is well ahead of the puck, up to the line: whoever has it always looks at a man further up, and the other team has to spread out as well
     if (Z && py > -28 && py < 25.3 && !G && X.up >= 0) { const L = fs.map(z => z[0]), wide = Math.abs(px) > 12, far = [-s * 25, clamp(py + 22, -20, 23), 'wide lane'], mid = [wide ? 0 : s * 27, clamp(py + (wide ? 15 : 12), -20, 23), wide ? 'middle lane' : 'strong lane']; fs = fs.length < 2 ? [far] : [far, mid, ...fs.slice(2).map(() => [s * 30, clamp(py + 25, -20, 23), 'strong lane'])]; }
     // While the puck is still in the own zone one forward is off already, up the far side: there is somebody ahead to pass to, and their defencemen have to go back with him. Not with a lead to protect, nor a man short
-    if (py < -28 && !G && X.up >= 0 && X.push > 0 && fs.length > 1) { const i = fs[1][1] > fs[0][1] ? 1 : 0; fs = fs.slice(); fs[i] = [-s * 12, clamp(py + HIGH, -30, TOP), 'stretch']; }
+    if (py < -28 && !G && X.up >= 0 && X.push > 0 && fs.length > 1) { const i = fs.reduce((m, z, i) => z[1] > fs[m][1] ? i : m, 0); fs = fs.slice(); fs[i] = [-s * 12, clamp(py + HIGH, -30, TOP), 'stretch']; }
     // with a lead to protect one forward stays high and the defencemen stay back; pressing, the far defenceman comes in from the line
     if (X.push === 0 && !G) { if (py < 25.3) ds = ds.map(([x, y, r]) => [x, y - 9, r]); else if (fs.length > 1) { const i = fs.reduce((m, z, i) => z[1] < fs[m][1] ? i : m, 0); fs = fs.map(([x, y, r]) => [x, Math.min(y, 62), r]); fs[i] = [-s * 7, 34, 'high F']; } }
     else if (X.push === 2 && X.up === 0 && py > 58 && ds.length > 1) { ds = ds.slice(); const i = Math.abs(ds[0][0] - px) > Math.abs(ds[1][0] - px) ? 0 : 1; ds[i] = [-s * 12, 48, 'D activates']; }
@@ -276,7 +276,6 @@ const AI = {
       p.lastC = [bx, by]; x = bx; y = by;
     }
     const far = hyp(me.x - x, me.y - y); this.go(X, p, x, y, clamp(urg * (far > 14 || role === 'net front' ? 1.15 : 0.9) * (0.94 + 0.12 * (p.a.chem === undefined ? 0.5 : p.a.chem)), 0, 1), role); // linemates who know each other get there sooner
-    if (X.py < 25.3 && isF(p) && y > -30 && me.y < y - 3) { p.thru = true; p.urg = Math.max(p.urg, 0.97); } // on their way up the others do not slow down for a spot that moves along with the puck: braking for it kept them behind whoever has it
   },
 
   chase(X, p) {
