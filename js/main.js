@@ -154,7 +154,7 @@ function after() {
 // Big saves get one too, at the next whistle, as play often goes on: the copy and the taps are put by when it happens (gem). In the shootout every save does.
 // All of them are kept until the result is left, to be watched again from there.
 function film(R, dt, frame, fr, hot, snap) { if (rep.side) { side.camera(R, dt, rep.e, hot, snap, rep.back, rep.iron && !snap && R === rep.M && rep.n > rep.key - 34); if (!snap) side.draw(R, frame, fr); } else { view.camera(R, dt, snap); if (!snap) view.draw(R, frame, fr, false); } }
-let n = 0, tape = [], taps = [], taping = true, shotN = 0, repT = 0, rep = null; // taping: this browser can copy a match
+let n = 0, tape = [], taps = [], shotN = 0, repT = 0, rep = null;
 // clip: one goal or save: a copy of the match (m, after n steps), the taps from there on, when the shot and the goal were (shot, key) and at which net (e). Its copy is copied again whenever it is shown.
 // clips: those of this game, in the order in which they came. clip alone: the latest, whose taps are still being noted
 let clip = null, clips = [], review = null; const cut = () => { tape.length = taps.length = 0; clip = null; };
@@ -182,7 +182,7 @@ function second(x, y, same) { const D = duo(); if (!D) return M.again(x, y, same
 // a tap of the other person's, as his phone passed it on: a has all the arguments of f, and u is his team
 window.__two = { theirs }; // for test/turn.js
 function theirs(f, a, u) { Turn.off(M); jot({ n, f, a: [...a, u] }); M[f](...a, u); Turn.on(M); }
-function roll() { n++; past.step(M); if (M.pucks) return; /* no replays of target practice */ /* also with replays switched off, for the result */ if (taping && n % 60 === 0 && (M.state === 'play' || M.state === 'faceoff')) { try { tape.push({ n, m: M.copy() }); } catch (e) { taping = false; opts.rep = 0; } if (tape.length > 16) { tape.shift(); while (taps.length && taps[0].n < tape[0].n) taps.shift(); } } }
+function roll() { n++; past.step(M); if (M.pucks) return; /* no replays of target practice */ /* also with replays switched off, for the result */ if (n % 60 === 0 && (M.state === 'play' || M.state === 'faceoff')) { try { tape.push({ n, m: M.copy() }); } catch (e) { opts.rep = 0; /* a browser that cannot copy a match (Safari before 15.4) */ } if (tape.length > 16) { tape.shift(); while (taps.length && taps[0].n < tape[0].n) taps.shift(); } } }
 // Where one is shown from. In the game from the side, now and then from behind the net (or from above, if that is chosen). Watched again from the result always from another place than the time before,
 // behind the net where that shows the goal at all; what only the side shows, a save or a shot from a sharp angle, comes from there again
 function place(G) {
