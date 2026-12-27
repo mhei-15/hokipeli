@@ -129,11 +129,11 @@ function marks() {
   const n = Math.max(M.rounds, ...M.marks.map(L => L.length), M.marks[0].length === M.marks[1].length && M.win < 0 && !M.all ? M.marks[0].length + 1 : 0);
   $('so').replaceChildren(...M.marks.map((L, t) => { const row = document.createElement('div'); row.className = 't' + t; row.setAttribute('aria-label', M.teams[t].def.name + ': ' + L.filter(Boolean).length + ' of ' + L.length); for (let i = Math.max(0, n - 8); i < n; i++) { const o = document.createElement('i'); o.className = i < L.length ? (L[i] ? 'in' : 'out') : i === L.length && M.phase !== 'after' && t === M.side ? 'now' : ''; row.append(o); } return row; }));
 }
-const round = () => Math.max(1, Math.ceil((M.log.length + (M.phase === 'after' ? 0 : 1)) / 2));
+const round = (X = M) => Math.max(1, Math.ceil((X.log.length + (X.phase === 'after' ? 0 : 1)) / 2));
 function duelFrame(dt) {
   acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'duel') roll(); for (const e of M.ev) { if (mode === 'duel') sound.event(e, M); view.event(e, M); if (e.k === 'shot') shoots(e); if (e.k === 'goal') keepGoal(e); if (e.k === 'save') { duel.how = SAVES[e.how]; clip = keep({ say: duel.how, e: -e.g.T.dir }, shotN, n); } if (e.k === 'done') said(e); } M.ev.length = 0; }
   if (mode === 'duel') {
-    sound.frame(M, dt); set('s0', String(M.teams[0].score)); set('s1', String(M.teams[1].score)); set('per', 'Round'); set('clk', String(round())); if (callT > 0 && (callT -= dt) <= 0) $('call').classList.remove('on');
+    sound.frame(M, dt); hudClock(); if (callT > 0 && (callT -= dt) <= 0) $('call').classList.remove('on');
     if ((M.res === 'goal' && M.phT > 1.8 || M.res === 'save' && M.phT > 1.2) && opts.rep && clip && !duel.seen) { duel.seen = true; replay(clip); return; } if (M.phase === 'after' && M.phT > (M.res === 'goal' ? 3 : 2.2)) { after(); if (!duel) return; } // decided, and back in the game it was for
   }
   cam.follow(M.solo, dt); cam.frame(M, M.solo, dt, acc);
@@ -166,11 +166,11 @@ const GEM = 1.45, GEMS = 3; let gem = null, gems = [0, -99], gemT = 0; // the be
 const early = (shot, key) => { const from = Math.min(shot - 230, key - 300); return tape.filter(x => x.n <= from).pop() || tape[0]; };
 const keep = (G, shot, key) => { const t = early(shot, key); return t ? Object.assign(G, { n: t.n, m: t.m, taps: taps.filter(x => x.n >= t.n), shot, key }) : null; };
 function keepGoal(e) {
-  const g = e.g, [a, b] = M.teams, so = !!duel; clip = keep({ g, so, iron: !!g.iron, e: M.teams[e.team].dir, from: struck && struck.n === shotN ? struck : null, at: { s0: String(a.score), s1: String(b.score), per: so ? 'Round' : period(), clk: so ? String(round()) : clock() } }, shotN, n);
+  const g = e.g; clip = keep({ g, so: !!duel, iron: !!g.iron, e: M.teams[e.team].dir, from: struck && struck.n === shotN ? struck : null }, shotN, n);
   if (clip && !drill && !(duel && !duel.base)) clips.push(clip); // practice has no list of goals to watch
 }
-function keepSave(e) { const w = e.free ? 9 : worth(e); /* one on a penalty shot is always shown */ if (!opts.rep || drill || !e.free && (w < GEM || gems[0] >= GEMS || M.t - gems[1] < 25 || gem && gem.w > w)) return; const s = shotN < n - 240 ? n - 60 : shotN, G = keep({ w, e: -e.g.T.dir, who: e.g.a, free: !!e.free, say: (e.free ? 'Save, ' : 'Big save, ') + e.g.a.name, at: { s0: String(M.teams[0].score), s1: String(M.teams[1].score), per: period(), clk: clock() } }, s, n); if (G) gem = G; }
-const past = new HockeyNotes.Past(); // the last seconds, for a note from the pause screen (notes.js). Unlike the tape it is there without replays too, and across faceoffs
+function keepSave(e) { const w = e.free ? 9 : worth(e); /* one on a penalty shot is always shown */ if (!opts.rep || drill || !e.free && (w < GEM || gems[0] >= GEMS || M.t - gems[1] < 25 || gem && gem.w > w)) return; const s = shotN < n - 240 ? n - 60 : shotN, G = keep({ w, e: -e.g.T.dir, who: e.g.a, free: !!e.free, say: (e.free ? 'Save, ' : 'Big save, ') + e.g.a.name }, s, n); if (G) gem = G; }
+const past = new HockeyNotes.Past(); // the last seconds, for a note from the pause screen (notes.js). Unlike the tape it goes on across faceoffs
 const jot = t => { past.tap(t.f, t.a); taps.push(t); for (const G of [gem, clip]) if (G && t.n <= G.key + 90) G.taps.push(t); };
 const Turn = HockeyTurn;
 // M and rep.M are turned here (turn.js) if this is the phone of team 1. Only steps, copies and taps are done with the match as it really is
@@ -182,7 +182,8 @@ function second(x, y, same) { const D = duo(); if (!D) return M.again(x, y, same
 // a tap of the other person's, as his phone passed it on: a has all the arguments of f, and u is his team
 window.__two = { theirs }; // for test/turn.js
 function theirs(f, a, u) { Turn.off(M); jot({ n, f, a: [...a, u] }); M[f](...a, u); Turn.on(M); }
-function roll() { n++; past.step(M); if (M.pucks) return; /* no replays of target practice */ /* also with replays switched off, for the result */ if (n % 60 === 0 && (M.state === 'play' || M.state === 'faceoff')) { try { tape.push({ n, m: M.copy() }); } catch (e) { opts.rep = 0; /* a browser that cannot copy a match (Safari before 15.4) */ } if (tape.length > 16) { tape.shift(); while (taps.length && taps[0].n < tape[0].n) taps.shift(); } } }
+const snap = () => { try { tape.push({ n, m: M.copy() }); } catch (e) { opts.rep = 0; /* a browser that cannot copy a match (Safari before 15.4) */ } };
+function roll() { n++; past.step(M); if (M.pucks) return; /* no replays of target practice */ /* also with replays switched off, for the result */ if (n % 60 === 0 && (M.state === 'play' || M.state === 'faceoff')) { snap(); if (tape.length > 16) { tape.shift(); while (taps.length && taps[0].n < tape[0].n) taps.shift(); } } }
 // Where one is shown from. In the game from the side, now and then from behind the net (or from above, if that is chosen). Watched again from the result always from another place than the time before,
 // behind the net where that shows the goal at all; what only the side shows, a save or a shot from a sharp angle, comes from there again
 function place(G) {
@@ -194,12 +195,12 @@ function replay(G) {
   rep = { M, n: G.n, key: G.key, e: G.e, taps: G.taps.slice(), shot: Math.max(G.shot - 42, G.n), end: G.key + (G.g ? 78 : 66), acc: 0, sp: 1, on: 0, rigs: view.rigs, feet: view.feet, side: cam !== 'above', back: cam === 'back', iron: !!G.iron }; mode = 'replay';
   $('rep').firstChild.textContent = again && G.g ? G.g.who.num + ' ' + G.g.who.name : G.say || 'Replay'; $('rep').lastChild.textContent = again && again.list.length > 1 ? again.i + 1 + ' of ' + again.list.length + ', tap to skip' : 'Tap to skip';
   view.rigs = new Map(); view.feet = new Map(); view.crew = null; view.bottle = [null, null]; view.ring = null; view.swift = 2.5; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('goal').classList.remove('on'); goalT = 0; $('rep').hidden = false; screen(null); up(); if (!again && G.w && callT > 0 && !G.free) rep.call = later || $('call').textContent; /* what the referee called is said again afterwards. After a penalty shot the faceoff follows at once, as nobody else is on the ice */ $('call').classList.remove('on');
-  for (const i of ['pause', 'shoot', 'pull', 'strip', 'sog', 'who', 'so', 'tip']) $(i).hidden = true; $('leave').hidden = !(again && again.list.length > 1); if (again) for (const k in G.at) set(k, G.at[k]); /* the scoreboard as it was then */ if (view.scene) view.scene.hall.flash = null; /* the screens over the ice do not know of a goal before it falls */ side.trail.length = 0; side.pz = 0; Turn.on(M); film(M, 0, 0, 0, false, true); fade = 1;
+  for (const i of ['pause', 'shoot', 'pull', 'strip', 'sog', 'who', 'so', 'tip']) $(i).hidden = true; $('leave').hidden = !(again && again.list.length > 1); if (view.scene) view.scene.hall.flash = null; /* the screens over the ice do not know of a goal before it falls */ side.trail.length = 0; side.pz = 0; Turn.on(M); if (again) hudClock(M); /* the copy: how it stood then */ film(M, 0, 0, 0, false, true); fade = 1;
 }
 function replayFrame(dt) {
   const r = rep, R = r.M, slow = r.n >= r.shot && r.n < r.key + 40, hit = r.iron && r.n > r.key - 18 && r.n < r.key + 20; /* off the iron and in: slower still, to see it happen */ r.on += dt; r.sp += ((hit ? 0.14 : slow ? 0.45 : 1) - r.sp) * Math.min(1, dt * 12); r.acc += dt * r.sp;
   Turn.off(R); while (r.acc >= STEP && r.n < r.end) { while (r.taps.length && r.taps[0].n <= r.n) { const t = r.taps.shift(); if (t.n === r.n) R[t.f](...t.a); } R.step(STEP); r.n++; r.acc -= STEP; if (R.ev.length) Turn.on(R); for (const e of R.ev) { if (e.k === 'setup') continue; view.event(e, R); if (e.k === 'goal') sound.play('net', 0.6, e.x, 1, 0.3); else sound.event(e, R, r.n > r.shot - 8 ? 0.5 : 1); } R.ev.length = 0; Turn.off(R); } Turn.on(R);
-  view.zoom += ((r.iron && r.n > r.key - 34 ? 2.2 : r.n > r.shot - 90 ? 1.5 : 1.12) - view.zoom) * Math.min(1, dt * 2.6); sound.frame(R, dt); film(R, dt, dt * r.sp, r.acc, r.n > r.shot - (r.back ? 130 : 90)); if (r.n >= r.end) replayEnd();
+  view.zoom += ((r.iron && r.n > r.key - 34 ? 2.2 : r.n > r.shot - 90 ? 1.5 : 1.12) - view.zoom) * Math.min(1, dt * 2.6); sound.frame(R, dt); if (review) hudClock(R); film(R, dt, dt * r.sp, r.acc, r.n > r.shot - (r.back ? 130 : 90)); if (r.n >= r.end) replayEnd();
 }
 // what a replay had borrowed goes back
 function drop() { view.ring = null; view.swift = 1; view.rigs = rep.rigs; view.feet = rep.feet; rep = null; view.crew = null; view.bottle = [null, null]; view.zoom = 1; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('rep').hidden = $('leave').hidden = true; }
@@ -209,8 +210,8 @@ function replayEnd() {
 }
 // From the result: one goal, or several in a row. A tap goes on to the next, the cross in the corner leaves all of them. Afterwards the result is there again as it was left; the match itself stands still meanwhile, over as it is.
 // review: what is being shown, and how far down the list of goals was
-function watch(list) { if (mode !== 'end' || !list.length) return; review = { list, i: 0, top: $('tale').scrollTop }; replay(list[0]); }
-function reviewed() { if (rep) drop(); const at = review.top; review = null; mode = 'end'; hudClock(); screen('end'); $('tale').scrollTop = at; more(); view.camera(M, 0, true); fade = 1; }
+function watch(list) { if (mode !== 'end' || !list.length) return; review = { list, i: 0, top: $('tale').scrollTop, on: document.activeElement }; replay(list[0]); }
+function reviewed() { if (rep) drop(); const { top, on } = review; review = null; mode = 'end'; hudClock(); screen('end'); if (on && $('tale').contains(on)) on.focus({ preventScroll: true }); /* for a keyboard */ $('tale').scrollTop = top; more(); view.camera(M, 0, true); fade = 1; }
 // pair: two people, { teams, home, seed } and if wanted { period }, the same on both phones. user is the team of the one on this phone
 function begin(user, pair) { if (rep) drop(); /* a friend has left, or wants the next game, in the middle of one */ review = null; clips = []; n = 0; struck = null; past.fresh(); faceoff.clear(); swipe = null; gem = null; gems = [0, -99]; gemT = 0; cut(); up(); $('tip').replaceChildren(); repT = 0; view.zoom = 1; $('rep').hidden = true;  const [teams, home] = pair ? [pair.teams, pair.home] : sides(user), [us, them] = pair && user === 1 ? [teams[1], teams[0]] : teams; view.dress(home, [us, them]); sound.house = home.place ? Math.min(1, 0.3 + home.place.people / 3000) : 1; if (mode === 'play') theme(us); HockeyLook.wear('foe', them.kit); $('n0').textContent = us.short; $('n1').textContent = them.short; M = new Match({ teams, user, people: pair && [0, 1], seed: pair && pair.seed, level: level(), period: mode === 'menu' ? 600 : pair && pair.period || game && game.period || opts.len, fouls: drill ? 0 : 1, wins: drill ? 0 : -1, draws: mode === 'play' && user >= 0 && !drill, solos: mode === 'play' && (!!pair || !!opts.brk), ends: mode === 'play' && user >= 0 && !pair && !(game && (game.career ? game.title : office.S.po)) ? 1 : 0 }); Turn.on(M); if (drill) drill.begin(M); view.zamboni(); view.feet.clear(); view.rigs.clear(); view.crew = null; view.lamp = [0, 0]; acc = 0; lastTap = null; shown = {}; $('goal').classList.remove('on'); $('call').classList.remove('on'); view.camera(M, 0, true); }
 // A finger that came down before the result was there meant what was there before it, a replay to be skipped say: when it goes up it presses nothing
@@ -220,8 +221,9 @@ function screen(id) { if (id === 'end' && $('end').hidden) endT = performance.no
 const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
 const cls = (id, c, on) => { if (shown[id + c] !== on) { shown[id + c] = on; $(id).classList.toggle(c, on); } };
 const ORD = ['', '1st', '2nd', '3rd'];
-const period = () => M.period > 3 ? 'OT' : ORD[M.period], clock = () => { const s = Math.max(0, M.clock); return s < 10 ? s.toFixed(1) : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
-function hudClock() { set('s0', String(M.teams[0].score)); set('s1', String(M.teams[1].score)); set('per', period()); set('clk', clock()); }
+// X: the match, or while a goal is watched again from the result the copy that is being played
+const clock = X => { const s = Math.max(0, X.clock); return s < 10 ? s.toFixed(1) : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+function hudClock(X = M) { set('s0', String(X.teams[0].score)); set('s1', String(X.teams[1].score)); set('per', X.marks ? 'Round' : X.period > 3 ? 'OT' : ORD[X.period]); set('clk', X.marks ? String(round(X)) : clock(X)); }
 function hud() {
   if (aiming()) { set('strip', M.part.name); cls('strip', 'off', M.leg === 'after' || M.leg === 'over'); cls('strip', 'c1', false); cls('strip', 'c2', true); } else strip(); view.hot = game && game.career && !duel ? climber.wanted() : null; // whom the task of the career is about: marked on the ice
   set('g0', String(M.teams[0].st.shots)); set('g1', String(M.teams[1].st.shots)); // shots on goal
@@ -371,7 +373,7 @@ $('shoot').addEventListener('pointerdown', e => { e.preventDefault(); sound.star
 function lift(by) { if (finger === null || finger !== by) return; finger = null; tap('lift'); }
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => lift(e.pointerId)); addEventListener('keyup', e => { if (e.code === 'Space') lift('key'); }); addEventListener('blur', () => lift(finger));
 for (const k of ['pointerup', 'pointercancel', 'pointerleave']) for (const id of ['shoot', 'rink']) $(id).addEventListener(k, () => $('shoot').classList.remove('hit')); // on the ice too, for a press beside it
-addEventListener('keydown', e => { if (e.target.matches && e.target.matches('input:not([type=range]),textarea')) return; /* a P in a note is a letter */ if (mode === 'replay' && (e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); review && e.code === 'Escape' ? reviewed() : replayEnd(); return; } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) shoot(0, 0, false, 'key'); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' || mode === 'duel' ? pause() : mode === 'paused' && resume(); });
+addEventListener('keydown', e => { if (e.target.matches && e.target.matches('input:not([type=range]),textarea')) return; /* a P in a note is a letter */ if (mode === 'replay' && e.target !== $('leave') && (e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); review && e.code === 'Escape' ? reviewed() : replayEnd(); return; } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) shoot(0, 0, false, 'key'); } if (e.code === 'Escape' || e.code === 'KeyP') mode === 'play' || mode === 'duel' ? pause() : mode === 'paused' && resume(); });
 
 // ---------- menus ----------
 const faces = [], seg = (id, key, fn) => { const el = $(id), show = () => { for (const b of el.children) b.setAttribute('aria-pressed', +b.dataset.v === opts[key]); }; faces.push(show); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const was = HockeyLook.at(el); opts[key] = +b.dataset.v; store.set(key, opts[key]); fn && fn(opts[key]); for (const f of faces) f(); HockeyLook.slide(el, was); }); show(); };
@@ -379,7 +381,7 @@ seg('len', 'len'); seg('lvl', 'lvl');
 document.addEventListener('click', e => { if (e.target.closest('.sheet button, #office button, #career button') && sound.ctx && sound.ctx.state === 'running') sound.play('press', 0.35); }, true); // the buttons of the screens click, once there is sound at all: they never start it
 for (const b of document.querySelectorAll('.help')) b.onclick = () => screen('howto'); // from the menu and from the pause screen
 $('back').onclick = () => screen(mode === 'paused' ? 'paused' : 'menu');
-seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0 || M.teams.every(T => T.person)) return; /* two people always have them */ past.edge(M); if (v && !M.lv) M.level(level(), true); if (!v && M.solo && !M.phase) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); if (!M.phase) up(); }); /* a penalty shot is played to its end */ const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
+seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0 || M.teams.every(T => T.person)) return; /* two people always have them */ past.edge(M); if (v && !M.lv) M.level(level(), true); if (!v && M.solo && !M.phase) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); if (M.state === 'play') snap(); /* a goal may fall before the next one is due */ if (!M.phase) up(); }); /* a penalty shot is played to its end */ const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
 function play(user, men, pair, of) { sound.start(); duel = null; mode = 'play'; drill = men ? new HockeyPower.Power({ men, of, edge: m => past.edge(m) }) : null; begin(user, pair); if (men) call('5 on ' + (5 - men), 1.6); screen(null); view.camera(M, 0, true); }
 function pause() {
   if (mode === 'play' && M.state === 'over' && M.teams[0].score !== M.teams[1].score) { finish(); return; } // the game is over already: there is nothing to pause, only the result to see. A level one goes on to its shootout
