@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 41.
+Round 42: posture by itself, 1 under "Next". Branch `claude/round-42`, begun 27 Dec 2026, 01:41 UTC.
 
 The critic's last round was 40, the next are 45 and 50, every fifth.
 
