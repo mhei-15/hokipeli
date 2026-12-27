@@ -25,17 +25,17 @@ function person(u, r, how) {
     else if (r() < 0.6) { tap('tapPass', best.x, best.y); if (best.y * d > 50 && best.y * d < 85 && r() < 0.35) tap('tapShoot', 0, 0, false); }
   };
 }
-const ARGS = { tapPass: 2, tapShoot: 3, lift: 0, fire: 2, cut: 1 }, act = (M, u, f, a) => { a = a.slice(); a.length = ARGS[f]; return M[f](...a, u); }; // the team comes last
+const ARGS = { swipe: 3, tapPass: 2, tapShoot: 3, lift: 0, fire: 2, cut: 1 }, act = (M, u, f, a) => { a = a.slice(); a.length = ARGS[f]; return M[f](...a, u); }; // the team comes last
 const print = M => [M.sum(), ...M.teams.flatMap(T => [T.g.x, T.g.y, T.g.vx, T.g.how, T.g.down]), M.t, M.rs, M.state, M.puck.x, M.puck.y, M.puck.z, ...M.teams.flatMap(T => [T.score, T.held, T.queue ? T.queue.k : '-', ...T.sk.flatMap(p => [p.x, p.y, p.vx, p.face])])].join();
 const CHECK = E.CHECK !== '0'; let bad = 0; const ok = (what, yes) => { if (!yes) bad++; console.log(yes ? 'ok ' : 'BAD', what); };
 
 if (CHECK) { // the same taps on two phones, and on a copy taken in the middle
-  let same = true, copy = true, taps = 0, goals = 0, thought = 0, solo = [0, 0]; const was = AI.decide; AI.decide = function (...a) { thought++; return was.apply(this, a); };
-  for (let g = 0; g < 3 || g < 12 && E.SOLO !== '0' && !(solo[0] + solo[1]); g++) { /* three games, and on until there has been a breakaway */ const A = match(SEED + g, 0), B = match(SEED + g, 1), P = [0, 1].map(u => person(u, dice(SEED * 9 + g * 2 + u + 1), '1')); let C = null, n = 0;
-    while (A.state !== 'over' && A.period < 4) { P.forEach((p, u) => p(A, (f, ...a) => { taps++; for (const M of [A, B, C]) if (M) act(M, u, f, a); }));
+  let same = true, copy = true, taps = 0, swipes = 0, goals = 0, thought = 0, solo = [0, 0]; const was = AI.decide; AI.decide = function (...a) { thought++; return was.apply(this, a); };
+  for (let g = 0; g < 3 || g < 12 && E.SOLO !== '0' && !(solo[0] + solo[1]); g++) { /* three games, and on until there has been a breakaway */ const A = match(SEED + g, 0), B = match(SEED + g, 1), P = [0, 1].map(u => person(u, dice(SEED * 9 + g * 2 + u + 1), '1')); let C = null, n = 0; const sw = [-1, -1];
+    while (A.state !== 'over' && A.period < 4) { P.forEach((p, u) => { const tap = (f, ...a) => { taps++; if (f === 'tapShoot') sw[u] = n + 10; if (f === 'swipe' && !a[2]) swipes++; for (const M of [A, B, C]) if (M) act(M, u, f, a); }; p(A, tap); if (n === sw[u]) { const k = n >> 3 & 7, back = k > 5; tap('swipe', k & 1 ? 1 : -1, k & 2 ? 1 : -1, back); if (back) sw[u] = n + 24; } });
       if (n % 6000 === 3000) C = B.copy(); for (const M of [A, B, C]) if (M) { M.step(1 / 120); goals += M === A && M.ev.some(e => e.k === 'goal'); if (M === A && M.ev.some(e => e.k === 'solo' && e.on)) solo[M.solo.p.team]++; M.ev.length = 0; } n++;
       if (n % 60 === 0) { const a = print(A); if (a !== print(B)) same = false; if (C && a !== print(C)) copy = false; } } }
-  AI.decide = was; ok(`both phones work out the same game (${taps} taps, ${goals} goals, breakaways ${solo.join(' and ')})`, same && (E.SOLO === '0' || solo[0] + solo[1] > 0) && taps > 300 && goals > 0); ok('a copy plays on the same', copy); ok('the computer never decides for either of them', thought === 0);
+  AI.decide = was; ok(`both phones work out the same game (${taps} taps, ${swipes} swipes, ${goals} goals, breakaways ${solo.join(' and ')})`, same && (E.SOLO === '0' || solo[0] + solo[1] > 0) && taps > 300 && goals > 0); ok('a copy plays on the same', copy); ok('the computer never decides for either of them', thought === 0);
 }
 if (CHECK) { // whose tap is it
   const scene = c => { const M = match(5, 0); M.state = 'play'; const pk = M.puck; pk.hidden = false; M.teams.forEach((T, i) => { T.wasIn = true; T.sk.forEach((p, k) => { p.x = -30 + k * 14; p.y = (i ? -1 : 1) * (40 + k * 5); }); }); const p = M.teams[c].sk[1]; pk.c = p; pk.x = p.x + 2; pk.y = p.y; p.gotT = 0; return M; };
