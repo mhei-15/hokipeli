@@ -39,7 +39,7 @@ function path(pk, len = 32) { // len: how far ahead, in tenths of a second
     const n = board(x, y).d < v * 0.1 + 1 ? 5 : 1, h = 0.1 / n; // small steps near the boards, so the corners come out right
     for (let j = 0; j < n; j++) {
       const s = hyp(vx, vy) || 1, f = Math.max(0, s - (G.friction + s * G.drag) * h) / s; vx *= f; vy *= f; x += vx * h; y += vy * h;
-      const b = board(x, y); if (b.d < 0.2) { const vn = vx * b.nx + vy * b.ny; x += b.nx * (0.2 - b.d); y += b.ny * (0.2 - b.d); if (vn < 0) { [vx, vy] = bounce(vx, vy, b.nx, b.ny, dump); if (dump === 3) dump = true; } }
+      const b = board(x, y); if (b.d < 0.2) { const vn = vx * b.nx + vy * b.ny; x += b.nx * (0.2 - b.d); y += b.ny * (0.2 - b.d); if (vn < 0) { [vx, vy] = bounce(vx, vy, b.nx, b.ny, dump); if (dump === 3) dump = true; else if (dump === 4) dump = 2; } }
     }
   }
   return out;

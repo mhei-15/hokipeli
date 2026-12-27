@@ -378,10 +378,12 @@ let finger = null;
 function shoot(aim, high, then, by) { if (mode !== 'play' && mode !== 'duel' || M.user < 0 || !(then ? tap('tapThen') : tap('tapShoot', aim, high, true))) return; if (!then) finger = by; sound.play('press', 0.6); pop(); }
 const pop = () => { const b = $('shoot').classList; b.toggle('pop2', !b.toggle('pop')); };
 function button(by, e) { shoot(0, 0, false, by); $('shoot').classList.add('hit'); thumb = e && finger === by ? Object.assign(new HockeyGhost.Thumb(e.clientX, e.clientY, e.timeStamp / 1000, lean()), { id: by }) : null; }
-// The finger slides off the puck: that corner of the net, or pulled back first. The press was a shot already, so nothing waits for this, and while there is no ghost of the net it means nothing
+// The finger slides off the puck: that corner of the net, or, for a clear or a dump, that side, or pulled back first. The press was a shot already, so nothing waits for this
 let thumb = null; const lean = () => { const a = shooter.getBoundingClientRect(), b = $('ghost').getBoundingClientRect(); return b.width ? b.left + b.width / 2 - a.left - a.width / 2 : 0; };
 addEventListener('pointermove', e => {
-  if (!thumb || thumb.id !== e.pointerId) return; if (mode !== 'play' && mode !== 'duel' || !net.on) return; const w = thumb.move(e.clientX, e.clientY, e.timeStamp / 1000); if (!w || !tap('swipe', w.aim || 0, w.high || 0, !!w.back) || w.back) return;
+  if (!thumb || thumb.id !== e.pointerId) return; if (mode !== 'play' && mode !== 'duel') return; const side = !HockeyGhost.shooter(M) && !(net.on && !net.sides) && HockeyGhost.sided(M); if (!side && !net.on) return;
+  const w = thumb.move(e.clientX, e.clientY, e.timeStamp / 1000, side); if (!w || !tap('swipe', w.aim || 0, w.high || 0, !!w.back) || w.back) return;
+  if (side) { if (!w.aim) return; net.side(w.aim); sound.play('press', 0.4); view.fx.push({ x: w.aim * 38, y: Math.min(74, M.puck.y + 30), t: 0 }); return; }
   net.lit(w.aim, w.high); sound.play('press', 0.4); if (M.solo && M.solo.me || M.pucks) press(...HockeySolo.at(w.aim, w.high)); else view.fx.push({ x: w.aim * 2.4, y: 89 * M.teams[M.user].dir, z: w.high > 0 ? 3.3 : 0.4, t: 0 });
 });
 // Where the puck and the net on it begin, for the cameras that keep them clear of the shooter: the edge towards the middle of the page, and the upper one (as the net is drawn in index.html)
