@@ -833,7 +833,7 @@ class Match {
     const T = this.whose(u); if (!T) return null; const q = T.queue, P = this.puck.pass;
     if (!c && P && P.bend && P.by.T === T && this.t - P.t0 <= ASIDE.BEND) { if (back) return null; return this.bend(P.by, aim * T.dir); }
     if (c && c.team === T.id) {
-      if (c.pos === 'G' || !(c.wind > 0) || !c.clip) return null; if (c.fling && !this.over(c)) return this.sway(c, aim * T.dir, back);
+      if (c.pos === 'G' || !(c.wind > 0) || !c.clip) return null; if (c.fling && !this.over(c, !back && !!high)) return this.sway(c, aim * T.dir, back);
       if (back) { if (c.clip.k !== 'slap' && this.bomb(c)) this.windUp(c, 'slap', c.clip.a); c.load = this.t + PICK.LOAD; return { k: 'back' }; }
       c.shotAim = aim; c.shotHigh = high; c.pick = true; c.seen = aim ? [aim, high, this.room(c, aim, high > 0)] : null; c.load = 0; // seen: how it looked when the finger went
      
@@ -846,8 +846,8 @@ class Match {
     if (back) { if (!slap && !F.tap && this.blast(c)) this.hurl(c); if (c.fling) c.fling.wait = true; c.load = this.t + PICK.LOAD; return { k: 'back' }; }
     c.load = 0; c.T.held = F.wait = false; if (s) { F.side = s; F.pick = true; const W = slap ? this.blast(c, s) : F.out && this.outlet(c, F.far, s, F.rash, true); if (W) c.clip.a = atan2(W.at[1] * c.T.dir - c.y, W.at[0] * c.T.dir - c.x); /* he turns that way */ } if (!slap && !F.out) { this.letFly(c, s); if (this.puck.pass) this.puck.pass.bend = true; /* the finger may still turn */ } return { k: 'shoot', side: s };
   }
-  // Pulled back between the lines, he has skated over theirs while the stick waited: then it is a slap shot at the net, as with a finger that stays down
-  over(c) { const F = c.fling; if (!F.wait || c.clip.k !== 'slap' || c.y * c.T.dir <= 24.5) return false; c.fling = c.seen = null; c.shotAim = c.shotHigh = 0; c.pick = false; return true; }
+  // Pulled back between the lines, he has skated over theirs while the stick waited: then it is a slap shot at the net, as with a finger that stays down. net: pressed just before their line, and a corner of the net was swiped just after it: a wrist shot
+  over(c, net) { const F = c.fling, slap = c.clip.k === 'slap'; if (!(slap ? F.wait : net && !F.out) || c.y * c.T.dir <= 24.5) return false; c.fling = c.seen = null; c.shotAim = c.shotHigh = 0; c.pick = false; return true; }
   // It has only just left the blade: along with the stick to the other side. The same dump still, so nothing is heard of it again
   bend(c, s) {
     const pk = this.puck, from = pk.from, n = this.ev.length; c.T.held = false; pk.pass.bend = false; if (!s) return { k: 'shoot', side: 0 }; const open = this.picked(c, s, s);
