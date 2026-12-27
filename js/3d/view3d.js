@@ -4,7 +4,7 @@
 (function (root) {
 'use strict';
 const { Scene, Governor, copy, watch } = root.Scene3D, { rgb } = root.Stage3D, Flat = root.HockeyView, UP = root.HockeySolo.TALL, SIZE = 1.75, $ = id => document.getElementById(id), FOV = 0.8, TAN = Math.tan(FOV / 2);
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, hyp = Math.hypot, store = { get(k, d) { try { const v = localStorage.getItem('kaukalo3d.' + k); return v === null ? d : +v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo3d.' + k, v); } catch (e) { } } };
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, hyp = Math.hypot, store = { get(k, d) { try { const v = localStorage.getItem('kaukalo3d.' + k); return v === null ? d : +v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo3d.' + k, v); } catch (e) { } }, drop(k) { try { localStorage.removeItem('kaukalo3d.' + k); } catch (e) { } } };
 const LOOK = { angle: 40, wide: 70 }, LIT = [1, 0.776, 0.161]; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
 const PAN = { soon: 0.4, near: 16, full: 8, edge: 3.5, puck: 3, more: 3, k: 5 }; // it moves over for whoever can be passed to. soon: where they are in so many seconds, near, full: who counts, from so many feet behind the man with the puck a little, from there on wholly, edge, puck: how far inside the picture they and the puck stay, more: how much further to the side it may go than for the puck alone, k: how quickly it follows
 
@@ -40,11 +40,11 @@ class View extends Flat {
   across(M, at) {
     const T = M.teams[M.user], p = M.puck, c = p.c; if (!T || M.phase || this.zoom > 1.05 || c && c !== T.g && !T.sk.includes(c)) return at; const e = this.look.angle * Math.PI / 180, dir = M.user === 1 ? -1 : 1, D = this.far(), cy = c ? c.y : p.y, half = (y, z) => Math.max(1, D + (y - this.f.y) * Math.cos(e) - z * Math.sin(e)) * TAN * this.w / this.h; let lo = -99, hi = 99;
     for (const m of T.sk) { if (m === c) continue; const x = m.x + m.vx * PAN.soon, y = m.y + m.vy * PAN.soon, u = clamp(((y - cy) * dir + PAN.near) / (PAN.near - PAN.full), 0, 1); if (!u) continue; const h = half(y, 3) - PAN.edge + (1 - u) * 15; lo = Math.max(lo, x - h); hi = Math.min(hi, x + h); }
-    const x = p.x + p.vx * 0.2, h = half(p.y, 0) - PAN.puck, l = Math.max(0, 47 - this.look.wide / 2 + PAN.more); return clamp(clamp(lo > hi ? (lo + hi) / 2 : clamp(at, lo, hi), x - h, x + h), -l, l);
+    const x = p.x + p.vx * 0.2, h = half(p.y, 0) - PAN.puck - Math.max(0, 70 - this.look.wide) * 0.4 /* with less ice in view they do not all fit, and the puck comes first */, l = Math.max(0, 47 - this.look.wide / 2 + PAN.more); return clamp(clamp(lo > hi ? (lo + hi) / 2 : clamp(at, lo, hi), x - h, x + h), -l, l);
   }
   camera(M, dt, snap) { // narrower than 65 ft and teammates on the far side are off the screen too often to pass to
     const p = M.puck, dir = M.user === 1 ? -1 : 1, top = this.padT / this.h, bot = this.padB / this.h, mid = this.ahead((1 + top - bot) / 2); let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + 6 - mid + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.4, 0, 10) : 0);
-    const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2), tx = this.across(M, clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx)), k = snap ? 1 : 1 - Math.exp(-dt * 3.4);
+    const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2); if (snap) this.f.y = ty; /* across() reckons with it */ const tx = this.across(M, clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx)), k = snap ? 1 : 1 - Math.exp(-dt * 3.4);
     if (snap) { this.f.x = tx; this.vx = 0; } else { const o = this.f.x - tx, j = this.vx + PAN.k * o, q = Math.exp(-PAN.k * dt); this.f.x = tx + (o + j * dt) * q; this.vx = (this.vx - PAN.k * j * dt) * q; } // to the side on a spring, which starts and stops gently, or it would jerk when somebody new counts
     this.f.y = lerp(this.f.y, ty, k); this.cam.x = this.f.x; this.cam.y = this.f.y;
   }
@@ -157,7 +157,7 @@ function figures(v) { if ($('look').hidden) return; const G = v.gov; $('rate').t
 function wire(v) {
   const show = () => { for (const k of ['angle', 'wide']) { $(k).value = v.look[k]; $(k + '-v').textContent = Math.round(v.look[k]) + (k === 'angle' ? '\u00b0' : ' ft'); } }; show();
   for (const k of ['angle', 'wide']) $(k).addEventListener('input', () => { v.look[k] = +$(k).value; store.set(k, v.look[k]); v.idle = 0; if (v.M) v.camera(v.M, 0, true); show(); });
-  $('look-b').addEventListener('click', () => { const o = $('look').hidden; $('look').hidden = !o; $('look-b').setAttribute('aria-expanded', o); if (o) figures(v); }); $('look-0').addEventListener('click', () => { for (const k in LOOK) { v.look[k] = LOOK[k]; store.set(k, LOOK[k]); } if (v.M) v.camera(v.M, 0, true); v.idle = 0; show(); });
+  $('look-b').addEventListener('click', () => { const o = $('look').hidden; $('look').hidden = !o; $('look-b').setAttribute('aria-expanded', o); if (o) figures(v); }); $('look-0').addEventListener('click', () => { for (const k in LOOK) { v.look[k] = LOOK[k]; store.drop(k); /* the usual, whatever that is one day */ } if (v.M) v.camera(v.M, 0, true); v.idle = 0; show(); });
   $('copy').addEventListener('click', () => { if (v.scene) copy($('copy'), $('text'), v.gov.report(`Hoki Off! in 3D: angle ${v.look.angle}, ${v.look.wide} ft across`, v.scene)); });
 }
 root.Hockey3D = { View: class extends View { constructor(el) { super(el); wire(this); } }, Side, ShotCam };
