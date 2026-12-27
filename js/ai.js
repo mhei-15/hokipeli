@@ -2,7 +2,7 @@
 // and a spot to skate to. All positions below are in the team's local frame: +y is up ice, own net at y=-89, left wing at -x.
 (function (root) {
 'use strict';
-const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
+const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff, ASIDE } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
 const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A person takes his time with the puck, so the computer has far more chances to hit his men than the other way round: it is less keen, and both end up with about as many
 const CREASE = 6.8; // ft from the middle of the goal line: the blue paint is 6, and a man takes some room
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
@@ -299,7 +299,8 @@ const AI = {
     if (X.T.offs && y * X.d > 25) { this.go(X, p, me.x, 20, 1, 'tag up'); return; }
     if (hyp(pk.vx, pk.vy) < 22 && hyp(pk.x - p.x, pk.y - p.y) < 12) { x = pk.x + pk.vx * 0.2; y = pk.y + pk.vy * 0.2; }
     if (p.react > 0 && X.O.sent && X.M.t - pk.sentT < 0.3) return; // they have just put it in behind him: he has to see it and turn first, as everybody does
-    p.react = 0; p.tx = x; p.ty = y; p.urg = 1; p.role = P && P.to === p ? 'receiving' : 'puck race'; p.slot = p.role;
+    const late = pk.open && pk.dump && pk.from && !(P && P.firm) && X.M.t - pk.sentT < ASIDE.LATE * (pk.from[2] === X.T.id ? -pk.open : pk.open); // it was sent to a side somebody picked: whoever did not reckon with that is slow to get going (aside in engine.js)
+    p.react = 0; p.tx = x; p.ty = y; p.urg = late ? ASIDE.SLOW : 1; p.role = P && P.to === p ? 'receiving' : 'puck race'; p.slot = p.role;
     p.thru = !(P && P.to === p) || t < 0.5; if (p.one && P && P.to === p) { p.tx = p.x + p.one.ox; p.ty = p.y + p.one.oy; p.thru = false; p.urg = 0.9; return; } if (P && P.to === p && t > 0.35 && hyp(x - p.x, y - p.y) < 4) p.urg = 0.5;
   },
 
