@@ -98,7 +98,7 @@ function aimed() { // the five pucks: hit, hit first time, missed, and the one t
   const row = document.createElement('div'); row.className = 't0'; row.setAttribute('aria-label', M.pucks.filter(r => r.hit).length + ' of ' + M.pucks.length + ' hit'); for (let i = 0; i < 5; i++) { const r = M.pucks[i], o = document.createElement('i'); o.className = r ? r.hit ? r.one ? 'in dbl' : 'in' : 'out' : i === M.pucks.length ? 'now' : ''; row.append(o); } $('so').replaceChildren(row);
 }
 function marked(e) { // what came of a shot
-  const r = e.r; call(r.hit && r.one ? 'One-timer, 2 points' : r.say, 1.1); $('call').classList.add('low'); $('call').classList.toggle('away', !r.hit); $('tip').replaceChildren(); if (r.hit) { view.lamp[1] = 0.9; } aimed();
+  const r = e.r; call(r.hit && r.one ? 'Two points' : r.say, 1.1); $('call').classList.add('low'); $('call').classList.toggle('away', !r.hit); $('tip').replaceChildren(); if (r.hit) { view.lamp[1] = 0.9; } aimed();
 }
 function aimsOver() {
   if (!aiming() || M.leg !== 'over' || mode !== 'play') return; mode = 'end'; hinted++; sound.quiet(); $('call').classList.remove('on', 'away'); const was = +store.get('aim', 0), p = M.points, hits = M.pucks.filter(r => r.hit).length, el = (tag, t, c) => Object.assign(document.createElement(tag), { textContent: t, className: c || '' }); if (p > was) store.set('aim', p);
