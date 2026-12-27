@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 50.
+Round 51: goals to watch again after the game. Branch `claude/round-51`, entered 27 Dec 2026, 14:44 UTC. Last round: 50.
 
 The critic's last round was 40, the next is 53, then every fifth again. 45 was left out and 50 moved: the owner wants dumped pucks (round 50), goals to watch again (51) and the carrier with open ice (52) first (27 Dec 2026).
 
