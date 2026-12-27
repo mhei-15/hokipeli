@@ -7,7 +7,7 @@ const END = { none: 'There is no game with that code. Ask your friend for a new 
 const WAIT = { line: 'No connection. Trying again', away: 'Waiting for your friend\u2019s phone', pause: 'Your friend has paused', busy: 'Waiting for your friend' };
 const LEAVE = 4000, BACK = 20 * 60e3; // ms until a wait offers to leave: sooner, and the button would come up under a finger that is passing. How long a code is remembered
 
-// o: play(user, pair) begins a match, home() goes back to the menu, screen(id), store, club() the person's own or -1, period() seconds, sound() starts it, match() what is being played
+// o: play(user, pair) begins a match, home() goes back to the menu, screen(id), store, club() the person's own or -1, period() seconds, sound() starts it, match() what is being played, watching() whether goals are being watched again from the result
 class Friend {
   constructor(o) {
     Object.assign(this, o, { pair: null, todo: [], ver: 0, turn: 0, late: '' }); $('friend-b').hidden = !relay(); if (!relay()) return;
@@ -50,7 +50,7 @@ class Friend {
   // every frame, whatever the screen shows
   frame() { const P = this.pair; if (P) P.frame(); while (this.todo.length) this.todo.shift()(); const p = this.pair; if (p) this.wait(!p.game || this.over() || !$('paused').hidden || !$('note').hidden ? null : p.why || (p.pace.stall && p.now() - p.pace.stall > 700 ? 'busy' : null)); }
   wait(w) { const now = performance.now(); if (w !== this.shown) { if (!this.shown || !w) { this.from = now; this.sure = false; $('hleave').hidden = true; $('hleave').textContent = 'Leave the game'; } this.shown = w; $('hold').hidden = !w; if (w) $('hwhy').textContent = WAIT[w]; } if (w && $('hleave').hidden && now - this.from > LEAVE) $('hleave').hidden = false; }
-  over() { return !$('end').hidden; }
+  over() { return !$('end').hidden || this.watching(); } // the result is there, or somebody is watching a goal again from it
   leave() { this.turn++; if (this.pair) { this.pair.leave(); this.forget(); } this.pair = null; this.todo.length = 0; this.late = ''; this.wait(null); $('gone').hidden = true; $('again').hidden = false; }
   // the end screen. M: our own team is always teams[0] here
   ended(M) { const [a, b] = M.teams.map(T => T.score); $('res').textContent = (a > b ? 'You win ' : 'Your friend wins ') + Math.max(a, b) + '\u2013' + Math.min(a, b) + (M.period > 3 ? ' in overtime' : ''); $('again').textContent = 'Play again'; if (this.late) this.gone(this.late); }
