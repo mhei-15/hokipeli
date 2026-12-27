@@ -7,7 +7,7 @@ if (W[2] === 'sum') { let n = 0; for (const f of W.slice(3)) { const z = JSON.pa
 const D = (process.env.GAME || __dirname + '/..') + '/js/'; for (const f of ['engine', 'spots', 'ai', 'teams', 'solo']) require(require('path').resolve(D + f + '.js')); const H = Hockey;
 let sd = S0 * 7919; const rnd = () => { sd = (sd * 1103515245 + 12345) % 2147483648; return sd / 2147483648; };
 for (let g = 0; g < N;) {
-  const up = AI ? g % 2 : YOU ? 0 : 1, M = new H.Match({ teams: HockeyTeams, seed: S0 * 1000 + g, user: AI ? -1 : 0, level: AI ? undefined : +L, solos: false, fouls: 0, auto: true });
+  const up = AI ? g / 6 % 2 | 0 : YOU ? 0 : 1, M = new H.Match({ teams: HockeyTeams, seed: S0 * 1000 + g, user: AI ? -1 : 0, level: AI ? undefined : +L, solos: false, fouls: 0, auto: true });
   for (let k = 0; k < 6 && g < N; k++, g++) one(M, M.teams[up], M.teams[1 - up], k);
 }
 function one(M, T, O, k) {
