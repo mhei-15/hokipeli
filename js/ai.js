@@ -137,7 +137,7 @@ const AI = {
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
     T.leadP = lead; T.hunt = false; T.lane = T.also = null;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.look = [pk.x, pk.y]; }
-    if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead); if (pk.pass && pk.pass.firm && pk.pass.by.team !== T.id && M.t - pk.pass.t0 > 0.15 || pk.c && pk.c.team !== T.id && pk.c.wind > 0 && pk.c.fling && pk.c.fling.out) this.retreat(T.ctx);
+    if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead); if (pk.pass && pk.pass.firm && pk.pass.by.team !== T.id || pk.c && pk.c.team !== T.id && pk.c.wind > 0 && pk.c.fling && pk.c.fling.out) this.retreat(T.ctx);
     this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
 

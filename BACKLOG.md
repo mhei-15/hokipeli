@@ -101,6 +101,16 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
 - **Real recordings of saves and body checks.** They are still synthesised. Sessions can neither fetch nor judge them: recordings have to be supplied and picked by ear.
 - **Trades between clubs.** Suggested: later. It is a large feature for the season, while the game on the ice still gains more from the same time.
 - **Own pictures for clubs.** Not decided.
+- **Black steel and black ice, the best gear of the career (looks).** Put back by the owner on 27 Dec 2026, a few minutes after agreeing to it: not sure about the design any more. Nobody starts it, or a part of it, until the owner has settled on a design. What was planned: The wish behind it: with everything bought the team should look powerful and a little evil, "oh wow, I'm maxed out", and not silly.
+   - Only the two last steps of sticks, skates, helmets and goalie gear change; everything below fits well and stays. The sketch that was chosen is `lab/gear.jpg`: the look is decided, the shapes may be simpler on the ice.
+   - Step 5 (`GEAR` index 4, now the prototypes), black steel: matt black with bevelled steel and a thin red line, a dark visor, plain blades.
+   - Step 6 (index 5, now laser, rockets, feelers and the force field), black ice: nearly black, with cracks that glow red, eyes burning behind a black visor, a jagged guard over the jaw, red-hot blades on sticks and skates, spikes at the heels. The goalie has a glowing grin on his mask, an angry face on the blocker and claws on the glove. No horns, on nobody: the owner took them out of the sketch.
+   - With all four pieces at step 6 the whole team lights up. How is left to whoever builds it (embers behind the skates, cracks that pulse after a goal), but it must be seen from the camera of play, where the men are small, and not get in the way of the puck.
+   - The sweaters keep the club's colours, pink ones included. Goalie gear keeps its size (`cover()`), so claws and the like only where they do not look as if they stopped a puck.
+   - The best coach is "Artificial General Intelligence" instead of the chess computer: a screen behind the bench, still in a tie. The rink on the Moon and all the other coaches stay.
+   - What each step costs, adds and is worth stays, and so does the save: careers with the old gear simply have the new.
+   - It turns round "the first and the last step of anything are jokes" in `docs/career.md`: that holds for the first step, the coach and the rink from now on. What is said there and in `docs/3d.md` about squared paper, the night, the force field and the closed helmet changes with it, and the pictures in `js/goods.js` with what is on the ice.
+   - Done when: `test/gear3d.js` shows both steps like the sketch, close up and from every camera, and in play one can tell a team at step 6 from one at step 4 at a glance; the full set shows more than its four pieces one by one; an ordinary game is the same to the pixel (`sum`) and a frame costs at most 5% more (`cost`); nothing of lasers, rockets, feelers, force field and chess is left in the code; and `test/climb.js` and `test/screens.js` pass, with the new names whole on the smallest phone.
 
 ## Not now
 
