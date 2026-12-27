@@ -825,7 +825,7 @@ class Match {
     const bomb = this.bomb(c), quick = hyp(c.x, gy - c.y) > 36 || this.t - c.gotT < 0.35, strong = c.x * c.T.dir * (c.a.left ? -1 : 1) > 4 && hyp(c.vx, c.vy) > 8;
     this.windUp(c, bomb ? c.T.person ? 'snap' : this.crowded(c, 13) ? 'quick' : 'slap' : quick ? 'quick' : strong ? 'drive' : 'snap', a);
   }
-  windUp(c, k, a) { c.wind = CLIPS[k].pre; c.clip = { k, t0: this.t + c.wind, a }; this.emit('wind', { snap: k !== 'slap', p: c }); }
+  windUp(c, k, a) { c.load = 0; c.wind = CLIPS[k].pre; c.clip = { k, t0: this.t + c.wind, a }; this.emit('wind', { snap: k !== 'slap', p: c }); }
   // A swipe, after the press that was a shot already (tapShoot): that corner, as aim and high say. back: the finger has gone back instead, and the stick with it: a slap shot where one makes sense, and either
   // way he waits a moment for the corner. One that comes too late, or means nothing just now, changes nothing: then it was a tap
   swipe(aim, high, back, u = this.user) {
@@ -1066,7 +1066,7 @@ class Match {
       if (f && !f.clip && !(f.wind > 0)) { const e = board(f.x, f.y); f.clip = { k: 'rim', t0: this.t, a: atan2(-e.ny, -e.nx), x: f.x - e.nx * (e.d - 0.8), y: f.y - e.ny * (e.d - 0.8) }; }
     }
     if (!m) return false; const p = m, rv = hyp(pk.vx - p.vx, pk.vy - p.vy), sees = Math.abs(angDiff(atan2(-uy, -ux), p.face)) < 1.9, out = pk.from && pk.from[2] !== p.team && pk.y * p.T.dir > 5; p.rim = pk.sentT;
-    const q = sees ? (RIM.STOP - (rv - 46) * RIM.LESS) * (p.a.def + p.a.hand) / 2 * (0.5 + 0.5 * p.T.bite) * (1 - STICK * p.T.slack) * (pk.dump === 2 || pk.dump === 4 ? RIM.SLAP : 1) * (out ? pk.pass && pk.pass.firm ? CLEAR.LINE : RIM.OUT : 1) * (1 - (pk.from && pk.from[2] !== p.team ? out ? ASIDE.OUT : ASIDE.IN : 0) * pk.open) : 0, stop = this.rand() < clamp(q, 0, 0.92);
+    const q = sees ? (RIM.STOP - (rv - 46) * RIM.LESS) * (p.a.def + p.a.hand) / 2 * (0.5 + 0.5 * p.T.bite) * (1 - STICK * p.T.slack) * (pk.dump === 2 || pk.dump === 4 ? RIM.SLAP : 1) * (out ? pk.pass && pk.pass.firm ? CLEAR.LINE : RIM.OUT : 1) * (1 - (pk.from && pk.from[2] !== p.team ? out ? ASIDE.OUT : ASIDE.IN : 0) * (pk.open || 0)) : 0, stop = this.rand() < clamp(q, 0, 0.92);
     if (stop) { pk.vx = p.vx * 0.5 + this.gauss() * 2.5; pk.vy = p.vy * 0.5 + this.gauss() * 2.5; pk.dump = false; pk.z = pk.vz = 0; p.noTouch = 0.18; }
     else { const w = v * (RIM.KEEP + (out ? 0.15 : 0) + this.rand() * RIM.VARY), a = atan2(pk.vy, pk.vx) + this.gauss() * 0.3; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 5; p.noTouch = 0.35; }
     pk.pass = pk.shot = pk.from = null; pk.last = p; pk.wob = Math.max(pk.wob, 0.5); if (stop) this.touch(p); this.emit('rim', { v: rv, p, stop }); return true;
@@ -1101,7 +1101,7 @@ class Match {
         if (p.team === P.by.team) { if (pk.y * p.T.dir < -23 && v > 24) continue; }
         else if (v > 40 && pk.z < 6.5) {
           if (P.tried.has(p)) continue; const ux = pk.vx / v, uy = pk.vy / v, rx = p.x - pk.x, ry = p.y - pk.y, al = rx * ux + ry * uy; if (al > 0.6 || al < -2.5) continue; const off = Math.abs(ry * ux - rx * uy), young = this.t - P.t0 < 0.12, rash = young ? P.rash : 0; if (off > (young ? CLEAR.NEAR : 3.2) + rash) continue; P.tried.add(p);
-          const body = off < 1.6, q = (body ? CLEAR.BODY * (pk.z > 3.5 ? 0.5 : 1) : pk.z < 1.5 || young ? (young ? CLEAR.CLOSE : CLEAR.STICK) * p.a.def * Math.min(p.T.bite, P.by.T.bite) * (1 - STICK * p.T.slack) : CLEAR.HIGH) * (1 + CLEAR.RASH * rash) * (1 - ASIDE.OUT * pk.open); if (this.rand() > Math.min(q, 0.95)) continue;
+          const body = off < 1.6, q = (body ? CLEAR.BODY * (pk.z > 3.5 ? 0.5 : 1) : pk.z < 1.5 || young ? (young ? CLEAR.CLOSE : CLEAR.STICK) * p.a.def * Math.min(p.T.bite, P.by.T.bite) * (1 - STICK * p.T.slack) : CLEAR.HIGH) * (1 + CLEAR.RASH * rash) * (1 - ASIDE.OUT * (pk.open || 0) /* a note from before there was any */); if (this.rand() > Math.min(q, 0.95)) continue;
           const a = atan2(pk.vy, pk.vx) + Math.PI + (this.rand() < 0.5 ? -1 : 1) * (0.4 + this.rand() * 1.4), w = v * (0.12 + this.rand() * 0.2); if (body) p.T.st.blocks++; this.emit(body ? 'block' : 'deflect', { v, clear: true });
           pk.pass = null; pk.dump = false; pk.last = p; pk.from = null; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 5; pk.wob = 1; p.noTouch = 0.3; return;
         }
