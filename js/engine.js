@@ -163,11 +163,12 @@ const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.
 // A puck that was dumped or cleared, and somebody at the boards it slides along (rim). MAN, PUCK: how close to them both have to be, in feet, HIGH: over that it flies past him on the glass.
 // STOP: how often it dies at his feet when it comes at 46 ft/s, as seen from him, LESS: so much less for every ft/s more, SLAP: a slapped one. Else it gets past him with a knock, and KEEP to
 // KEEP + VARY of its speed. SET: how long before it gets there he gets down for it, in seconds. OUT: so much of that against a clear on its way out, or the button would hardly get it out of the own zone
-// A clear with the button (clearOut, outlet): hard off the boards or the glass, on the side where the fewest are in its way. V: how hard, in ft/s, FAR: when he does not mind an icing. GLASS: how high up he puts it.
-// PRESS: how often he does not get it off the ice with a man on top of him. OFF, HASTE: how far off it goes, in radians (one sigma), and how much more with that man there. BODY, STICK, HIGH: how often a body, a stick and a stick
-// under a puck that flies stop it. OPEN: how much easier the puck is to get at while he winds up. RASH: how much easier all that is on a clear straight after another one or from a man who has only just got the puck, with
-// somebody on him. AGAIN, FRESH: how long that is, in seconds. LINE: how much more surely than any other man at the boards one who waits for it there, near the line, keeps it in
-const CLEAR = { V: [56, 63, 71], FAR: [84], GLASS: 4.6, PRESS: 0.6, OFF: 0.01, HASTE: 0.035, BODY: 0.85, STICK: 0.45, HIGH: 0.05, OPEN: 1.6, RASH: 1, NEAR: 4.5, CLOSE: 0.8, ICED: 0.6, LINE: 0.8, TIE: 0.6, REACH: 6, AGAIN: 3.5, FRESH: 0.5 };
+// A clear with the button (clearOut, outlet): hard off the glass, on the side where the fewest are in its way. V: how hard, in ft/s, FAR: when he does not mind an icing, ICED: how much he minds one otherwise.
+// GLASS: how high up he puts it, PRESS: how often he does not get it off the ice with a man on top of him. OFF, HASTE: how far off it goes, in radians (one sigma), and how much more with that man there.
+// What can go wrong: OPEN: how much easier the puck is to get at while he winds up. TIE: how often a man within REACH ft gets his stick under his, SHORT: and so much oftener when his team is a man short, as they come at him harder.
+// BODY, STICK, HIGH: how often a body, a stick, and a hand or a stick under one that flies stop it on its way. NEAR, CLOSE: how far, in feet, and how well the one right in front of him reaches, just as it leaves. LINE: how well those at the boards keep it in (as RIM.OUT)
+// RASH: how much easier all of that is on a clear straight after another one (AGAIN), or from a man who has only just got the puck (FRESH, both in seconds), with somebody on him
+const CLEAR = { V: [56, 63, 71], FAR: [84], ICED: 0.6, GLASS: 4.6, PRESS: 0.6, OFF: 0.01, HASTE: 0.035, OPEN: 1.6, TIE: 0.55, REACH: 7, SHORT: 1.15, BODY: 0.85, STICK: 0.45, HIGH: 0.12, NEAR: 5.5, CLOSE: 1.1, LINE: 0.8, RASH: 1, AGAIN: 3.5, FRESH: 0.5 };
 if (typeof process !== 'undefined' && process.env.CL) Object.assign(CLEAR, JSON.parse(process.env.CL)); // TEMP
 const RIM = { MAN: 5, PUCK: 3.5, HIGH: 4, STOP: 0.8, LESS: 0.02, SLAP: 0.5, KEEP: 0.45, VARY: 0.3, SET: 0.3, OUT: 0.45 };
 // The pipes of the net: how far the posts stand from the middle and how high the crossbar is, each to the middle of the pipe and as they are drawn; how near the puck gets to the middle of a post (R)
@@ -1242,7 +1243,7 @@ class Match {
   // A man right on him gets his stick under his as he lets it go: it trickles off. True when that happens
   robbed(c, rash) {
     const pk = this.puck; let by = null, q = 0;
-    for (const o of this.teams[1 - c.team].sk) { const l = hyp(o.x - c.x, o.y - c.y); if (l > CLEAR.REACH || o.stun > 0 || o.fell || Math.abs(angDiff(atan2(c.y - o.y, c.x - o.x), o.face)) > 1.8 || caged(o.x, o.y, c.x, c.y)) continue; const v = CLEAR.TIE * (1 + CLEAR.RASH * rash) * clamp((CLEAR.REACH - l) / 2.5, 0, 1) * o.a.def / c.a.hand * o.T.bite * (1 - STICK * o.T.slack); if (v > q) { q = v; by = o; } }
+    for (const o of this.teams[1 - c.team].sk) { const l = hyp(o.x - c.x, o.y - c.y); if (l > CLEAR.REACH || o.stun > 0 || o.fell || Math.abs(angDiff(atan2(c.y - o.y, c.x - o.x), o.face)) > 1.8 || caged(o.x, o.y, c.x, c.y)) continue; const v = CLEAR.TIE * (this.up(c.T) < 0 ? CLEAR.SHORT : 1) * (1 + CLEAR.RASH * rash) * clamp((CLEAR.REACH - l) / 2.5, 0, 1) * o.a.def / c.a.hand * o.T.bite * (1 - STICK * o.T.slack); if (v > q) { q = v; by = o; } }
     if (!by || this.rand() >= Math.min(q, 0.9)) return false; const a = c.clip ? c.clip.a + this.gauss() * 0.4 : c.face, w = 14 + this.rand() * 14;
     pk.c = pk.pass = pk.shot = pk.from = null; pk.dump = false; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.last = c; pk.lastT = this.t; c.noTouch = 0.5; c.wind = 0; c.fling = null; by.T.st.take++; if (!by.clip) by.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y }; this.emit('poke', { v: 30, p: c, clear: true }); return true;
   }

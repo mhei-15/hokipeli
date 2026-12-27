@@ -603,7 +603,7 @@ const AI = {
 
   // A clear is on its way out past them (firm in engine.js): defencemen at the line who will not get to it first turn at once and go back with whoever will, or he is alone with their goalie
   retreat(X) {
-    const { M, T, O, d } = X, me = X.me, o = O.chaser; if (!o || !T.chaser) return; const x = o.rt[1] * d, y = o.rt[2] * d, up = Math.min(...O.sk.map(q => me(q).y)); if (!M.puck.c && O.ct > T.ct + 0.25 && !isF(T.chaser)) return;
+    const { M, T, O, d } = X, me = X.me, o = O.chaser; if (!o || !T.chaser || X.up > 0 /* a man more, they hold the line */) return; const x = o.rt[1] * d, y = o.rt[2] * d, up = Math.min(...O.sk.map(q => me(q).y)); if (!M.puck.c && O.ct > T.ct + 0.25 && !isF(T.chaser)) return;
     const back = Math.max(-60, Math.min(y, up, 12) - 12); for (const p of T.sk) if (!isF(p) && !p.fell && !p.sub && !(p === T.chaser && T.ct < O.ct - 0.2) && me(p).y > back - 4) { p.react = 0; this.go(X, p, lerp(p.tx * d, clamp(x * 0.6, -16, 16) + side(p) * 6, 0.7), Math.min(p.ty * d, back), 1, 'gap', true); p.thru = true; }
   },
 
