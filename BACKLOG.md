@@ -4,29 +4,26 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 45: target practice (1 of "Next"), branch `claude/round-45`, since 27 Dec 2026 07:18 UTC.
+Nobody. Last round: 45.
 
-The critic's last round was 40, the next are 50 and 55, every fifth. 45 is left out: the owner wants the first four of "Next" before it (27 Dec 2026).
+The critic's last round was 40, the next are 50 and 55, every fifth. 45 was left out: the owner wants target practice, done in round 45, and the first three of "Next" before it (27 Dec 2026).
 
 How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, and the number of the last round.
 
 ## Next
 
-1. **Target practice (B, screens and play).** Agreed by the owner on 26 Dec 2026, with the drills that follow, and both moved to the top on 27 Dec 2026. On the Practice screen, as often as one likes: five pucks from different spots, each passed by a teammate, so that the last ones can be one-timers, and one part of the net lit each time: the top corners, the low ones, between the legs. No goalie. It teaches how to aim.
-   - It uses the taps of the game and nothing else, and like power play practice it is set up from outside: the engine knows nothing of it.
-   - The first of the drills because it is the only new one, and has to show whether it is fun: say in the report what to try.
-   - Done when: a round of it takes about a minute and starts again with one tap, a hit and a miss are seen and heard at once, somebody aiming well hits clearly more often than somebody just pressing Shoot, it works upright and sideways, in 3D and in the classic look, and nothing of it is left in a normal game (as `test/practice.js` checks for power plays).
-2. **Practice drills with an end, and in the career (B, screens and play).** Agreed by the owner on 26 Dec 2026. Large: the two drills first, the career after that, if it does not fit one round.
+1. **Practice drills with an end, and in the career (B, screens and play).** Agreed by the owner on 26 Dec 2026. Large: the two drills first, the career after that, if it does not fit one round.
+   - Target practice, the third, is there since round 45: `Target` in `js/target.js`, five pucks and up to 10 points (`M.points`), about 30 s, with `targets()` and `aimsOver()` in `main.js` for the page. For the career it would take the person's own team and an aim, say 4 points: somebody who taps right makes 4.3 without one-timers, somebody who only presses Shoot 0.7. Whether it is fun is for the owner to say.
    - Shootout: three shots each, no sudden death, a tie is a tie. Mostly there (`shootout.js`, `duel` in `main.js`). Power play: three attacks, 5 on 4, each over with a goal, a clear, a covered puck or when its time is up; the aim is to score at least once. Mostly there (`drill` in `main.js`), but it has no end yet; practice without end stays.
    - In the career now and then beside a big game, one drill, picked by the game: the shootout against the next opponent's own shooters and goalie, the power play with the person's own lines, or target practice. Always to be skipped, never in the way, on the page where one gets ready, where nothing runs down.
    - One go, also when the page is closed in the middle. A small payment if the aim is met, nothing lost if not. Nothing on ratings: it would upset how hard games are and make skipping a mistake.
    - To be settled while building: which games are big, how often, how much, the time limit. Careers must not get shorter by more than a game or two (`test/climb.js`), and nobody should have to practise to keep up.
    - Left for later: faceoffs, breakaways alone, penalty killing, keep-away.
-3. **Defencemen who shoot (B, gameplay).** Moved up by the owner on 27 Dec 2026. 8 under "Found by the critic", with what is there to try and when it is done. Somebody in front of the net comes first.
-4. **Power plays of the computer that get going (B, gameplay).** Moved up by the owner on 27 Dec 2026. 1 under "Found by the critic". May go together with the one before.
-5. **Win back more dumped pucks (B, gameplay).** Moved up by the owner on 27 Dec 2026, to come after the power plays. 5 under "Found by the critic".
-6. **What the critic found about the play (B, one finding a round).** 16, 9, 10, 14, 2, 3, 12, 6, 15, 17 and 13 under "Found by the critic", in this order (8, 1 and 5 have moved up, above; 16 may go with the rest of 9, of which a first part is done since round 43; of 13 only a rest is left), unless a later round of the critic finds something worse. 6 may go with 12. This entry stays until the last of them is done.
-7. **A fight, as a game inside the game (B, gameplay).** Agreed by the owner on 26 Dec 2026, as a small game, but improvements of the play itself come first. Once in several games, after a big hit, two men drop their gloves.
+2. **Defencemen who shoot (B, gameplay).** Moved up by the owner on 27 Dec 2026. 8 under "Found by the critic", with what is there to try and when it is done. Somebody in front of the net comes first.
+3. **Power plays of the computer that get going (B, gameplay).** Moved up by the owner on 27 Dec 2026. 1 under "Found by the critic". May go together with the one before.
+4. **Win back more dumped pucks (B, gameplay).** Moved up by the owner on 27 Dec 2026, to come after the power plays. 5 under "Found by the critic".
+5. **What the critic found about the play (B, one finding a round).** 16, 9, 10, 14, 2, 3, 12, 6, 15, 17 and 13 under "Found by the critic", in this order (8, 1 and 5 have moved up, above; 16 may go with the rest of 9, of which a first part is done since round 43; of 13 only a rest is left), unless a later round of the critic finds something worse. 6 may go with 12. This entry stays until the last of them is done.
+6. **A fight, as a game inside the game (B, gameplay).** Agreed by the owner on 26 Dec 2026, as a small game, but improvements of the play itself come first. Once in several games, after a big hit, two men drop their gloves.
    - The style is to follow the 1989 game Face Off! again, as the faceoffs do with their window: a close-up of the two men, quick and simple, a little larger than life. Drawn by ourselves, nothing copied from it.
    - What reviews and descriptions of it say (looked up on 26 Dec 2026): the fight, its "Fightcam", is in a small window near the top of the screen, one against one; it comes now and then after a nasty body check, mostly with the man who gave it; a man who goes down can be jumped on until the referee pulls the other one off; the winner stays on the ice and only the loser goes to the box; fights can be switched off. The title picture is a bruised face, much larger than life. No picture of a fight has been found yet, nor how it was steered: say in the report what was a guess.
    - Five to ten seconds. No new button: taps left and right punch and block.
@@ -34,7 +31,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - It leaves the play and comes back to it the same way as the penalty shot, which is there since round 26: `award()`, `stage()`, `done()` and `settled()` in `solo.js`, with `M.phase` and `M.free`. While `M.phase` is set the clock, the box, the AI, passes and line changes stand still, and `setupFaceoff()` brings everybody back. `attempt()` is the part a fight would have of its own.
    - It can be switched off, and is left out against a friend.
    - Done when: it comes once in several games, never twice in one, it can be won and lost by how one taps and not by luck alone, upright and sideways, clock, penalties and score are right afterwards, replays still come out the same (`test/copy.js`, `test/same.js`), and goals for and against on Normal and Hard are within 0.2 of what they were.
-8. **Beer league teams that are more dangerous (B, balance of the career).** Agreed by the owner on 26 Dec 2026: not urgent, and only after the changes to the play, which move these numbers anyway.
+7. **Beer league teams that are more dangerous (B, balance of the career).** Agreed by the owner on 26 Dec 2026: not urgent, and only after the changes to the play, which move these numbers anyway.
    - Why: a new team without a coach (rated 18 against 13) wins 86% of its games there, 78% reckoned, 1.7 goals to 0.4, and the other team gets two shots or fewer in half of them. A team rated 31 against 12: 91% and 1.5 shots (52 and 57 games of the ordinary person of `test/climb-bot.js`, 26 Dec 2026). It feels too easy to play, and there is little to defend against.
    - A new team should win about two in three of the games it is offered at first, and the other team should have chances of its own: more than two shots in most games. Better at attacking rather than only stronger, if that can be done without anybody doing something stupid.
    - Liiga and the NHL stay as they are: with a team rated 45 against 59 the ordinary person won 58% of 90 games, 2.0 goals to 1.5, and such a game was called just right. The length of the periods stays too.
