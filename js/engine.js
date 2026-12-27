@@ -169,7 +169,6 @@ const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.
 // BODY, STICK, HIGH: how often a body, a stick, and a hand or a stick under one that flies stop it on its way. NEAR, CLOSE: how far, in feet, and how well the one right in front of him reaches, just as it leaves. LINE: how well those at the boards keep it in (as RIM.OUT)
 // RASH: how much easier all of that is on a clear straight after another one (AGAIN), or from a man who has only just got the puck (FRESH, both in seconds), with somebody on him
 const CLEAR = { V: [56, 63, 71], FAR: [84], ICED: 0.6, GLASS: 4.6, PRESS: 0.6, OFF: 0.01, HASTE: 0.035, OPEN: 1.6, TIE: 0.55, REACH: 7, SHORT: 1.15, BODY: 0.85, STICK: 0.45, HIGH: 0.12, NEAR: 5.5, CLOSE: 1.1, LINE: 0.8, RASH: 1, AGAIN: 3.5, FRESH: 0.5 };
-if (typeof process !== 'undefined' && process.env.CL) Object.assign(CLEAR, JSON.parse(process.env.CL)); // TEMP
 const RIM = { MAN: 5, PUCK: 3.5, HIGH: 4, STOP: 0.8, LESS: 0.02, SLAP: 0.5, KEEP: 0.45, VARY: 0.3, SET: 0.3, OUT: 0.45 };
 // The pipes of the net: how far the posts stand from the middle and how high the crossbar is, each to the middle of the pipe and as they are drawn; how near the puck gets to the middle of a post (R)
 // and of the bar (H: it seldom lies flat in the air); how much of its speed it comes back with (BACK)
@@ -1257,7 +1256,7 @@ class Match {
         const tx = s * 42, ty = y + l, D = hyp(tx - x, l) || 1; if (net(tx, ty)) continue;
         for (const v of far ? CLEAR.FAR : CLEAR.V) {
           const Q = root.HockeyAI.path({ x: pk.x, y: pk.y, vx: (tx - x) / D * v * d, vy: l / D * v * d, dump: up ? 3 : true }, 60); let ok = 1, out = -1, bad = false;
-          for (let i = 1; i < Q.length && out < 0; i++) { const qx = Q[i][0] * d, qy = Q[i][1] * d; if (qy > -22) out = i; if (Math.abs(qx) < 4 && qy < -82 && qy > -93) bad = true; if (Math.abs(qx) < 11 && qy > -89 && qy < -64 && Math.abs(x) > 14) ok *= 0.85; }
+          for (let i = 1; i < Q.length && out < 0; i++) { const qx = Q[i][0] * d, qy = Q[i][1] * d; if (qy > -22) out = i; if (Math.abs(qx) < 4 && qy < -82 && qy > -93) bad = true; if (qx * sgn(x) < (Math.abs(x) > 12 ? 9 : -2) && qx * sgn(x) > -12 && qy > -89 && qy < -62) ok *= 0.75; }
           if (bad) continue;
           for (const o of O.sk) { if (o.fell) continue; let p = 0; for (let i = 0; i < (out < 0 ? Q.length : out + 2) && i < Q.length - 1; i++) { // where each of them will be when it comes by
               const t = i * 0.1, m = Math.min(t, 0.6), [q, e] = segNear(Q[i][0], Q[i][1], Q[i + 1][0], Q[i + 1][1], o.x + o.vx * m, o.y + o.vy * m), r = 1.6 + Math.min(t, 1) * 3, wall = board(Q[i][0], Q[i][1]).d < 3 && board(o.x, o.y).d < 8 ? 0.45 : 0, flies = up && t > 0.05 && t < 0.7;
