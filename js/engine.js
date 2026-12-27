@@ -1032,7 +1032,7 @@ class Match {
         if (p.team === P.by.team) { if (pk.y * p.T.dir < -23 && v > 24) continue; }
         else if (v > 40 && pk.z < 6.5) {
           if (P.tried.has(p)) continue; const ux = pk.vx / v, uy = pk.vy / v, rx = p.x - pk.x, ry = p.y - pk.y, al = rx * ux + ry * uy; if (al > 0.6 || al < -2.5) continue; const off = Math.abs(ry * ux - rx * uy), young = this.t - P.t0 < 0.12, rash = young ? P.rash : 0; if (off > (young ? CLEAR.NEAR : 3.2) + rash) continue; P.tried.add(p);
-          const body = off < 1.6, q = (body ? CLEAR.BODY * (pk.z > 3.5 ? 0.5 : 1) : pk.z < 1.5 || young ? (young ? CLEAR.CLOSE : CLEAR.STICK) * p.a.def * p.T.bite * (1 - STICK * p.T.slack) : CLEAR.HIGH) * (1 + CLEAR.RASH * rash); if (this.rand() > Math.min(q, 0.95)) continue;
+          const body = off < 1.6, q = (body ? CLEAR.BODY * (pk.z > 3.5 ? 0.5 : 1) : pk.z < 1.5 || young ? (young ? CLEAR.CLOSE : CLEAR.STICK) * p.a.def * Math.min(p.T.bite, P.by.T.bite) * (1 - STICK * p.T.slack) : CLEAR.HIGH) * (1 + CLEAR.RASH * rash); if (this.rand() > Math.min(q, 0.95)) continue;
           const a = atan2(pk.vy, pk.vx) + Math.PI + (this.rand() < 0.5 ? -1 : 1) * (0.4 + this.rand() * 1.4), w = v * (0.12 + this.rand() * 0.2); if (body) p.T.st.blocks++; this.emit(body ? 'block' : 'deflect', { v, clear: true });
           pk.pass = null; pk.dump = false; pk.last = p; pk.from = null; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 5; pk.wob = 1; p.noTouch = 0.3; return;
         }
@@ -1116,7 +1116,7 @@ class Match {
       const af = Math.abs(angDiff(atan2(pk.y - o.y, pk.x - o.x), o.face)); if (af > 1.5) continue;
       o.cool = 0.42 + this.rand() * 0.25; if (!o.clip) o.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
       const ang = Math.abs(angDiff(atan2(o.y - c.y, o.x - c.x), c.face)), front = ang < 1 ? 1.25 : ang < 2 ? 0.9 : 0.55;
-      const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * o.T.bite * (1 - STICK * o.T.slack) * this.tight(o.T) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1) * (c.wind > 0 && c.fling && c.fling.out ? CLEAR.OPEN * (1 + CLEAR.RASH * c.fling.rash) : 1), 0.04, 0.6);
+      const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * o.T.bite * (1 - STICK * o.T.slack) * this.tight(o.T) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1) * (c.wind > 0 && c.fling && c.fling.out ? CLEAR.OPEN * Math.min(1, c.T.bite / o.T.bite) * (1 + CLEAR.RASH * c.fling.rash) : 1), 0.04, 0.6);
       if (this.rand() < pr) {
         c.cool = 0.5; o.T.st.take++;
         if (this.rand() < 0.35) { this.gain(o); c.noTouch = 0.45; }
@@ -1245,7 +1245,7 @@ class Match {
   // A man right on him gets his stick under his as he lets it go: it trickles off. True when that happens
   robbed(c, rash) {
     const pk = this.puck; let by = null, q = 0;
-    for (const o of this.teams[1 - c.team].sk) { const l = hyp(o.x - c.x, o.y - c.y); if (l > CLEAR.REACH || o.stun > 0 || o.fell || Math.abs(angDiff(atan2(c.y - o.y, c.x - o.x), o.face)) > 1.8 || caged(o.x, o.y, c.x, c.y)) continue; const v = CLEAR.TIE * (this.up(c.T) < 0 ? CLEAR.SHORT : 1) * (1 + CLEAR.RASH * rash) * clamp((CLEAR.REACH - l) / 2.5, 0, 1) * o.a.def / c.a.hand * o.T.bite * (1 - STICK * o.T.slack); if (v > q) { q = v; by = o; } }
+    for (const o of this.teams[1 - c.team].sk) { const l = hyp(o.x - c.x, o.y - c.y); if (l > CLEAR.REACH || o.stun > 0 || o.fell || Math.abs(angDiff(atan2(c.y - o.y, c.x - o.x), o.face)) > 1.8 || caged(o.x, o.y, c.x, c.y)) continue; const v = CLEAR.TIE * (this.up(c.T) < 0 ? CLEAR.SHORT : 1) * (1 + CLEAR.RASH * rash) * clamp((CLEAR.REACH - l) / 2.5, 0, 1) * o.a.def / c.a.hand * Math.min(o.T.bite, c.T.bite) /* as often for both teams: a person's sticks bite harder, and the computer hardly got it out */ * (1 - STICK * o.T.slack); if (v > q) { q = v; by = o; } }
     if (!by || this.rand() >= Math.min(q, 0.9)) return false; const a = c.clip ? c.clip.a + this.gauss() * 0.4 : c.face, w = 14 + this.rand() * 14;
     pk.c = pk.pass = pk.shot = pk.from = null; pk.dump = false; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.last = c; pk.lastT = this.t; c.noTouch = 0.5; c.wind = 0; c.fling = null; by.T.st.take++; if (!by.clip) by.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y }; this.emit('poke', { v: 30, p: c, clear: true }); return true;
   }
