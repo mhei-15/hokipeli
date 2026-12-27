@@ -97,6 +97,7 @@ const AI = {
   // Who is in control, and who is first to a loose puck
   read(M) {
     const pk = M.puck; M.path = trace(M);
+    for (const T of M.teams) { const was = T.sent; T.sent = !!pk.dump && !pk.c && !!pk.from && pk.from[2] === T.id && pk.from[1] * T.dir > 0 && !T.offs && M.path.some(q => q[1] * T.dir > 45); T.after = T.sent || was; } // their own dump is on its way in, and nobody has touched it yet
     for (const T of M.teams) {
       let b = null, bt = 1e9, sec = null, st = 1e9;
       for (const p of T.sk) { let [t, x, y] = reach(p, M.path); p.rt = [t, x, y]; const adj = t - (p === T.chaser ? 0.18 : 0); if (adj < bt) { sec = b; st = bt; bt = adj; b = p; } else if (adj < st) { st = adj; sec = p; } }
@@ -105,7 +106,7 @@ const AI = {
     const [A, B] = M.teams; let ctl;
     if (pk.c) ctl = pk.c.team; else if (pk.pass && pk.pass.to) ctl = pk.pass.by.team;
     else if (Math.abs(A.ct - B.ct) > 0.3) ctl = A.ct < B.ct ? 0 : 1; else ctl = M.ctl === undefined ? 0 : M.ctl;
-    if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = this.sent(M, T) ? 0 : Math.max(p.react, (0.1 + M.rand() * 0.22) * (1 + SLOW * T.slack)); p.slot = null; } for (const T of M.teams) { T.nerve = M.rand(); T.mood = T.mood * CALM + (M.rand() - 0.5) * SWAY; } }
+    if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = T.after ? 0 /* they have dumped it in, know where it goes and are on their way */ : Math.max(p.react, (0.1 + M.rand() * 0.22) * (1 + SLOW * T.slack)); p.slot = null; } for (const T of M.teams) { T.nerve = M.rand(); T.mood = T.mood * CALM + (M.rand() - 0.5) * SWAY; } }
     for (const T of M.teams) this.posture(M, T);
     // the computer pulls its goalie when it has the puck late and is a goal or two down
     for (const T of M.teams) if (!T.person && !T.out && M.period === 3 && M.clock < M.periodLen * 0.17 && T.id === ctl && pk.y * T.dir > 0) { const dn = M.teams[1 - T.id].score - T.score; if (dn > 0 && dn < 3) M.pull(T, true); }
@@ -136,7 +137,7 @@ const AI = {
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
     T.leadP = lead; T.hunt = false; T.lane = T.also = null;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.look = [pk.x, pk.y]; }
-    if (this.sent(M, T) && T.ctx.up >= 0) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
+    if (T.sent && T.ctx.up >= 0) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
     this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
 
@@ -163,7 +164,7 @@ const AI = {
   go(X, p, x, y, urg, role, now) { // now: straight there, not a part of the way first
     if (p.react > 0 && p !== X.M.puck.c) return;
     const { T, d, py } = X;
-    if (!(X.M.puck.c === p)) { if (T.offs) y = Math.min(y, 22); else if (py < 25.3 && !this.sent(X.M, T)) y = Math.min(y, 23.8); }
+    if (!(X.M.puck.c === p)) { if (T.offs) y = Math.min(y, 22); else if (py < 25.3 && !T.sent) y = Math.min(y, 23.8); }
     const b = board(x, y); if (b.d < 2) { x += b.nx * (2 - b.d); y += b.ny * (2 - b.d); }
     y = offNet(x, y);
     const out = !(X.M.puck.c === p) && X.me(p).y > 24.5 && (T.offs || py < 25.3) && T.has; if (out) { x = X.me(p).x; y = 20; urg = 1; p.rest = false; } // caught inside: straight out before anyone can go back in
@@ -297,7 +298,7 @@ const AI = {
     const pk = X.M.puck, P = pk.pass, me = X.me(p); let [t, x, y] = p.rt || [0, pk.x, pk.y];
     if (X.T.offs && y * X.d > 25) { this.go(X, p, me.x, 20, 1, 'tag up'); return; }
     if (hyp(pk.vx, pk.vy) < 22 && hyp(pk.x - p.x, pk.y - p.y) < 12) { x = pk.x + pk.vx * 0.2; y = pk.y + pk.vy * 0.2; }
-    if (p.react > 0 && this.sent(X.M, X.O)) return; // they have just put it in behind him: he has to see it and turn first, as everybody does
+    if (p.react > 0 && X.O.sent && X.M.t - pk.sentT < 0.3) return; // they have just put it in behind him: he has to see it and turn first, as everybody does
     p.react = 0; p.tx = x; p.ty = y; p.urg = 1; p.role = P && P.to === p ? 'receiving' : 'puck race'; p.slot = p.role;
     p.thru = !(P && P.to === p) || t < 0.5; if (p.one && P && P.to === p) { p.tx = p.x + p.one.ox; p.ty = p.y + p.one.oy; p.thru = false; p.urg = 0.9; return; } if (P && P.to === p && t > 0.35 && hyp(x - p.x, y - p.y) < 4) p.urg = 0.5;
   },
@@ -444,8 +445,6 @@ const AI = {
     if (!two) return; T.also = two; go.push(two); this.shut(X, two, c, 1);
     if (held > THIRD && X.up >= 0) for (const [d, p] of S) if (!go.includes(p) && d < 12 && may(p)) { this.shut(X, p, c, 1); break; }
   },
-  // Their own dump is on its way in, and nobody has touched it yet?
-  sent(M, T) { const pk = M.puck; return !!pk.dump && !pk.c && !!pk.from && pk.from[2] === T.id && pk.from[1] * T.dir > 0 && !T.offs; },
   // They have dumped it in: after it, all of them at once, without waiting to see who gets it. The forward who can be there soonest goes for the puck, or, if one of them will have it well before him,
   // for the place where that man picks it up, not after the puck round the boards: he is on him when he turns. The others go by that place too
   follow(X) {

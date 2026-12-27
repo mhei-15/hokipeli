@@ -184,7 +184,7 @@ class Match {
     this.ev = [];
     this.teams = opts.teams.map((d, i) => ({
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, lineT: 0, offs: false, wasIn: false, entryT: 99, side: 1,
-      variant: 0, variantT: 0, chaser: null, lane: null, also: null, has: false, hasT: 0, // hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
+      variant: 0, variantT: 0, chaser: null, lane: null, also: null, has: false, hasT: 0, sent: false, after: false, // sent: they have dumped it in and nobody has touched it yet, HockeyAI.read(), after: or a tenth of a second ago. hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
       slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, play: 1, mood: 0, nerve: 0.5, /* how they play without the puck: HockeyAI.posture() */ queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much further the goalie reaches (feet). Against each other both people have the same
@@ -1243,8 +1243,9 @@ class Match {
       for (const [px, py] of P) { const l = py * d; if (l > 32) deep = true; if (Math.abs(px) < 7 && l > 82 && l < 93) ok = false; if (!clear && deep && l < 27) ok = false; if (clear && l > 84) ok = false; } if (!ok) continue;
       let us = 9, them = 9, at = 0; let slow = 0; for (let i = 1; i < P.length && i < 24; i++) if (P[i][2] < 16) slow++; // a puck that dies in the corner is easy for them
       for (const q of T.sk) { const r = AI.reach(q, P); const t = r[0] + (q === c ? 0.35 : 0); if (t < us) { us = t; at = r[2] * d; } } for (const q of O.sk) them = Math.min(them, AI.reach(q, P)[0]);
-      if (!clear && !short && this.fetch(O.g, P)) them = Math.min(them, us - FETCHED); // their goalie would come out and stop it behind his net
-      const w = them - us - (clear ? 0 : (1 - AI.lane(this, T, pk.x, pk.y, P[4][0], P[4][1], v)) * BLOCKED) + (clear ? clamp(at, -60, 30) * 0.01 : clamp(at - 40, -20, 50) * 0.012) - slow * 0.07 + this.rand() * 0.25; if (w > bv) { bv = w; best = [ax, ay, v]; }
+      const more = (clear ? clamp(at, -60, 30) * 0.01 : clamp(at - 40, -20, 50) * 0.006) - slow * 0.07 + this.rand() * (clear ? 0.25 : 0.15); let w = them - us + more; if (w <= bv) continue;
+      if (!clear) { if (!short && this.fetch(O.g, P)) w = Math.min(w, more - FETCHED); /* their goalie would come out and stop it behind his net */ w -= (1 - AI.lane(this, T, pk.x, pk.y, P[4][0], P[4][1], v)) * BLOCKED; }
+      if (w > bv) { bv = w; best = [ax, ay, v]; }
     }
     best = best || (clear ? [sgn(x || 1) * 42, Math.min(30, y + 44), 40] : [sgn(x || 1) * 40.5, 74, 70]);
     // a clear with a man on top of him is hurried: it can come off the stick far too hard and go all the way down
