@@ -9,7 +9,7 @@ const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like 
 const SLOW = 1.3, LATE = 0.5, OFF = 0.5, LOOSE = 0.4; // what a slack of 1 does (T.slack in engine.js): SLOW: so much longer until they see that the puck has changed hands. LATE: how far they fall behind what they mean to do. OFF: how much further off their man they stand. LOOSE: how much less they go by him at all, the more so the further out he is
 const LANE = 19, GAP = 11, GROW = 0.2, SIDE = 15, CUT = 1.1; // a rush up the middle, see stand(). LANE: so far off the middle at most. GAP: how far in front of him the defenceman is at his own blue line, GROW: and how much more for every foot before it. SIDE: how far beside him the other one. CUT: how much of the gap he gives up to get into the lane, for every foot he is off it
 const HOLD = 2.6, WIDER = 9, THIRD = 7, SHORT = 2.5, STAY = 8; // somebody keeps the puck: after HOLD seconds the next nearest comes at him as well, see second(). WIDER: from how much further away for every second more, in feet. THIRD: after so long whoever else is right there helps. SHORT: how much longer a team that is short of men leaves it at one. STAY: how much faster than he, in ft/s, they go once they have him, but never slower than half speed
-const LATE_ON = [[0.33, 0.95], [0.15, 0.88]], SWAY = 0.06, CALM = 0.995, BRAVE = 0.25; // posture, see posture(). LATE_ON: a goal apart, or more: from which part of the game on it shows, and when it is all there. SWAY, CALM: how much the mood moves by itself in a tick, and how much of it is left after one. BRAVE: in the last part of the last period a team that is behind goes for it with a man less too
+const LATE_ON = [[0.33, 0.95], [0.15, 0.88]], SWAY = 0.35, CALM = 0.8, BRAVE = 0.25; // posture, see posture(). LATE_ON: a goal apart, or more: from which part of the game on it shows, and when it is all there. SWAY, CALM: how much the mood moves by itself whenever the puck changes hands, and how much of it is left each time. BRAVE: in the last part of the last period a team that is behind goes for it with a man less too
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -100,7 +100,7 @@ const AI = {
     const [A, B] = M.teams; let ctl;
     if (pk.c) ctl = pk.c.team; else if (pk.pass && pk.pass.to) ctl = pk.pass.by.team;
     else if (Math.abs(A.ct - B.ct) > 0.3) ctl = A.ct < B.ct ? 0 : 1; else ctl = M.ctl === undefined ? 0 : M.ctl;
-    if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = Math.max(p.react, (0.1 + M.rand() * 0.22) * (1 + SLOW * T.slack)); p.slot = null; } for (const T of M.teams) T.nerve = M.rand(); }
+    if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = Math.max(p.react, (0.1 + M.rand() * 0.22) * (1 + SLOW * T.slack)); p.slot = null; } for (const T of M.teams) { T.nerve = M.rand(); T.mood = T.mood * CALM + (M.rand() - 0.5) * SWAY; } }
     for (const T of M.teams) this.posture(M, T);
     // the computer pulls its goalie when it has the puck late and is a goal or two down
     for (const T of M.teams) if (!T.person && !T.out && M.period === 3 && M.clock < M.periodLen * 0.17 && T.id === ctl && pk.y * T.dir > 0) { const dn = M.teams[1 - T.id].score - T.score; if (dn > 0 && dn < 3) M.pull(T, true); }
@@ -109,12 +109,12 @@ const AI = {
 
   // How a team plays without the puck: T.post, from 0, sitting on a lead, by way of 1 to 2, pressing all over the ice. It starts from the way the club likes to play and sways a little by itself.
   // Then the score takes over, more and more the less time is left: nobody who is behind sits back at the end. Between two of them it is one or the other from play to play, the nearer the
-  // oftener (T.nerve, thrown anew whenever the puck changes hands): T.play is what they do right now, 0, 1 or 2. The same for everybody, whether a person plays the team or not
+  // oftener (T.nerve, thrown anew whenever the puck changes hands, and T.mood with it: in between only the clock and the score move anything, so nobody wavers): T.play is what they do right now, 0, 1 or 2. The same for everybody, whether a person plays the team or not
   posture(M, T) {
     const dn = M.teams[1 - T.id].score - T.score, base = T.def.tac === undefined ? 1 : T.def.tac;
     if (M.auto) { // auto: false, for measuring, leaves T.post to whoever has set it
       const [from, full] = LATE_ON[Math.abs(dn) > 1 ? 1 : 0], gone = Math.min(1, (M.period - M.clock / M.periodLen) / 3), k = dn ? clamp((gone - from) / (full - from), 0, 1) : 0;
-      T.mood = T.mood * CALM + (M.rand() - 0.5) * SWAY; T.post = clamp(lerp(base + T.mood, dn > 0 ? 2 : 0, k * k), 0, 2);
+      T.post = clamp(lerp(base + T.mood, dn > 0 ? 2 : 0, k * k), 0, 2);
     }
     T.play = T.post > 1 ? T.post - 1 > T.nerve ? 2 : 1 : 1 - T.post > T.nerve ? 0 : 1;
   },
@@ -627,7 +627,7 @@ const AI = {
     const press = clamp(1 - (near - 3) / 11, 0, 1);
     // Between the blue lines the puck goes forward or it goes deep. Only now and then, with nobody near, does he turn it back for a new start, more often with a man more; and he has to when a teammate is still offside
     if (c.dumpT !== c.gotT) { c.dumpT = c.gotT; c.dumpQ = M.rand(); c.backQ = M.rand(); }
-    const mid = me.y > -25 && me.y < 25.3, inside = T.offs || T.sk.some(p => p !== c && X.me(p).y > 26), few = T.sk.length < 4 && X.up === 0, /* 3 on 3: there is room to circle back, and nobody gives the puck away */ back = inside || few || near > 15 && c.backQ < (X.pp ? 0.4 : 0.12);
+    const mid = me.y > -25 && me.y < 25.3, inside = T.offs || T.sk.some(p => p !== c && X.me(p).y > 26), few = T.sk.length < 4 && M.up(T) === 0, /* 3 on 3: there is room to circle back, and nobody gives the puck away */ back = inside || few || near > 15 && c.backQ < (X.pp ? 0.4 : 0.12);
     // carry on
     const fx = clamp(me.x + me.vx * 0.8, -40, 40), fy = clamp(me.y + me.vy * 0.8, -98, 98), keep = 1 - 0.42 * press * press, cost = (x, y) => 0.02 + 1.1 * threat(-x, -y) * (y < -25 ? 1 : 0.7);
     let best = { k: 'carry', v: keep * Math.max(threat(fx, fy), threat(me.x, me.y)) - (1 - keep) * cost(me.x, me.y) + (held < 1.1 ? 0.02 : 0.008) - Math.max(0, held - 2.6) * 0.012 + (near > 10 ? 0.008 : 0) };
@@ -667,7 +667,7 @@ const AI = {
     if (me.y < -30 && press > 0.6 && ahead >= 1) { const v = -0.012 + noise(); if (v > best.v) best = { k: 'clear', v }; }
     if (me.y < -30 && me.y > -84 && press > 0.5 && ahead > 0 && best.k === 'pass' && best.on < -6 && c.dumpQ < 0.6) best = { k: 'clear', v: 0 }; // rather out than further back with a man on him
     // hemmed in on tired legs, or hanging on to a lead: any way out will do, even all the way down
-    if (me.y < -45 && press > 0.45 && X.up >= 0 && !X.O.out) { const tired = clamp((T.lineT - 26) / 20, 0, 1); if (best.k !== 'shoot' && M.rand() < 0.05 + 0.25 * clamp(1 - T.post, 0, 1) + tired * 0.18) { M.dumpIn(c, true); return; } }
+    if (me.y < -45 && press > 0.45 && X.up >= 0 && !X.O.out) { const tired = clamp((T.lineT - 26) / 20, 0, 1); if (best.k !== 'shoot' && M.rand() < 0.05 + (T.score > X.O.score ? 0.25 * clamp(1 - T.post, 0, 1) : 0) + tired * 0.18) { M.dumpIn(c, true); return; } }
     if (best.k === 'shoot') M.shoot(c, 0);
     else if (best.k === 'pass') { pk.lastPasser = c; M.pass(c, best.m); }
     else if (best.k === 'dump' || best.k === 'ice' || best.k === 'clear') { if (best.k !== 'dump' && X.up < 0 && !M.crowded(c, 10)) M.hurl(c); else { const at = best.k === 'dump' || me.y > -25 ? null : this.gap(X, c); if (at) M.aimed(c, at); else M.dumpIn(c, false, best.soft); } } // with room a slap shot, when it cannot be icing or the net is empty
