@@ -17,6 +17,7 @@ class ShotCam extends root.HockeySide {
   // Two things have to be in the picture, one above the other: for a shooter the net and his own skates, for your goalie the man coming and the
   // ice in front of the net. Tilt and zoom follow from that, whatever the shape of the screen
   low(s, dt, snap) {
+    if (s.stand) return this.glide(s, dt, snap);
     const W = this.W, H = this.H, q = this.at, k = snap ? 99 : 1, p = s.p; let up, low, most, yaw, a = 0.2, b; dt = snap ? 1 : dt; q.Z = s.me ? 16 : 13.5;
     if (s.me) {
       if (this.cur !== s) { this.cur = s; this.sent = false; } if (s.aim && !(p.wind > 0)) this.sent = true; if (snap || !s.over && !this.sent) { // behind him, on the line from the net through him, so that both stay in the picture. Once he has shot it stays where it is
@@ -27,6 +28,11 @@ class ShotCam extends root.HockeySide {
       yaw = Math.PI / 2 + q.to; up = lerp(Math.atan2(13.5, 54), Math.atan2(7, Math.max(14, D + 12)), far); low = Math.atan2(13.5, 10.4); most = 0.86 * W * 15.6 / 6; b = 0.8;
     }
     const F = Math.min(H * (b - a) / 2 / Math.tan((low - up) / 2), most), tilt = (up + low) / 2; q.F = snap ? F : near(q.F, F, 6, dt); q.tilt = snap ? tilt : near(q.tilt, tilt, 6, dt); q.yaw = yaw; q.oy = H * (a + b) / 2; return q;
+  }
+  // Target practice (target.js) says itself where the camera stands. From one spot to the next it goes over calmly, and in between it stands still
+  glide(s, dt, snap) {
+    const q = this.at, W = this.W, H = this.H, to = s.stand(W, H, (this.v.padT + 12) * this.v.d); if (snap || this.seen !== W + 'x' + H) { this.from = null; this.spot = s.spot; this.seen = W + 'x' + H; } if (this.spot !== s.spot) { this.spot = s.spot; this.from = { ...q }; this.gone = 0; }
+    const u = this.from ? smooth(Math.min(1, (this.gone += dt) / s.way)) : 1; for (const k in to) q[k] = u < 1 ? lerp(this.from[k], to[k], u) : to[k]; if (u === 1) this.from = null; return q;
   }
   // the top-down view as a pose of this camera: straight down, with a lens shifted by its TIP
   high() { const v = this.v, k = v.k * v.d * v.zoom, h = V.HC / v.zoom; return { X: v.cam.x, Y: v.cam.y - V.TIP * h, Z: h, tilt: Math.PI / 2, yaw: Math.PI / 2, F: h * k, oy: this.H / 2 + V.TIP * h * k }; }

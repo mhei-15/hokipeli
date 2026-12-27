@@ -40,9 +40,9 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/side.js` | `HockeySide`: the TV camera, for now only for goal replays. Borrows ice, skate marks and poses from the `View` and gives them height |
 | `js/solo.js` | One against one, added to `Match`: shooter, goalie, saves, `watch()`, which finds breakaways in a game, and penalty shots. Loaded after `ai.js`, before `shootout.js` |
 | `js/shootout.js` | `HockeyShootout`: the shootout, a `Match` of its own with turns and marks. Runs in Node |
-| `js/target.js` | `HockeyTarget`: target practice, a `Match` of its own with five passes and what is lit in the net. Runs in Node, but for `light()`, which draws it for both looks |
+| `js/target.js` | `HockeyTarget`: target practice, a `Match` of its own with five passes and what is lit in the net, seen by the camera of `shotcam.js`. Runs in Node, but for `light()`, which draws what is lit for both looks |
 | `js/power.js` | `HockeyPower`: power play practice, without an end or of three attacks, played on an ordinary `Match` from outside. Runs in Node |
-| `js/shotcam.js` | `HockeyShotCam`: the TV camera put down on the ice, behind the shooter or behind the person's own net, and its way down from the top-down view and back |
+| `js/shotcam.js` | `HockeyShotCam`: the TV camera put down on the ice, behind the shooter or behind the person's own net, and its way down from the top-down view and back; in target practice too |
 | `js/draw.js` | `HockeyDraw`: the window with the faceoff close up. Only drawing: what a flick does is in `engine.js` |
 | `js/ads.js` | `HockeyAds`: the adverts, sixteen made-up companies, painted into a box of any size, for boards, ice and the scoreboard, in both looks |
 | `js/turn.js` | `HockeyTurn`: the match turned half round for the person of team 1, so that both people attack up, in every way of drawing |
