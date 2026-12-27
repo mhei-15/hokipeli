@@ -652,7 +652,7 @@ const AI = {
     const mid = me.y > -25 && me.y < 25.3, inside = T.offs || T.sk.some(p => p !== c && X.me(p).y > 26), few = T.sk.length < 4 && M.up(T) === 0, /* 3 on 3: there is room to circle back, and nobody gives the puck away */ back = inside || few || near > 15 && c.backQ < (X.pp ? 0.4 : 0.12);
     // carry on
     const fx = clamp(me.x + me.vx * 0.8, -40, 40), fy = clamp(me.y + me.vy * 0.8, -98, 98), keep = 1 - 0.42 * press * press, cost = (x, y) => 0.02 + 1.1 * threat(-x, -y) * (y < -25 ? 1 : 0.7);
-    let best = { k: 'carry', v: keep * Math.max(threat(fx, fy), threat(me.x, me.y)) - (1 - keep) * cost(me.x, me.y) + (held < 1.1 ? 0.02 : 0.008) - Math.max(0, held - 2.6) * 0.012 + (near > 10 ? 0.008 : 0) + (!isF(c) && me.y > 26 && me.y < 52 && near > 7 && held < PATIENT && X.up === 0 /* with a man more the puck has to move */ && T.sk.some(p => p !== c && p.role === 'net front') ? POINT / 2 : 0) }; // out at the point he waits a moment for the man on his way to the net, and for a lane
+    let best = { k: 'carry', v: keep * Math.max(threat(fx, fy), threat(me.x, me.y)) - (1 - keep) * cost(me.x, me.y) + (held < 1.1 ? 0.02 : 0.008) - Math.max(0, held - 2.6) * 0.012 + (near > 10 ? 0.008 : 0) + (!isF(c) && me.y > 26 && me.y < 52 && near > 7 && held < PATIENT && X.up === 0 && !X.pp /* with a man more, or the goalie pulled, the puck has to move */ && T.sk.some(p => p !== c && p.role === 'net front') ? POINT / 2 : 0) }; // out at the point he waits a moment for the man on his way to the net, and for a lane
     // shoot
     if (me.y > 26 && me.y < 87.5) {
       let q = xg(me.x, me.y); const g = X.O.g, gl = X.me(g), ang = hyp(0 - me.x, 89 - me.y) || 1, ideal = [me.x / ang * -0, 0];
