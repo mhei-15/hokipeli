@@ -15,7 +15,7 @@ const LATE_ON = [[0.33, 0.95], [0.15, 0.88]], SWAY = 0.35, CALM = 0.8, BRAVE = 0
 const DRIVE = 0.8, DEEP = 56, SIGHT = 7.6; // somebody in front of the net, see attack(). DRIVE: not before the puck has been in for so long, in seconds. DEEP: with the puck this far up on the side he is at the far post, or else in the goalie's eyes, SIGHT ft from the net
 const POINT = 0.14, FEED = 0.12, FAR = 0.018, PATIENT = 2.4, CROWD = 0.72; // shots from the blue line, see decide(). POINT: what a man at the net and an open lane are worth to a defenceman, for the tip and the rebound, FEED: and to whoever can give him the puck there. FAR: what a forward minds shooting from out there. PATIENT: how long a defenceman waits for it, in seconds, with nobody near. CROWD: from here on, as a share of the way to the net, only somebody right in the lane closes it: there is always a crowd at the net
 const WORTH = 0.42, FADE = 0.4, LONG = 9, CHANCE = 0.15, AGAIN = 0.25, SHIFT = 0.035, FIRST = 0.04, ACROSS = 0.11, STALE = 0.05, RETURN = 0.012, HURRY = 5, HORN = 14, STICKS = 5.6, DOT = [22, 69]; // a man more and set, see work(). WORTH, CHANCE, FIRST, ACROSS, SHIFT, STALE and RETURN are chances of a goal. WORTH: what it is worth to have the puck in there: so a risky pass has to lead to something. FADE: how much of that is gone after LONG seconds, as nobody waits for ever. CHANCE: a shot that goes in as often as this is taken at once. AGAIN: how much of WORTH is left after any other shot. FIRST: how much better a shot is that is hit first time, ACROSS: and off a pass from the other side. SHIFT: what it is worth that all of them have to move over. STALE: what it costs to stand there with it, a second. RETURN: and to give it straight back. HURRY: with less time than this left until their last man is back, or until the horn, in seconds, the puck is worth less and less, and they shoot sooner; HORN: the horn counts from here on for all but a team that is ahead in the third. STICKS: how near to a man of the box a pass may not go, in feet. DOT: where the man on the far side waits for it
-const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit
+const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22, LEAD = 20; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit. LEAD: how far ahead he looks, in tenths of a second, for whether whoever is behind him gets to him, see bend()
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
 function xg(x, y) {
@@ -334,13 +334,27 @@ const AI = {
     return worst;
   },
 
-  // Skate a second and a bit towards (gx, gy) in his head. What the puck is worth where he ends up, less what it costs if they get to him first.
-  foresee(X, c, gx, gy, u) {
+  // Skate a second and a bit towards (gx, gy) in his head: where he is every tenth of a second, and where he ends up.
+  skate(X, c, gx, gy, u, n) {
     const me = X.me(c), d = X.d, v = 24 * u, way = []; let x = me.x, y = me.y, vx = me.vx, vy = me.vy;
-    for (let i = 0; i <= SEE; i++) {
+    for (let i = 0; i <= n; i++) {
       way.push([x * d, y * d, 0]); const dx = gx - x, dy = gy - y, l = hyp(dx, dy) || 1, w = Math.min(v, l * 2.5), ax = dx / l * w - vx, ay = dy / l * w - vy, a = hyp(ax, ay) || 1, k = Math.min(1, 2.2 / a);
       vx += ax * k; vy += ay * k; x += vx * 0.1; y += vy * 0.1; const b = board(x, y); if (b.d < 1.5) { x += b.nx * (1.5 - b.d); y += b.ny * (1.5 - b.d); }
     }
+    return [way, x, y];
+  },
+
+  // Open ice ahead: how far in towards the net does he bend? As far as it does not cost him his lead on whoever is behind him: across the front of that man he would only give it away. Returns the x he makes for at y
+  bend(X, c, y, most) {
+    const me = X.me(c), on = clamp(me.x + (me.vy > 6 ? me.vx / me.vy : 0) * (y - me.y), -33, 33), in_ = me.x * most, O = X.O.sk.filter(o => { const l = X.me(o); return !o.fell && l.y < me.y + 1 && hyp(l.x - me.x, l.y - me.y) < 30; }); if (!O.length || on * me.x < 0 || Math.abs(on) < Math.abs(in_)) return in_;
+    const lead = x => { const [way] = this.skate(X, c, x, y, 1, LEAD); let t = LEAD / 10; for (const o of O) t = Math.min(t, reach(o, way)[0]); return t; }, was = lead(on);
+    for (const k of [1, 0.75, 0.5, 0.25]) { const x = lerp(on, in_, k); if (lead(x) >= was - 0.05) return x; }
+    return on;
+  },
+
+  // What the puck is worth where he ends up, less what it costs if they get to him first.
+  foresee(X, c, gx, gy, u) {
+    const me = X.me(c), [way, x, y] = this.skate(X, c, gx, gy, u, SEE);
     let P = 1; for (const o of X.O.sk) { const t = reach(o, way)[0] * 10; if (t < SEE) P *= 1 - 0.5 * (1 - t / SEE); }
     const e = [x, y]; return P * (threat(e[0], e[1]) + (e[1] - me.y) * 0.0006) - (1 - P) * (0.03 + (me.y < -25 ? 1.1 : 0.7) * threat(-me.x, -me.y));
   },
@@ -376,10 +390,10 @@ const AI = {
       if (T.offs || (waiting && me.y > 8)) { goals = [[-ox * 24, me.y - 9, 0], [ox * 34, me.y - 11, 1]]; urg = 0.75; }
       else goals = [[ox * 31, 60, 0], [ox * 8, 60, -3], [-ox * 20, 60, -8]];
     } else if (f) {
-      if (T.entryT < 2.2 && me.y < 66) goals = [[ox * 32, 70, 0], [ox * 6, 78, -4]];
+      if (T.entryT < 2.2 && me.y < 66) goals = me.vx * ox < -5 ? [[ox * 4, 78, 0], [-ox * 16, 74, -3], [ox * 32, 70, -6]] /* he has cut inside and goes on that way */ : [[ox * 32, 70, 0], [ox * 6, 78, -4]];
       else if (me.y > 74) goals = [[ox * 32, 58, -4], [ox * 8, 80, 1], [-ox * 13, 95, -2], [ox * 24, 93, -6]];
       else goals = [[ox * 33, 78, 0], [ox * 5, 74, -4], [ox * 31, 56, -2]];
-      urg = 0.9;
+      urg = T.entryT < 2.2 && me.y < 58 && sp > 18 ? 0.98 : 0.9; // whoever comes in with speed keeps it as far as the circles
     } else { goals = me.y > 48 ? [[ox * 10, 70, 0], [ox * 20, 32, -6]] : [[-ox * 5, 37, 0], [ox * 25, 33, -2], [ox * 14, 52, -3]]; urg = near > 14 ? 0.55 : 0.75; }
     const work = X.pp && T.spot && me.y > 26; if (work) { // man up: work the spot, drifting up and down it, no rushing
       const z = T.spot, w = sin(M.t * 1.3 + c.seed); goals = z[2].includes('flank') ? [[z[0] * (0.9 + 0.1 * w), 60 + 9 * w, 0]] : z[2] === 'point' ? [[14 * w, 35, 0]] : [[z[0], z[1], 0]]; urg = near < 8 ? 0.8 : 0.45; }
@@ -388,8 +402,8 @@ const AI = {
     const legal = me.y > -30 && me.y < 80 && !T.offs && !(waiting && me.y < 24.5), room = legal ? this.room(X, c) : 0, open = room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
     c.alone = open;
     if (open) { // straighten out towards the slot, then cut across the goalie to the forehand
-      const hand = c.a.left ? -1 : 1, near2 = me.y > 62; goals = [[near2 ? hand * -4 : me.x * 0.25, near2 ? 82 : 74, 0]]; urg = me.y > 58 ? 0.86 : 1;
-    } else if (drive) { goals = [[me.x * 0.2, Math.min(80, me.y + 40), 0]]; urg = 1; }
+      const hand = c.a.left ? -1 : 1, near2 = me.y > 62; goals = [[near2 ? hand * -4 : this.bend(X, c, 74, 0.25), near2 ? 82 : 74, 0]]; urg = me.y > 58 ? 0.86 : 1;
+    } else if (drive) { const y = Math.min(80, me.y + 40); goals = [[this.bend(X, c, y, 0.2), y, 0]]; urg = 1; }
     // No clear path: do what real carriers do with that ice. Each way out is tried in his head first, against where they can get to, and
     // the best one is taken: see plan(). With nobody in front of him he never turns back, unless a teammate has to get onside first.
     let back = false; const ahead = legal && !waiting && this.clear(X, c);

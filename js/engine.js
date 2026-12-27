@@ -159,7 +159,7 @@ const STICK = 0.2; // how much less often the sticks of a team with a slack of 1
 // SLOW: how much of his speed it costs him in the end. BEAT: how often a stick tries, in seconds. TAKE, MORE: how likely the first try gets the puck, and how much likelier for every second after it.
 // LONG, LEAN: whoever has had it for that long is leaned on by one man alone as well, and slowed by up to so much. That is how the second one catches up with him; it never costs him the puck.
 // PAST: how fast he goes by them, in ft/s, for the time to count less than half
-const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.9, LONG: 2.5, LEAN: 0.34, PAST: 18 };
+const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.9, LONG: 2.5, LEAN: 0.34, CLOSE: 12, PAST: 18 };
 // A puck that was dumped or cleared, and somebody at the boards it slides along (rim). MAN, PUCK: how close to them both have to be, in feet, HIGH: over that it flies past him on the glass.
 // STOP: how often it dies at his feet when it comes at 46 ft/s, as seen from him, LESS: so much less for every ft/s more, SLAP: a slapped one. Else it gets past him with a knock, and KEEP to
 // KEEP + VARY of its speed. SET: how long before it gets there he gets down for it, in seconds. OUT: so much of that against a clear on its way out, or the button would hardly get it out of the own zone
@@ -216,7 +216,7 @@ class Match {
   mk(T, pos) {
     return { T, team: T.id, pos, x: 0, y: 0, vx: 0, vy: 0, face: T.dir > 0 ? Math.PI / 2 : -Math.PI / 2, tx: 0, ty: 0, urg: 0.6, look: null,
       stun: 0, cool: 0, hitCool: 0, noTouch: 0, stride: this.rand() * 6, brake: 0, stopCool: 0, side: 1, swing: 0, wind: 0, gotT: 0, thinkT: 0,
-      role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, gx: 0, gy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, rush: 0, jam: 0, lean: 0, fling: null, fell: null, deke: 0, dekeCool: 0, seed: this.rand() * 10 };
+      role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, gx: 0, gy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, rush: 0, jam: 0, lean: 0, kept: 0, fling: null, fell: null, deke: 0, dekeCool: 0, seed: this.rand() * 10 };
   }
 
   // ---------- who is on the ice ----------
@@ -974,7 +974,7 @@ class Match {
     if (from && from.by.team === p.team && from.by !== p && !from.fo) T.st.passOk++;
     if (from && from.by.team !== p.team) { T.st.take++; this.emit('steal', { p }); }
     if (this.touches && this.touches.length && this.touches[this.touches.length - 1].team !== p.team) this.touches = [];
-    pk.c = p; pk.pass = pk.shot = null; pk.dump = false; pk.z = pk.vz = pk.wob = 0; pk.last = p; pk.from = [pk.x, pk.y, p.team]; p.gotT = this.t; p.thinkT = this.t + 0.12 + this.rand() * 0.3 + (T.person ? 0 : this.lag); p.viaPass = !!from; p.carryA = null; p.plan = null; p.oneHit = !!p.one; p.one = null; if (!p.oneHit) p.clip = null; p.wind = 0; p.rush = 0; p.jam = p.lean = 0; p.deke = 0; p.fling = null;
+    pk.c = p; pk.pass = pk.shot = null; pk.dump = false; pk.z = pk.vz = pk.wob = 0; pk.last = p; pk.from = [pk.x, pk.y, p.team]; p.gotT = this.t; p.thinkT = this.t + 0.12 + this.rand() * 0.3 + (T.person ? 0 : this.lag); p.viaPass = !!from; p.carryA = null; p.plan = null; p.oneHit = !!p.one; p.one = null; if (!p.oneHit) p.clip = null; p.wind = 0; p.rush = 0; p.jam = p.lean = p.kept = 0; p.deke = 0; p.fling = null;
     const hs = -(pk.x - p.x) * sin(p.face) + (pk.y - p.y) * cos(p.face); p.side = clamp(hs, -2, 2); p.dribble = 0;
     this.touch(p);
     for (const o of O.sk) o.cool = Math.max(o.cool, 0.28);
@@ -1096,7 +1096,8 @@ class Match {
   squeeze(dt) {
     const pk = this.puck, c = pk.c; let a = null, b = null, da = JAM.NEAR, db = JAM.NEAR; // a: for the puck, b: for the body
     if (!this.solo && c.pos !== 'G') for (const o of this.teams[1 - c.team].sk) { if (o.fell || o.stun > 0 || hyp(o.x - c.x, o.y - c.y) > JAM.NEAR || caged(o.x, o.y, c.x, c.y)) continue; const d = hyp(o.x - pk.x, o.y - pk.y); if (!a || d < da) { b = a; db = da; a = o; da = d; } else if (!b || d < db) { b = o; db = d; } }
-    c.lean = a && this.t - c.gotT > JAM.LONG ? Math.min(JAM.LEAN, (c.lean || 0) + dt * 0.7) : Math.max(0, (c.lean || 0) - dt);
+    if (!c.driving) for (const o of this.teams[1 - c.team].sk) if (!o.fell && hyp(o.x - c.x, o.y - c.y) < JAM.CLOSE) { c.kept = (c.kept || 0) + dt; break; }
+    c.lean = a && !c.driving && c.kept > JAM.LONG ? Math.min(JAM.LEAN, (c.lean || 0) + dt * 0.7) : Math.max(0, (c.lean || 0) - dt);
     if (!b) { c.jam = Math.max(0, (c.jam || 0) - dt * 1.5); return false; }
     const by = o => hyp(o.vx - c.vx, o.vy - c.vy), was = c.jam || 0; c.jam = was + dt * clamp(1.45 - Math.min(by(a), by(b)) / JAM.PAST, 0.25, 1); /* two he flies past have hardly a chance, with one who goes along with him they do */ if (c.jam < JAM.FROM || c.wind > 0 || Math.floor((was - JAM.FROM) / JAM.BEAT) === Math.floor((c.jam - JAM.FROM) / JAM.BEAT)) return false;
     if (!a.clip) a.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
