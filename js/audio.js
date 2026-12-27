@@ -114,6 +114,8 @@ const synth = {
       net: many(2, () => n(S.scrape(sr, 0.3, 1500, 600, 0.02, 0, 0.5), 0.5)),
       press: many(3, () => n(S.hit(sr, 0.06, [[240, 0.012, 1], [1650, 0.006, 0.7]], [[1200, 6000, 0.0025, 1.2]]), 0.8)), // the shoot button: short and dry, unlike anything on the ice
       swish: many(3, () => S.level(S.ice(sr, 0.375, { env: u => (0.16 * Math.sin(Math.PI * Math.min(1, u / 0.5)) + Math.pow(u, 2.6)) * Math.min(1, (1 - u) / 0.06), density: 0, fine: 1, rough: [18, 0.25], bands: [[360, 1300, 1.3, 1], [900, 2400, 1, 0.3]] }), 0.2)), // a slap shot's wind-up: a breath of air going back, then the stick coming down. As long as CLIPS.slap.pre
+      ding: many(2, () => n(S.hit(sr, 1.1, [[1318, 0.34, 1], [2637, 0.24, 0.45], [3951, 0.13, 0.25], [659, 0.1, 0.3]], [[2500, 9000, 0.002, 0.5]]), 0.7)), // target practice: hit, and missed
+      dud: many(2, () => n(S.hit(sr, 0.3, [[165, 0.07, 1], [247, 0.05, 0.8], [392, 0.02, 0.4]], [[150, 1200, 0.012, 0.8]]), 0.85)),
       whistle: [n((() => { const N = Math.floor(sr * 0.62), o = new Float32Array(N); let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = i / sr, tr = Math.sin(TAU * 41 * t), e = Math.min(1, t / 0.012) * Math.min(1, (0.62 - t) / 0.07); a += TAU * (3020 + tr * 75) / sr; b += TAU * (3560 + tr * 60) / sr; o[i] = (Math.sin(a) + 0.6 * Math.sin(b) + (Math.random() - 0.5) * 0.35) * (0.72 + 0.28 * tr) * e; } return o; })(), 0.55)],
       horn: [n((() => { const L = 3.1, N = Math.floor(sr * L), o = new Float32Array(N), fs = [146.8, 185, 220, 293.7, 147.9], ph = fs.map(() => Math.random()); let lp = 0, l2 = 0; for (let i = 0; i < N; i++) { const t = i / sr, e = Math.min(1, t / 0.07) * Math.min(1, (L - t) / 0.35); let v = 0; fs.forEach((f, k) => { ph[k] += f * (1 + 0.012 * Math.exp(-t * 9)) / sr; const x = ph[k] % 1; v += (x * 2 - 1) * 0.35; }); v = Math.tanh(v * 1.4); lp += (v - lp) * 0.17; l2 += (lp - l2) * 0.22; o[i] = l2 * e; } return o; })(), 0.9)],
       buzzer: [n((() => { const L = 1.5, N = Math.floor(sr * L), o = new Float32Array(N); let p1 = 0, p2 = 0, lp = 0; for (let i = 0; i < N; i++) { const t = i / sr; p1 += 311 / sr; p2 += 315.5 / sr; const v = (p1 % 1 < 0.5 ? 1 : -1) + (p2 % 1 < 0.5 ? 1 : -1); lp += (v - lp) * 0.28; o[i] = lp * Math.min(1, t / 0.01) * Math.min(1, (L - t) / 0.06); } return o; })(), 0.5)]
@@ -198,6 +200,8 @@ class Sound {
       case 'faceoff': this.play('clash', 0.6, e.x, 0.9, 0.3); this.play('clash', 0.5, e.x, 1.1, 0.3, 0.05); break;
       case 'whistle': this.play('whistle', 0.4, e.x, 1, 0.6); break;
       case 'goal': this.play('net', 0.6, e.x, 1, 0.3, e.g.iron ? 0.07 : 0); this.play('horn', M.user < 0 || e.team === M.user ? 0.6 : 0.2, 0, 1, 0.7, e.g.iron ? 0.8 : 0.35); this.mood = 1; this.cheer = M.user < 0 || e.team === M.user ? 4 : 1; break;
+      case 'mark': // target practice. A one-timer rings twice, the second time higher
+        if (e.r.hit) { this.play('ding', 0.5, 0, 1, 0.4); if (e.r.one) this.play('ding', 0.5, 0, 1.335, 0.4, 0.13); this.play('net', 0.5, e.x, 1, 0.3); this.mood = 0.8; this.cheer = e.r.one ? 1.6 : 0.8; } else this.play('dud', 0.6, 0, 1, 0.3); break;
       case 'buzzer': this.play('buzzer', 0.4, 0, 1, 0.8); break;
     }
   }
