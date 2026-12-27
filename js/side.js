@@ -243,7 +243,9 @@ class Side {
 // right corner, a pass from one side to the other, a goalie on his way over. s: how far from the middle (x) and out from the goal line (d) the shot was, how far the puck had come across just before
 // (over), one-timer or not, solo 1 if the person was alone with the goalie and saw it over the shooter's shoulder, -1 if he was in goal and has been behind that net already, z how high it went in,
 // iron: off a post or the bar, which is always worth seeing from there
-Side.rear = s => { const c = v => clamp(v, 0, 1), a = Math.atan2(s.x, s.d); return s.solo >= 0 && s.d > 3 && s.d < 60 && a < 1 && c(1.2 - a * 1.3) * 0.6 + c((s.over - 6) / 14) * 0.6 + (s.one ? 0.3 : 0) + (s.z > 2.6 ? 0.3 : 0) + (s.solo ? 0.4 : 0) + (s.iron ? 0.8 : 0) >= Side.REAR; };
+// shows: whether it can be seen from there at all
+Side.shows = s => s.solo >= 0 && s.d > 3 && s.d < 60 && Math.atan2(s.x, s.d) < 1;
+Side.rear = s => { const c = v => clamp(v, 0, 1), a = Math.atan2(s.x, s.d); return Side.shows(s) && c(1.2 - a * 1.3) * 0.6 + c((s.over - 6) / 14) * 0.6 + (s.one ? 0.3 : 0) + (s.z > 2.6 ? 0.3 : 0) + (s.solo ? 0.4 : 0) + (s.iron ? 0.8 : 0) >= Side.REAR; };
 Side.REAR = 0.8;
 root.HockeySide = Side;
 })(window);
