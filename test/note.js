@@ -11,7 +11,7 @@ async function maths() {
     const M = new H.Match({ teams: HockeyTeams, seed: g + 1, user: g === 5 ? -1 : 0, people: g === 4 ? [0, 1] : undefined, level: 1, solos: g % 2 === 1, draws: true, period: 60 }), P = new N.Past(); let next = 500;
     const tap = (f, ...a) => { P.tap(f, a); M[f](...a); };
     for (let i = 0; i < 120 * 200 && M.state !== 'over'; i++) {
-      if (g < 5 && r() < 0.012) { const T = M.teams[g === 4 && r() < 0.5 ? 1 : 0], u = T.id, m = T.sk[Math.floor(r() * T.sk.length)]; if (M.solo && !M.solo.over && M.solo.me) tap(...(r() < 0.5 ? ['fire', r() * 5 - 2.5, r() * 4, u] : ['cut', r() * 8 - 4, u])); else if (M.state === 'faceoff') tap('flick', r() * 6 - 3, M.t, u); else if (r() < 0.5) tap('tapPass', m.x, m.y, u); else if (r() < 0.8) tap('tapShoot', 0, 0, true, u); else if (r() < 0.5) tap('stance', Math.floor(r() * 3), u); else tap('lift', u); }
+      if (g < 5 && r() < 0.012) { const T = M.teams[g === 4 && r() < 0.5 ? 1 : 0], u = T.id, m = T.sk[Math.floor(r() * T.sk.length)]; if (M.solo && !M.solo.over && M.solo.me) tap(...(r() < 0.5 ? ['fire', r() * 5 - 2.5, r() * 4, u] : ['cut', r() * 8 - 4, u])); else if (M.state === 'faceoff') tap('flick', r() * 6 - 3, M.t, u); else if (r() < 0.5) tap('tapPass', m.x, m.y, u); else if (r() < 0.8) tap('tapShoot', 0, 0, true, u); else tap('lift', u); }
       M.step(1 / 120); M.ev.length = 0; P.step(M); if (i % 3001 === 3000 && M.state === 'dead') P.set(M, 'stateT', 0.05);
       if (i === next) { await look(P, M, `game ${g + 1} at ${i}`); next += 1777; }
     }

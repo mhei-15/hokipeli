@@ -125,7 +125,7 @@ const AI = {
     // local copies
     for (const p of M.players) { p.l = p.l || [{}, {}]; const l = p.l[T.id]; l.x = p.x * d; l.y = p.y * d; l.vx = p.vx * d; l.vy = p.vy * d; }
     T.ctx = { M, T, d, slack: T.slack, px, py, s: T.side, me: p => p.l[T.id], O: M.teams[1 - T.id], up: M.up(T), was: T.lane, also: T.also, pp: T.sk.length > M.teams[1 - T.id].sk.length };
-    if (T.ctx.up < 0 && (T.has || py > -25) && M.period === 3 && M.clock < M.periodLen * BRAVE && M.teams[1 - T.id].score > T.score) { T.ctx.up = 0; } // behind, and hardly any time left: a man less or not, they go after it, and do not throw it away. Only in front of their own net they stay in their box
+    if (T.ctx.up < 0 && (T.has || py > -25) && M.period === 3 && M.clock < M.periodLen * BRAVE && M.teams[1 - T.id].score > T.score) T.ctx.up = 0; // behind, and hardly any time left: a man less or not, they go after it, and do not throw it away. Only in front of their own net they stay in their box
     T.ctx.push = T.ctx.up > 0 ? 2 : T.ctx.up < 0 ? 1 : T.play; // how hard they go after the puck. A man up they always do: a team that is short of men must not be let come
     let lead = pk.c && pk.c.team === T.id ? pk.c : pk.pass && pk.pass.to && pk.pass.by.team === T.id ? pk.pass.to : T.chaser;
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
