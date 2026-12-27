@@ -176,6 +176,10 @@ const RIM = { MAN: 5, PUCK: 3.5, HIGH: 4, STOP: 0.8, LESS: 0.02, SLAP: 0.5, KEEP
 const IRON = { POST: 3.05, BAR: 4, R: 0.2, H: 0.225, BACK: 0.2 };
 // something at x, y that moves by dx, dy, and a pipe of radius r round 0, 0: how much of the move it takes to get there, at most far. 9: it does not
 const meet = (x, y, dx, dy, r, far) => { const a = dx * dx + dy * dy, b = x * dx + y * dy, c = x * x + y * y - r * r, q = b * b - a * c; if (b >= 0 || q < 0) return 9; const t = c <= 0 ? 0 : (-b - Math.sqrt(q)) / a; return t <= far ? t : 9; };
+// A shot at a corner that was picked with a swipe (swipe, gap). WIDE: half as wide as the goalie looks, in feet, on his feet and down on his pads: along the ice, up high on the blocker's side, and up high on the glove's.
+// What is left beside him, to the post, is the gap. NONE: with so much of it he stops as much as of a tapped shot, and NEAR: with so much less from close in, where he has less time (not off a pass); for every foot more he reaches PULL ft less, for every foot less so much further, at most MOST either way.
+// LESS: how much of what a corner shows less than the best one is taken off once more. SURE: how far off it goes, against a tapped shot. LOAD: how long the stick stays back at most while the finger is, in seconds, WRIST, SLAP: and how long before the shot it waits there
+const PICK = { WIDE: [[1.5, 1.35, 1.25], [2.3, 0.7, 0.6]], NONE: 1.25, NEAR: 0.35, PULL: 2.4, MOST: 1.6, SURE: 0.75, LESS: 1.2, LOAD: 0.6, WRIST: 0.1, SLAP: 0.2 };
 const FETCHED = 1, BLOCKED = 1; // somebody dumps the puck in: how much he minds, in seconds, that their goalie gets to it, and that a stick is in the way at the line
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
@@ -439,7 +443,7 @@ class Match {
     const pk = this.puck, mine = pk.c === p, dir = p.T.dir;
     p.stun = Math.max(0, p.stun - dt); p.cool -= dt; p.hitCool -= dt; p.noTouch -= dt; p.stopCool -= dt; p.react = Math.max(0, p.react - dt); p.kneel = Math.max(0, p.kneel - dt); p.dekeCool -= dt;
     if (p.fell) { this.down(p, dt); return; }
-    if (p.wind > 0) { p.wind -= dt; if (p.wind <= 0) { if (mine && p.fling) this.flung(p); else if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
+    if (p.wind > 0) { if (p.load > this.t && mine && p.T.held && p.clip && p.wind <= PICK[p.clip.k === 'slap' ? 'SLAP' : 'WRIST']) p.clip.t0 = this.t + p.wind; /* the stick is back and waits for the finger */ else p.wind -= dt; if (p.wind <= 0) { if (mine && p.fling) this.flung(p); else if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' || p.clip.k === 'rim' ? 0.62 : 0.34)) p.clip = null;
     if (p.clip && p.clip.k === 'rim' && p.rim !== pk.sentT && (pk.c || !pk.dump)) p.clip = null; // somebody else has it: up and on
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
@@ -803,9 +807,9 @@ class Match {
 
   // ---------- shooting ----------
   // aim: -1 or +1 is the side of the net with that sign of x on the rink, 0 picks the open side. Seen by team 0 that is left and right; turn.js swaps them for team 1. high: 1 top of the net, -1 along the ice, 0 he picks. 0 and -1 is between the legs
-  shoot(c, aim, once, high) {
+  shoot(c, aim, once, high, pick) {
     const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !once) { this.sense(aim, high); return; }
-    c.shotAim = aim; c.shotHigh = high; c.deke = 0; c.fling = null; const a = atan2(gy - c.y, -c.x);
+    c.shotAim = aim; c.shotHigh = high; c.pick = !!pick; c.seen = null; c.load = 0; c.deke = 0; c.fling = null; const a = atan2(gy - c.y, -c.x);
     if (once) { c.clip = { k: 'one', t0: this.t, a: c.clip && c.clip.k === 'one' ? c.clip.a : a }; c.kneel = 0.62; this.release(c, true, true); return; }
     // the person always starts a wrist shot, so a tap is quick from anywhere; if the finger is still down when it would go, move() makes it a slap shot
     // Further out, or straight after he got the puck, it is a snapshot, and on the move down his strong side a wrist shot off the long push. All three leave just as soon and from about the same place.
@@ -814,6 +818,18 @@ class Match {
     this.windUp(c, bomb ? c.T.person ? 'snap' : this.crowded(c, 13) ? 'quick' : 'slap' : quick ? 'quick' : strong ? 'drive' : 'snap', a);
   }
   windUp(c, k, a) { c.wind = CLIPS[k].pre; c.clip = { k, t0: this.t + c.wind, a }; this.emit('wind', { snap: k !== 'slap', p: c }); }
+  // A swipe, after the press that was a shot already (tapShoot): that corner, as aim and high say. back: the finger has gone back instead, and the stick with it: a slap shot where one makes sense, and either
+  // way he waits a moment for the corner. One that comes too late, or means nothing just now, changes nothing: then it was a tap
+  swipe(aim, high, back, u = this.user) {
+    const T = this.whose(u); if (!T) return null; const c = this.puck.c, q = T.queue, s = this.solo;
+    if (c && c.team === T.id) {
+      if (c.pos === 'G' || !(c.wind > 0) || c.fling || !c.clip || s && s.p === c) return null;
+      if (back) { if (c.clip.k !== 'slap' && this.bomb(c)) this.windUp(c, 'slap', c.clip.a); c.load = this.t + PICK.LOAD; return { k: 'back' }; }
+      c.shotAim = aim; c.shotHigh = high; c.pick = true; c.seen = [aim, high, this.room(c, aim, high > 0)]; c.load = 0; // seen: how it looked when the finger went
+     
+    } else { if (!q || q.k !== 'shoot') return null; if (back) { q.back = 1; return { k: 'back' }; } q.aim = aim; q.high = high; q.pick = true; if (q.back) q.back = 2; }
+    T.held = false; return { k: 'shoot', aim, high }; // the finger is on its way over the glass: it does not hold the shot any more
+  }
   // far enough out, and with the time, for a slap shot?
   bomb(c) { const y = c.y * c.T.dir; return y > 20 && hyp(c.x, 89 - y) > 36 && !this.crowded(c); }
 
@@ -843,13 +859,34 @@ class Match {
     // top corner, bottom corner, or through his legs, more so when he is on the move
     const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < 0.13 + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
     if (legs) side = clamp((pk.x + (g.x - pk.x) * clamp((gy - pk.y) / ((g.y - pk.y) || 1), 0, 3)) / 2.45, -0.9, 0.9);
-    const tx = side * 2.45, tz = legs ? 0 : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.014 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray;
+    const tx = side * 2.45, tz = legs ? 0 : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.014 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1);
     const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
     pk.c = null; pk.pass = null; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
     pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: 0, delay: 0, counted: false };
+    if (c.pick && !opp.out) { const W = c.seen; pk.shot.open = W && W[0] === aim && aim ? (this.gap(...this.eye(c), g, side, up) + W[2]) / 2 : this.room(c, side, up); } c.pick = false; c.seen = null;
     this.loft(Math.max(0, tz + this.gauss() * (0.28 + d * 0.018) * (2 - c.a.shot) * (slap ? 1.2 : 1)), Math.abs(gy - pk.y) / Math.max(0.2, Math.abs(sin(a)))); pk.wob = slap ? 0.5 * this.rand() : 0;
     T.st.att++; this.touch(c);
     this.emit('shot', { v, slap: !!slap, one: !!one, p: c, d });
+  }
+
+  // Where whoever has the puck, or is about to get it, sees the net from: a step in front of him. Not from the puck itself, which goes from side to side on his stick
+  eye(p) {
+    const P = this.puck.pass, k = !this.puck.c && P && P.to === p ? clamp(P.t0 + P.dur - this.t, 0, 1) * 0.9 : 0, x = p.x + p.vx * k, y = p.y + p.vy * k, gy = 89 * p.T.dir, l = hyp(x, gy - y) || 1; return [x - x / l * 2, y + (gy - y) / l * 2];
+  }
+  // The net and the goalie g in front of it, seen from ex, ey: everything in feet at the distance of the net, from its middle to the right. at(x, y): where something on the ice is and how much larger it looks than there
+  sight(ex, ey, g) {
+    const gy = -89 * g.T.dir, D = hyp(ex, gy - ey) || 1, ux = -ex / D, uy = (gy - ey) / D, at = (x, y) => { const dx = x - ex, dy = y - ey, q = D / Math.max(2, dx * ux + dy * uy); return [(dx * uy - dy * ux) * q, q]; };
+    return { D, g: at(g.x, g.y), posts: [at(-IRON.POST, gy), at(IRON.POST, gy)], down: g.down > 0.05 || g.slide > 0 ? 1 : 0 };
+  }
+  // How much of the net shows beside him at that corner (side: the sign of x on the rink), as seen from ex, ey, in feet.
+  gap(ex, ey, g, side, high) {
+    const S = this.sight(ex, ey, g), i = side > 0 ? 1 : 0, o = S.posts[i][0] > S.posts[1 - i][0] ? 1 : -1, glove = (g.a.left ? 1 : -1) === o; // o: that post is on the right of the picture (1) or the left. He looks the other way, so his left hand is on the right
+    return o * (S.posts[i][0] - S.g[0]) - PICK.WIDE[S.down][high ? glove ? 2 : 1 : 0] * S.g[1];
+  }
+
+  // The same for the one with the puck, as it counts for his shot: a corner that shows less than the best one is the one their goalie minds, and counts for less again
+  room(c, side, high) {
+    const e = this.eye(c), g = this.teams[1 - c.team].g, own = this.gap(...e, g, side, high); let best = own; for (const s of [-1, 1]) for (const h of [false, true]) best = Math.max(best, this.gap(...e, g, s, h)); return own - PICK.LESS * (best - own);
   }
 
   // sends the shot up so that it comes down to height z after l feet: it rises off the ice and drops again on the way
@@ -876,7 +913,7 @@ class Match {
       } else if (off < 3 && left < 22 && left > 2) {
         S.delay += 0.07; // screen
         if (this.rand() < 0.24) { // tip
-          const tx = (this.rand() * 2 - 1) * 3.6, a = atan2(89 * T.dir - pk.y, tx - pk.x), w = v * 0.8; pk.vx = cos(a) * w; pk.vy = sin(a) * w; S.t0 = this.t - 0.03; S.tip = p; S.by = p; S.d = Math.max(4, left); this.loft(this.rand() * 3.4, left / Math.max(0.3, Math.abs(sin(a)))); pk.wob = 0.8; this.touch(p); this.emit('tip', { v }); return true;
+          const tx = (this.rand() * 2 - 1) * 3.6, a = atan2(89 * T.dir - pk.y, tx - pk.x), w = v * 0.8; pk.vx = cos(a) * w; pk.vy = sin(a) * w; S.t0 = this.t - 0.03; S.tip = p; S.by = p; S.open = undefined; S.d = Math.max(4, left); this.loft(this.rand() * 3.4, left / Math.max(0.3, Math.abs(sin(a)))); pk.wob = 0.8; this.touch(p); this.emit('tip', { v }); return true;
         }
       } else if (off < 1.2 && this.rand() < 0.2) { pk.shot = null; pk.vx *= 0.2; pk.vy *= 0.2; pk.vz = 0; pk.wob = 0.8; this.emit('block', { v }); return true; }
     }
@@ -898,6 +935,7 @@ class Match {
         let reach = Math.min(2.14 + Math.max(0, t - react) * 3.9, 2.62) + clamp(t - 0.34 - S.delay, 0, 0.25) * 3 + this.gauss() * 0.3; reach = reach * (0.8 + 0.2 * g.a.def) + D.reach + (this.up(D) ? 0 : D.play === 0 ? 0.13 : D.play === 2 ? -0.19 : 0); // with everybody back they only get to shoot from bad places; behind a team that presses he is on his own
         if (S.one && this.t - (g.ahead === undefined ? -9 : g.ahead) < 0.4) reach += LOW.SET; // he has seen this one coming
         reach -= EASE * clamp((S.d - 16) / 8, 0, 1);
+        if (S.open !== undefined) reach -= clamp((S.open - PICK.NONE + (S.one ? 0 : PICK.NEAR * clamp((26 - S.d) / 10, 0, 1))) * PICK.PULL, -PICK.MOST, PICK.MOST); // that corner was picked: what looked open is open, and what did not is not
         if (S.d < 15) reach -= (15 - S.d) * 0.045; // in tight there is no time and no angle left to cut
         if (off * moving > 0 && Math.abs(moving) > 4) reach -= 0.55; // sliding the wrong way
         // a hand has further to go to the top corners than a pad along the ice. Between his legs he is open until he is down, and longer on the move
@@ -1226,7 +1264,7 @@ class Match {
       if (q.k === 'shoot') { if (this.crease(c)) this.freeze(c, 'cover'); else this.dumpIn(c); return; }
       if (this.smothers(c)) return; const [x, y] = q.k === 'pass' ? [q.to.x, q.to.y] : q.pt; if (this.netWay(c, x, y)) { const px = this.puck.x; this.pass(c, null, [sgn(Math.abs(px) > 2 ? px : x || 1) * 10, -94 * c.T.dir]); return; } // never through his own net: round the post
     }
-    if (q.k === 'pass') { if (q.to !== c) this.pass(c, q.to); } else if (q.k === 'space') this.aimed(c, q.pt); else if (c.y * c.T.dir < (this.teams[1 - c.team].out && !(c.T.person && c.T.held && !this.crowded(c, ROOM)) ? -8 : 24.5) && !(this.solo && this.solo.p === c)) this.toss(c); else this.shoot(c, q.aim, quick, q.high);
+    if (q.k === 'pass') { if (q.to !== c) this.pass(c, q.to); } else if (q.k === 'space') this.aimed(c, q.pt); else if (c.y * c.T.dir < (this.teams[1 - c.team].out && !(c.T.person && c.T.held && !this.crowded(c, ROOM)) ? -8 : 24.5) && !(this.solo && this.solo.p === c)) this.toss(c); else { this.shoot(c, q.aim, quick, q.high, q.pick); if (q.back && !quick && c.wind > 0 && !(this.solo && this.solo.p === c)) { if (q.back === 1) { if (c.T.held) this.swipe(0, 0, true, c.team); } else if (this.bomb(c)) this.windUp(c, 'slap', c.clip.a); } }
   }
 
   // Outside the zone the shoot button sends it deep: into the corner where the forwards win the race. From the own half
@@ -1346,5 +1384,5 @@ function segBox(x0, y0, x1, y1, bx, by0, by1) {
   return true;
 }
 
-root.Hockey = { maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, bounce, caged, Match, RINK, G, BODY, CLIPS, AT, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
+root.Hockey = { maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, PICK, IRON, bounce, caged, Match, RINK, G, BODY, CLIPS, AT, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
 })(typeof window !== 'undefined' ? window : globalThis);
