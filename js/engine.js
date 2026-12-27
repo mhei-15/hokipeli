@@ -185,7 +185,7 @@ class Match {
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, lineT: 0, offs: false, wasIn: false, entryT: 99, side: 1,
       variant: 0, variantT: 0, chaser: null, lane: null, also: null, has: false, hasT: 0,
       slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
-      person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
+      person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, play: 1, mood: 0, nerve: 0.5, /* how they play without the puck: HockeyAI.posture() */ queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much further the goalie reaches (feet). Against each other both people have the same
       ...(two ? DUEL : people.includes(i) ? { bite: 1, stray: 1 - soft * 0.5, reach: soft * 0.25 } : { bite: people.length ? L[1] : 1, stray: 1 + soft * 0.6, reach: -soft }),
       st: { shots: 0, att: 0, hits: 0, fo: 0, pass: 0, passOk: 0, poss: 0, oz: 0, blocks: 0, take: 0, pp: 0, ppG: 0, pim: 0 }
@@ -197,7 +197,7 @@ class Match {
     this.puck = { x: 0, y: 0, vx: 0, vy: 0, z: 0, c: null, vz: 0, wob: 0, pass: null, shot: null, last: null, lastT: 0, from: null, spin: 0 }; // wob: how badly it wobbles, 0 flat on the ice to 1 rolling on its edge
     this.solo = null; this.solos = !!opts.solos && people.length > 0; if (this.solos) this.level(two ? 1 : opts.level, !two); /* two people: the goalie of the shootout on Normal, whatever is set on either phone. An ordinary shot beats him half the time, the sharp one a third */ // breakaways are played one against one (solo.js)
     this.ends = opts.ends || 0; // a game still level after overtime: 0 plays on, 1 stops there for a shootout
-    this.auto = opts.auto !== false; // computer teams change their posture with the score and the clock
+    this.auto = opts.auto !== false; // teams change their posture with the score and the clock
     this.draws = !!opts.draws && people.length > 0; this.duo = two; this.brisk = !people.length || opts.level === undefined ? 0 : [-0.05, 0, 0.04][two ? 1 : opts.level]; this.faceoff = null; // faceoffs are fought for: see face()
     this.wins = opts.wins === undefined ? -1 : opts.wins; // a team that wins every faceoff, for practice
     this.free = null; this.phase = ''; this.phT = 0; this.side = 0; this.res = null; // a penalty shot (solo.js): who takes it, for what, and where the game goes on after a miss. phase: '' nothing, 'ready', 'go', 'after', as in the shootout; how long that has lasted; whose attempt it is, and what came of it
@@ -281,8 +281,6 @@ class Match {
 
   // ---------- pulling the goalie ----------
   pullUser(on, u = this.user) { this.pull(this.teams[u], on); }
-  // How a team plays without the puck: 0 protects a lead, 1 balanced, 2 presses all over the ice (HockeyAI, X.push)
-  stance(v, u = this.user) { const T = this.teams[u]; if (!T || !(v >= 0 && v <= 2)) return null; T.post = Math.round(v); return { k: 'stance', v: T.post }; }
   pull(T, on) { if (on && T.out === 0 && (this.state === 'play' || this.state === 'faceoff') && !this.phase) T.out = 1; else if (!on && T.out === 1) T.out = 0; else if (!on && T.out) T.back = true; }
 
   rand() { this.rs = (this.rs + 0x6D2B79F5) | 0; const a = this.rs; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
@@ -300,7 +298,7 @@ class Match {
     { const D = this.faceoff; for (const v of D ? [D.down, D.won, ...D.q.flatMap(q => q ? [q.a, q.r, q.soon] : [-1])] : [0]) put(v); }
     if (this.phase) { put(this.phase.length); put(this.phT); put(this.side); }
     { const s = this.solo; for (const v of s ? [1 + this.players.indexOf(s.p), s.lane, s.aim && s.aim[0], s.aim && s.aim[1], s.readT] : [0]) put(v); }
-    for (const T of this.teams) { const q = T.queue; for (const v of [T.score, T.line, T.lineT, T.out, T.post, T.held, T.box.length, T.box.length ? T.box[0].t : 0, q ? 1 + ['pass', 'space', 'shoot'].indexOf(q.k) : 0, q ? q.until : 0, q && q.to ? this.players.indexOf(q.to) : -1, q && q.aim, q && q.high, q && q.then]) put(v); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip, p.stun, p.tx, p.ty, p.wind, p.cool, p.noTouch, p.shT, p.stride]) put(v); return h >>> 0;
+    for (const T of this.teams) { const q = T.queue; for (const v of [T.score, T.line, T.lineT, T.out, T.post, T.nerve, T.held, T.box.length, T.box.length ? T.box[0].t : 0, q ? 1 + ['pass', 'space', 'shoot'].indexOf(q.k) : 0, q ? q.until : 0, q && q.to ? this.players.indexOf(q.to) : -1, q && q.aim, q && q.high, q && q.then]) put(v); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip, p.stun, p.tx, p.ty, p.wind, p.cool, p.noTouch, p.shT, p.stride]) put(v); return h >>> 0;
   }
   emit(k, o) { this.ev.push(Object.assign({ k, x: this.puck.x, y: this.puck.y }, o)); }
 
@@ -851,7 +849,7 @@ class Match {
 
   shotPath(ox, oy) {
     const pk = this.puck, S = pk.shot, T = S.by.T, D = this.teams[1 - T.id], g = D.g, v = hyp(pk.vx, pk.vy), ux = pk.vx / v, uy = pk.vy / v;
-    const kill = this.up(D) < 0, low = !kill && D.post === 0, far = !kill && D.post === 2; // a man down they go down in front of everything; with a lead to protect they get in the way more than usual, and a team that presses is not there
+    const kill = this.up(D) < 0, low = !kill && D.play === 0, far = !kill && D.play === 2; // a man down they go down in front of everything; with a lead to protect they get in the way more than usual, and a team that presses is not there
     const left = 89 - pk.y * T.dir;
     if (left < -1) return false;
     for (const p of this.players) {
@@ -888,7 +886,7 @@ class Match {
         const t = this.t - S.t0, react = 0.13 + S.delay + (S.one ? 0.03 : 0);
         // what he covers standing there, plus what he can reach in the time he has: close or screened shots beat him to the corners.
         // A wrist shot from the point gives him time to get all the way across, a slap shot does not
-        let reach = Math.min(2.14 + Math.max(0, t - react) * 3.9, 2.62) + clamp(t - 0.34 - S.delay, 0, 0.25) * 3 + this.gauss() * 0.3; reach = reach * (0.8 + 0.2 * g.a.def) + D.reach + (this.up(D) ? 0 : D.post === 0 ? 0.13 : D.post === 2 ? -0.19 : 0); // with everybody back they only get to shoot from bad places; behind a team that presses he is on his own
+        let reach = Math.min(2.14 + Math.max(0, t - react) * 3.9, 2.62) + clamp(t - 0.34 - S.delay, 0, 0.25) * 3 + this.gauss() * 0.3; reach = reach * (0.8 + 0.2 * g.a.def) + D.reach + (this.up(D) ? 0 : D.play === 0 ? 0.13 : D.play === 2 ? -0.19 : 0); // with everybody back they only get to shoot from bad places; behind a team that presses he is on his own
         if (S.one && this.t - (g.ahead === undefined ? -9 : g.ahead) < 0.4) reach += LOW.SET; // he has seen this one coming
         reach -= EASE * clamp((S.d - 16) / 8, 0, 1);
         if (S.d < 15) reach -= (15 - S.d) * 0.045; // in tight there is no time and no angle left to cut
@@ -1073,7 +1071,7 @@ class Match {
   }
 
   // In their own end, men with a lead to protect all stay on the right side of the puck and get their sticks in; a team that presses is caught up the ice and has fewer there
-  tight(T) { return this.puck.y * T.dir < -25 && this.up(T) === 0 ? T.post === 0 ? 1.35 : T.post === 2 ? 0.65 : 1 : 1; }
+  tight(T) { return this.puck.y * T.dir < -25 && this.up(T) === 0 ? T.play === 0 ? 1.35 : T.play === 2 ? 0.65 : 1 : 1; }
 
   // Two of them on the man with the puck (JAM). c.jam: how long that has lasted. Whoever is nearer to the puck gets a stick on it, whichever way he looks and whatever side it is on, while the
   // other one has the body. One man alone never gets it this way, he only slows down somebody who has had it for long (c.lean), and two whom he gets past quickly do not either. True when he has lost it
