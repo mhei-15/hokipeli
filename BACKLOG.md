@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 55.
+Round 56: "The flick from the puck in target practice, on breakaways and in the shootout", on `claude/round-56`, since 27 Dec 2026, 20:19 UTC. Last round: 55.
 
 The critic's last round was 40, the next is 62, then every fifth again. 45 was left out and 50 moved: the owner wants dumped pucks (round 50), goals to watch again (51, done), the Clear button (52, done), a puck to shoot with (53, done), northern lights for the best gear (54, done), the carrier with open ice (55, done), everything about the swipe from the puck, in target practice and on breakaways (56) and for clears and dumps (57), then the puck drop on the ice (58), a break between periods (59), a hard career (60) and goalies who play the puck (61) first (27 Dec 2026).
 
