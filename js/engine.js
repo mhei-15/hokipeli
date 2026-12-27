@@ -802,7 +802,7 @@ class Match {
     // Further out, or straight after he got the puck, it is a snapshot, and on the move down his strong side a wrist shot off the long push. All three leave just as soon and from about the same place.
     // With the time for a slap shot a person gets the plain wrist shot: held, it turns into one
     const bomb = this.bomb(c), quick = hyp(c.x, gy - c.y) > 36 || this.t - c.gotT < 0.35, strong = c.x * c.T.dir * (c.a.left ? -1 : 1) > 4 && hyp(c.vx, c.vy) > 8;
-    this.windUp(c, bomb ? c.T.person ? 'snap' : 'slap' : quick ? 'quick' : strong ? 'drive' : 'snap', a);
+    this.windUp(c, bomb ? c.T.person ? 'snap' : this.crowded(c, 13) ? 'quick' : 'slap' : quick ? 'quick' : strong ? 'drive' : 'snap', a);
   }
   windUp(c, k, a) { c.wind = CLIPS[k].pre; c.clip = { k, t0: this.t + c.wind, a }; this.emit('wind', { snap: k !== 'slap', p: c }); }
   // far enough out, and with the time, for a slap shot?
