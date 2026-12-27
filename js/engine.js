@@ -849,7 +849,7 @@ class Match {
   // It has only just left the blade: along with the stick to the other side. The same dump still, so nothing is heard of it again
   bend(c, s) {
     const pk = this.puck, n = this.ev.length; c.T.held = false; pk.pass.bend = false; if (!s) return { k: 'shoot', side: 0 }; const open = this.picked(c, s, s);
-    if (root.HockeyAI.path(pk)[25][0] * c.T.dir * s > 6) pk.open = open; /* it is going there already */ else if (hyp(pk.x - c.x, pk.y - c.y) > ASIDE.REACH) return null; else { this.send(c, this.way(c, false, false, s), false, open); this.ev.length = n; } return { k: 'shoot', side: s };
+    if (pk.vx * c.T.dir * s > 0 && root.HockeyAI.path(pk)[25][0] * c.T.dir * s > 6) pk.open = open; /* it is going there already */ else if (hyp(pk.x - c.x, pk.y - c.y) > ASIDE.REACH) return null; else { this.send(c, this.way(c, false, false, s), false, open); this.ev.length = n; } return { k: 'shoot', side: s };
   }
   picked(c, s, yes) { const q = yes ? this.aside(c) * s : 0; return q < 0 ? q * ASIDE.SHUT : q; } // what the side he picked is worth to him, or 0 if he did not
   // How much more open the right side is than the left one, seen up the ice, -1 to 1: out of the own zone by how many of theirs stand on the way up those boards, else by who is nearer to that corner, one of his men or one of theirs
@@ -1367,7 +1367,7 @@ class Match {
     }
     if (side && !best) best = [side * (clear ? 42 : 40.5), clear ? Math.min(30, y + 44) : 74, clear ? 40 : 70]; best = best || (clear ? [sgn(x || 1) * 42, Math.min(30, y + 44), 40] : [sgn(x || 1) * 40.5, 74, 70]);
     // a clear with a man on top of him is hurried: it can come off the stick far too hard and go all the way down
-    if (clear && !soft && !side) { let near = 99; for (const q of O.sk) near = Math.min(near, hyp(q.x - c.x, q.y - c.y)); if (far || this.rand() < 0.5 * clamp(1.25 - near / 10, 0, 1) * (2.05 - c.a.pass)) best = [sgn(x || 1) * (16 + this.rand() * 25), 62, 80 + this.rand() * 12]; }
+    if (clear && !soft) { let near = 99; for (const q of O.sk) near = Math.min(near, hyp(q.x - c.x, q.y - c.y)); if (far || this.rand() < 0.5 * clamp(1.25 - near / 10, 0, 1) * (2.05 - c.a.pass)) best = [(side || sgn(x || 1)) * (16 + this.rand() * 25), 62, 80 + this.rand() * 12]; }
     return { at: [best[0], best[1]], v: best[2], clear };
   }
   // Off a slap shot: hard, off the ice and straight up it, over the sticks. He only looks for the biggest gap a few degrees to either side, and past centre keeps it away from their goalie. Only a body
