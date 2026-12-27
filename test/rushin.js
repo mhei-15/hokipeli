@@ -1,6 +1,6 @@
 // A carrier with open ice in front of him: does he go to the net with speed, or brake, turn across the man behind him and lose it?
 // node test/rushin.js rules [tries]: posed after a note from play: up the side at full speed, nobody ahead but a defenceman on the far side, one man right behind him, now on the inside and now on the outside.
-//   Does he get to the top of the circles with 20 ft/s or more, and ahead of that man? Also that whoever stands or circles with the puck is still slowed after a while. SHOW=3: the way of three that fail (x, y and speed of the carrier, x and y of that man, what he does; every 0.2 s)
+//   Does he get to the top of the circles with 20 ft/s or more, and ahead of that man? Also, in games in which nobody taps, that whoever keeps the puck with a man on him is still slowed after a while. SHOW=3: the way of three that fail (x, y and speed of the carrier, x and y of that man, what he does; every 0.2 s)
 // node test/rushin.js <games> <first seed> [level|ai]: whole games: everybody who comes over the red line at 15 ft/s or more with nobody goal side of him within 25 ft, at even strength and with no mate offside. How much of that speed is
 //   left at the top of the circles, what the least was on the way, how it ended. ai: two computers, both counted. With a level an ordinary person's bot is team 0, who takes his finger off during such a rush, and both are counted, apart
 // GAME=<folder> in front: another copy of the game. RAW=1 and rushin.js sum <files> add up runs made side by side. SHOW=1: the rushes one by one
@@ -8,13 +8,13 @@ const path = require('path'), G = process.env.GAME ? path.resolve(process.env.GA
 for (const f of ['engine', 'spots', 'ai', 'teams', 'solo']) require(path.join(G, 'js', f + '.js'));
 const med = (a, q = .5) => a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, a.length * q | 0)] : NaN, pc = (a, b) => (100 * a / (b || 1)).toFixed(0) + '%', mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 
-function posed(i, team, how) { // how: which side of him the man behind him is on, -1 inside, 1 outside. The puck he has had for 0 to 3 s already
+function posed(i, team, how) { // how: which side of him the man behind him is on, -1 inside, 1 outside. The puck he has had for 0 to 3 s already, with somebody near him all that time
   let q = 77 + i * 131; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let k = 0; k < 5; k++) r(); const M = new Hockey.Match({ teams: HockeyTeams, user: 0, level: 1, seed: 1 + i, solos: false }); while (M.state !== 'play') M.step(1 / 120);
   const T = M.teams[team], O = M.teams[1 - team], d = T.dir, s = i % 2 ? 1 : -1, c = T.sk[s > 0 ? 2 : 0], x = 24 + r() * 8, y = 2 + r() * 6, v = 21 + r() * 4, put = (p, x, y, vx, vy) => { M.place(p, x * s * d, y * d); p.vx = p.wx = vx * s * d; p.vy = p.wy = vy * d; p.face = p.hip = Math.atan2(p.vy || d, p.vx); p.react = p.stun = p.shT = 0; p.sub = null; };
   const inside = [[0, -6], [-22, -2]], others = T.sk.filter(p => p !== c && 'LWCRW'.includes(p.pos)), D = T.sk.filter(p => p.pos[1] === 'D'); put(c, x, y, 0, v); others.forEach((p, k) => put(p, inside[k][0], inside[k][1], 0, 19)); D.forEach((p, k) => put(p, k ? -12 : 14, -24, 0, 14));
   const [oC, oL, oR, o1, o2] = [O.sk[1], O.sk[0], O.sk[2], O.sk[3], O.sk[4]], man = oC; put(o1, -18 + r() * 5, 20 + r() * 6, 3, 10); put(man, x + how * (4 + r() * 4), y - 7 - r() * 4, 0, v - 1 + r() * 2); put(oL, -8, y - 14, 0, 18); put(oR, -26, y - 10, 0, 18); put(o2, 6, y - 20, 0, 17);
   for (const p of M.players) { if (!p.l) p.l = [{}, {}]; p.role = ''; p.slot = null; p.tx = p.x; p.ty = p.y; } T.wasIn = O.wasIn = false; T.offs = O.offs = false; T.entryT = O.entryT = 99; Object.assign(M.puck, { pass: null, shot: null, vx: 0, vy: 0, z: 0, vz: 0, x: c.x + 1, y: c.y + 2 * d, inNet: false, hidden: false, dump: false, c, last: c, from: [c.x, c.y, team] });
-  Object.assign(c, { gotT: M.t - r() * 3, thinkT: 1e9, carryA: null, plan: null, wind: 0, clip: null }); M.aiT = 0; M.clock = 60; M.ev.length = 0; const way = []; let low = v;
+  const had = r() * 3; Object.assign(c, { gotT: M.t - had, kept: had, thinkT: 1e9, carryA: null, plan: null, wind: 0, clip: null }); M.aiT = 0; M.clock = 60; M.ev.length = 0; const way = []; let low = v;
   for (let k = 0; k < 120 * 5; k++) { M.step(1 / 120); M.ev.length = 0; if (M.puck.c !== c) return { why: 'lost it', y: c.y * d, low, way }; const w = hyp(c.vx, c.vy), Y = c.y * d; low = Math.min(low, w); if (k % 24 === 0) way.push([c.x * d * s, Y, w, man.x * d * s, man.y * d, c.role, c.urg.toFixed(2)].map(z => typeof z === 'number' ? Math.round(z) : z).join(' ')); if (Y >= CIRCLES) return { ok: w >= 20 && hyp(c.x, 86 - Y) < hyp(man.x, 86 - man.y * d), v: w, low, way, why: w < 20 ? 'slow' : 'caught' }; }
   return { why: 'never got there', low, way };
 }
@@ -22,6 +22,8 @@ if (A[0] === 'rules') {
   const n = +A[1] || 200; let bad = 0;
   for (const [team, who] of [[0, "the person's"], [1, "the computer's"]]) for (const how of [-1, 1]) { const R = []; for (let i = 0; i < n; i++) R.push(posed(i, team, how)); const g = R.filter(r => r.ok).length, V = R.filter(r => r.v).map(r => r.v), W = {}; for (const r of R) if (!r.ok) W[r.why] = (W[r.why] || 0) + 1;
     const fine = g >= n * .9; if (!fine) bad++; console.log(`${fine ? 'ok  ' : 'BAD '} ${who} carrier, a man behind him on the ${how < 0 ? 'inside' : 'outside'}: to the circles at 20 ft/s or more and ahead of him ${pc(g, n)}; typically ${med(V).toFixed(1)} ft/s there, one in ten less than ${med(V, .1).toFixed(1)} | else ${JSON.stringify(W)}`); if (SHOW) for (const q of R.filter(r => !r.ok).slice(0, +SHOW)) console.log(`--- ${q.why}\n  ` + q.way.join('\n  ')); }
+  let on = 0, all = 0; for (let g = 0; g < 8; g++) { const M = new Hockey.Match({ teams: HockeyTeams, seed: 50 + g, user: 0, level: 1 }); for (let k = 0; M.state !== 'over' && M.period < 4; k++) { M.step(1 / 120); M.ev.length = 0; const c = M.puck.c; if (k % 12 || M.state !== 'play' || !c || c.team || c.pos === 'G' || c.driving || M.t - c.gotT < 4 || !M.teams[1].sk.some(o => !o.fell && !(o.stun > 0) && hyp(o.x - c.x, o.y - c.y) < 4)) continue; all++; if (c.lean > 0) on++; } }
+  if (!(all > 50 && on > all * .7)) bad++; console.log(`${all > 50 && on > all * .7 ? 'ok  ' : 'BAD '} whoever has had the puck for over 4 s, with a man on him and no open ice ahead, is slowed by him ${pc(on, all)} of the time (${(all / 10).toFixed(0)} s)`);
   process.exit(bad ? 1 : 0);
 }
 const o = { games: 0, you: [], ai: [] };

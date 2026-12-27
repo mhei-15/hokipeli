@@ -398,7 +398,7 @@ const AI = {
     const work = X.pp && T.spot && me.y > 26; if (work) { // man up: work the spot, drifting up and down it, no rushing
       const z = T.spot, w = sin(M.t * 1.3 + c.seed); goals = z[2].includes('flank') ? [[z[0] * (0.9 + 0.1 * w), 60 + 9 * w, 0]] : z[2] === 'point' ? [[14 * w, 35, 0]] : [[z[0], z[1], 0]]; urg = near < 8 ? 0.8 : 0.45; }
     // Clear path: nobody can get between him and the net any more. Then there is only one place to go. With open ice in front of him
-    // but somebody still back, he takes that ice, straight up the middle, and only decides what to do when he meets the man.
+    // but somebody still back, he takes that ice, straight up the middle or, with somebody behind him, on his side (bend()), and only decides what to do when he meets the man.
     const legal = me.y > -30 && me.y < 80 && !T.offs && !(waiting && me.y < 24.5), room = legal ? this.room(X, c) : 0, open = room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
     c.alone = open;
     if (open) { // straighten out towards the slot, then cut across the goalie to the forehand
