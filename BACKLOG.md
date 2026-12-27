@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 44: 7 under "Found by the critic", the best pass goes to somebody who cannot be seen. Branch `claude/round-44`, since 27 Dec 2026, 06:55 UTC. Last round: 43.
+Round 45: target practice (1 of "Next"), branch `claude/round-45`, since 27 Dec 2026 07:18 UTC.
 
 The critic's last round was 40, the next are 50 and 55, every fifth. 45 is left out: the owner wants the first four of "Next" before it (27 Dec 2026).
 
@@ -24,8 +24,9 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - Left for later: faceoffs, breakaways alone, penalty killing, keep-away.
 3. **Defencemen who shoot (B, gameplay).** Moved up by the owner on 27 Dec 2026. 8 under "Found by the critic", with what is there to try and when it is done. Somebody in front of the net comes first.
 4. **Power plays of the computer that get going (B, gameplay).** Moved up by the owner on 27 Dec 2026. 1 under "Found by the critic". May go together with the one before.
-5. **What the critic found about the play (B, one finding a round).** 16, 9, 10, 14, 2, 3, 5, 12, 6, 15, 17 and 13 under "Found by the critic", in this order (8 and 1 have moved up, above; 16 may go with the rest of 9, of which a first part is done since round 43; of 13 only a rest is left), unless a later round of the critic finds something worse. 6 may go with 12. This entry stays until the last of them is done.
-6. **A fight, as a game inside the game (B, gameplay).** Agreed by the owner on 26 Dec 2026, as a small game, but improvements of the play itself come first. Once in several games, after a big hit, two men drop their gloves.
+5. **Win back more dumped pucks (B, gameplay).** Moved up by the owner on 27 Dec 2026, to come after the power plays. 5 under "Found by the critic".
+6. **What the critic found about the play (B, one finding a round).** 16, 9, 10, 14, 2, 3, 12, 6, 15, 17 and 13 under "Found by the critic", in this order (8, 1 and 5 have moved up, above; 16 may go with the rest of 9, of which a first part is done since round 43; of 13 only a rest is left), unless a later round of the critic finds something worse. 6 may go with 12. This entry stays until the last of them is done.
+7. **A fight, as a game inside the game (B, gameplay).** Agreed by the owner on 26 Dec 2026, as a small game, but improvements of the play itself come first. Once in several games, after a big hit, two men drop their gloves.
    - The style is to follow the 1989 game Face Off! again, as the faceoffs do with their window: a close-up of the two men, quick and simple, a little larger than life. Drawn by ourselves, nothing copied from it.
    - What reviews and descriptions of it say (looked up on 26 Dec 2026): the fight, its "Fightcam", is in a small window near the top of the screen, one against one; it comes now and then after a nasty body check, mostly with the man who gave it; a man who goes down can be jumped on until the referee pulls the other one off; the winner stays on the ice and only the loser goes to the box; fights can be switched off. The title picture is a bruised face, much larger than life. No picture of a fight has been found yet, nor how it was steered: say in the report what was a guess.
    - Five to ten seconds. No new button: taps left and right punch and block.
@@ -33,7 +34,7 @@ How this works is in `WORKING-ALONE.md`. With no round running it says: Nobody, 
    - It leaves the play and comes back to it the same way as the penalty shot, which is there since round 26: `award()`, `stage()`, `done()` and `settled()` in `solo.js`, with `M.phase` and `M.free`. While `M.phase` is set the clock, the box, the AI, passes and line changes stand still, and `setupFaceoff()` brings everybody back. `attempt()` is the part a fight would have of its own.
    - It can be switched off, and is left out against a friend.
    - Done when: it comes once in several games, never twice in one, it can be won and lost by how one taps and not by luck alone, upright and sideways, clock, penalties and score are right afterwards, replays still come out the same (`test/copy.js`, `test/same.js`), and goals for and against on Normal and Hard are within 0.2 of what they were.
-7. **Beer league teams that are more dangerous (B, balance of the career).** Agreed by the owner on 26 Dec 2026: not urgent, and only after the changes to the play, which move these numbers anyway.
+8. **Beer league teams that are more dangerous (B, balance of the career).** Agreed by the owner on 26 Dec 2026: not urgent, and only after the changes to the play, which move these numbers anyway.
    - Why: a new team without a coach (rated 18 against 13) wins 86% of its games there, 78% reckoned, 1.7 goals to 0.4, and the other team gets two shots or fewer in half of them. A team rated 31 against 12: 91% and 1.5 shots (52 and 57 games of the ordinary person of `test/climb-bot.js`, 26 Dec 2026). It feels too easy to play, and there is little to defend against.
    - A new team should win about two in three of the games it is offered at first, and the other team should have chances of its own: more than two shots in most games. Better at attacking rather than only stronger, if that can be done without anybody doing something stupid.
    - Liiga and the NHL stay as they are: with a team rated 45 against 59 the ordinary person won 58% of 90 games, 2.0 goals to 1.5, and such a game was called just right. The length of the periods stays too.

@@ -1,7 +1,7 @@
 // Does every phone work out the same game from the same taps? node test/same.js <first seed> <games>
 // Plays seeded games three times side by side and compares M.sum() all the way: in Node (Chrome's engine), in Bun (Safari's engine, left out if not installed), and in a
 // Node whose own Math.sin and the like are a hair off, as another browser's may be, and which is the other person's phone. Also looks for such functions in the source
-const fs = require('fs'), path = require('path'), cp = require('child_process'), js = f => path.join(__dirname, '../js', f + '.js'), FILES = ['engine', 'spots', 'ai', 'teams', 'solo', 'shootout'];
+const fs = require('fs'), path = require('path'), cp = require('child_process'), js = f => path.join(__dirname, '../js', f + '.js'), FILES = ['engine', 'spots', 'ai', 'teams', 'solo', 'shootout', 'target'];
 const A = +(process.argv[2] || 1), N = +(process.argv[3] || 6), LOOSE = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'pow', 'hypot', 'cbrt', 'sinh', 'cosh', 'tanh'];
 
 if (process.env.PART) {
@@ -18,6 +18,8 @@ if (process.env.PART) {
     while (M.state !== 'over' && M.period < 4) { if (M.solo && r() < 0.03) { const u = r() * 6 - 3, z = r() * 4; M.solo.me ? r() < 0.4 ? M.fire(u, z) : M.cut(u * 8) : M.stop(u, z); } else if (r() < 0.013) { const T = M.teams[0], p = T.sk[Math.floor(r() * T.sk.length)]; r() < 0.3 ? M.tapShoot(0, 0) : M.tapPass(p.x, p.y); } M.step(1 / 120); for (const e of M.ev) if (e.k === 'done') k++; M.ev.length = 0; if (++n % 300 === 0) out.push(M.sum()); } out.push('game ' + (g + 500) + ' ' + M.teams.map(T => T.score).join('-') + ' with ' + k + ' penalty shots ' + M.sum()); }
   for (let g = A; g < A + 3; g++) { const M = new HockeyShootout.Shootout({ teams: HockeyTeams, seed: g, level: 1 }); let q = g + 5; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
     do { while (!M.res) { if (r() < 0.02) { const u = r() * 6 - 3, z = r() * 4; M.side ? M.stop(u, z) : r() < 0.3 ? M.fire(u, z) : M.cut(u * 8); } M.step(1 / 120); M.ev.length = 0; } out.push(M.sum()); } while (M.another()); out.push('shootout ' + g + ' ' + M.marks.map(L => L.join('')).join('|')); }
+  for (let g = A; g < A + 3; g++) { let M = new HockeyTarget.Target({ teams: HockeyTeams, seed: g }), q = g + 7, n = 0; const r = () => (q = q * 16807 % 2147483647) / 2147483647; // target practice
+    while (M.leg !== 'over') { if (r() < 0.01) M.tapShoot(Math.floor(r() * 3) - 1, Math.floor(r() * 3) - 1, r() < 0.4); if (r() < 0.02) M.lift(); M.step(1 / 120); M.ev.length = 0; if (++n % 120 === 0) out.push(M.sum()); if (n === 900) M = M.copy(); } out.push('practice ' + g + ' ' + M.pucks.map(p => p.points).join('') + ' ' + M.sum()); }
   console.log(out.join('\n')); process.exit(0);
 }
 
@@ -30,6 +32,6 @@ for (const f of FILES) { const code = fs.readFileSync(js(f), 'utf8').split('\n')
 }
 const run = (cmd, part) => new Promise(done => cp.execFile(cmd, [__filename, A, N], { env: Object.assign({}, process.env, { PART: part }), maxBuffer: 1e8 }, (e, out, err) => done(e && e.code === 'ENOENT' ? null : e ? 'failed: ' + err.slice(0, 300) : out.trim().split('\n'))));
 Promise.all([run(process.execPath, 'on'), run('bun', 'on'), run(process.execPath, 'off')]).then(([a, b, c]) => {
-  const same = (what, x) => { if (!x) { console.log('--  ' + what + ': not installed, left out'); return; } const i = Array.isArray(x) && Array.isArray(a) ? a.findIndex((v, k) => v !== x[k]) : 0; ok(what, i < 0 && a.length === x.length, i < 0 ? `(${a.length} looks at ${N} games, 3 with penalty shots and 3 shootouts)` : 'first different at look ' + i + ': ' + a[i] + ' / ' + (Array.isArray(x) ? x[i] : x)); };
+  const same = (what, x) => { if (!x) { console.log('--  ' + what + ': not installed, left out'); return; } const i = Array.isArray(x) && Array.isArray(a) ? a.findIndex((v, k) => v !== x[k]) : 0; ok(what, i < 0 && a.length === x.length, i < 0 ? `(${a.length} looks at ${N} games, 3 with penalty shots 3 shootouts and 3 target practices)` : 'first different at look ' + i + ': ' + a[i] + ' / ' + (Array.isArray(x) ? x[i] : x)); };
   same('Safari’s engine plays the same games as Chrome’s', b); same('so does a browser whose own maths is a hair off', c); console.log('   ' + (Array.isArray(a) ? a.filter(l => l.startsWith('game')).join(', ') : a)); process.exitCode = bad ? 1 : 0;
 });

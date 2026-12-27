@@ -2,7 +2,7 @@
 // power plays in practice and turns in a shootout. page [3d]: the buttons in the pause screen, with a real finger, and each kept note played again.
 // OUT=<file> in front keeps their text.
 // A file, or - for what is typed in: every note in it is played again, and test/note-<number>.jpg shows it (b for the newer stretch where there are two), a picture every so often, in the look it was written in.
-const { join } = require('path'), fs = require('fs'), arg = process.argv[2], bad = []; for (const f of ['engine', 'spots', 'ai', 'teams', 'solo', 'shootout', 'notes']) require('../js/' + f + '.js');
+const { join } = require('path'), fs = require('fs'), arg = process.argv[2], bad = []; for (const f of ['engine', 'spots', 'ai', 'teams', 'solo', 'shootout', 'target', 'notes']) require('../js/' + f + '.js');
 const N = HockeyNotes, H = Hockey, ok = (s, v) => { console.log((v ? 'ok   ' : 'FAIL ') + s); if (!v) bad.push(s); }, file = require('url').pathToFileURL(join(__dirname, '../index.html')).href;
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 async function maths() {

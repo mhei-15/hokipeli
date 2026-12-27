@@ -14,7 +14,7 @@ This file is loaded into every session, so only what everybody needs stands here
 
 | You touch | Read first |
 |---|---|
-| Passes, shots, goalies, defence, hits, faceoffs, taps, the Shoot button (`engine.js`, `ai.js`, `spots.js`, `draw.js`, input in `main.js`) | `docs/play.md` |
+| Passes, shots, goalies, defence, hits, faceoffs, taps, the Shoot button, practice (`engine.js`, `ai.js`, `spots.js`, `draw.js`, `target.js`, input in `main.js`) | `docs/play.md` |
 | Breakaways, penalty shots, the shootout (`solo.js`, `shootout.js`, `shotcam.js`) | `docs/duel.md` |
 | How skaters and goalies move and stand (`body.js`, goalies in `render.js`, `CLIPS`) | `docs/bodies.md` |
 | Whatever is drawn on the ice, 3D and classic, sweaters, faces, cameras, replays, speed (`js/3d/`, `render.js`, `side.js`) | `docs/3d.md` |
@@ -40,6 +40,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/side.js` | `HockeySide`: the TV camera, for now only for goal replays. Borrows ice, skate marks and poses from the `View` and gives them height |
 | `js/solo.js` | One against one, added to `Match`: shooter, goalie, saves, `watch()`, which finds breakaways in a game, and penalty shots. Loaded after `ai.js`, before `shootout.js` |
 | `js/shootout.js` | `HockeyShootout`: the shootout, a `Match` of its own with turns and marks. Runs in Node |
+| `js/target.js` | `HockeyTarget`: target practice, a `Match` of its own with five passes and what is lit in the net. Runs in Node, but for `light()`, which draws it for both looks |
 | `js/shotcam.js` | `HockeyShotCam`: the TV camera put down on the ice, behind the shooter or behind the person's own net, and its way down from the top-down view and back |
 | `js/draw.js` | `HockeyDraw`: the window with the faceoff close up. Only drawing: what a flick does is in `engine.js` |
 | `js/ads.js` | `HockeyAds`: the adverts, sixteen made-up companies, painted into a box of any size, for boards, ice and the scoreboard, in both looks |
@@ -92,7 +93,7 @@ After a medium to big feature update, start an independent subagent to review th
 - The person's team is team 0 and attacks up the screen.
 - `M.user` is only whose phone it is: for the picture, the sound and as the default for taps. Never let `engine.js`, `ai.js` or `solo.js` decide anything by it: two phones with different `user` and the same taps must work out the same game (`test/two.js`).
 - All randomness in the engine goes through `M.rand()`, which keeps its state in the match. Never use `Math.random()` in `engine.js` or `ai.js`: goal replays re-run a copy of the match and must come out identical (`test/copy.js`).
-- Browsers differ in the last digit of `Math.sin`, `cos`, `atan2`, `exp`, `log`, `pow`, `hypot` and `**`: with those, Safari and Chrome were playing different games within ten seconds of the same taps. The engine has its own (`Hockey.maths` in `engine.js`), made of + - * / and `Math.sqrt` only. Use them in `engine.js`, `ai.js`, `solo.js` and `shootout.js`; drawing and sound may use `Math`. `test/same.js` checks.
+- Browsers differ in the last digit of `Math.sin`, `cos`, `atan2`, `exp`, `log`, `pow`, `hypot` and `**`: with those, Safari and Chrome were playing different games within ten seconds of the same taps. The engine has its own (`Hockey.maths` in `engine.js`), made of + - * / and `Math.sqrt` only. Use them in `engine.js`, `ai.js`, `solo.js`, `shootout.js` and `target.js`; drawing and sound may use `Math`. `test/same.js` checks.
 - Keep functions out of the match state, or `copy()` breaks (it uses `structuredClone`).
 - During a penalty shot `M.state` is `play` as well: whatever asks for that and means play has to ask for `!M.phase` too (`docs/duel.md`).
 - `main.js` keeps the match turned half round on the phone of team 1. A new field of the match with a place, a direction or a team number in it that a view reads has to be added to `on()` in `turn.js` (`docs/friend.md`).
