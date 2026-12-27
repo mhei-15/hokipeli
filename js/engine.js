@@ -877,7 +877,7 @@ class Match {
     const gy = -89 * g.T.dir, D = hyp(ex, gy - ey) || 1, ux = -ex / D, uy = (gy - ey) / D, at = (x, y) => { const dx = x - ex, dy = y - ey, q = D / Math.max(2, dx * ux + dy * uy); return [(dx * uy - dy * ux) * q, q]; };
     return { D, g: at(g.x, g.y), posts: [at(-IRON.POST, gy), at(IRON.POST, gy)], down: g.down > 0.05 || g.slide > 0 ? 1 : 0 };
   }
-  // How much of the net shows beside him at that corner (side: the sign of x on the rink), as seen from ex, ey, in feet. The person's picture of it is drawn from the same numbers (ghost.js)
+  // How much of the net shows beside him at that corner (side: the sign of x on the rink), as seen from ex, ey, in feet.
   gap(ex, ey, g, side, high) {
     const S = this.sight(ex, ey, g), i = side > 0 ? 1 : 0, o = S.posts[i][0] > S.posts[1 - i][0] ? 1 : -1, glove = (g.a.left ? 1 : -1) === o; // o: that post is on the right of the picture (1) or the left. He looks the other way, so his left hand is on the right
     return o * (S.posts[i][0] - S.g[0]) - PICK.WIDE[S.down][high ? glove ? 2 : 1 : 0] * S.g[1];

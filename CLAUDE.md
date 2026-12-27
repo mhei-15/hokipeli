@@ -44,7 +44,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/power.js` | `HockeyPower`: power play practice, without an end or of three attacks, played on an ordinary `Match` from outside. Runs in Node |
 | `js/shotcam.js` | `HockeyShotCam`: the TV camera put down on the ice, behind the shooter or behind the person's own net, and its way down from the top-down view and back; in target practice too |
 | `js/draw.js` | `HockeyDraw`: the window with the faceoff close up. Only drawing: what a flick does is in `engine.js` |
-| `js/ghost.js` | `HockeyGhost`: the puck to shoot with: how a finger that slides off it is read (`Thumb`), and the ghost of the net on it with the goalie as the shooter sees him (`Net`). Runs in Node, but for `paint()` |
+| `js/ghost.js` | `HockeyGhost`: the puck to shoot with: how a finger that slides off it is read (`Thumb`), and when the net on it is there, to aim at (`Net`). Runs in Node, but for `Net` |
 | `js/ads.js` | `HockeyAds`: the adverts, sixteen made-up companies, painted into a box of any size, for boards, ice and the scoreboard, in both looks |
 | `js/turn.js` | `HockeyTurn`: the match turned half round for the person of team 1, so that both people attack up, in every way of drawing |
 | `js/net.js` | `HockeyNet`: two people on two phones. `Link` the line through the relay, `Pace` keeps the two matches in step, `Pair` everything from the code for a friend to playing again. No page in it, runs in Node |
