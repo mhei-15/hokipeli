@@ -1235,7 +1235,7 @@ class Match {
   dumpIn(c, far, soft) { if (c.y * c.T.dir < -25) this.clearOut(c, far); else this.send(c, this.way(c, far, soft)); }
   send(c, W, slap) {
     const d = c.T.dir, clip = c.clip, pk = this.puck; this.pass(c, null, [W.at[0] * d, W.at[1] * d], W.v); if (pk.pass) { pk.pass.sauce = !W.firm && !slap; pk.pass.dump = !W.clear; pk.pass.hard = !!slap; pk.pass.firm = !!W.firm; pk.pass.rash = W.rash || 0; }
-    if (slap || W.firm) { if (c.pos !== 'G') c.clip = clip; pk.vz = W.vz; if (slap) pk.dump = 2; else { if (W.up) pk.dump = 3; pk.pass.dur = 2.5; } } this.emit('dump', { p: c, slap: !!slap, firm: !!W.firm, off: W.off || 0 });
+    if (slap || W.firm) { if (c.pos !== 'G') c.clip = clip; pk.vz = W.vz; if (slap) pk.dump = 2; else { if (W.kill) pk.dump = 3; pk.pass.dur = 2.5; } } this.emit('dump', { p: c, slap: !!slap, firm: !!W.firm, off: W.off || 0 });
   }
   // Out of the own zone with the button. It takes him a moment, in which a man on top of him can get at the puck (checks). Pressed again and again, or the moment he has got the puck with a man on him, it is easier to stop (rash)
   clearOut(c, far) {
@@ -1252,13 +1252,13 @@ class Match {
   // The way out: hard up the boards, on either side and at any angle. He plays each of them out in his head with the real board physics and takes the one with the fewest bodies and sticks in its way, but not through his own slot, nor all the way down
   // if he can help it. With time he puts it up on the glass, over the sticks, with a man on top of him it often stays on the ice. side: the one he has turned to already
   outlet(c, far, side, rash) {
-    const pk = this.puck, T = c.T, O = this.teams[1 - T.id], d = T.dir, x = pk.x * d, y = pk.y * d, h = this.hurried(c), up = this.rand() > CLEAR.PRESS * h, iced = !far && this.up(T) >= 0; let best = null, bv = -1e9;
+    const pk = this.puck, T = c.T, O = this.teams[1 - T.id], d = T.dir, x = pk.x * d, y = pk.y * d, h = this.hurried(c), up = this.rand() > CLEAR.PRESS * h, iced = !far && this.up(T) >= 0, kill = up && !far; /* all the way down if need be: past the glass, not into it */ let best = null, bv = -1e9;
     const net = (tx, ty) => [0, 0.6].some(m => caged(pk.x, (y + m) * d, tx * d, (ty + m) * d));
     for (const s of side ? [side, -side] : [1, -1]) { if (side && s !== side && best) break;
       for (const l of [48, 36, 26, 18, 11, 5, 0, -4]) {
         const tx = s * 44.5, ty = y + l, D = hyp(tx - x, l) || 1; if (net(tx, ty)) continue;
         for (const v of far ? CLEAR.FAR : CLEAR.V) {
-          const Q = root.HockeyAI.path({ x: pk.x, y: pk.y, vx: (tx - x) / D * v * d, vy: l / D * v * d, dump: up ? 3 : true }, 60); let ok = 1, out = -1, bad = false;
+          const Q = root.HockeyAI.path({ x: pk.x, y: pk.y, vx: (tx - x) / D * v * d, vy: l / D * v * d, dump: kill ? 3 : true }, 60); let ok = 1, out = -1, bad = false;
           for (let i = 1; i < Q.length && out < 0; i++) { const qx = Q[i][0] * d, qy = Q[i][1] * d; if (qy > -22) out = i; if (Math.abs(qx) < 4 && qy < -82 && qy > -93) bad = true; if (qx * sgn(x) < (Math.abs(x) > 12 ? 9 : -2) && qx * sgn(x) > -12 && qy > -89 && qy < -62) ok *= 0.75; }
           if (bad) continue;
           for (const o of O.sk) { if (o.fell) continue; let p = 0; for (let i = 0; i < (out < 0 ? Q.length : out + 2) && i < Q.length - 1; i++) { // where each of them will be when it comes by
@@ -1271,7 +1271,7 @@ class Match {
     }
     if (!best) best = { s: sgn(x || 1), tx: sgn(x || 1) * 44.5, ty: y + 1, v: CLEAR.V[0], D: Math.max(1, 44.5 - Math.abs(x)) };
     const a = this.gauss() * (CLEAR.OFF + CLEAR.HASTE * h) * (2.05 - c.a.pass), n = cos(a), o = sin(a), dx = best.tx - x, dy = best.ty - y, t = Math.max(0.12, best.D / best.v * clamp((42.3 - x * best.s) / (44.5 - x * best.s), 0, 1)); // until it meets the glass
-    return { at: [x + dx * n - dy * o, y + dx * o + dy * n], v: best.v * (0.97 + this.rand() * 0.06), vz: up ? Math.min(24, CLEAR.GLASS / t + G.fall / 2 * t) : this.rand() * 4, side: best.s, up, clear: true, firm: true, off: a, rash: rash || 0 };
+    return { at: [x + dx * n - dy * o, y + dx * o + dy * n], v: best.v * (0.97 + this.rand() * 0.06), vz: up ? Math.min(t < 0.13 ? 16 /* right at the boards already: they do not slow its climb */ : 24, CLEAR.GLASS / t + G.fall / 2 * t) : this.rand() * 4, side: best.s, kill, clear: true, firm: true, off: a, rash: rash || 0 };
   }
   hurried(c) { let near = 99; for (const q of this.teams[1 - c.team].sk) if (!q.fell) near = Math.min(near, hyp(q.x - c.x, q.y - c.y)); return clamp(1.3 - near / 9, 0, 1); } // 0 with time, 1 with a man on top of him
   // Out of the own zone to the spot that was tapped: through a gap it gets out. As firm as it can be without icing
