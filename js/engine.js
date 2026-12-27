@@ -1243,8 +1243,8 @@ class Match {
       for (const [px, py] of P) { const l = py * d; if (l > 32) deep = true; if (Math.abs(px) < 7 && l > 82 && l < 93) ok = false; if (!clear && deep && l < 27) ok = false; if (clear && l > 84) ok = false; } if (!ok) continue;
       let us = 9, them = 9, at = 0; let slow = 0; for (let i = 1; i < P.length && i < 24; i++) if (P[i][2] < 16) slow++; // a puck that dies in the corner is easy for them
       for (const q of T.sk) { const r = AI.reach(q, P); const t = r[0] + (q === c ? 0.35 : 0); if (t < us) { us = t; at = r[2] * d; } } for (const q of O.sk) them = Math.min(them, AI.reach(q, P)[0]);
-      const more = (clear ? clamp(at, -60, 30) * 0.01 : clamp(at - 40, -20, 50) * 0.006) - slow * 0.07 + this.rand() * (clear ? 0.25 : 0.15); let w = them - us + more; if (w <= bv) continue;
-      if (!clear) { if (!short && this.fetch(O.g, P)) w = Math.min(w, more - FETCHED); /* their goalie would come out and stop it behind his net */ w -= (1 - AI.lane(this, T, pk.x, pk.y, P[4][0], P[4][1], v)) * BLOCKED; }
+      const more = (clear ? clamp(at, -60, 30) * 0.01 : clamp(at - 40, -20, 50) * (short ? 0.012 : 0.006)) - slow * 0.07 + this.rand() * (clear || short ? 0.25 : 0.15); let w = them - us + more; if (w <= bv) continue;
+      if (!clear && !short) { if (this.fetch(O.g, P)) w = Math.min(w, more - FETCHED); /* their goalie would come out and stop it behind his net */ w -= (1 - AI.lane(this, T, pk.x, pk.y, P[4][0], P[4][1], v)) * BLOCKED; }
       if (w > bv) { bv = w; best = [ax, ay, v]; }
     }
     best = best || (clear ? [sgn(x || 1) * 42, Math.min(30, y + 44), 40] : [sgn(x || 1) * 40.5, 74, 70]);

@@ -97,7 +97,7 @@ const AI = {
   // Who is in control, and who is first to a loose puck
   read(M) {
     const pk = M.puck; M.path = trace(M);
-    for (const T of M.teams) { const was = T.sent; T.sent = !!pk.dump && !pk.c && !!pk.from && pk.from[2] === T.id && pk.from[1] * T.dir > 0 && !T.offs && M.path.some(q => q[1] * T.dir > 45); T.after = T.sent || was; } // their own dump is on its way in, and nobody has touched it yet
+    for (const T of M.teams) { const was = T.sent; T.sent = !!pk.dump && !pk.c && !!pk.from && pk.from[2] === T.id && pk.from[1] * T.dir > 0 && pk.from[1] * T.dir < 25.4 /* further in it is a pass to an empty spot */ && !T.offs && M.up(T) >= 0 && M.path.some(q => q[1] * T.dir > 45); T.after = T.sent || was; } // their own dump is on its way in, and nobody has touched it yet
     for (const T of M.teams) {
       let b = null, bt = 1e9, sec = null, st = 1e9;
       for (const p of T.sk) { let [t, x, y] = reach(p, M.path); p.rt = [t, x, y]; const adj = t - (p === T.chaser ? 0.18 : 0); if (adj < bt) { sec = b; st = bt; bt = adj; b = p; } else if (adj < st) { st = adj; sec = p; } }
@@ -137,7 +137,7 @@ const AI = {
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
     T.leadP = lead; T.hunt = false; T.lane = T.also = null;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.look = [pk.x, pk.y]; }
-    if (T.sent && T.ctx.up >= 0) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
+    if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead);
     this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
 
@@ -445,13 +445,13 @@ const AI = {
     if (!two) return; T.also = two; go.push(two); this.shut(X, two, c, 1);
     if (held > THIRD && X.up >= 0) for (const [d, p] of S) if (!go.includes(p) && d < 12 && may(p)) { this.shut(X, p, c, 1); break; }
   },
-  // They have dumped it in: after it, all of them at once, without waiting to see who gets it. The forward who can be there soonest goes for the puck, or, if one of them will have it well before him,
+  // They have dumped it in: after it, all of them at once, without waiting to see who gets it. The forward who can be there soonest goes for the puck (a defenceman only when he is much sooner), or, if one of them will have it well before him,
   // for the place where that man picks it up, not after the puck round the boards: he is on him when he turns. The others go by that place too
   follow(X) {
     const { T, O, d } = X, F = T.sk.filter(isF), D = T.sk.filter(p => !isF(p)), min = q => F.reduce((a, b) => q(b) + (b.sub || b.fell ? 9 : 0) - (b === T.press ? 0.2 : 0) < q(a) + (a.sub || a.fell ? 9 : 0) - (a === T.press ? 0.2 : 0) ? b : a);
-    let f = min(p => p.rt[0]), [t, x, y] = f.rt; const race = t < O.ct + BEHIND; if (!race) { [t, x, y] = O.chaser.rt; f = min(p => hyp(p.x + p.vx * 0.4 - x, p.y + p.vy * 0.4 - y) / 25); }
+    let f = min(p => p.rt[0]), [t, x, y] = f.rt; if (D.includes(T.chaser) && T.ct < Math.min(t - BEHIND, O.ct) && !T.chaser.fell) [t, x, y] = (f = T.chaser).rt; /* it comes round to a defenceman */ const race = t < O.ct + BEHIND; if (!race) { [t, x, y] = O.chaser.rt; f = min(p => hyp(p.x + p.vx * 0.4 - x, p.y + p.vy * 0.4 - y) / 25); }
     T.press = f; f.busy = true; f.react = 0; if (race) this.chase(X, f); else { this.go(X, f, x * d, y * d, 1, 'F1 forecheck', true); f.thru = true; }
-    const { px, py, s } = X; X.px = x * d; X.py = Math.max(y * d, 30); if (Math.abs(X.px) > 5) X.s = sgn(X.px); X.after = true; this.forecheck(X, F.filter(p => p !== f), D, f); X.px = px; X.py = py; X.s = s;
+    const { px, py, s } = X; X.px = x * d; X.py = Math.max(y * d, 30); if (Math.abs(X.px) > 5) X.s = sgn(X.px); X.after = true; this.forecheck(X, F.filter(p => p !== f), D.filter(p => p !== f), f); X.px = px; X.py = py; X.s = s;
   },
   // straight at the place where he will be when he gets there; ahead: rather in front of him than behind
   shut(X, p, c, ahead) {
