@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 45.
+Round 46: practice drills with an end, and in the career (item 1 of "Next"). Branch `claude/round-46`, since 27 Dec 2026, 08:03 UTC.
 
 The critic's last round was 40, the next are 50 and 55, every fifth. 45 was left out: the owner wants target practice, done in round 45, and the first three of "Next" before it (27 Dec 2026).
 
