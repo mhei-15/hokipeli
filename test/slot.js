@@ -32,7 +32,7 @@ function look(M, T, last) {
   for (const p of T.sk) {
     const x = p.x * d, y = p.y * d, now = pk.c === p, got = now ? M.t - p.gotT : 0; let L = last.get(p); if (!(y > 50 && y < 84 && Math.abs(x) < 18)) { last.delete(p); continue; }
     if (!L) last.set(p, L = { t: M.t, from: [x, y], man: 0 }); if (!home) continue; const dn = hyp(x, 89 - y), S = O.sk.map(o => [hyp(o.x - p.x, o.y - p.y), o]).sort((a, b) => a[0] - b[0]), near = S[0][0], k = now ? 'with' : 'without', aim = now ? 8 : 10;
-    if (now && got < .3) continue; add(k); if (near < aim) { L.al = 0; continue; } add(k + ' alone'); if (L.al) continue; L.al = 1; add(k + ' times alone'); // once for each time he gets free
+    if (now && got < .3) continue; add(k); if (near < aim) { L.al = ''; continue; } add(k + ' alone'); if (L.al === k) continue; L.al = k; add(k + ' times alone'); // once for each time he gets free
     const m = now ? O.sk.find(o => O.press === o) : O.sk.find(o => o.man === p); let why;
     const goal = m && hyp(m.tx - p.x, m.ty - p.y);
     if (O.sk.some(o => o.fell || o.stun > 0) && !m) why = 'one of them is down'; else if (!m) why = now ? 'nobody is on him' : 'nobody has him'; else if (goal > aim) why = 'his man is sent somewhere else'; else if (M.t - (m.manT || 0) < .8 && !now) why = 'his man has only just been given him'; else why = 'his man is on the way';
