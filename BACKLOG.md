@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 48: Defencemen who shoot (the first of "Next"), on branch `claude/round-48`, begun 27 Dec 2026, 09:46 UTC.
+Nobody. Last round: 48.
 
 The critic's last round was 40, the next are 50 and 55, every fifth. 45 was left out: the owner wants target practice, done in round 45, and the first three of "Next" before it (27 Dec 2026).
 
