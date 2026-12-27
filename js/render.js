@@ -171,7 +171,7 @@ class View {
       const c = board(o.x, o.y); if (c.d < 1.6) { o.x += c.nx * (1.6 - c.d); o.y += c.ny * (1.6 - c.d); } const s = hyp(o.vx, o.vy), look = o.point ? Math.atan2(-o.y, -o.x) : Math.atan2(pk.y - o.y, pk.x - o.x), va = Math.atan2(o.vy, o.vx); o.bk = s > 2.5 && Math.abs(angDiff(look, va)) > 1.9; const push = !rest && s > 1.5 ? clamp(v / 14, 0.3, 0.9) : 0; o.pushing += (push - o.pushing) * (1 - Math.exp(-dt * 6)); o.stride += dt * 8 * Math.min(1, o.pushing * 2);
       const hip = s > 2.5 ? (o.bk ? va + Math.PI : va) : look; o.hip += clamp(angDiff(hip, o.hip), -5 * dt, 5 * dt); const f = o.hip + clamp(angDiff(look, o.hip), -1, 1); o.face += clamp(angDiff(f, o.face), -6 * dt, 6 * dt);
     }
-    return this.crew.concat(M.players); // drawn first, so they never hide a player
+    if (M.pucks) return M.players; /* nobody referees target practice */ return this.crew.concat(M.players); // drawn first, so they never hide a player
   }
 
   // ---------- one frame ----------
@@ -208,7 +208,7 @@ class View {
     const deep = p => Math.abs(p.y) > 91 && Math.abs(p.x) < 7, flat = pk.z < 0.5; this.snow(dt); if (!pk.hidden && !pk.inNet && flat && deep(pk)) this.drawPuck(M, dt); for (const p of men) if (deep(p)) this.player(p, M, fr);
     this.net(0, dt, false); this.net(1, dt, false); if (!pk.hidden && pk.inNet) this.drawPuck(M, dt); this.net(0, dt, true); this.net(1, dt, true);
     if (!pk.hidden && !pk.inNet && flat && !deep(pk)) this.drawPuck(M, dt); for (const p of men.filter(p => !deep(p)).sort((a, b) => b.y - a.y + (a.pos === 'O' ? -4 : 0) + (b.pos === 'O' ? 4 : 0))) this.player(p, M, fr);
-    if (!pk.hidden && !pk.inNet && !flat) this.drawPuck(M, dt); this.marksman(dt);
+    if (!pk.hidden && !pk.inNet && !flat) this.drawPuck(M, dt); if (M.pucks) root.HockeyTarget.light(g, M, (x, y, z) => this.up(x, y, z), this.k * this.zoom, true); this.marksman(dt);
     if (pk.hidden && M.state === 'faceoff') { g.fillStyle = '#14171b'; g.beginPath(); g.arc(pk.x, pk.y, 0.5, 0, TAU); g.fill(); }
     if (this.tactics) this.labels(M);
   }

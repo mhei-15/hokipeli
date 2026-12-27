@@ -92,6 +92,7 @@ class View extends Flat {
   }
   // what lies over the picture: the spot aimed at, sparks off the iron, the red light
   over(M, dt) {
+    if (M.pucks && this.scene && this.scene.ready) { this.g.setTransform(this.d, 0, 0, this.d, 0, 0); root.HockeyTarget.light(this.g, M, (x, y, z) => this.toScreen(x, y, z * UP).slice(0, 2), 1); } // target practice
     if (!this.fx.some(f => f.z !== undefined) && !this.ring && !(this.lamp[0] > 0) && !(this.lamp[1] > 0)) { for (let i = this.fx.length - 1; i >= 0; i--) if ((this.fx[i].t += dt) > 0.32) this.fx.splice(i, 1); return; }
     const g = this.g, d = this.d; g.setTransform(d, 0, 0, d, 0, 0); for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += dt; if (f.t > 0.32) { this.fx.splice(i, 1); continue; } if (f.z === undefined) continue; const u = f.t / 0.32, [x, y, k] = this.toScreen(f.x, f.y, f.z * UP), r = (0.6 + (1 - u) * 0.8) * k; g.globalAlpha = Math.min(1, 1.6 * (1 - u)); for (const [c, w] of [['#fff', 4], ['#d0202e', 2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, 7); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + a * r * 0.55, y + b * r * 0.55); g.lineTo(x + a * r * 1.5, y + b * r * 1.5); } g.stroke(); } g.globalAlpha = 1; }
     this.spark(dt, (x, y, z) => this.toScreen(x, y, z * UP), '214,120,20', 2);
