@@ -17,23 +17,22 @@ class ShotCam extends root.HockeySide {
   // Two things have to be in the picture, one above the other: for a shooter the net and his own skates, for your goalie the man coming and the
   // ice in front of the net. Tilt and zoom follow from that, whatever the shape of the screen
   low(s, dt, snap) {
-    if (s.stand) return this.glide(s, dt, snap);
+    if (s.stand) return Object.assign(this.at, this.still(s));
     const W = this.W, H = this.H, q = this.at, k = snap ? 99 : 1, p = s.p; let up, low, most, yaw, a = 0.2, b; dt = snap ? 1 : dt; q.Z = s.me ? 16 : 13.5;
     if (s.me) {
       if (this.cur !== s) { this.cur = s; this.sent = false; } if (s.aim && !(p.wind > 0)) this.sent = true; if (snap || !s.over && !this.sent) { // behind him, on the line from the net through him, so that both stay in the picture. Once he has shot it stays where it is
         const D = Math.max(12, 89 - p.y), t = Math.atan2(p.x, D) * 0.85, x = clamp(p.x + Math.sin(t) * 23, -38, 38); q.Y = near(q.Y, p.y - Math.cos(t) * 23, 7 * k, dt); q.X = near(q.X, x, 8 * k, dt); q.px = p.x; q.py = p.y; }
-      const d = 89 - q.Y, gap = Math.max(12, q.py - q.Y); yaw = Math.PI / 2 + lerp(Math.atan2(q.px - q.X, gap), Math.atan2(-q.X, d), 0.5); up = Math.atan2(q.Z - 5.2, hyp(d, q.X)); low = Math.atan2(q.Z, hyp(gap, q.px - q.X)); most = Math.min(0.52 * W * hyp(d, q.X, 11) / 6, 0.78 * W * 27 / 7); b = 0.83;
+      const d = 89 - q.Y, gap = Math.max(12, q.py - q.Y); yaw = Math.PI / 2 + lerp(Math.atan2(q.px - q.X, gap), Math.atan2(-q.X, d), 0.5); up = Math.atan2(q.Z - 5.2, hyp(d, q.X)); low = Math.atan2(q.Z, hyp(gap, q.px - q.X)); most = Math.min(0.52 * W * hyp(d, q.X, 11) / 6, 0.78 * W * 27 / 7); const B = this.box(); b = Math.abs(B.x - W / 2) < 0.18 * H ? Math.min(0.83, (B.y - 10 * this.v.d) / H) : 0.83; // on an upright phone the puck to shoot with and its net would lie over him: he stands above them
     } else { // turned a little towards a man coming in from the side
       const D = 89 + p.y, far = clamp((D - 42) / 36, 0, 1); q.Y = -101.5; q.X = near(q.X, clamp(s.g.x, -3, 3) * 0.3 - clamp(p.x, -25, 25) * 0.14, 3 * k, dt); if (snap || !s.over) q.to = near(q.to || 0, Math.atan2(p.x - q.X, D + 12.5) * 0.55, snap ? 99 : 4, dt);
       yaw = Math.PI / 2 + q.to; up = lerp(Math.atan2(13.5, 54), Math.atan2(7, Math.max(14, D + 12)), far); low = Math.atan2(13.5, 10.4); most = 0.86 * W * 15.6 / 6; b = 0.8;
     }
     const F = Math.min(H * (b - a) / 2 / Math.tan((low - up) / 2), most), tilt = (up + low) / 2; q.F = snap ? F : near(q.F, F, 6, dt); q.tilt = snap ? tilt : near(q.tilt, tilt, 6, dt); q.yaw = yaw; q.oy = H * (a + b) / 2; return q;
   }
-  // Target practice (target.js) says itself where the camera stands. From one spot to the next it goes over calmly, and in between it stands still
-  glide(s, dt, snap) {
-    const q = this.at, W = this.W, H = this.H, to = s.stand(W, H, (this.v.padT + 12) * this.v.d); if (snap || this.seen !== W + 'x' + H) { this.from = null; this.spot = s.spot; this.seen = W + 'x' + H; } if (this.spot !== s.spot) { this.spot = s.spot; this.from = { ...q }; this.gone = 0; }
-    const u = this.from ? smooth(Math.min(1, (this.gone += dt) / s.way)) : 1; for (const k in to) q[k] = u < 1 ? lerp(this.from[k], to[k], u) : to[k]; if (u === 1) this.from = null; return q;
-  }
+  // Where the puck to shoot with and the net on it begin, in pixels of the picture: the edge towards the middle and the upper one. main.js has it measured (view.box, in those of the page), as it hangs on the phone's insets
+  box() { const b = this.v.box, d = this.v.d; return b ? { x: b.x * d, y: b.y * d, left: b.left } : { x: this.W - 168 * d, y: this.H - 201 * d, left: false }; }
+  // Target practice (target.js) says itself where the camera stands, and there it stays: worked out once for each shape of the picture
+  still(s) { const W = this.W, H = this.H, top = (this.v.padT + 12) * this.v.d, b = this.box(), k = [W, H, top, b.x, b.y].join(); if (this.seen !== k) { this.seen = k; this.pose = s.stand(W, H, top, b); } return this.pose; }
   // the top-down view as a pose of this camera: straight down, with a lens shifted by its TIP
   high() { const v = this.v, k = v.k * v.d * v.zoom, h = V.HC / v.zoom; return { X: v.cam.x, Y: v.cam.y - V.TIP * h, Z: h, tilt: Math.PI / 2, yaw: Math.PI / 2, F: h * k, oy: this.H / 2 + V.TIP * h * k }; }
 

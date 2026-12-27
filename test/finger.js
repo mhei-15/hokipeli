@@ -1,0 +1,11 @@
+// An ordinary thumb that swipes from the Shoot button at a corner of the net on it, or straight up, read by the game's own Thumb (js/ghost.js). For the tests that need somebody who swipes.
+// It begins 0.02 to 0.06 s after the finger is down, at 700 to 1600 px/s after a moment, 70 to 120 px long, bent a little, 8 degrees off (one sigma), seen 60 or 120 times a second. It is meant for the corner as it is drawn, or simply left, right,
+// up and left, up and right, or anything in between; for between the legs plain up, the middle of the net's bar, or anything in between. Pulled back: 25 to 60 px down first. In time: before the wrist shot leaves (0.18 s)
+// finger(r, lean): r gives numbers from 0 to 1, lean is how far the net stands beside the puck. Gives swipe(aim, high, pull): { aim, high, t } what the game reads and when, in seconds after the press, or null: it stays a tap
+require('../js/ghost.js');
+module.exports = (r, lean = -23) => {
+  const { Thumb } = HockeyGhost, g = () => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(6.2832 * r());
+  const go = (tx, ty, pull) => { const x0 = g() * 14, y0 = g() * 14, T = new Thumb(x0, y0, 0, lean), wait = .02 + r() * .04, v = 700 + r() * 900, a0 = Math.atan2(ty, tx) + g() * .14, len = 70 + r() * 50, bend = g() * .15, hz = r() < .5 ? 60 : 120, deep = pull ? 25 + r() * 35 : 0; let q = null, back = false, d = 0, X = x0, Y = y0, down = pull;
+    for (let i = 1; i < 90; i++) { const t = i / hz + r() * .002; if (t < wait) continue; d += v / hz * Math.min(1, (t - wait) / .04 + .3); if (down) { Y = y0 + Math.min(d, deep); X = x0 + g() * 1.5; if (d >= deep) { down = false; d = 0; } } else { const l = Math.min(d, len), a = a0 + bend * l / len; X = x0 + Math.cos(a) * l; Y = y0 + deep - Math.sin(a) * l; } const w = T.move(X, Y, t); if (w && w.back) { if (t < .18) back = true; } else if (w && (pull || t < .18)) q = { ...w, t: q ? q.t : t }; } return q && back === pull ? q : null; };
+  return (aim, high, pull = false) => { const up = aim ? high > 0 ? 107 : 30 : 107, a = Math.atan2(up + (pull ? 42 : 0), lean + aim * 80), b = Math.atan2(!aim || high > 0 ? 100 : 5, aim * 100), c = a + (b - a) * r(); return go(Math.cos(c) * 100, Math.sin(c) * 100, pull); };
+};

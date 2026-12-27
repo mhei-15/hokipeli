@@ -821,11 +821,12 @@ class Match {
   // A swipe, after the press that was a shot already (tapShoot): that corner, as aim and high say. back: the finger has gone back instead, and the stick with it: a slap shot where one makes sense, and either
   // way he waits a moment for the corner. One that comes too late, or means nothing just now, changes nothing: then it was a tap
   swipe(aim, high, back, u = this.user) {
-    const T = this.whose(u); if (!T) return null; const c = this.puck.c, q = T.queue, s = this.solo;
+    const c = this.puck.c, s = this.solo; if (s && s.p === c && s.p.team === u) return this.corner(aim, high, back);
+    const T = this.whose(u); if (!T) return null; const q = T.queue;
     if (c && c.team === T.id) {
-      if (c.pos === 'G' || !(c.wind > 0) || c.fling || !c.clip || s && s.p === c) return null;
+      if (c.pos === 'G' || !(c.wind > 0) || c.fling || !c.clip) return null;
       if (back) { if (c.clip.k !== 'slap' && this.bomb(c)) this.windUp(c, 'slap', c.clip.a); c.load = this.t + PICK.LOAD; return { k: 'back' }; }
-      c.shotAim = aim; c.shotHigh = high; c.pick = true; c.seen = [aim, high, this.room(c, aim, high > 0)]; c.load = 0; // seen: how it looked when the finger went
+      c.shotAim = aim; c.shotHigh = high; c.pick = true; c.seen = aim ? [aim, high, this.room(c, aim, high > 0)] : null; c.load = 0; // seen: how it looked when the finger went
      
     } else { if (!q || q.k !== 'shoot') return null; if (back) { q.back = 1; return { k: 'back' }; } q.aim = aim; q.high = high; q.pick = true; if (q.back) q.back = 2; }
     T.held = false; return { k: 'shoot', aim, high }; // the finger is on its way over the glass: it does not hold the shot any more
@@ -863,7 +864,7 @@ class Match {
     const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
     pk.c = null; pk.pass = null; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
     pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: 0, delay: 0, counted: false };
-    if (c.pick && !opp.out) { const W = c.seen; pk.shot.open = W && W[0] === aim && aim ? (this.gap(...this.eye(c), g, side, up) + W[2]) / 2 : this.room(c, side, up); } c.pick = false; c.seen = null;
+    if (c.pick && !opp.out && !legs) { /* between the legs it is a matter of whether he is on the move, as ever */ const W = c.seen; pk.shot.open = W && W[0] === aim ? (this.gap(...this.eye(c), g, side, up) + W[2]) / 2 : this.room(c, side, up); } c.pick = false; c.seen = null;
     this.loft(Math.max(0, tz + this.gauss() * (0.28 + d * 0.018) * (2 - c.a.shot) * (slap ? 1.2 : 1)), Math.abs(gy - pk.y) / Math.max(0.2, Math.abs(sin(a)))); pk.wob = slap ? 0.5 * this.rand() : 0;
     T.st.att++; this.touch(c);
     this.emit('shot', { v, slap: !!slap, one: !!one, p: c, d });
@@ -1249,7 +1250,8 @@ class Match {
   // held: the finger stays down until lift()
   lift(u = this.user) { const T = this.teams[u]; if (!T) return; T.held = false; const c = this.puck.c; if (c && c.team === T.id && c.fling && !c.fling.out && c.wind > 0 && c.clip && c.clip.k !== 'slap' && this.state === 'play') this.letFly(c); }
   tapShoot(aim, high, held, u = this.user) {
-    if (this.phase) { const s = this.solo; if (!s || !s.me || s.p.team !== u || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return null; this.sense(aim, high); return { k: 'shoot', aim, high }; } // a penalty shot: nobody to pass to, and nothing to wait for
+    if (this.phase) { const s = this.solo; if (!s || !s.me || s.p.team !== u || s.wait || s.p.wind > 0 || this.puck.c !== s.p) return null; s.p.T.held = !!held; this.sense(aim, high); return { k: 'shoot', aim, high }; } // a penalty shot: nobody to pass to, and nothing to wait for
+    const z = this.solo; if (z && z.p.team === u && this.hasty()) return null;
     const T = this.whose(u); if (!T) return null; T.held = !!held;
     const c = this.puck.c, cmd = { k: 'shoot', aim, high };
     if (c && c.team === T.id) { this.exec(c, cmd); return cmd; }
