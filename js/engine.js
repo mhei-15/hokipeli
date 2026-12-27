@@ -168,7 +168,7 @@ const JAM = { NEAR: 4.3, FROM: 0.2, SLOW: 0.55, BEAT: 0.12, TAKE: 0.35, MORE: 0.
 // What can go wrong: OPEN: how much easier the puck is to get at while he winds up. TIE: how often a man within REACH ft gets his stick under his, SHORT: and so much oftener when his team is a man short, as they come at him harder.
 // BODY, STICK, HIGH: how often a body (half as often when it comes at the height of his chest or over it), a stick, and a hand or a stick under one that flies stop it on its way. NEAR, CLOSE: how far, in feet, and how well the one right in front of him reaches, just as it leaves. LINE: how well those at the boards keep it in (as RIM.OUT)
 // RASH: how much easier all of that is on a clear straight after another one (AGAIN), or from a man who has only just got the puck (FRESH, both in seconds), with somebody on him
-const CLEAR = { V: [56, 63, 71], FAR: [84], ICED: 0.6, GLASS: 4.6, PRESS: 0.8, OFF: 0.01, HASTE: 0.035, OPEN: 1.6, TIE: 0.45, REACH: 8.5, SHORT: 1.15, BODY: 0.85, STICK: 0.45, HIGH: 0.12, NEAR: 6, CLOSE: 1.1, LINE: 0.8, RASH: 1, AGAIN: 3.5, FRESH: 0.5 };
+const CLEAR = { V: [56, 63, 71], FAR: [84], ICED: 0.6, GLASS: 4.6, PRESS: 0.8, OFF: 0.01, HASTE: 0.035, OPEN: 1.6, TIE: 0.38, REACH: 8.5, SHORT: 1.15, BODY: 0.85, STICK: 0.45, HIGH: 0.07, NEAR: 6, CLOSE: 1.1, LINE: 0.8, RASH: 1, AGAIN: 3.5, FRESH: 0.5 };
 const RIM = { MAN: 5, PUCK: 3.5, HIGH: 4, STOP: 0.8, LESS: 0.02, SLAP: 0.5, KEEP: 0.45, VARY: 0.3, SET: 0.3, OUT: 0.45 };
 // The pipes of the net: how far the posts stand from the middle and how high the crossbar is, each to the middle of the pipe and as they are drawn; how near the puck gets to the middle of a post (R)
 // and of the bar (H: it seldom lies flat in the air); how much of its speed it comes back with (BACK)
