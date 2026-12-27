@@ -132,7 +132,7 @@ Passes, shots, goalies, defence, hits, faceoffs, posture, line changes, the taps
 ## Tests with Playwright
 
 - `goaliepic.js`: the person's goalie with the puck, and the taps for him
-- `target.js rules` (Node only): target practice: passes, points, copies and notes, and how often somebody hits. On 27 Dec 2026, tapping exactly what is lit: 84% (4.2 points), first time 70% (6.9 points); only pressing Shoot 16%. Real fingers are less exact. `target.js page [3d|classic] [upright|sideways]` (Playwright): taps all over what is lit, a round, again with one tap, nothing of it left in a normal game. A round takes 35 s with somebody who shoots after 0.7 s, 46 s at most
+- `target.js rules` (Node only): target practice: passes, points, copies and notes, and how often somebody hits. On 27 Dec 2026, tapping exactly what is lit: 86% (4.3 points), first time 71% (7.0 points); only pressing Shoot 14%. With a finger that lands 4, 7 or 10 px off (one sigma) 77%, 66% and 55% on an upright phone in 3D, 70%, 49% and 40% sideways, where the net is smaller. `target.js page [3d|classic] [upright|sideways]` (Playwright): taps all over what is lit, a round, again with one tap, nothing of it left in a normal game. A round takes 30 s with somebody who shoots after 0.7 s, 44 s at most
 - `practice.js`: the 5 on 4 and 5 on 3 practice, and that nothing of it is left in a normal game
 - `feel.js`: what a press on Shoot gives back, for each kind of shot
 - `again.js`: the second tap on a receiver, the Shoot button on the left, and presses beside it

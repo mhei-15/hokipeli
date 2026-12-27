@@ -78,7 +78,7 @@ class View extends Flat {
     this.scene.paint(M, o.not ? this.men(M, dt).filter(p => p !== o.not) : this.men(M, dt), dt, fr, cam, Object.assign({ cs: SIZE, puck: 3.4, high: true }, o)); if (this.well && this.scene.whole && (this.shown = (this.shown || 0) + 1) > 90) { this.well(); this.well = null; }
   }
   // The finer models, one now and then. Each holds the picture up for a moment, so never while the puck is in play or a faceoff is on: behind the menu, at a pause or
-  // a whistle, between two turns of a shootout. At a whistle not so often, and without the two finest, which take the longest. Without them the game goes on with the rougher ones
+  // a whistle, between two turns of a shootout, after a shot in target practice. At a whistle not so often, and without the two finest, which take the longest. Without them the game goes on with the rougher ones
   finer(M, dt) { const calm = this.padB > 100 || dt === 0; if (!calm && (this.scene.left < 3 || !(M.state === 'dead' || M.state === 'break' || M.phase === 'ready' || M.phase === 'after' || M.pucks && (M.leg === 'after' || M.leg === 'over'))) || (this.rest = (this.rest || 0) + 1) < (calm ? 8 : 40)) return; this.rest = 0; try { this.make.next(); } catch (e) { this.scene.whole = true; } this.idle = 0; }
   marksOf(M) {
     const L = [], u = M.user, T = M.teams[u], c = M.puck.c, live = M.state === 'play'; if (!T) return L; const C = this.col && this.col[0] === T.def.color ? this.col[1] : (this.col = [T.def.color, rgb(T.def.color).map(v => Math.pow(v, 1 / 2.2))])[1], INK = [0.07, 0.09, 0.12];

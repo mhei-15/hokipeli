@@ -92,8 +92,8 @@ class Target extends Match {
 
 // ---------- the picture ----------
 // What the cameras go by: nearer than in a game, and quieter than the puck, as everything is in their zone and the net has to stay in the picture, and whoever passes and shoots as well
-// On its side the zone is as high as the screen, and seen from straight above higher still
-const zoom = (v, flat) => v.w > v.h ? flat ? 1.15 : 1.32 : 1.45, eye = M => { const p = M.puck; return Object.create(M, { puck: { value: { x: p.x * 0.3, y: clamp(p.y, 56, 68), vx: 0, vy: 0, z: 0, c: p.c } } }); };
+// v: the view. On its side the zone is as high as the screen, and seen from straight above higher still. Somebody who has set his camera to less ice (look.wide) is as near already: 48 ft across is the least
+const zoom = (v, flat) => flat ? v.w > v.h ? 1.15 : 1.3 : v.w > v.h ? 1.32 : clamp(v.look.wide / 48, 1, 1.45), eye = M => { const p = M.puck; return Object.create(M, { puck: { value: { x: p.x * 0.3, y: clamp(p.y, 56, 68), vx: 0, vy: 0, z: 0, c: p.c } } }); };
 // What is lit, and what came of the shot, over the picture of either look. P(x, y, z): where a spot of the rink is in it, k: how large a foot is there. flat: seen from straight above, where the net has hardly
 // any height, so what is lit is where a finger aims at that part: behind the goal line for the top, in front of it for the ice. lies(): x across and z up in a part, as a spot of the rink
 const lies = (Q, x, z, flat) => flat ? [x * 1.2, Q.z === TOP ? 91.2 + (z - TOP[0]) * 1.5 : 85.4 + z * 2.2, 0] : [x, 89, z];
