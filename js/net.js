@@ -81,17 +81,15 @@ class Pace {
 // What goes over the line is what a tap meant, not where it was: by the time it counts, the men have moved on.
 // ['p', i] to the i-th man of T.all, 6 the goalie; ['o', x, y] into space; ['s', aim, high, held]; ['w', aim, high, back] a swipe after it; ['t'] a one-timer after the pass that waits; ['l'] finger up; ['g', on] goalie out;
 // ['d', angle, when] a flick at a faceoff, with the time of the match at which the finger moved;
-// alone with the goalie: ['f', x, z] at that spot of the net, ['c', d] cut across by d feet, from where he is by then
-const FORM = { p: t => whole(t[1]) && t[1] >= 0 && t[1] < 7, o: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), s: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), f: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), c: t => Number.isFinite(t[1]), t: () => true, l: () => true, w: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), g: t => t[1] === 0 || t[1] === 1, d: t => Number.isFinite(t[1]) && Number.isFinite(t[2]) }, good = t => Array.isArray(t) && typeof t[0] === 'string' && Object.hasOwn(FORM, t[0]) && FORM[t[0]](t);
+// alone with the goalie: ['c', d] cut across by d feet, from where he is by then
+const FORM = { p: t => whole(t[1]) && t[1] >= 0 && t[1] < 7, o: t => Number.isFinite(t[1]) && Number.isFinite(t[2]), s: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), c: t => Number.isFinite(t[1]), t: () => true, l: () => true, w: t => [-1, 0, 1].includes(t[1]) && [-1, 0, 1].includes(t[2]) && (t[3] === 0 || t[3] === 1), g: t => t[1] === 0 || t[1] === 1, d: t => Number.isFinite(t[1]) && Number.isFinite(t[2]) }, good = t => Array.isArray(t) && typeof t[0] === 'string' && Object.hasOwn(FORM, t[0]) && FORM[t[0]](t);
 // does it, through run(f, args): the same on both phones
-const side = (v, w) => v > w ? 1 : v < -w ? -1 : 0;
 function count(M, u, t, run) {
   const T = M.teams[u]; switch (t[0]) {
     case 'p': { const p = t[1] === 6 ? T.g : T.all[t[1]]; if (t[1] === 6 ? M.puck.c !== p : !T.sk.includes(p)) return null; const two = M.again(p.x, p.y, p, u); if (two) return two.on ? two.then ? run('tapThen', [u]) : run('tapShoot', [0, 0, false, u]) : null; return run('tapPass', [p.x, p.y, u]); } // he may have been passed to since: then it is a second tap
     case 'o': return run('tapPass', [t[1], t[2], u]);
     case 's': return run('tapShoot', [t[1], t[2], !!t[3], u]);
     case 't': return T.queue && T.queue.k === 'pass' ? run('tapThen', [u]) : run('tapShoot', [0, 0, false, u]);
-    case 'f': { const c = M.puck.c; if (!M.solo && c && c.team === u && c.pos !== 'G') return run('tapShoot', [side(t[1], 1.5), side(t[2] - 1.8, 0.7), false, u]); return run('fire', [t[1], t[2], u]); } // caught in the meantime, but the puck is still his: then an ordinary shot at that side, or a dump-in from outside the zone, as with the Shoot button
     case 'c': return M.solo ? run('cut', [M.solo.p.x + t[1], u]) : null;
     case 'w': return run('swipe', [t[1], t[2], !!t[3], u]);
     case 'l': return run('lift', [u]);
@@ -105,7 +103,7 @@ const man = (T, p) => p === T.g ? 6 : T.all.indexOf(p), back = (M, C, u, r) => r
 // f and its arguments as main.js would call them on M. Gives what goes over the line (or null: this tap does nothing) and what it will do, for the ring on the ice
 function mean(M, u, taps, f, a) {
   if (f === 'lift') return { t: ['l'], r: true }; if (f === 'pullUser') return { t: ['g', a[0] ? 1 : 0], r: true }; if (f === 'flick') { const D = M.faceoff, n = M.state === 'faceoff' && D && !(D.q[u] && D.q[u].a !== null) && !taps.some(t => t[0] === 'd' && D.down && t[2] >= D.down); return { t: n ? ['d', cent(a[0]), Math.round(a[1] * 1e4) / 1e4] : null, r: n }; } if (f === 'swipe') return { t: ['w', a[0] || 0, a[1] || 0, a[2] ? 1 : 0], r: true }; if (f === 'tapThen') return { t: ['t'], r: true };
-  if (f === 'fire' || f === 'cut') { const C = soon(M, u, taps), t = f === 'fire' ? ['f', cent(a[0]), cent(a[1])] : ['c', M.solo ? cent(a[0] - M.solo.p.x) : 0], r = !!C.solo && count(C, u, t, (g, b) => C[g](...b)); return { t: r ? t : null, r }; }
+  if (f === 'cut') { const C = soon(M, u, taps), t = ['c', M.solo ? cent(a[0] - M.solo.p.x) : 0], r = !!C.solo && count(C, u, t, (g, b) => C[g](...b)); return { t: r ? t : null, r }; }
   const C = soon(M, u, taps), args = f === 'tapPass' ? [a[0], a[1]] : [a[0] || 0, a[1] || 0, !!a[2]], r = C[f](...args, u); if (!r) return { t: null, r: null };
   return { t: f === 'tapShoot' ? ['s', args[0], args[1], args[2] ? 1 : 0] : r.to ? ['p', man(C.teams[u], r.to)] : ['o', cent(r.pt[0]), cent(r.pt[1])], r: back(M, C, u, r) };
 }
