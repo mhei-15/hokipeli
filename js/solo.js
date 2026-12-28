@@ -49,7 +49,7 @@ const stick = (p, e) => (p.a.left ? -1 : 1) * e * SET.hand;
 
 const solo = {
   // sharp: in a game their goalie is a little better than in the shootout, or breakaways alone would add a goal a game
-  level(n, sharp) { this.lvN = n; this.lv = {}; for (const k in LV) this.lv[k] = LV[k][n === undefined ? 1 : n]; this.lv.slim = sharp ? 1 : SET.slim; if (sharp) { this.lv.read *= 0.88; this.lv.miss *= 0.75; } },
+  level(n, sharp) { this.lvN = n; this.lv = {}; for (const k in LV) this.lv[k] = LV[k][n === undefined ? 1 : n]; this.lv.slim = sharp ? 1 : SET.slim; if (sharp) { this.lv.read *= 0.87; this.lv.miss *= 0.75; } },
   // p is alone with the other team's goalie
   alone(p) {
     const O = this.teams[1 - p.team], g = O.g, e = p.T.dir, me = p.T.person, D = 89 - p.y * e, r = () => this.rand();
