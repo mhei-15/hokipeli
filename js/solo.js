@@ -16,7 +16,7 @@ const LV = {
   fuzz: [0.9, 1.3, 1.7],     // how far off that first hint can be, in feet
   see: [0.1, 0.35, 0.6],     // how often he notices that your goalie has gone too early
   fake: [0, 0.22, 0.4],      // how often he shows one side and shoots at the other
-  read: [0.342, 0.293, 0.234], // seconds from the start of your shot until their goalie moves for it, give or take
+  read: [0.345, 0.303, 0.238], // seconds from the start of your shot until their goalie moves for it, give or take
   miss: [0.85, 0.65, 0.42],  // how far beside it he can reach
   lag: [0.3, 0.23, 0.17], quick: [8, 10, 12], // how late he sees you move sideways, and how fast he pushes across
   late: [[0.3, 0.4], [0.2, 0.3], [0.1, 0.25]], // and how long he takes to push off once you have moved away from in front of him: at least, and up to so much more
@@ -32,8 +32,8 @@ const SET = { flat: 0.7, post: 0.7, slim: 1.03, hand: 3.7, square: 0.9 };
 // STEEP: how much sideways for every foot forward, at most, TIGHT: with somebody at his heels, that near (feet), he goes straighter. LINES: how often each
 const WAY = { TURN: 17, STEEP: 0.52, TIGHT: 14 }, LINES = [['curve', 0.34], ['weave', 0.3], ['late', 0.26], ['straight', 0.1]];
 // Their goalie follows in pushes, not on rails: he stands still until the man is so far (OFF, feet) from in front of him, takes a moment to push off (LV.late), gets there and stands again. Until he goes, the side the man is moving to is open:
-// that is the gap to shoot into. SET: so much sooner, in seconds, he reads a shot when he stands right in front of him, and less so up to WELL feet off. CREEP: how much of the man's way to the side he shuffles along with meanwhile, in ft/s. EYE: how far off, in feet, whoever shoots with a tap can be about where the goalie leaves more
-const GAP = { OFF: 0.3, SET: 0.03, WELL: 0.7, CREEP: 1.5, EYE: 5 };
+// that is the gap to shoot into. GUESS: how often he goes too far, to where the man would be in AHEAD seconds, from and up to so much more: then it is the side the man comes from that is open for a moment, or always shooting at the other one would beat him. SET: so much sooner, in seconds, he reads a shot when he stands right in front of him, and less so up to WELL feet off. CREEP: how much of the man's way to the side he shuffles along with meanwhile, in ft/s. EYE: how far off, in feet, whoever shoots with a tap can be about where the goalie leaves more
+const GAP = { OFF: 0.3, SET: 0.03, WELL: 0.7, CREEP: 1.5, EYE: 5, GUESS: 0.6, AHEAD: [0.5, 0.4] };
 
 // A beaten man who is still within a stick's length behind him hooks him down now and then: how often a second, and how near (feet)
 const HAUL = { often: 0.5, near: 6 }, TRIPS = ['Tripping', 'Hooking', 'Slashing'];
@@ -53,7 +53,7 @@ const solo = {
   // p is alone with the other team's goalie
   alone(p) {
     const O = this.teams[1 - p.team], g = O.g, e = p.T.dir, me = p.T.person, D = 89 - p.y * e, r = () => this.rand();
-    const s = this.solo = { p, g, e, me, over: '', wait: false, aim: null, cue: null, line: '', way: null, u: p.vx, set: null, push: false, slow: 0, off: 0, low: 0, dropped: false, readT: 0, dropAt: 0, plan: null, t0: this.t, held: 0, out: this.puck.y * e < 25 }; g.sv = null; g.slide = 0; g.post = 0; g.away = false;
+    const s = this.solo = { p, g, e, me, over: '', wait: false, aim: null, cue: null, line: '', way: null, u: p.vx, set: null, push: false, guess: 0, slow: 0, off: 0, low: 0, dropped: false, readT: 0, dropAt: 0, plan: null, t0: this.t, held: 0, out: this.puck.y * e < 25 }; g.sv = null; g.slide = 0; g.post = 0; g.away = false;
     if (me) s.dropAt = r() < this.lv.drop ? 13 + r() * 7 : 0;
     else { const u = r(); s.plan = { at: Math.min(u < 0.35 ? 13 + r() * 4 : u < 0.7 ? 14 + r() * 9 : 20 + r() * 9, Math.max(12, D - 24)), fake: r() < this.lv.fake }; }
     this.line(s);
@@ -169,10 +169,11 @@ const solo = {
     const busy = g.sv && this.t - g.sv.t0 < 0.6, [sx, sy, hx = sx + now[2] - pk.x /* seen before the breakaway began */] = g.seen[0], [px, ty] = this.post(sx, sy, hx, mine); let tx = px;
     if (!mine) {
       if (pk.c === s.p) s.off = this.post(...now)[0] - g.x; const S = s.set = s.set || [sx, hx]; // whom he has squared up to: somebody there, coming straight in
-      if (s.push) { S[0] = sx; S[1] = hx; if (Math.abs(px - g.x) < 0.12) s.push = false; } // there he stands again
-      else {
-        const c = GAP.CREEP * dt; S[0] += clamp(sx - S[0], -c, c); S[1] += clamp(hx - S[1], -c, c); tx = this.post(S[0], sy, S[1])[0];
-        if (Math.abs(px - tx) < GAP.OFF) s.slow = this.lv.late[0] + this.rand() * this.lv.late[1]; else if ((s.slow -= dt) <= 0 && !(s.aim && !this.waits())) s.push = true; // once a shot is on its way he stays where he is
+      const to = s.p.vx * s.guess, ahead = to && (S[0] - sx) * to > 0; if (s.push) { S[0] = sx + to; S[1] = hx + to; } // where he is, or where he is thought to be going
+      else if (!ahead) { s.guess = 0; const c = GAP.CREEP * dt; S[0] += clamp(sx - S[0], -c, c); S[1] += clamp(hx - S[1], -c, c); }
+      tx = this.post(S[0], sy, S[1])[0]; if (s.push) { if (Math.abs(tx - g.x) < 0.12) s.push = false; } // there he stands again, and waits for him if he has gone too far
+      else if (!ahead) {
+        if (Math.abs(px - tx) < GAP.OFF) s.slow = this.lv.late[0] + this.rand() * this.lv.late[1]; else if ((s.slow -= dt) <= 0 && !(s.aim && !this.waits())) { s.push = true; s.guess = this.rand() < GAP.GUESS ? GAP.AHEAD[0] + this.rand() * GAP.AHEAD[1] : 0; } // once a shot is on its way he stays where he is
       }
     }
     if (busy) tx = g.x;
@@ -229,7 +230,7 @@ const solo = {
   },
   // He skates it: always forward, as fast as straight in or nearly, and never from one side to the other at once. The nearer somebody behind him, the harder
   drive(dt) {
-    const s = this.solo, { p, e } = s, D = 89 - p.y * e, W = s.way || (s.u = p.vx, s.slow = s.off = 0, this.line(s), s.way) /* a note from before he found his own way */; while (W.length > 1 && D < W[0][1] + 2) W.shift(); if (!s.me) this.scheme(D);
+    const s = this.solo, { p, e } = s, D = 89 - p.y * e, W = s.way || (s.u = p.vx, s.slow = s.off = s.guess = 0, this.line(s), s.way) /* a note from before he found his own way */; while (W.length > 1 && D < W[0][1] + 2) W.shift(); if (!s.me) this.scheme(D);
     let near = 99; for (const o of this.teams[1 - p.team].sk) near = Math.min(near, hyp(o.x - p.x, o.y - p.y)); const hurry = clamp((18 - near) / 8, 0, 1), urg = lerp(lerp(0.7, 0.95, clamp((D - 14) / 40, 0, 1)), 1, hurry), v = G.vmax * G.carry * p.a.speed * urg;
     const [x, d] = W[0], most = Math.max(WAY.STEEP, Math.abs(p.x) / Math.max(10, D)) * v, to = clamp((D > d + 1 ? (x - p.x) / (D - d) : -p.x / Math.max(8, D)) * v, -most, most); s.u += clamp(to - s.u, -WAY.TURN * dt, WAY.TURN * dt); // no flatter than straight at the net from where he is
     const q = clamp((D - 6) / v, 0.1, 1); p.tx = p.x + s.u * q; p.ty = Math.min(p.y * e + v * q, 86) * e; /* never a spot behind the net: route() would lead him round it */ p.urg = Math.min(1, urg * hyp(s.u, v) / v); p.thru = true; p.rest = false; p.role = 'puck: alone'; p.slot = 'puck carrier';
