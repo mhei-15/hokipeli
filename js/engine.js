@@ -239,23 +239,23 @@ class Match {
   // is still fighting for it: he goes only from outside the line or right at it, once the puck is deep and not his team's, and comes back if his team wins it.
   nextUp(T, p) {
     const i = ALL.indexOf(p.pos), L = T.def.lines, R = T.def.pairs; if (T.box.length && i < 5) { // a man short whoever is rested, in his own place if there is one, the lesser lines first
-      const no = new Set(T.sk.map(q => q.a).concat(T.box.map(b => b.a))), k = i < 3 ? i : i - 3; for (const c of [k, 0, 1, 2]) for (const u of [...(i < 3 ? L : R)].reverse()) if (u[c] && !no.has(u[c])) return u[c]; return null; }
+      const no = new Set(T.sk.flatMap(q => [q.a, q.sub]).concat(T.box.map(b => b.a))), k = i < 3 ? i : i - 3; for (const c of [k, 0, 1, 2]) for (const u of [...(i < 3 ? L : R)].reverse()) if (u[c] && !no.has(u[c])) return u[c]; return null; }
     return i < 3 ? L[(T.line + 1) % L.length][i] : i < 5 ? R[(T.pair + 1) % R.length][i - 3] : null;
   }
   change(T) {
-    const pk = this.puck, d = T.dir, py = pk.y * d, O = this.teams[1 - T.id], short = T.box.length > 0, even = !O.box.length && !T.out && this.period <= 3 && !this.delayed && this.state === 'play';
+    const pk = this.puck, d = T.dir, py = pk.y * d, O = this.teams[1 - T.id], short = T.box.length > 0, may = !O.box.length && !T.out && this.period <= 3 && !this.delayed && this.state === 'play';
     const theirs = O.has && (pk.c || pk.pass && pk.pass.to), spot = p => -9 * d + (POS.indexOf(p.pos) - 2) * 3.2, far = p => hyp(-40 - p.x, spot(p) - p.y), isD = p => p.pos[1] === 'D';
     const safe = SHIFT.NEAR + Math.max(0, py + Math.min(0, pk.vy * d) * SHIFT.SOON - 25) * SHIFT.ROOM;
     for (const p of T.sk) {
       if (!p.sub || p.fell) continue; const D = far(p);
       if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = 0; if (T.slack > 0) p.react = 0.8 * T.slack; /* nobody has told him where to go */ if (!short) { T.subs = T.subs || [0, 0]; T.subs[isD(p) ? 1 : 0]++; } this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
-      if (!even || pk.c === p || (pk.pass && pk.pass.to === p) || (theirs && D > safe) || (isD(p) && T.has && (pk.c || pk.pass && pk.pass.to) && py > 25 && D > 12) || this.t - p.subT > 5) { p.sub = null; p.subT = this.t + 1; continue; }
+      if (!may || pk.c === p || (pk.pass && pk.pass.to === p) || (theirs && D > safe) || (isD(p) && T.has && (pk.c || pk.pass && pk.pass.to) && py > 25 && D > 12) || this.t - p.subT > 5) { p.sub = null; p.subT = this.t + 1; continue; }
       p.tx = -40; p.ty = spot(p); p.urg = 1; p.thru = D > 9; p.rest = false; p.slot = null; p.role = 'line change';
     }
     if (T.subs && !short) { [false, true].forEach((D, k) => { if (T.subs[k] && T.sk.every(p => isD(p) !== D || p.a === this.nextUp(T, p))) { if (D) T.pair++; else T.line++; T.subs[k] = 0; } }); if (!T.subs[0] && !T.subs[1]) T.subs = null; }
-    if (!even) return; const off = T.sk.filter(p => p.sub), ours = T.has && pk.c, deep = (py > SHIFT.DEEP || py > 0 && pk.vy * d > -12) && !ours && !(pk.pass && pk.pass.to && !theirs); if ((theirs || short) && !deep || off.length > (deep && !short ? 2 : 1)) return;
+    if (!may) return; const off = T.sk.filter(p => p.sub), ours = T.has && pk.c, deep = (py > SHIFT.DEEP || py > 0 && pk.vy * d > -12) && !ours && !(pk.pass && pk.pass.to && !theirs); if ((theirs || short) && !deep || off.length > (deep && !short ? 2 : 1)) return;
     const room = ours ? Math.min(...O.sk.map(o => hyp(o.x - pk.x, o.y - pk.y))) : 0, worn = T.sk.some(p => p.shT > SHIFT.WORN) ? 5 : 0, regroup = ours && py < -20 && room > SHIFT.FREE + 6 - worn, up = ours && py >= -20 && py < 25 && room > SHIFT.FREE - worn; if (!deep && !regroup && !up) return;
-    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.map(p => p.a)); let pick = null, best = SHIFT.LONG + 10 * T.slack; // without a coach everybody thinks he can stay a little longer
+    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.flatMap(p => [p.a, p.sub])); let pick = null, best = SHIFT.LONG + 10 * T.slack; // without a coach everybody thinks he can stay a little longer
     for (const p of T.sk) {
       const a = this.nextUp(T, p), D = far(p); if (p === near || deep && (p === T.press || p === T.chaser) || p.sub || p.fell || !a || on.has(a) || p.shT < best || this.t < (p.subT || 0)) continue;
       if (deep ? D > Math.min(SHIFT.FAR, safe - (p.shT > SHIFT.WORN ? 2 : 8)) : up ? D > SHIFT.QUICK + clamp((p.shT - 30) * 1.2, 0, 24) || p.y * d > py + (p.shT > SHIFT.WORN ? 4 : -4) : D > 72) continue; // on the way up the ice only somebody behind the play who is at the bench in a moment
