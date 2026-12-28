@@ -1,5 +1,5 @@
 // One against one: a man alone with the goalie, in the shootout (shootout.js) and on breakaways in a game, where watch() finds them. While this.solo
-// is there the shooter skates by drive(), the goalie by track(), and the person shoots with the puck and the net on it, as in play (tapShoot, swipe), or, in goal, sends the goalie to a spot.
+// is there the shooter skates by drive(), the goalie by track(), and the person shoots with the button (tapShoot) and, unlike in play, a swipe from it to a corner of the net on it (swipe), or, in goal, sends the goalie to a spot.
 // With two people only the shooter plays it: the goalie is the computer's, whoever's he is. s.me: a person shoots; whose breakaway it is says s.p.team.
 // A shot is stopped when something of the goalie really is where the puck passes him: his body as he stands or kneels there, or the glove, blocker,
 // pad or stick he has thrown out, as far as it has got. cover() has the measures, which are those of the drawn goalie.
