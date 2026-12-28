@@ -16,10 +16,10 @@ const LV = {
   fuzz: [0.9, 1.3, 1.7],     // how far off that first hint can be, in feet
   see: [0.1, 0.35, 0.6],     // how often he notices that your goalie has gone too early
   fake: [0, 0.22, 0.4],      // how often he shows one side and shoots at the other
-  read: [0.345, 0.303, 0.238], // seconds from the start of your shot until their goalie moves for it, give or take
+  read: [0.37, 0.328, 0.262], // seconds from the start of your shot until their goalie moves for it, give or take
   miss: [0.85, 0.65, 0.42],  // how far beside it he can reach
   lag: [0.3, 0.23, 0.17], quick: [8, 10, 12], // how late he sees you move sideways, and how fast he pushes across
-  late: [[0.3, 0.4], [0.2, 0.3], [0.1, 0.25]], // and how long he takes to push off once you have moved away from in front of him: at least, and up to so much more
+  late: [[0.3, 0.4], [0.25, 0.3], [0.12, 0.25]], // and how long he takes to push off once you have moved away from in front of him: at least, and up to so much more
   drop: [0.45, 0.35, 0.25],  // how often he goes down before you have shot
   poke: [1.2, 2.2, 3.4], wild: [0.75, 1, 1.15]
 };
@@ -33,7 +33,7 @@ const SET = { flat: 0.7, post: 0.7, slim: 1.03, hand: 3.7, square: 0.9 };
 const WAY = { TURN: 17, STEEP: 0.52, TIGHT: 14 }, LINES = [['curve', 0.34], ['weave', 0.3], ['late', 0.26], ['straight', 0.1]];
 // Their goalie follows in pushes, not on rails: he stands still until the man is so far (OFF, feet) from in front of him, takes a moment to push off (LV.late), gets there and stands again. Until he goes, the side the man is moving to is open:
 // that is the gap to shoot into. GUESS: how often he goes too far, to where the man would be in AHEAD seconds, from and up to so much more: then it is the side the man comes from that is open for a moment, or always shooting at the other one would beat him. SET: so much sooner, in seconds, he reads a shot when he stands right in front of him, and less so up to WELL feet off. CREEP: how much of the man's way to the side he shuffles along with meanwhile, in ft/s. EYE: how far off, in feet, whoever shoots with a tap can be about where the goalie leaves more
-const GAP = { OFF: 0.3, SET: 0.03, WELL: 0.7, CREEP: 1.5, EYE: 5, GUESS: 0.6, AHEAD: [0.5, 0.4] };
+const GAP = { OFF: 0.3, SET: 0.07, WELL: 1, CREEP: 1.5, EYE: 5, GUESS: 0.6, AHEAD: [0.5, 0.4] };
 
 // A beaten man who is still within a stick's length behind him hooks him down now and then: how often a second, and how near (feet)
 const HAUL = { often: 0.5, near: 6 }, TRIPS = ['Tripping', 'Hooking', 'Slashing'];

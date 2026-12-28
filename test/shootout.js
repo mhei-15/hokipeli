@@ -16,12 +16,12 @@ const g = r => (r() + r() + r() + r() - 2) * 1.22;
 const shoot = (d, how) => (M, r) => { const at = d + g(r) * 2, s = r() < 0.5 ? -1 : 1; let h = r() < 0.5 ? 1 : -1, t = 0, a = s; if (how === 'legs') a = 0, h = -1; else if (how instanceof Array) [a, h] = how; if (r() < 0.05) a ? h = -h : (a = s, h = 1);
   return () => { const p = M.solo.p, D = 89 - p.y; if (!t && D < at) { if (M.tapShoot(0, 0, true)) t = M.t + 0.09; } else if (t > 0 && M.t >= t) { t = -1; if (how !== 'tap') M.swipe(a, h); } }; };
 // ---------- the lines, and the gap ----------
-// The gap is on the side the man is moving to while their goalie has not pushed off yet, or on the other one when he has gone too far: M.solo.off says how far he is from where he should be, which is what one sees. eye: shoots 0.25 s after it has got to 0.8 ft, or from 14 ft where there is more room;
+// The gap is on the side the man is moving to while their goalie has not pushed off yet, or on the other one when he has gone too far: M.solo.off says how far he is from where he should be, which is what one sees. eye: shoots 0.25 s after it has got to 0.8 ft, unless he sees it close again meanwhile (0.15 s after it has), or from 14 ft where there is more room;
 // blind: from the distances eye shot from, at any corner; way: from 20 ft, always at the side he is moving to, without a look at the goalie; shut: from there too, on the side he covers. Gives what became of it, the distance and the line
-const by = (level, how, dist, k) => {
-  const M = new Shootout({ teams: HockeyTeams, level, seed: k * 7 + 1 }), r = Math.random, line = M.solo.line; let n = 0, seen = 0, at = 0, side = 0, from = 0;
+const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, by = (level, how, dist, k) => { // dice of its own, so that it comes out the same every time
+  const M = new Shootout({ teams: HockeyTeams, level, seed: k * 7 + 1 }), r = dice(k * 7919 + 13), line = M.solo.line; let n = 0, seen = 0, at = 0, side = 0, from = 0; const was = [];
   while (!M.res && n++ < 1700) { M.step(DT); M.ev.length = 0; if (M.res || M.phase !== 'go') continue; const s = M.solo, D = 89 - s.p.y; if (at) { if (at > 0 && M.t >= at) { at = -1; M.swipe(side, r() < 0.5 ? 1 : -1); } continue; }
-    if (how === 'eye') { if (!seen && D < 28 && Math.abs(s.off) > 0.8) seen = M.t + 0.25 + g(r) * 0.04; if (!(seen && M.t >= seen) && D > 14) continue; } else if (D > dist) continue; side = how === 'blind' ? (r() < 0.5 ? -1 : 1) : how === 'way' ? (s.p.vx < 0 ? -1 : 1) : (s.off < 0 ? -1 : 1) * (how === 'shut' ? -1 : 1); if (M.tapShoot(0, 0, true)) { at = M.t + 0.09; from = D; } }
+    if (how === 'eye') { was.push(Math.abs(s.off)); if (was.length > 18) was.shift(); if (seen && M.t >= seen && was[0] < 0.5) seen = 0; if (!seen && D < 28 && Math.abs(s.off) > 0.8) seen = M.t + 0.25 + g(r) * 0.04; if (!(seen && M.t >= seen) && D > 14) continue; } else if (D > dist) continue; side = how === 'blind' ? (r() < 0.5 ? -1 : 1) : how === 'way' ? (s.p.vx < 0 ? -1 : 1) : (s.off < 0 ? -1 : 1) * (how === 'shut' ? -1 : 1); if (M.tapShoot(0, 0, true)) { at = M.t + 0.09; from = D; } }
   return { goal: M.res === 'goal', from, line };
 };
 const share = L => L.length ? Math.round(L.filter(x => x.goal).length / L.length * 100) + '%' : '-', mid = (L, q) => L.sort((a, b) => a - b)[Math.min(L.length - 1, Math.floor(L.length * q))];
