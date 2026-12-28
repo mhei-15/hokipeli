@@ -134,6 +134,8 @@ const solo = {
   known() { const L = this.solo.p.T.likes; if (!L) return 0; const i = this.whither(), one = (v, p) => clamp((v - p) / (1 - p), 0, 1), p = KNOWS.part; return Math.max(one(L[i], p), i < 4 ? KNOWS.side * one(L[i] + L[i ^ 1], 1 - (1 - p) * (1 - p)) : 0); },
   // where on the goal line a shot between his legs, as he stands now, would go in
   legs() { const { g, e } = this.solo, pk = this.puck; return clamp(pk.x + (g.x - pk.x) * (89 * e - pk.y) / ((g.y - pk.y) || e), -2.62, 2.62); },
+  // a match from a note of before 28 Dec 2026, when he did not find his own way yet
+  renew() { if (!this.lv) return; if (!this.lv.late) this.level(this.lvN, !this.phase && !this.duo); const s = this.solo; if (s && !s.way) { Object.assign(s, { u: s.p.vx, set: null, push: false, guess: 0, slow: 0, off: 0 }); this.line(s); } },
   // your goalie goes for a spot in the net. Once he has gone it takes him a moment to get back
   stop(x, z) { const s = this.solo; if (!s || s.me || s.wait) return false; const v = s.g.sv; if (v && this.t - v.t0 < 0.5) return false; this.goFor(clamp(x, -3, 3), clamp(z, 0, 3.8)); return true; },
   // a tap on the puck: he picks the spot, on the side where the goalie leaves more, seen from where the shot will leave the stick
@@ -230,9 +232,9 @@ const solo = {
   },
   // He skates it: always forward, as fast as straight in or nearly, and never from one side to the other at once. The nearer somebody behind him, the harder
   drive(dt) {
-    const s = this.solo, { p, e } = s, D = 89 - p.y * e, W = s.way || (s.u = p.vx, s.slow = s.off = s.guess = 0, this.line(s), s.way) /* a note from before he found his own way */; while (W.length > 1 && D < W[0][1] + 2) W.shift(); if (!s.me) this.scheme(D);
+    const s = this.solo, { p, e } = s, D = 89 - p.y * e, W = s.way; while (W.length > 1 && D < W[0][1] + 2) W.shift(); if (!s.me) this.scheme(D);
     let near = 99; for (const o of this.teams[1 - p.team].sk) near = Math.min(near, hyp(o.x - p.x, o.y - p.y)); const hurry = clamp((18 - near) / 8, 0, 1), urg = lerp(lerp(0.7, 0.95, clamp((D - 14) / 40, 0, 1)), 1, hurry), v = G.vmax * G.carry * p.a.speed * urg;
-    const [x, d] = W[0], most = Math.max(WAY.STEEP, Math.abs(p.x) / Math.max(10, D)) * v, to = clamp((D > d + 1 ? (x - p.x) / (D - d) : -p.x / Math.max(8, D)) * v, -most, most); s.u += clamp(to - s.u, -WAY.TURN * dt, WAY.TURN * dt); // no flatter than straight at the net from where he is
+    const [x, d] = W[0], far = Math.min(1.3, (Math.abs(p.x) - 7) / Math.max(6, D - 14)) /* how steeply he has to come in to be in front of the net at last, from far to one side */, most = Math.max(WAY.STEEP, far) * v, turn = lerp(WAY.TURN, G.turn, clamp((far - 0.4) / 0.3, 0, 1)) * dt, to = clamp((D > d + 1 ? (x - p.x) / (D - d) : -p.x / Math.max(8, D)) * v, -most, most); s.u += clamp(to - s.u, -turn, turn);
     const q = clamp((D - 6) / v, 0.1, 1); p.tx = p.x + s.u * q; p.ty = Math.min(p.y * e + v * q, 86) * e; /* never a spot behind the net: route() would lead him round it */ p.urg = Math.min(1, urg * hyp(s.u, v) / v); p.thru = true; p.rest = false; p.role = 'puck: alone'; p.slot = 'puck carrier';
   },
   // when the computer's man shoots, and where. He gives his spot away a moment before
