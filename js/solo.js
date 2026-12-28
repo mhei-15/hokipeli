@@ -1,5 +1,5 @@
 // One against one: a man alone with the goalie, in the shootout (shootout.js) and on breakaways in a game, where watch() finds them. While this.solo
-// is there the shooter skates by drive(), the goalie by track(), and the person shoots with the puck and the net on it, as in play (tapShoot, swipe), or, in goal, sends the goalie to a spot.
+// is there the shooter skates by drive(), the goalie by track(), and the person shoots with the button (tapShoot) and, unlike in play, a swipe from it to a corner of the net on it (swipe), or, in goal, sends the goalie to a spot.
 // With two people only the shooter plays it: the goalie is the computer's, whoever's he is. s.me: a person shoots; whose breakaway it is says s.p.team.
 // A shot is stopped when something of the goalie really is where the puck passes him: his body as he stands or kneels there, or the glove, blocker,
 // pad or stick he has thrown out, as far as it has got. cover() has the measures, which are those of the drawn goalie.
@@ -113,7 +113,9 @@ const solo = {
   // ---------- taps ----------
   // Just after a breakaway has begun outside their zone a press may still have been meant for the word that was on the button before, Dump: then it is no shot from out there. Between two people a tap counts later than it was made
   hasty() { const s = this.solo; return s.out && !this.phase && this.t - s.t0 < (this.duo ? 0.55 : 0.3); },
-  // A swipe, after the press that was a shot already (sense): that corner, or 0 and -1 between the legs. Called by Match.swipe(). Pulled back first, the stick waits for the corner, and so does their goalie
+  // A swipe from the puck to shoot with, after the press that was a shot already (sense): that corner, or 0 and -1 between the legs. back: pulled back first, the stick waits for the corner, and so does their goalie. Only for whoever is alone with
+  // the goalie as it counts: in play, seen from above, one only presses, and there it changes nothing on either of two phones
+  swipe(aim, high, back, u = this.user) { const s = this.solo; return s && s.p === this.puck.c && s.p.team === u ? this.corner(aim, high, back) : null; },
   corner(aim, high, back) {
     const s = this.solo, p = s.p; if (!s.me || !s.aim || !(p.wind > 0)) return null; if (back) { p.load = this.t + PICK.LOAD; return { k: 'back' }; }
     s.aim = aim ? spot(aim, high) : [this.legs(), 0.1]; s.legs = !aim; p.load = 0; p.clip.a = atan2(89 * s.e - p.y, s.aim[0] - p.x); s.readT = this.reads(); p.T.held = false; return { k: 'shoot', aim, high };
