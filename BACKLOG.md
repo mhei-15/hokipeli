@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 61.
+Round 62: "The faceoff window further from the edge of the phone", then "Only a button to shoot with in play", on `claude/round-62`, entered 28 Dec 2026, 11:28 UTC. Last round: 61.
 
 The critic's last round was 40, the next is 68, then every fifth again. 45 was left out and 50 moved: the owner wants dumped pucks (round 50), goals to watch again (51, done), the Clear button (52, done), a puck to shoot with (53, done), northern lights for the best gear (54, done), the carrier with open ice (55, done), everything about the swipe from the puck, in target practice and on breakaways (56, done) and for clears and dumps (57, done), then the puck drop on the ice (58, done), a break between periods (59, done: a window over the ice that waits to be told; picture in `lab/between.jpg`, before on the left), practice before every career game (60, done: two drills to choose from, one go; picture in `lab/practice.jpg`, before on the left), fewer words (61, done: the screens explain less, "How to play" has a part each for the controls, the career and the season, with a "?" in both; picture in `lab/words.jpg`), the faceoff window and only a button to shoot with in play (62, both in one round), a camera that fills the screen with their zone (63), a goalie's number that climbs (64), a hard career (65), players to buy from teams one has beaten (66) and goalies who play the puck (67) first (28 Dec 2026).
 
