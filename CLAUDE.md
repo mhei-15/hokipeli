@@ -117,6 +117,7 @@ Those for everything. Each file in `docs/` has more, for its subject.
 - Everybody gets 3D; the classic look is only what a phone falls back to where 3D fails.
 - No vibration: the game is made for iPhones first, where browsers don't offer it.
 - Text in the game is plain English.
+- Screens do not overexplain: people find things out by playing. No text for what can be seen on the screen, what the one before has just said, or what a button does anyway, and nothing said in two places. Explained are only hidden gestures (a swipe, holding, a second tap) and whatever costs money or loses something, in one short sentence at the moment it matters. Any other rule worth knowing goes into "How to play", not onto the screen. A new feature is held to this too: first try it without a text.
 
 ## Tests
 
