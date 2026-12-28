@@ -227,7 +227,7 @@ const cls = (id, c, on) => { if (shown[id + c] !== on) { shown[id + c] = on; $(i
 const ORD = ['', '1st', '2nd', '3rd'], periodName = p => p > 4 ? ['2nd', '3rd'][p - 5] ? ['2nd', '3rd'][p - 5] + ' overtime' : p - 3 + 'th overtime' : p > 3 ? 'Overtime' : ORD[p] + ' period';
 // X: the match, or while a goal is watched again from the result the copy that is being played
 const clock = X => { const s = Math.max(0, X.clock); return s < 10 ? s.toFixed(1) : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
-function hudClock(X = M) { const per = X === M && inter && inter.up ? inter.p - 1 : X.period; /* with the window between periods up it is still the one that ended */ set('s0', String(X.teams[0].score)); set('s1', String(X.teams[1].score)); set('per', X.marks ? 'Round' : per > 3 ? 'OT' : ORD[per]); set('clk', X.marks ? String(round(X)) : clock(X)); }
+function hudClock(X = M) { const per = X === M && inter ? inter.p - 1 : X.period; /* from the horn until the window between periods has gone it is still the one that ended */ set('s0', String(X.teams[0].score)); set('s1', String(X.teams[1].score)); set('per', X.marks ? 'Round' : per > 3 ? 'OT' : ORD[per]); set('clk', X.marks ? String(round(X)) : clock(X)); }
 function hud() {
   if (aiming()) { set('strip', M.part.name); cls('strip', 'off', M.leg === 'after' || M.leg === 'over'); cls('strip', 'c1', false); cls('strip', 'c2', true); } else strip(); view.hot = game && game.career && !duel ? climber.wanted() : null; // whom the task of the career is about: marked on the ice
   set('g0', String(M.teams[0].st.shots)); set('g1', String(M.teams[1].st.shots)); // shots on goal
@@ -324,12 +324,13 @@ const more = (e = $('tale')) => e.classList.toggle('more', e.scrollTop + e.clien
 // inter: null, or { p: the period to come, wait: seconds until it comes up, up: it is there, at: since when, shots: of each team in the period just ended }
 const BEAT = 1.6, BEAT_FRIEND = 0.6; // the horn and "End of 1st" first. Against a friend the break runs on, so less of it
 let inter = null, shots = [0, 0]; // shots: what each team had at the horn before
-function periodOver(p) { const now = M.teams.map(T => T.st.shots); if (M.user >= 0 && !drill) inter = { p, wait: duo() ? BEAT_FRIEND : BEAT, up: false, shots: now.map((s, i) => s - shots[i]) }; shots = now; }
+const friends = () => M.teams.every(T => T.person); // two people's match: it waits for neither
+function periodOver(p) { const now = M.teams.map(T => T.st.shots); if (M.user >= 0 && !drill) inter = { p, wait: friends() ? BEAT_FRIEND : BEAT, up: false, shots: now.map((s, i) => s - shots[i]) }; shots = now; }
 function interval() {
   const [a, b] = M.teams, over = inter.p - 1; inter.up = true; inter.at = performance.now(); $('call').classList.remove('on'); callT = 0; later = ''; goalT = 0; $('goal').classList.remove('on');
   $('ihead').textContent = 'End of ' + periodName(over).toLowerCase(); $('in0').textContent = $('n0').textContent; $('in1').textContent = $('n1').textContent; $('is0').textContent = a.score; $('is1').textContent = b.score; $('isum').replaceChildren(...summary(over));
   $('ishots').innerHTML = [['Shots this period', inter.shots], ['Shots in the game', [a.st.shots, b.st.shots]]].map(([n, v]) => `<tr><td>${v[0]}</td><td>${n}</td><td>${v[1]}</td></tr>`).join('');
-  $('inext').textContent = inter.p > 3 ? 'Overtime' : ORD[inter.p] + ' period'; $('inext').hidden = !!duo(); if (!duo()) mode = 'rest'; hudClock(); screen(null); $('inext').blur(); $('itale').scrollTop = 0; more($('itale'));
+  $('inext').textContent = inter.p > 3 ? 'Overtime' : ORD[inter.p] + ' period'; $('inext').hidden = friends(); if (!friends()) mode = 'rest'; hudClock(); screen(null); $('inext').blur(); $('itale').scrollTop = 0; more($('itale'));
 }
 // the next period: what is left of the break is played through at once, so that they line up without more waiting
 function onward() { if (mode !== 'rest' || !inter) return; acc = M.stateT + STEP; inter = null; mode = 'play'; screen(null); last = performance.now(); }
@@ -432,7 +433,7 @@ function pause() {
   if (mode === 'play' && M.state === 'over' && M.teams[0].score !== M.teams[1].score) { finish(); return; } // the game is over already: there is nothing to pause, only the result to see. A level one goes on to its shootout
   $('quit').textContent = game ? game.career ? game.drill ? 'Leave practice' : climber.decided ? 'Leave' : 'Give up, game is lost' : 'Leave, game won\u2019t count' : 'Quit to menu'; $('brk').parentElement.hidden = !!duo(); /* breakaways are always on against a friend */ if (duo()) { $('quit').textContent = 'Leave the game'; duo().hold(true); } { const c = game && game.career, m = duel ? duel.base : M; $('task').hidden = !c; $('task').innerHTML = c ? game.drill ? climber.goal() : climber.aim(m) : ''; } mode = 'paused'; sound.quiet(); screen('paused');
 }
-function resume() { if (duo()) duo().hold(false); if (inter) inter.at = performance.now(); mode = duel ? 'duel' : inter && inter.up && !duo() ? 'rest' : 'play'; if (sound.ctx) sound.ctx.resume(); screen(null); last = performance.now(); }
+function resume() { if (duo()) duo().hold(false); if (inter) inter.at = performance.now(); mode = duel ? 'duel' : inter && inter.up && !friends() ? 'rest' : 'play'; if (sound.ctx) sound.ctx.resume(); screen(null); last = performance.now(); }
 // ---------- notes from the pause screen (notes.js) ----------
 const book = new HockeyNotes.Book(), many = n => n + (n === 1 ? ' note' : ' notes'), version = () => Promise.race([friend.look(), new Promise(r => setTimeout(r, 1500, 0))]).catch(() => 0);
 let seen = null, sure = false, kth = 0; // seen: what goes with the words in the box. Words left behind keep the moment they were begun at; once the box has been empty, it is this one

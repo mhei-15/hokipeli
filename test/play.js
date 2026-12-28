@@ -5,7 +5,7 @@ const { chromium } = require('./classic');
   const log = { pass: 0, shoot: 0, queued: 0, none: 0, space: 0 }; let shots = [];
   const t0 = Date.now(); let gi = 0, done = {};
   while (Date.now() - t0 < 100000) {
-    const s = await p.evaluate(() => { const M = __k.M, T = M.teams[0], c = M.puck.c, v = __k.view; if (__k.mode !== 'play' || M.state === 'over') return { over: 1 }; const o = { st: M.state, why: M.why, mine: !!(c && c.team === 0), y: M.puck.y, held: c ? M.t - c.gotT : 0, goal: document.getElementById('goal').classList.contains('on') };
+    const s = await p.evaluate(() => { if (__k.mode === 'rest') __k.onward(); /* between periods: on with it */ const M = __k.M, T = M.teams[0], c = M.puck.c, v = __k.view; if (__k.mode !== 'play' || M.state === 'over') return { over: 1 }; const o = { st: M.state, why: M.why, mine: !!(c && c.team === 0), y: M.puck.y, held: c ? M.t - c.gotT : 0, goal: document.getElementById('goal').classList.contains('on') };
       if (o.mine) { const O = M.teams[1]; let best = null, bv = -9; for (const m of T.sk) if (m !== c) { const q = HockeyAI.lane(M, T, M.puck.x, M.puck.y, m.x, m.y, 65) + m.y * 0.006; if (q > bv) { bv = q; best = m; } } o.t = v.toScreen(best.x, best.y); o.net = v.toScreen(1.5, 89); o.xg = HockeyAI.xg(c.x, c.y); } return o; });
     if (s.over) break;
     if (s.goal && !done.goal) { done.goal = 1; await p.screenshot({ path: 'test/p_goal.png' }); } if (s.st === 'dead' && s.why !== 'goal' && !done.call) { done.call = 1; await p.waitForTimeout(200); await p.screenshot({ path: 'test/p_call.png' }); }
