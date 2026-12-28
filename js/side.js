@@ -115,10 +115,11 @@ class Side {
     this.floor(); this.stands(true); this.boards(); this.glow();
 
     // the puck keeps falling for a moment where the engine puts it straight down on the ice
-    const z = pk.z * this.U; this.vz = z >= this.pz ? 0 : Math.min((this.vz || 0) - 32 * dt, pk.vz * this.U); this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
+    if (pk.big) { this.pz = pk.z; this.vz = 0; } // at a faceoff, in a hand or on its way out of it, it is as high as shown() says
+    const z = pk.big ? pk.z : pk.z * this.U; this.vz = z >= this.pz ? 0 : Math.min((this.vz || 0) - 32 * dt, pk.vz * this.U); this.pz = z >= this.pz ? z : Math.max(z, this.pz + this.vz * dt); if (dt > 0) { this.trail.push([pk.x, pk.y, this.pz + 0.15]); while (this.trail.length > 12) this.trail.shift(); }
     const sh = v.shadow(); for (const p of men) { const q = v.rigs.get(p), G = p.pos === 'G', r = G ? 3 : 2.5, s = this.P(p.x + p.vx * fr + (q ? q.ux * 0.6 : 0), p.y + p.vy * fr + (q ? q.uy * 0.6 : 0), 0), f = this.sp * r * s[2] * 1.05; g.drawImage(sh, s[0] - r * s[2] * 1.15, s[1] - f * 0.86, r * s[2] * 2.3, f * 2); }
     const L = men.map(p => ({ w: this.P(p.x, p.y, 0)[3], f: () => p.pos === 'G' ? this.goalie(p, M) : this.player(p, M, fr) }));
-    for (const e of [-1, 1]) L.push({ w: this.P(0, 89.4 * e, 0)[3], f: () => this.net(e, M, dt) }); if (!pk.hidden && !pk.inNet) L.push({ w: this.P(pk.x, pk.y, 0)[3], f: () => pk.big ? this.disc(pk.x, pk.y, pk.z) : this.puck(M) }); this.snow(dt, L);
+    for (const e of [-1, 1]) L.push({ w: this.P(0, 89.4 * e, 0)[3], f: () => this.net(e, M, dt) }); if (!pk.hidden && !pk.inNet) L.push({ w: this.P(pk.x, pk.y, 0)[3], f: () => pk.big ? this.disc(pk.x, pk.y, pk.z, pk.big) : this.puck(M) }); this.snow(dt, L);
     for (const o of L.sort((a, b) => b.w - a.w)) o.f();
     this.near = lerp(this.near, pk.x > 33 ? 0.3 : 1, 1 - Math.exp(-dt * 6)); this.front(); this.stands(false);
     { const f = g.createLinearGradient(0, 0, 0, H * 0.3); f.addColorStop(0, 'rgba(10,12,16,.62)'); f.addColorStop(1, 'rgba(10,12,16,0)'); g.fillStyle = f; g.fillRect(0, 0, W, H * 0.3); }
@@ -181,7 +182,7 @@ class Side {
     g.lineCap = 'round';
   }
 
-  disc(x, y, z) { const g = this.g, p = this.P(x, y, z), r = 0.4 * p[2], f = r * this.sp; g.fillStyle = '#07080a'; g.beginPath(); g.ellipse(p[0], p[1], r, f, 0, 0, TAU); g.ellipse(p[0], p[1] - 0.2 * p[2], r, f, 0, 0, TAU); g.fill(); g.fillRect(p[0] - r, p[1] - 0.2 * p[2], r * 2, 0.2 * p[2]); g.fillStyle = '#343a41'; g.beginPath(); g.ellipse(p[0], p[1] - 0.2 * p[2], r * 0.8, f * 0.75, 0, 0, TAU); g.fill(); }
+  disc(x, y, z, big = 1) { const g = this.g, p = this.P(x, y, z), r = 0.4 * p[2] * big, f = r * this.sp; g.fillStyle = '#07080a'; g.beginPath(); g.ellipse(p[0], p[1], r, f, 0, 0, TAU); g.ellipse(p[0], p[1] - 0.2 * p[2], r, f, 0, 0, TAU); g.fill(); g.fillRect(p[0] - r, p[1] - 0.2 * p[2], r * 2, 0.2 * p[2]); g.fillStyle = '#343a41'; g.beginPath(); g.ellipse(p[0], p[1] - 0.2 * p[2], r * 0.8, f * 0.75, 0, 0, TAU); g.fill(); }
   puck(M) {
     const g = this.g, p = M.puck, v = hyp(p.vx, p.vy), T = this.trail, hot = p.shot && v > 100; if (!p.c && v > 42) { g.lineCap = 'butt'; for (let i = hot ? 1 : 4; i < T.length; i++) { const q = i / T.length; this.line(T[i - 1], T[i], (hot ? 0.62 : 0.45) * q * this.thin, `rgba(24,30,38,${q * (hot ? 0.45 : 0.26)})`); } g.lineCap = 'round'; }
     if (this.pz > 0.15) { const s = this.P(p.x, p.y, 0); g.fillStyle = 'rgba(22,42,62,.36)'; g.beginPath(); g.ellipse(s[0], s[1], 0.42 * s[2], 0.42 * s[2] * this.sp, 0, 0, TAU); g.fill(); } this.disc(p.x, p.y, this.pz);
