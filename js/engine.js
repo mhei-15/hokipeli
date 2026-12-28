@@ -57,6 +57,7 @@ const GLASS = 0.69; // how much of its speed along the boards a clear keeps when
 // Is a net in the way between two points? Nobody reaches the puck through it.
 const caged = (x0, y0, x1, y1) => { for (const e of [-1, 1]) if ((y0 * e > 86 || y1 * e > 86) && segBox(x0, y0 * e, x1, y1 * e, 3.05, 89.2, 92.8)) return true; return false; };
 
+const SHIFT = { LONG: 20, WHISTLE: 20, WORN: 35, DEEP: 30, NEAR: 20, ROOM: 3, SOON: 0.4, FAR: 90, FREE: 14, QUICK: 26 }; // line changes in play, see change(). LONG: nobody goes sooner than this, in seconds, WHISTLE: and at a whistle they all go after this, WORN: who has been out for longer takes a little more risk. DEEP: how far up the ice the puck is to be, in feet. NEAR, ROOM: how far from the bench whoever changes may be when they have the puck: this far, and so much more for every foot it is beyond their line; SOON: by where it will be in so many seconds. FAR: and never further than this. With the puck on its way up the ice, their nearest man FREE ft from it: only who is QUICK ft away, or nearer
 const POS = ['LW', 'C', 'RW', 'LD', 'RD'], ALL = [...POS, 'XF']; // XF: the extra attacker when the goalie is pulled
 const FOULS = ['Tripping', 'Hooking', 'Slashing', 'Holding', 'Interference'];
 
@@ -193,7 +194,7 @@ class Match {
     this.t = 0; this.clock = this.periodLen; this.period = 1;
     this.ev = [];
     this.teams = opts.teams.map((d, i) => ({
-      id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, lineT: 0, offs: false, wasIn: false, entryT: 99, side: 1,
+      id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, pair: 0, lineT: 0, /* the lines and the pairs take turns by themselves: see change() */ offs: false, wasIn: false, entryT: 99, side: 1,
       variant: 0, variantT: 0, chaser: null, lane: null, also: null, has: false, hasT: 0, sent: false, after: false, // sent: they have dumped it in and nobody has touched it yet, HockeyAI.read(), after: or a tenth of a second ago. hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
       slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, play: 1, mood: 0, nerve: 0.5, /* how they play without the puck: HockeyAI.posture() */ queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
@@ -232,34 +233,44 @@ class Match {
   roll() { this.players = []; for (const T of this.teams) { this.players.push(...T.sk); if (T.out !== 2) this.players.push(T.g); } }
   up(T) { const O = this.teams[1 - T.id]; return Math.min(5, T.sk.length) - Math.min(5, O.sk.length); } // man advantage, extra attacker not counted
 
-  // Changing on the fly, the way a bench does it: one or two at a time, never both defencemen, and only while the puck is no danger. The
-  // next line comes on man by man over a few such moments. If the other team gets the puck first, whoever is not nearly at the bench
-  // turns back. A whistle finishes a change that is half done. A defenceman never leaves the other end while his team has the puck there or
-  // is still fighting for it: he goes only from outside the line, behind a puck that has been dumped in, and comes back if his team wins it.
-  nextUp(T, p) { const i = ALL.indexOf(p.pos), L = T.def.lines, R = T.def.pairs; return i < 3 ? L[(T.line + 1) % L.length][i] : i < 5 ? R[(T.line + 1) % R.length][i - 3] : null; }
+  // Changing on the fly, the way a bench does it: only while the puck is no danger, and never both defencemen. With the puck far down the ice, loose or theirs, nearly everybody who has been out for long goes, but not whoever
+  // is after it; otherwise one or two at a time. The next line comes on man by man over a few such moments. safe: how far from the bench somebody may be for the puck to be far enough away: as they
+  // bring it up the ice, whoever is not nearly there turns back. A whistle finishes a change that is half done. A defenceman never leaves the other end while his team has the puck there or
+  // is still fighting for it: he goes from outside the line or right at it, once the puck is deep and not his team's, and comes back if his team wins it, or from behind the play while they bring it up the ice.
+  nextUp(T, p) {
+    const i = ALL.indexOf(p.pos), L = T.def.lines, R = T.def.pairs; if (T.box.length && i < 5) { // a man short whoever is rested, in his own place if there is one, the lesser lines first
+      const no = new Set(T.sk.flatMap(q => [q.a, q.sub]).concat(T.box.map(b => b.a))), k = i < 3 ? i : i - 3; for (const c of [k, 0, 1, 2]) for (const u of [...(i < 3 ? L : R)].reverse()) if (u[c] && !no.has(u[c])) return u[c]; return null; }
+    if (i > 4) return null; const rows = i < 3 ? L : R, at = i < 3 ? T.line : T.pair, a = rows[(at + 1) % rows.length][i % 3]; if (p.shT < SHIFT.WORN || !T.sk.some(q => q.a === a)) return a;
+    for (let k = 2; k <= rows.length; k++) { const b = rows[(at + k) % rows.length][i % 3]; if (!T.sk.some(q => q.a === b)) return b; } return a; // he has come on with the next line and is worn out himself, while somebody of the last one is still out: he does not wait for that
+  }
+  // which line and which pair most of those on the ice belong to: after a penalty, when the best ones or the killers are out, whoever's turn it was
+  turns(T) { for (const D of [false, true]) { const rows = D ? T.def.pairs : T.def.lines, n = r => rows[r].filter(a => T.sk.some(p => p.a === a)).length; let at = (D ? T.pair : T.line) % rows.length; for (let r = 0; r < rows.length; r++) if (n(r) > n(at)) at = r; if (D) T.pair = at; else T.line = at; } T.subs = null; }
   change(T) {
-    const pk = this.puck, d = T.dir, py = pk.y * d, O = this.teams[1 - T.id], even = !T.box.length && !O.box.length && !T.out && this.period <= 3 && !this.delayed && this.state === 'play';
+    const pk = this.puck, d = T.dir, py = pk.y * d, O = this.teams[1 - T.id], short = T.box.length > 0, may = !O.box.length && !T.out && this.period <= 3 && !this.delayed && this.state === 'play';
     const theirs = O.has && (pk.c || pk.pass && pk.pass.to), spot = p => -9 * d + (POS.indexOf(p.pos) - 2) * 3.2, far = p => hyp(-40 - p.x, spot(p) - p.y), isD = p => p.pos[1] === 'D';
+    const safe = SHIFT.NEAR + Math.max(0, py + Math.min(0, pk.vy * d) * SHIFT.SOON - 25) * SHIFT.ROOM;
     for (const p of T.sk) {
       if (!p.sub || p.fell) continue; const D = far(p);
-      if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = 0; if (T.slack > 0) p.react = 0.8 * T.slack; /* nobody has told him where to go */ T.subs = T.subs || { n: 0 }; T.subs.n++; this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
-      if (!even || pk.c === p || (pk.pass && pk.pass.to === p) || (theirs && D > (isD(p) ? 10 : 16)) || (isD(p) && T.has && (pk.c || pk.pass) && py > 25 && D > 12) || this.t - p.subT > 5) { p.sub = null; p.subT = this.t + 1.5; continue; }
+      if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = 0; if (T.slack > 0) p.react = 0.8 * T.slack; /* nobody has told him where to go */ if (!short) { T.subs = T.subs || [0, 0]; T.subs[isD(p) ? 1 : 0]++; } this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
+      if (!may || pk.c === p || (pk.pass && pk.pass.to === p) || (theirs && D > safe) || (isD(p) && T.has && (pk.c || pk.pass && pk.pass.to) && py > 25 && D > 12) || this.t - p.subT > 5) { p.sub = null; p.subT = this.t + 1; continue; }
       p.tx = -40; p.ty = spot(p); p.urg = 1; p.thru = D > 9; p.rest = false; p.slot = null; p.role = 'line change';
     }
-    if (T.subs && T.sk.every(p => p.a === this.nextUp(T, p))) { T.line++; T.subs = null; }
-    if (!even || theirs) return; const off = T.sk.filter(p => p.sub); if (off.length > 1) return;
-    const dumped = !T.has && !pk.c && py > 48, ours = T.has && pk.c, regroup = ours && py < -20 && Math.min(...O.sk.map(o => hyp(o.x - pk.x, o.y - pk.y))) > 24, held = ours && py > 30 && T.entryT > 2; if (!dumped && !regroup && !held) return;
-    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.map(p => p.a)); let pick = null, best = 23 + 10 * T.slack; // without a coach everybody thinks he can stay a little longer
+    if (T.subs && !short) { [false, true].forEach((D, k) => { if (T.subs[k] && T.sk.every(p => isD(p) !== D || (D ? T.def.pairs[(T.pair + 1) % T.def.pairs.length] : T.def.lines[(T.line + 1) % T.def.lines.length]).includes(p.a))) { if (D) T.pair++; else T.line++; T.subs[k] = 0; } }); if (!T.subs[0] && !T.subs[1]) T.subs = null; }
+    if (!may) return; const off = T.sk.filter(p => p.sub), ours = T.has && pk.c, deep = (py > SHIFT.DEEP || py > 0 && pk.vy * d > -12) && !ours && !(pk.pass && pk.pass.to && !theirs); if ((theirs || short) && !deep || off.length > (deep && !short ? 2 : 1)) return;
+    const room = ours ? Math.min(...O.sk.map(o => hyp(o.x - pk.x, o.y - pk.y))) : 0, worn = T.sk.some(p => p.shT > SHIFT.WORN) ? 5 : 0, regroup = ours && py < -20 && room > SHIFT.FREE + 6 - worn, up = ours && py >= -20 && py < 25 && room > SHIFT.FREE - worn; if (!deep && !regroup && !up) return;
+    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.flatMap(p => [p.a, p.sub])); let pick = null, best = SHIFT.LONG + 10 * T.slack; // without a coach everybody thinks he can stay a little longer
     for (const p of T.sk) {
-      const a = this.nextUp(T, p), D = far(p); if (p === near || dumped && (p === T.press || p === T.chaser) || p.sub || p.fell || !a || on.has(a) || p.shT < best || this.t < (p.subT || 0) || D > 72) continue;
-      if (isD(p) ? !dumped || !pk.dump || p.y * d > 25 || off.some(isD) : held || p.y * d > 72) continue; // forwards not in the middle of an attack
+      const a = this.nextUp(T, p), D = far(p); if (p === near || deep && (p === T.press || p === T.chaser) || p.sub || p.fell || !a || on.has(a) || p.shT < best || this.t < (p.subT || 0)) continue;
+      if (deep ? D > Math.min(SHIFT.FAR, safe - (p.shT > SHIFT.WORN ? 2 : 8)) : up ? D > SHIFT.QUICK + clamp((p.shT - 30) * 1.2, 0, 24) || p.y * d > py + (p.shT > SHIFT.WORN ? 4 : -4) : D > 72) continue; // on the way up the ice only somebody behind the play who is at the bench in a moment
+      if (isD(p) && (!deep && !up || p.y * d > 36 || off.some(isD))) continue;
       best = p.shT; pick = p;
     }
     if (pick) { pick.sub = this.nextUp(T, pick); pick.subT = this.t; }
   }
 
   dress(T) {
-    const d = T.def, up = this.period > 3 ? 0 : this.up(T), f = up > 0 ? 0 : up < 0 ? d.lines.length - 1 : T.line % d.lines.length, q = up ? 0 : T.line % d.pairs.length;
+    const d = T.def, up = this.period > 3 ? 0 : this.up(T), fit = (L, i, e) => { for (const j of [i, i + e]) if (L[j] && !T.sk.some(p => L[j].includes(p.a) && p.shT > SHIFT.WHISTLE)) return j; return i; }, // a man more or less: the best ones, or the killers, unless they have only just been out for long
+      f = up > 0 ? fit(d.lines, 0, 1) : up < 0 ? fit(d.lines, d.lines.length - 1, -1) : T.line % d.lines.length, q = up ? fit(d.pairs, 0, 1) : T.pair % d.pairs.length;
     const used = new Set(T.box.map(b => b.a)), take = (rows, i, col) => { for (let k = 0; k < rows.length; k++) for (const c of [col, 0, 1, 2]) { const a = rows[(i + k) % rows.length][c]; if (a && !used.has(a)) { used.add(a); return a; } } return rows[i][col]; };
     for (const p of T.all) { const i = ALL.indexOf(p.pos); if (!T.sk.includes(p)) continue; const was = p.a; p.a = i < 3 ? take(d.lines, f, i) : i < 5 ? take(d.pairs, q, i - 3) : take(d.lines, 0, 1); if (p.a !== was) p.shT = 0; }
     T.g.a = d.goalie;
@@ -309,7 +320,7 @@ class Match {
     { const D = this.faceoff; for (const v of D ? [D.down, D.won, ...D.q.flatMap(q => q ? [q.a, q.r, q.soon] : [-1])] : [0]) put(v); }
     if (this.phase) { put(this.phase.length); put(this.phT); put(this.side); }
     { const s = this.solo; for (const v of s ? [1 + this.players.indexOf(s.p), s.u, s.off, s.aim && s.aim[0], s.aim && s.aim[1], s.readT] : [0]) put(v); }
-    for (const T of this.teams) { const q = T.queue; for (const v of [T.score, T.line, T.lineT, T.out, T.post, T.nerve, T.held, T.box.length, T.box.length ? T.box[0].t : 0, q ? 1 + ['pass', 'space', 'shoot'].indexOf(q.k) : 0, q ? q.until : 0, q && q.to ? this.players.indexOf(q.to) : -1, q && q.aim, q && q.high, q && q.then]) put(v); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip, p.stun, p.tx, p.ty, p.wind, p.cool, p.noTouch, p.shT, p.stride]) put(v); return h >>> 0;
+    for (const T of this.teams) { const q = T.queue; for (const v of [T.score, T.line, T.pair, T.lineT, T.out, T.post, T.nerve, T.held, T.box.length, T.box.length ? T.box[0].t : 0, q ? 1 + ['pass', 'space', 'shoot'].indexOf(q.k) : 0, q ? q.until : 0, q && q.to ? this.players.indexOf(q.to) : -1, q && q.aim, q && q.high, q && q.then]) put(v); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip, p.stun, p.tx, p.ty, p.wind, p.cool, p.noTouch, p.shT, p.stride]) put(v); return h >>> 0;
   }
   emit(k, o) { this.ev.push(Object.assign({ k, x: this.puck.x, y: this.puck.y }, o)); }
 
@@ -326,7 +337,15 @@ class Match {
     if (this.free) this.settled(); const pk = this.puck;
     Object.assign(pk, { x: fx, y: fy, vx: 0, vy: 0, z: 0, vz: 0, wob: 0, c: null, pass: null, shot: null, last: null, from: null, hidden: true, inNet: false, dump: false }); this.ic = null;
     this.fo = [fx, fy]; this.state = 'faceoff'; this.stateT = 1.25; this.hush(); this.faceoff = this.draws ? { down: 0, q: [null, null], won: -1, over: 0 } : null; if (this.draws) this.stateT = 1.15 + this.rand() * 1.15; // nobody can count on when it falls
-    for (const T of this.teams) { if ((T.lineT > (this.why === 'icing' ? 10 : 32 + 10 * T.slack) || T.subs && T.subs.n > 1) && this.offender !== T.id) T.line++; if (T.back || T.out === 1) { T.out = 0; T.back = false; } }
+    for (const T of this.teams) { // the forwards and the defencemen each by how long they have been out; a change that is half done is finished
+      const five = T.sk.length > 2, most = (this.why === 'icing' ? 10 : SHIFT.WHISTLE + 10 * T.slack); // not five after a penalty shot: then as long as all of them had been out before it
+      if (this.offender !== T.id) for (const D of [false, true]) {
+        const L = T.sk.filter(p => (p.pos[1] === 'D') === D), rows = D ? T.def.pairs : T.def.lines, tired = (five ? L.reduce((a, p) => a + p.shT, 0) / L.length : T.lineT) > most, half = five && T.subs && T.subs[D ? 1 : 0] >= L.length / 2; if (!tired && !half) continue;
+        let at = (D ? T.pair : T.line) + 1; if (tired && five) for (let k = 0; k < rows.length; k++) if (!L.some(p => p.shT > most && rows[(at + k) % rows.length].includes(p.a))) { at += k; break; } if (D) T.pair = at; else T.line = at; // nobody who has been out for long goes out again, whoever's turn it is
+      }
+      if (five) for (const p of T.all) if (!T.sk.includes(p)) p.shT = 0;
+      if (T.back || T.out === 1) { T.out = 0; T.back = false; }
+    }
     for (const T of this.teams) { T.subs = null; for (const p of T.all) p.sub = null; }
     for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && T.sk.length === 5 && !T.box.length && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out
     for (const T of this.teams) {
@@ -398,12 +417,12 @@ class Match {
     if (this.clock <= 0) {
       this.clock = 0; this.emit('buzzer', {}); this.hush();
       if (this.solo) this.leave('time'); if (this.period >= 3 && this.teams[0].score !== this.teams[1].score) this.finish(); else if (this.period > 3 && this.ends) { this.state = 'over'; this.emit('level', {}); }
-      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = 0; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); if (this.delayed) this.book(); /* a foul still waiting for the whistle is called at the horn: the next period begins a man short */ }
+      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = T.pair = 0; T.subs = null; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); if (this.delayed) this.book(); /* a foul still waiting for the whistle is called at the horn: the next period begins a man short */ }
       this.delayed = null; return;
     }
     for (const T of this.teams) { T.lineT = 0; for (const p of T.sk) { p.shT += dt * (T.hunt ? 1.7 : 1); T.lineT += p.shT / T.sk.length; } /* pressing wears a line out */ T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
-    for (const T of this.teams) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3) this.join(T, 40, 7 * T.dir, b.a); } }
+    for (const T of this.teams) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3) this.join(T, 40, 7 * T.dir, b.a); if (!this.teams.some(q => q.box.length)) for (const q of this.teams) this.turns(q); } }
     root.HockeyAI.update(this, dt); if (this.solos) this.watch(dt);
     for (const T of this.teams) this.change(T);
     this.arm();
