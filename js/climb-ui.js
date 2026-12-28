@@ -187,9 +187,9 @@ class Climber {
 
   // the career's part of How to play (main.js): what its pages do not say. A rating in a badge, as everywhere
   rules() {
-    const T = C.TIERS, A = [['Tickets', `${T[0].seat}, ${T[1].seat} or ${euro(T[2].seat)} each, by league, all to the winner. Wins that nobody expected bring more people.`], ['Tasks', 'A task you have done pays even if you lose.'],
+    const T = C.TIERS, A = [['Tickets', `${T[0].seat}, ${T[1].seat} or ${euro(T[2].seat)} each, by league, all to the winner. Wins that nobody expected bring more people.`], ['Tasks', 'A task you have done pays even if you lose, but not if you give up.'],
       ['Humiliation', `Losing by ${WORD[T[0].down]} in beer league, ${WORD[T[1].down]} in Liiga or ${WORD[T[2].down]} in the NHL, or without a goal in those two, or giving up. It costs money and fans. A loss in overtime is never one.`],
-      ['Stars', 'Beat a team of Liiga or the NHL, and one of its stars may want to join. They bring their own gear.'], ['Loans', `Who cannot pay him back loses up to ${WORD[C.LOAN.most]} pieces of gear, at half their price. While you owe him, stars you cannot pay go home at once.`],
+      ['Stars', 'Beat a team of Liiga or the NHL, and one of its stars may want to join. They bring their own gear.'], ['Loans', `Who cannot pay ${C.SHARK} back loses up to ${WORD[C.LOAN.most]} pieces of gear, at half their price. While you owe him, stars you cannot pay go home at once.`],
       ['Badges', `Up to 99. An average player in Liiga is ${badge(1)}`], ['Lines', 'The 1st line plays the power plays.']]; return A.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
 
