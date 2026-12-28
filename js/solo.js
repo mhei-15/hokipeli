@@ -166,7 +166,7 @@ const solo = {
   // Your goalie follows the puck by himself, a step behind. Theirs does it in pushes (GAP), and s.off is how far he is from where he should be, to the side that is open (Match.moveGoalie() without the loose pucks and passes)
   track(g, dt) {
     const s = this.solo, pk = this.puck, e = s.e, mine = !s.me, now = [pk.x, pk.y, s.p.x + stick(s.p, e)]; g.down = Math.max(0, g.down - dt); (g.seen = g.seen || []).push(now); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
-    const busy = g.sv && this.t - g.sv.t0 < 0.6, [sx, sy, hx] = g.seen[0], [px, ty] = this.post(sx, sy, hx, mine); let tx = px;
+    const busy = g.sv && this.t - g.sv.t0 < 0.6, [sx, sy, hx = sx + now[2] - pk.x /* seen before the breakaway began */] = g.seen[0], [px, ty] = this.post(sx, sy, hx, mine); let tx = px;
     if (!mine) {
       if (pk.c === s.p) s.off = this.post(...now)[0] - g.x; const S = s.set = s.set || [sx, hx]; // whom he has squared up to: somebody there, coming straight in
       if (s.push) { S[0] = sx; S[1] = hx; if (Math.abs(px - g.x) < 0.12) s.push = false; } // there he stands again
@@ -229,7 +229,7 @@ const solo = {
   },
   // He skates it: always forward, as fast as straight in or nearly, and never from one side to the other at once. The nearer somebody behind him, the harder
   drive(dt) {
-    const s = this.solo, { p, e } = s, D = 89 - p.y * e, W = s.way; while (W.length > 1 && D < W[0][1] + 2) W.shift(); if (!s.me) this.scheme(D);
+    const s = this.solo, { p, e } = s, D = 89 - p.y * e, W = s.way || (s.u = p.vx, s.slow = s.off = 0, this.line(s), s.way) /* a note from before he found his own way */; while (W.length > 1 && D < W[0][1] + 2) W.shift(); if (!s.me) this.scheme(D);
     let near = 99; for (const o of this.teams[1 - p.team].sk) near = Math.min(near, hyp(o.x - p.x, o.y - p.y)); const hurry = clamp((18 - near) / 8, 0, 1), urg = lerp(lerp(0.7, 0.95, clamp((D - 14) / 40, 0, 1)), 1, hurry), v = G.vmax * G.carry * p.a.speed * urg;
     const [x, d] = W[0], most = Math.max(WAY.STEEP, Math.abs(p.x) / Math.max(10, D)) * v, to = clamp((D > d + 1 ? (x - p.x) / (D - d) : -p.x / Math.max(8, D)) * v, -most, most); s.u += clamp(to - s.u, -WAY.TURN * dt, WAY.TURN * dt); // no flatter than straight at the net from where he is
     const q = clamp((D - 6) / v, 0.1, 1); p.tx = p.x + s.u * q; p.ty = Math.min(p.y * e + v * q, 86) * e; /* never a spot behind the net: route() would lead him round it */ p.urg = Math.min(1, urg * hyp(s.u, v) / v); p.thru = true; p.rest = false; p.role = 'puck: alone'; p.slot = 'puck carrier';

@@ -54,14 +54,14 @@ function shotsOver() {
 }
 // ---------- one against one: breakaways and the shootout ----------
 // How it is played is in solo.js, the picture is shotcam.js. brk: the camera's trip down to a breakaway and back. s: who is alone with whom, u: how far down it is
-const DOWN = 0.62, BACK = 0.55, TIPS = [['Swipe from the puck to a corner, or straight up, between his legs', 'Tap the ice beside him to cut, further out to go wide'], ['Watch the yellow ring', 'Tap the net where you think it is going']], told = [0, 0];
+const DOWN = 0.62, BACK = 0.55, TIPS = [['Swipe from the puck to a corner, or straight up, between his legs'], ['Watch the yellow ring', 'Tap the net where you think it is going']], told = [0, 0];
 let brk = null, ghost = null;
 // the last picture, laid over the next few, so that one way of drawing melts into the other
 function melt() { const e = view.el, c = ghost && ghost.c || document.createElement('canvas'); c.width = e.width; c.height = e.height; c.getContext('2d').drawImage(e, 0, 0); ghost = { c, a: 1 }; }
 function melting(dt) { if (!ghost || ghost.a <= 0) return; const g = view.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = ghost.a; g.drawImage(ghost.c, 0, 0); g.globalAlpha = 1; ghost.a -= dt / 0.13; }
-// The words that say how. Beside the puck to shoot with there is room for one at a time: first how to shoot, then how to get round the goalie
+// The words that say how
 function tell(L, side) { $('tip').classList.toggle('side', !!side); $('tip').replaceChildren(...L.map(t => Object.assign(document.createElement('span'), { textContent: t }))); }
-function tips(me) { const n = told[me]++; tell(me ? n < 2 ? TIPS[1] : [] : n < 4 ? [TIPS[0][n % 2]] : [], !me); }
+function tips(me) { const n = told[me]++; tell(n < 2 ? TIPS[me] : [], !me); }
 let ended = ''; // what became of a penalty shot
 // A penalty shot: the next man is not from the bench, but the camera, the words and the taps are those of the shootout. It starts down on the ice
 function free(e) {
@@ -85,8 +85,7 @@ function soloTap(e) {
   const s = M.solo, d = view.d, X = e.clientX * d, Y = e.clientY * d, q = cam.point(X, Y, s.e);
   if (!s.me) { if (tap('stop', q.x, q.z)) { press(...s.g.sv.to); sound.play('press', 0.6); } return true; }
   const mate = duel ? null : wing(s, X, Y); if (!mate && beside(e, true)) { button(e.pointerId, e); return true; } if (mate) { tap('tapPass', mate.x, mate.y); return true; }
-  if (onNet(q)) { tell([TIPS[0][0]], true); return true; } // nor is the net to be tapped down here: he shoots with the puck
-  const at = cam.P(s.p.x, s.p.y, 3), f = (X - at[0]) / view.el.width; if (tap('cut', s.p.x + f * 48)) cam.mark = { x: s.p.x + Math.sign(f) * 4.5, y: s.p.y + 3, s: Math.sign(f), t: 0 }; return true;
+  if (onNet(q)) tell(TIPS[0], true); return true; // nor is the net to be tapped down here: he shoots with the puck. The ice takes no tap either: he finds his own way
 }
 
 // The shootout: turns and marks are in shootout.js. M is the shootout while it lasts. After a game that is still level (base) its winner gets one more goal
