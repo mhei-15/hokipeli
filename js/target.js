@@ -1,11 +1,11 @@
 // Target practice: five pucks for one shooter, who stays in front of the net, from two others, one on each side of it, and one part of the net lit for each: the corners at the top, the corners along the ice,
-// and between the legs. No goalie. He shoots as in a game, with the puck and the net on it: a swipe at a corner, straight up for between the legs, during the pass for a one-timer (Match.swipe).
+// and between the legs. No goalie. He shoots as in a game, with the puck and the net on it: a swipe at a corner, straight up for between the legs, during the pass for a one-timer (swipe).
 // A Match of its own, as the shootout is one: skating, passes, shots, one-timers and taps are those of the game, only who stands where and what counts is here. The engine knows nothing
 // of it. It is seen from behind the shooter, by the camera of a breakaway (shotcam.js): stand() says where that is, and there it stays. light() draws what is lit, for both looks; the rest runs in Node. The person is
 // always team 0 and attacks up.
 (function (root) {
 'use strict';
-const { Match, BODY, clamp, hyp } = root.Hockey, { TALL } = root.HockeySolo, { sin, cos, atan2 } = root.Hockey.maths;
+const { Match, BODY, PICK, clamp, hyp } = root.Hockey, { TALL } = root.HockeySolo, { sin, cos, atan2 } = root.Hockey.maths;
 
 // The parts of the net: x across, z up, in feet. A puck that touches one with its edge is in it (EDGE)
 const SIDE = [1.3, 2.95], TOP = [2.3, 3.95], LOW = [0, 1.25], EDGE = 0.3;
@@ -89,11 +89,15 @@ class Target extends Match {
     const T = this.teams[0], c = this.puck.c; if (u !== 0 || c && c === this.spot.p && c.wind > 0) return null; if (this.leg === 'set') { T.held = !!held; return this.ahead = { k: 'shoot', aim, high, t: this.t }; } if (!this.whose(u)) return null;
     this.ahead = null; return super.tapShoot(aim, high, held, u);
   }
-  // and what the finger did then. During the pass and with the puck on his stick it is the game's own
+  // and what the finger did then: that corner, aim and high as with tapShoot, for the shot that is being wound up, or for the press that waits for the puck. back: the finger has gone back instead, and the stick with it, and waits a moment for the corner.
+  // One that comes too late changes nothing: then it was a tap
   swipe(aim, high, back, u = this.user) {
-    const q = this.ahead; if (!q || u !== 0) return super.swipe(aim, high, back, u); if (back) { q.back = 1; return { k: 'back' }; }
-    Object.assign(q, { aim, high, pick: true }); if (q.back) q.back = 2; this.teams[0].held = false; return { k: 'shoot', aim, high };
+    if (u !== 0) return null; const T = this.teams[0], c = this.puck.c, q = this.ahead || !c && this.whose(u) && T.queue;
+    if (q) { if (back) { q.back = true; return { k: 'back' }; } Object.assign(q, { aim, high, pick: true, back: false }); }
+    else { if (!this.whose(u) || !c || c !== this.spot.p || !(c.wind > 0) || !c.clip) return null; if (back) { c.load = this.t + PICK.LOAD; return { k: 'back' }; } c.shotAim = aim; c.shotHigh = high; c.pick = true; c.load = 0; }
+    T.held = false; return { k: 'shoot', aim, high }; // the finger is on its way over the glass: it does not hold the shot any more
   }
+  exec(c, q, quick) { super.exec(c, q, quick); if (q.back && !quick && c.wind > 0 && c.T.held) c.load = this.t + PICK.LOAD; } // he has the puck now, and the finger is still back
 }
 
 // ---------- the picture ----------
