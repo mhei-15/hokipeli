@@ -264,7 +264,7 @@ function collect(S) {
 
 // ---------- practice before a game ----------
 // What can be practised before the next game: two of the drills, for one go. S.drill: of: those two, i: against whom, the last opponent (they are still there), or the first who called when there has been none, k: which one was taken, on: 0 offered, 1 begun, 2 over, met: the aim has been reached
-// Asked for after every game that was played to its end, and at the beginning. The one just practised has a rest, and before the title it is the shootout, as that game has none. The dice are not those of the career, so everything else in it comes as it would without this
+// Asked for after every game that was played to its end, and at the beginning. The one just practised has a rest, but before the title the shootout does, whatever it was, as that game has none. The dice are not those of the career, so everything else in it comes as it would without this
 function invite(S) {
   const d = S.drill, A = Object.keys(DRILLS), l = S.log.filter(l => l[3] < 3).pop(), out = final(S) ? 'shootout' : d && d.on ? d.k : A[Math.floor(L.rng((S.seed ^ 0x2545f491) >>> 0)() * A.length)];
   S.drill = { of: A.filter(k => k !== out), i: l ? l[0] : S.slots[0].q[0], k: null, on: 0, met: false };
