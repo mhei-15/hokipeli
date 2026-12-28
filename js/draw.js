@@ -1,4 +1,4 @@
-// The faceoff as the person sees it: a window at the bottom, under the thumb, with the dot close up, two sticks and the linesman's hand. What a flick does is in engine.js (flick, face, drop);
+// The faceoff as the person sees it: a window at the bottom, under the thumb but clear of the edge of the glass, with the dot close up, two sticks and the linesman's hand. What a flick does is in engine.js (flick, face, drop);
 // here it is only drawn, and nothing is kept but how often the words have been shown.
 (function (root) {
 'use strict';
