@@ -35,7 +35,7 @@ function sides(user) {
   const i = user >= 0 ? S.my : any(-1), a = L.def(S.clubs[i]); return [[a, L.def(S.clubs[any(i)], true)], a];
 }
 // ---------- practice ----------
-// drill: power plays, one after the other or three of them (power.js). The shootout with three shots each is duel.all, target practice has M.pucks. Those with an end can be one of the career before a big game (game.drill, climb.js)
+// drill: power plays, one after the other or three of them (power.js). The shootout with three shots each is duel.all, target practice has M.pucks. Those with an end can be one of the career before a game (game.drill, climb.js)
 let drill = null; const reach = yes => { if (yes && game && game.drill) climber.reached(); }; // its aim is met, and cannot be lost any more
 function drillStep() { const w = drill.step(M); if (w) call(w); if (drill.done && (M.state !== 'dead' || M.stateT < 0.06)) attacksOver(); } // the last one is over, and its goal has been shown again
 // The result of practice with an end. say: a line about it; in the career that is whether the aim was met. rows: [what, more, points]. T: whose sweater
