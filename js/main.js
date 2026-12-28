@@ -228,7 +228,7 @@ const clock = X => { const s = Math.max(0, X.clock); return s < 10 ? s.toFixed(1
 function hudClock(X = M) { const per = X === M && inter ? inter.p - 1 : X.period; /* from the horn until the window between periods has gone it is still the one that ended */ set('s0', String(X.teams[0].score)); set('s1', String(X.teams[1].score)); set('per', X.marks ? 'Round' : per > 3 ? 'OT' : ORD[per]); set('clk', X.marks ? String(round(X)) : clock(X)); }
 function hud() {
   if (aiming()) { set('strip', M.part.name); cls('strip', 'off', M.leg === 'after' || M.leg === 'over'); cls('strip', 'c1', false); cls('strip', 'c2', true); } else strip(); view.hot = game && game.career && !duel ? climber.wanted() : null; // whom the task of the career is about: marked on the ice
-  set('g0', String(M.teams[0].st.shots)); set('g1', String(M.teams[1].st.shots)); // shots on goal
+  legs(); set('g0', String(M.teams[0].st.shots)); set('g1', String(M.teams[1].st.shots)); // shots on goal
   if (aiming()) { set('s0', String(M.points)); set('clk', M.left.toFixed(1)); } else if (drill) { set('s0', String(drill.goals[0])); set('s1', String(drill.goals[1])); set('per', 'Try'); set('clk', drill.of ? drill.tries + '/' + drill.of : String(drill.tries)); } else hudClock();
   if (M.user >= 0) {
     const T = M.teams[M.user], c = M.puck.c, up = M.puck.y * T.dir, r = M.puck.pass && M.puck.pass.by.team === T.id ? M.puck.pass.to : null, p = c && c.team === T.id ? c : r;
@@ -247,6 +247,14 @@ function alive() { const s = M.solo; return !!s && s.me && s.p.team === M.user &
 function knob() { cls('shoot', 'off', !alive()); set('shoot', 'Shoot'); cls('shoot', 'lit', alive() && M.solo.p.wind > 0); } // in the shootout, which has no hud()
 function named(a, foe) { set('who', a.num + ' ' + a.name); cls('who', 'foe', foe); }
 function covers() { const [x, y] = view.toScreen(M.puck.x, M.puck.y, 0); if (y < innerHeight * 0.6) return false; const r = $('who').getBoundingClientRect(); return x > r.left - 34 && x < r.right + 34 && y > r.top - 34; } // would the name lie over the puck?
+// Stuck in the own zone, and tired: a bar under the name and the score of that team, whichever it is. It goes away a moment after they have got the puck out
+let worn = null; // { M, t: which team, v: how much is left, at: when they were last seen stuck }
+function legs() {
+  let t = 0, v = null; for (const i of [0, 1]) { const x = M.legs(M.teams[i]); if (x !== null) { t = i; v = x; } }
+  if (v !== null) worn = { M, t, v, at: M.t }; else if (worn && (worn.M !== M || M.state !== 'play' || M.t - worn.at > 1.2 || M.t < worn.at)) worn = null;
+  cls('legs', 'off', !worn); if (!worn) return; const a = $('n' + worn.t), b = $('s' + worn.t), x = a.offsetLeft, w = b.offsetLeft + b.offsetWidth - x, e = $('legs'); if (shown.legs !== x + ' ' + w) { shown.legs = x + ' ' + w; e.style.left = x + 'px'; e.style.width = w + 'px'; }
+  const k = Math.round(worn.v * 200) / 200; if (shown.legsK !== k) { shown.legsK = k; e.firstElementChild.style.transform = `scaleX(${k})`; } cls('legs', 'mid', k <= 0.6 && k > 0.3); cls('legs', 'low', k <= 0.3);
+}
 // power play strip: who is up, and for how long
 function strip() {
   const [A, B] = M.teams, n = Math.max(1, A.sk.length) + ' on ' + B.sk.length, u = M.up(A), sec = L => { const t = Math.ceil(Math.max(0, L.box[0].t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };

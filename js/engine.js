@@ -58,6 +58,11 @@ const GLASS = 0.69; // how much of its speed along the boards a clear keeps when
 const caged = (x0, y0, x1, y1) => { for (const e of [-1, 1]) if ((y0 * e > 86 || y1 * e > 86) && segBox(x0, y0 * e, x1, y1 * e, 3.05, 89.2, 92.8)) return true; return false; };
 
 const SHIFT = { LONG: 20, WHISTLE: 20, WORN: 35, DEEP: 30, NEAR: 20, ROOM: 3, SOON: 0.4, FAR: 90, FREE: 14, QUICK: 26 }; // line changes in play, see change(). LONG: nobody goes sooner than this, in seconds, WHISTLE: and at a whistle they all go after this, WORN: who has been out for longer takes a little more risk. DEEP: how far up the ice the puck is to be, in feet. NEAR, ROOM: how far from the bench whoever changes may be when they have the puck: this far, and so much more for every foot it is beyond their line; SOON: by where it will be in so many seconds. FAR: and never further than this. With the puck on its way up the ice, their nearest man FREE ft from it: only who is QUICK ft away, or nearer
+// Tired legs. p.shT is how long somebody has been out, in seconds, and how tired that has made him. A team stuck in its own zone at even strength tires faster: STUCK so many seconds more every second, all of it once the puck has
+// been in there for SOON seconds (T.pin), but not while it has the puck itself. On the bench REST of them go away every second (T.rest), so nobody is fresh after a short rest. FROM, PER, MOST: from when on he skates slower, one part in PER for
+// every second more, and how much at most. HEAVY: between these two he gets dull as well: he sees later that the puck has changed hands (LATE), is slower to follow the play (LAG), and his stick (STICK) and his body (BODY) find the puck less often. He never decides anything worse for it
+const TIRED = { STUCK: 3, SOON: 4, REST: 1.5, FROM: 24, PER: 260, MOST: 0.16, HEAVY: [34, 70], LATE: 1, LAG: 0.5, STICK: 0.35, BODY: 0.35, BAR: [16, 66] };
+const weary = p => clamp((p.shT - TIRED.FROM) / TIRED.PER, 0, TIRED.MOST), heavy = p => clamp((p.shT - TIRED.HEAVY[0]) / (TIRED.HEAVY[1] - TIRED.HEAVY[0]), 0, 1); // how much of his speed is gone, and how dull he is, 0 to 1
 const POS = ['LW', 'C', 'RW', 'LD', 'RD'], ALL = [...POS, 'XF']; // XF: the extra attacker when the goalie is pulled
 const FOULS = ['Tripping', 'Hooking', 'Slashing', 'Holding', 'Interference'];
 
@@ -155,7 +160,7 @@ const TIED = { ONE: 0.9, SHOT: 0.6, DOOR: 16, MILD: 0.35 };
 // over how much more it gets as bad as it can be. BACKHAND: what the other side of the blade costs. SOFT: how much of its speed the worst one loses, WIDE: how far off it goes (radians, one sigma)
 const TURNED = { ACROSS: [1.75, 1.2], OUT: [1.15, 1.3], BACKHAND: 0.15, SOFT: 0.37, WIDE: 0.1 };
 const EASE = 0.12; // feet a goalie reaches less for shots from further out, which makes up for what the ones above cost ordinary players
-const STICK = 0.2; // how much less often the sticks of a team with a slack of 1 get to a pass or to the puck of a man
+const STICK = 0.2, grip = p => (1 - STICK * p.T.slack) * (1 - TIRED.STICK * heavy(p)); // how much less often the sticks of a team with a slack of 1 get to a pass or to the puck of a man, and those of somebody who is tired
 // Two men on whoever has the puck: one leans on him, the other goes for the puck, and he is not to get away with it for long. NEAR: how close both have to be, in feet. FROM: seconds until it tells.
 // SLOW: how much of his speed it costs him in the end. BEAT: how often a stick tries, in seconds. TAKE, MORE: how likely the first try gets the puck, and how much likelier for every second after it.
 // LONG, LEAN: whoever has had it for that long is leaned on by one man alone as well, and slowed by up to so much. That is how the second one catches up with him; it never costs him the puck.
@@ -204,7 +209,7 @@ class Match {
     }));
     // Goals come about as fast per second whatever the period length, so a minor lasts nearly the same too: about 25 s, or power plays score far too often
     this.minor = clamp(20 + this.periodLen * 0.04, 22, 30); this.foulRate = pow(120 / this.periodLen, 0.6) * (opts.fouls === undefined ? 1 : opts.fouls); this.delayed = null;
-    for (const T of this.teams) { T.all = ALL.map(pos => this.mk(T, pos)); T.g = this.mk(T, 'G'); T.box = []; T.out = 0; T.body = null; T.sk = T.all.slice(0, 5); }
+    for (const T of this.teams) { T.all = ALL.map(pos => this.mk(T, pos)); T.g = this.mk(T, 'G'); T.box = []; T.out = 0; T.body = null; T.pin = 0; T.rest = []; T.sk = T.all.slice(0, 5); }
     for (const T of this.teams) { this.refit(T); this.dress(T); }
     this.puck = { x: 0, y: 0, vx: 0, vy: 0, z: 0, c: null, vz: 0, wob: 0, pass: null, shot: null, last: null, lastT: 0, from: null, spin: 0 }; // wob: how badly it wobbles, 0 flat on the ice to 1 rolling on its edge
     this.solo = null; this.solos = !!opts.solos && people.length > 0; if (this.solos) this.level(two ? 1 : opts.level, !two); /* two people: the goalie of the shootout on Normal, whatever is set on either phone. An ordinary shot beats him half the time, the sharp one a third */ // breakaways are played one against one (solo.js)
@@ -251,7 +256,7 @@ class Match {
     const safe = SHIFT.NEAR + Math.max(0, py + Math.min(0, pk.vy * d) * SHIFT.SOON - 25) * SHIFT.ROOM;
     for (const p of T.sk) {
       if (!p.sub || p.fell) continue; const D = far(p);
-      if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = 0; if (T.slack > 0) p.react = 0.8 * T.slack; /* nobody has told him where to go */ if (!short) { T.subs = T.subs || [0, 0]; T.subs[isD(p) ? 1 : 0]++; } this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
+      if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = this.left(T, p.a); if (T.slack > 0) p.react = 0.8 * T.slack; /* nobody has told him where to go */ if (!short) { T.subs = T.subs || [0, 0]; T.subs[isD(p) ? 1 : 0]++; } this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
       if (!may || pk.c === p || (pk.pass && pk.pass.to === p) || (theirs && D > safe) || (isD(p) && T.has && (pk.c || pk.pass && pk.pass.to) && py > 25 && D > 12) || this.t - p.subT > 5) { p.sub = null; p.subT = this.t + 1; continue; }
       p.tx = -40; p.ty = spot(p); p.urg = 1; p.thru = D > 9; p.rest = false; p.slot = null; p.role = 'line change';
     }
@@ -272,14 +277,20 @@ class Match {
     const d = T.def, up = this.period > 3 ? 0 : this.up(T), fit = (L, i, e) => { for (const j of [i, i + e]) if (L[j] && !T.sk.some(p => L[j].includes(p.a) && p.shT > SHIFT.WHISTLE)) return j; return i; }, // a man more or less: the best ones, or the killers, unless they have only just been out for long
       f = up > 0 ? fit(d.lines, 0, 1) : up < 0 ? fit(d.lines, d.lines.length - 1, -1) : T.line % d.lines.length, q = up ? fit(d.pairs, 0, 1) : T.pair % d.pairs.length;
     const used = new Set(T.box.map(b => b.a)), take = (rows, i, col) => { for (let k = 0; k < rows.length; k++) for (const c of [col, 0, 1, 2]) { const a = rows[(i + k) % rows.length][c]; if (a && !used.has(a)) { used.add(a); return a; } } return rows[i][col]; };
-    for (const p of T.all) { const i = ALL.indexOf(p.pos); if (!T.sk.includes(p)) continue; const was = p.a; p.a = i < 3 ? take(d.lines, f, i) : i < 5 ? take(d.pairs, q, i - 3) : take(d.lines, 0, 1); if (p.a !== was) p.shT = 0; }
+    for (const p of T.all) { const i = ALL.indexOf(p.pos); if (!T.sk.includes(p)) continue; const was = p.a; p.a = i < 3 ? take(d.lines, f, i) : i < 5 ? take(d.pairs, q, i - 3) : take(d.lines, 0, 1); if (p.a !== was || !p.shT) p.shT = this.left(T, p.a); }
     T.g.a = d.goalie;
   }
+
+  // How much a team that is stuck has left, from 1 down to 0, for the bar on the scoreboard. Null while it is not stuck, or has only just been pinned in
+  legs(T) { return this.state === 'play' && !this.phase && T.pin > TIRED.SOON && !this.up(T) && this.period <= 3 ? clamp(1 - (T.lineT - TIRED.BAR[0]) / (TIRED.BAR[1] - TIRED.BAR[0]), 0, 1) : null; }
+
+  // how tired somebody still is who comes on now. T.rest: everybody who has played in this period, how tired he was when he was last out, and when that was
+  left(T, a) { const r = T.rest.find(r => r.a === a); return r ? Math.max(0, r.w - (this.t - r.t) * TIRED.REST) : 0; }
 
   // someone joins a live game: from the box, or over the boards as the extra attacker
   join(T, x, y, a) {
     const had = new Set(T.sk); this.refit(T);
-    for (const p of T.sk) if (!had.has(p)) { this.place(p, x, y); p.shT = 0; if (a) p.a = a; else { const on = new Set(T.sk.filter(q => q !== p).map(q => q.a).concat(T.box.map(b => b.a))); p.a = T.def.lines.flat().find(q => !on.has(q)) || T.def.lines[0][0]; } p.l = null; }
+    for (const p of T.sk) if (!had.has(p)) { this.place(p, x, y); if (a) p.a = a; else { const on = new Set(T.sk.filter(q => q !== p).map(q => q.a).concat(T.box.map(b => b.a))); p.a = T.def.lines.flat().find(q => !on.has(q)) || T.def.lines[0][0]; } p.shT = this.left(T, p.a); p.l = null; }
     for (const q of this.players) if (!q.l) q.l = [{}, {}]; for (const p of T.sk) for (const D of this.teams) { const l = p.l[D.id]; l.x = p.x * D.dir; l.y = p.y * D.dir; l.vx = l.vy = 0; }
   }
 
@@ -417,10 +428,10 @@ class Match {
     if (this.clock <= 0) {
       this.clock = 0; this.emit('buzzer', {}); this.hush();
       if (this.solo) this.leave('time'); if (this.period >= 3 && this.teams[0].score !== this.teams[1].score) this.finish(); else if (this.period > 3 && this.ends) { this.state = 'over'; this.emit('level', {}); }
-      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = T.pair = 0; T.subs = null; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); if (this.delayed) this.book(); /* a foul still waiting for the whistle is called at the horn: the next period begins a man short */ }
+      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = T.pair = 0; T.subs = null; T.pin = 0; T.rest = []; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); if (this.delayed) this.book(); /* a foul still waiting for the whistle is called at the horn: the next period begins a man short */ }
       this.delayed = null; return;
     }
-    for (const T of this.teams) { T.lineT = 0; for (const p of T.sk) { p.shT += dt * (T.hunt ? 1.7 : 1); T.lineT += p.shT / T.sk.length; } /* pressing wears a line out */ T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
+    for (const T of this.teams) { T.lineT = 0; T.pin = pk.y * T.dir < -25 ? T.pin + dt : 0; const stuck = T.pin && !T.has && !this.up(T) && this.period <= 3 /* in overtime nobody can change */ ? TIRED.STUCK * Math.min(1, T.pin / TIRED.SOON) : 0; for (const p of T.sk) { p.shT += dt * ((T.hunt ? 1.7 : 1) /* pressing wears a line out */ + stuck); T.lineT += p.shT / T.sk.length; const r = T.rest.find(r => r.a === p.a); if (r) { r.w = p.shT; r.t = this.t; } else T.rest.push({ a: p.a, w: p.shT, t: this.t }); } T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
     for (const T of this.teams) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3) this.join(T, 40, 7 * T.dir, b.a); if (!this.teams.some(q => q.box.length)) for (const q of this.teams) this.turns(q); } }
     root.HockeyAI.update(this, dt); if (this.solos) this.watch(dt);
@@ -464,7 +475,7 @@ class Match {
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' || p.clip.k === 'rim' ? 0.62 : 0.34)) p.clip = null;
     if (p.clip && p.clip.k === 'rim' && p.rim !== pk.sentT && (pk.c || !pk.dump)) p.clip = null; // somebody else has it: up and on
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
-    let max = G.vmax * p.a.speed * (1 - clamp((p.shT - 24) / 260, 0, 0.09)) * (mine ? G.carry : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt ? 1.07 : 1);
+    let max = G.vmax * p.a.speed * (1 - weary(p)) * (mine ? G.carry : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt ? 1.07 : 1);
     if (p.bk) max *= 0.82; if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.clip && p.clip.k === 'rim') max *= 0.45; if (mine && (p.jam > 0 || p.lean > 0)) max *= 1 - Math.max(JAM.SLOW * clamp(p.jam / 0.8, 0, 1), p.lean || 0); if (p.one) max *= 0.6;
 
     // where to: a settled player drifts in his spot instead of chasing every small change of it
@@ -494,7 +505,7 @@ class Match {
 
     // strides: push while there is speed to gain, then glide for a moment once up to pace. In his spot he stands, unless he is getting out of somebody's way
     let eff = p.rest && hyp(p.gx, p.gy) < 3 || p.brake > 0.15 || p.kneel > 0 || p.one || p.wind > 0 || p.clip && ct < 0.4 && p.clip.k !== 'poke' || dsp < 4 || dsp < s - 2.5 ? 0 : clamp(0.4 + dsp / max * 0.6, 0, 1);
-    if (eff && p.urg < 0.97 && s > dsp - 1.5 && sin(this.t * 1.9 + p.seed) > 0.05) eff = 0;
+    if (eff && p.urg < 0.97 && s > dsp - 1.5 && sin(this.t * 1.9 + p.seed) > 0.05 - 0.75 * heavy(p)) eff = 0; // tired, he glides more
     p.pushing += (eff - p.pushing) * (1 - exp(-dt / (eff > p.pushing ? 0.12 : 0.2)));
     const ns = hyp(p.vx, p.vy), old = Math.floor(p.stride / Math.PI);
     if (p.pushing > 0.05) p.stride += dt * lerp(10.5, 7.4, clamp(ns / 22, 0, 1));
@@ -888,7 +899,7 @@ class Match {
       const rx = p.x - pk.x, ry = p.y - pk.y, al = rx * ux + ry * uy; if (al > 0.6 || al < -2.5) continue;
       S.seen.add(p); const off = Math.abs(-rx * uy + ry * ux);
       if (p.team === D.id) {
-        if (off < (kill || low ? 1.75 : 1.35) && this.rand() < (kill ? 0.75 : (p.role === 'block' || p.role === 'front' ? 0.62 : 0.5) * (low ? 1.3 : far ? 0.6 : 1))) {
+        if (off < (kill || low ? 1.75 : 1.35) && this.rand() < (1 - TIRED.BODY * heavy(p)) * (kill ? 0.75 : (p.role === 'block' || p.role === 'front' ? 0.62 : 0.5) * (low ? 1.3 : far ? 0.6 : 1))) {
           D.st.blocks++; this.emit('block', { v, hard: S.slap }); pk.shot = null; pk.last = p; pk.from = null;
           // it comes off him hard and anywhere but onto his stick; a slap shot also costs him a moment
           const a = atan2(pk.vy, pk.vx) + Math.PI + (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 1.3), w = v * (0.2 + this.rand() * 0.2); pk.x += cos(a) * 1.2; pk.y += sin(a) * 1.2; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 7; pk.wob = 1;
@@ -1020,7 +1031,7 @@ class Match {
       if (f && !f.clip && !(f.wind > 0)) { const e = board(f.x, f.y); f.clip = { k: 'rim', t0: this.t, a: atan2(-e.ny, -e.nx), x: f.x - e.nx * (e.d - 0.8), y: f.y - e.ny * (e.d - 0.8) }; }
     }
     if (!m) return false; const p = m, rv = hyp(pk.vx - p.vx, pk.vy - p.vy), sees = Math.abs(angDiff(atan2(-uy, -ux), p.face)) < 1.9, out = pk.from && pk.from[2] !== p.team && pk.y * p.T.dir > 5; p.rim = pk.sentT;
-    const q = sees ? (RIM.STOP - (rv - 46) * RIM.LESS) * (p.a.def + p.a.hand) / 2 * (0.5 + 0.5 * p.T.bite) * (1 - STICK * p.T.slack) * (pk.dump === 2 ? RIM.SLAP : 1) * (out ? pk.pass && pk.pass.firm ? CLEAR.LINE : RIM.OUT : 1) : 0, stop = this.rand() < clamp(q, 0, 0.92);
+    const q = sees ? (RIM.STOP - (rv - 46) * RIM.LESS) * (p.a.def + p.a.hand) / 2 * (0.5 + 0.5 * p.T.bite) * grip(p) * (pk.dump === 2 ? RIM.SLAP : 1) * (out ? pk.pass && pk.pass.firm ? CLEAR.LINE : RIM.OUT : 1) : 0, stop = this.rand() < clamp(q, 0, 0.92);
     if (stop) { pk.vx = p.vx * 0.5 + this.gauss() * 2.5; pk.vy = p.vy * 0.5 + this.gauss() * 2.5; pk.dump = false; pk.z = pk.vz = 0; p.noTouch = 0.18; }
     else { const w = v * (RIM.KEEP + (out ? 0.15 : 0) + this.rand() * RIM.VARY), a = atan2(pk.vy, pk.vx) + this.gauss() * 0.3; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 5; p.noTouch = 0.35; }
     pk.pass = pk.shot = pk.from = null; pk.last = p; pk.wob = Math.max(pk.wob, 0.5); if (stop) this.touch(p); this.emit('rim', { v: rv, p, stop }); return true;
@@ -1055,7 +1066,7 @@ class Match {
         if (p.team === P.by.team) { if (pk.y * p.T.dir < -23 && v > 24) continue; }
         else if (v > 40 && pk.z < 6.5) {
           if (P.tried.has(p)) continue; const ux = pk.vx / v, uy = pk.vy / v, rx = p.x - pk.x, ry = p.y - pk.y, al = rx * ux + ry * uy; if (al > 0.6 || al < -2.5) continue; const off = Math.abs(ry * ux - rx * uy), young = this.t - P.t0 < 0.12, rash = young ? P.rash : 0; if (off > (young ? CLEAR.NEAR : 3.2) + rash) continue; P.tried.add(p);
-          const body = off < 1.6, q = (body ? CLEAR.BODY * (pk.z > 3.5 ? 0.5 : 1) : pk.z < 1.5 || young ? (young ? CLEAR.CLOSE : CLEAR.STICK) * p.a.def * Math.min(p.T.bite, P.by.T.bite) * (1 - STICK * p.T.slack) : CLEAR.HIGH) * (1 + CLEAR.RASH * rash); if (this.rand() > Math.min(q, 0.95)) continue;
+          const body = off < 1.6, q = (body ? CLEAR.BODY * (pk.z > 3.5 ? 0.5 : 1) : pk.z < 1.5 || young ? (young ? CLEAR.CLOSE : CLEAR.STICK) * p.a.def * Math.min(p.T.bite, P.by.T.bite) * grip(p) : CLEAR.HIGH) * (1 + CLEAR.RASH * rash); if (this.rand() > Math.min(q, 0.95)) continue;
           const a = atan2(pk.vy, pk.vx) + Math.PI + (this.rand() < 0.5 ? -1 : 1) * (0.4 + this.rand() * 1.4), w = v * (0.12 + this.rand() * 0.2); if (body) p.T.st.blocks++; this.emit(body ? 'block' : 'deflect', { v, clear: true });
           pk.pass = null; pk.dump = false; pk.last = p; pk.from = null; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.vz = this.rand() * 5; pk.wob = 1; p.noTouch = 0.3; return;
         }
@@ -1072,7 +1083,7 @@ class Match {
         if (foe) {
           if (pk.dump && v > 20 && board(pk.x, pk.y).d < RIM.PUCK && this.rimmed(p) && hyp(pk.vx - p.vx, pk.vy - p.vy) > 30) continue; // his body will be in its way: rim()
           P.tried.add(p); const age = this.t - P.t0;
-          const pr = clamp((0.78 - (v - 40) * 0.005) * p.a.def * p.T.bite * (1 - STICK * p.T.slack) * Math.sqrt(this.tight(p.T)) * (age < 0.16 ? 0.45 : 1) * (d < 1.6 ? 1.15 : 0.85) * (p.react > 0 ? 0.6 : 1) * (P.sharp ? LOW.THICK : 1), 0.1, 0.88);
+          const pr = clamp((0.78 - (v - 40) * 0.005) * p.a.def * p.T.bite * grip(p) * Math.sqrt(this.tight(p.T)) * (age < 0.16 ? 0.45 : 1) * (d < 1.6 ? 1.15 : 0.85) * (p.react > 0 ? 0.6 : 1) * (P.sharp ? LOW.THICK : 1), 0.1, 0.88);
           if (this.rand() > pr) continue;
           if (this.rand() < 0.55 || v < 34) { this.gain(p); return; }
           const a = atan2(pk.vy, pk.vx) + this.gauss() * 1.2, w = v * (0.2 + this.rand() * 0.25); pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.pass = null; pk.z = 0; pk.last = p; pk.from = null; this.emit('deflect', { v }); return;
@@ -1105,7 +1116,7 @@ class Match {
   // past him, any other shot, from the doorstep only, trickles off. Not on a breakaway, which is between him and the goalie, and not at an empty net
   tied(p, one) {
     const pk = this.puck, dir = p.T.dir, foes = this.teams[1 - p.team]; if (this.solo || foes.out || hyp(p.x, 89 * dir - p.y) > (one ? 30 : TIED.DOOR)) return false; let by = null, q = 0;
-    for (const o of foes.sk) { const l = hyp(o.x - p.x, o.y - p.y); if (l > 6 || o.stun > 0 || o.fell || Math.abs(angDiff(atan2(p.y - o.y, p.x - o.x), o.face)) > 1.8 || caged(o.x, o.y, p.x, p.y)) continue; const v = (one ? TIED.ONE : TIED.SHOT) * (o.T.person && !p.T.person ? TIED.MILD : 1) * clamp((6 - l) / 2.5, 0, 1) * o.a.def / p.a.hand * o.T.bite * (1 - STICK * o.T.slack); if (v > q) { q = v; by = o; } }
+    for (const o of foes.sk) { const l = hyp(o.x - p.x, o.y - p.y); if (l > 6 || o.stun > 0 || o.fell || Math.abs(angDiff(atan2(p.y - o.y, p.x - o.x), o.face)) > 1.8 || caged(o.x, o.y, p.x, p.y)) continue; const v = (one ? TIED.ONE : TIED.SHOT) * (o.T.person && !p.T.person ? TIED.MILD : 1) * clamp((6 - l) / 2.5, 0, 1) * o.a.def / p.a.hand * o.T.bite * grip(o); if (v > q) { q = v; by = o; } }
     if (!by || this.rand() >= Math.min(q, 0.9)) return false;
     const a = one ? atan2(pk.vy, pk.vx) + this.gauss() * 0.5 : atan2(89 * dir - p.y, -p.x) + this.gauss() * 0.9, w = one ? hyp(pk.vx, pk.vy) * (0.25 + this.rand() * 0.4) : 10 + this.rand() * 14; if (one && p.T.queue && p.T.queue.k === 'shoot') p.T.queue = null; // that was his shot: nobody else takes it for him
     pk.c = pk.pass = pk.from = null; pk.dump = false; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.last = p; pk.lastT = this.t; p.noTouch = 0.5; p.one = null; p.wind = 0; if (!by.clip) by.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y }; this.emit('battle', { v: 20, p }); return true;
@@ -1124,7 +1135,7 @@ class Match {
     if (!b) { c.jam = Math.max(0, (c.jam || 0) - dt * 1.5); return false; }
     const by = o => hyp(o.vx - c.vx, o.vy - c.vy), was = c.jam || 0; c.jam = was + dt * clamp(1.45 - Math.min(by(a), by(b)) / JAM.PAST, 0.25, 1); /* two he flies past have hardly a chance, with one who goes along with him they do */ if (c.jam < JAM.FROM || c.wind > 0 || Math.floor((was - JAM.FROM) / JAM.BEAT) === Math.floor((c.jam - JAM.FROM) / JAM.BEAT)) return false;
     if (!a.clip) a.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
-    if (this.rand() >= clamp((JAM.TAKE + JAM.MORE * (c.jam - JAM.FROM)) * a.T.bite * (1 - STICK * a.T.slack) * a.a.def / c.a.hand, 0.05, 0.8)) { this.emit('battle', { v: 12 }); return false; }
+    if (this.rand() >= clamp((JAM.TAKE + JAM.MORE * (c.jam - JAM.FROM)) * a.T.bite * grip(a) * a.a.def / c.a.hand, 0.05, 0.8)) { this.emit('battle', { v: 12 }); return false; }
     const at = atan2(c.y - b.y, c.x - b.x); a.T.st.take++; if (!(b.wind > 0)) b.clip = { k: 'check', t0: this.t, a: at }; c.clip = { k: 'stagger', t0: this.t, a: at }; c.vx += cos(at) * 4; c.vy += sin(at) * 4; c.stun = Math.max(c.stun, 0.35); c.cool = 0.6;
     this.emit('poke', { v: 30, p: c, two: true });
     if (this.rand() < 0.5) this.gain(a); else this.loosen(c, pk.x - c.x + this.gauss() * 1.5, pk.y - c.y + this.gauss() * 1.5, 9 + this.rand() * 9);
@@ -1140,7 +1151,7 @@ class Match {
       const af = Math.abs(angDiff(atan2(pk.y - o.y, pk.x - o.x), o.face)); if (af > 1.5) continue;
       o.cool = 0.42 + this.rand() * 0.25; if (!o.clip) o.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y };
       const ang = Math.abs(angDiff(atan2(o.y - c.y, o.x - c.x), c.face)), front = ang < 1 ? 1.25 : ang < 2 ? 0.9 : 0.55;
-      const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * o.T.bite * (1 - STICK * o.T.slack) * this.tight(o.T) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1) * (c.wind > 0 && c.fling && c.fling.out ? Math.max(1, CLEAR.OPEN * Math.min(1, c.T.bite / o.T.bite)) * (1 + CLEAR.RASH * c.fling.rash) : 1), 0.04, 0.6);
+      const pr = clamp(G.poke * (o.hunt ? 2.1 : 1) * o.T.bite * grip(o) * this.tight(o.T) * o.a.def / c.a.hand * front * (d < 2.6 ? 1.3 : 1) * (this.t - c.gotT < 0.35 ? 0.5 : 1) * (c.wind > 0 && c.fling && c.fling.out ? Math.max(1, CLEAR.OPEN * Math.min(1, c.T.bite / o.T.bite)) * (1 + CLEAR.RASH * c.fling.rash) : 1), 0.04, 0.6);
       if (this.rand() < pr) {
         c.cool = 0.5; o.T.st.take++;
         if (this.rand() < 0.35) { this.gain(o); c.noTouch = 0.45; }
@@ -1270,7 +1281,7 @@ class Match {
   // A man right on him gets his stick under his as he lets it go: it trickles off. True when that happens
   robbed(c, rash) {
     const pk = this.puck; let by = null, q = 0;
-    for (const o of this.teams[1 - c.team].sk) { const l = hyp(o.x - c.x, o.y - c.y); if (l > CLEAR.REACH || o.stun > 0 || o.fell || Math.abs(angDiff(atan2(c.y - o.y, c.x - o.x), o.face)) > 1.8 || caged(o.x, o.y, c.x, c.y)) continue; const v = CLEAR.TIE * (this.up(c.T) < 0 ? CLEAR.SHORT : 1) * (1 + CLEAR.RASH * rash) * clamp((CLEAR.REACH - l) / 2.5, 0, 1) * o.a.def / c.a.hand * Math.min(o.T.bite, c.T.bite) /* as often for both teams: a person's sticks bite harder, and the computer hardly got it out */ * (1 - STICK * o.T.slack); if (v > q) { q = v; by = o; } }
+    for (const o of this.teams[1 - c.team].sk) { const l = hyp(o.x - c.x, o.y - c.y); if (l > CLEAR.REACH || o.stun > 0 || o.fell || Math.abs(angDiff(atan2(c.y - o.y, c.x - o.x), o.face)) > 1.8 || caged(o.x, o.y, c.x, c.y)) continue; const v = CLEAR.TIE * (this.up(c.T) < 0 ? CLEAR.SHORT : 1) * (1 + CLEAR.RASH * rash) * clamp((CLEAR.REACH - l) / 2.5, 0, 1) * o.a.def / c.a.hand * Math.min(o.T.bite, c.T.bite) /* as often for both teams: a person's sticks bite harder, and the computer hardly got it out */ * grip(o); if (v > q) { q = v; by = o; } }
     if (!by || this.rand() >= Math.min(q, 0.9)) return false; const a = c.clip ? c.clip.a + this.gauss() * 0.4 : c.face, w = 14 + this.rand() * 14;
     pk.c = pk.pass = pk.shot = pk.from = null; pk.dump = false; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.last = c; pk.lastT = this.t; c.noTouch = 0.5; c.wind = 0; c.fling = null; by.T.st.take++; if (!by.clip) by.clip = { k: 'poke', t0: this.t, x: pk.x, y: pk.y }; this.emit('poke', { v: 30, p: c, clear: true }); return true;
   }
@@ -1370,5 +1381,5 @@ function segBox(x0, y0, x1, y1, bx, by0, by1) {
   return true;
 }
 
-root.Hockey = { maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, PICK, IRON, bounce, caged, Match, RINK, G, BODY, CLIPS, AT, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
+root.Hockey = { maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, PICK, IRON, TIRED, weary, heavy, bounce, caged, Match, RINK, G, BODY, CLIPS, AT, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
 })(typeof window !== 'undefined' ? window : globalThis);

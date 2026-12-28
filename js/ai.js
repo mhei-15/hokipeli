@@ -2,7 +2,7 @@
 // and a spot to skate to. All positions below are in the team's local frame: +y is up ice, own net at y=-89, left wing at -x.
 (function (root) {
 'use strict';
-const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
+const { RINK, G, clamp, lerp, hyp, sgn, board, bounce, caged, segNear, angDiff, TIRED, heavy } = root.Hockey, { sin, cos, atan2, exp, pow } = root.Hockey.maths;
 const BODY = 1.2; // how keen they are to hit, looked at ten times a second. A person takes his time with the puck, so the computer has far more chances to hit his men than the other way round: it is less keen, and both end up with about as many
 const CREASE = 6.8; // ft from the middle of the goal line: the blue paint is 6, and a man takes some room
 const WIDE = 6.5, AWARE = 1.2, GIVE = 48; // teammates: how far apart they like to be, how far ahead they look for it, in seconds, and how fast they step aside at most, in ft/s
@@ -107,7 +107,7 @@ const AI = {
     const [A, B] = M.teams; let ctl;
     if (pk.c) ctl = pk.c.team; else if (pk.pass && pk.pass.to) ctl = pk.pass.by.team;
     else if (Math.abs(A.ct - B.ct) > 0.3) ctl = A.ct < B.ct ? 0 : 1; else ctl = M.ctl === undefined ? 0 : M.ctl;
-    if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = T.after ? 0 /* they have dumped it in, know where it goes and are on their way */ : Math.max(p.react, (0.1 + M.rand() * 0.22) * (1 + SLOW * T.slack)); p.slot = null; } for (const T of M.teams) { T.nerve = M.rand(); T.mood = T.mood * CALM + (M.rand() - 0.5) * SWAY; } }
+    if (ctl !== M.ctl) { M.ctl = ctl; M.ctlT = M.t; for (const T of M.teams) for (const p of T.sk) { p.react = T.after ? 0 /* they have dumped it in, know where it goes and are on their way */ : Math.max(p.react, (0.1 + M.rand() * 0.22) * (1 + SLOW * T.slack + TIRED.LATE * heavy(p))); p.slot = null; } for (const T of M.teams) { T.nerve = M.rand(); T.mood = T.mood * CALM + (M.rand() - 0.5) * SWAY; } }
     for (const T of M.teams) this.posture(M, T);
     // the computer pulls its goalie when it has the puck late and is a goal or two down
     for (const T of M.teams) if (!T.person && !T.out && M.period === 3 && M.clock < M.periodLen * 0.17 && T.id === ctl && pk.y * T.dir > 0) { const dn = M.teams[1 - T.id].score - T.score; if (dn > 0 && dn < 3) M.pull(T, true); }
@@ -169,7 +169,7 @@ const AI = {
     const b = board(x, y); if (b.d < 2) { x += b.nx * (2 - b.d); y += b.ny * (2 - b.d); }
     y = offNet(x, y);
     const out = !(X.M.puck.c === p) && X.me(p).y > 24.5 && (T.offs || py < 25.3) && T.has; if (out) { x = X.me(p).x; y = 20; urg = 1; p.rest = false; } // caught inside: straight out before anyone can go back in
-    const k = now ? 1 : Math.min(1, (p.slot === role && urg < 1 ? 0.4 : 1) * (out ? 1 : 1 - LATE * T.slack)); p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
+    const k = now ? 1 : Math.min(1, (p.slot === role && urg < 1 ? 0.4 : 1) * (out ? 1 : (1 - LATE * T.slack) * (1 - TIRED.LAG * heavy(p)))); p.tx = lerp(p.tx, x * d, k); p.ty = lerp(p.ty, y * d, k); p.urg = urg < 1 ? urg * 0.93 : 0.97; p.role = role; p.slot = role;
   },
 
   // Playing the body. One man of a team at a time makes up his mind to run somebody over: the man with the puck, or the one who has just moved it on (he finishes his check).
