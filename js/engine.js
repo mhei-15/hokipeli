@@ -308,7 +308,7 @@ class Match {
     for (const v of [this.t, this.clock, this.period, pk.x, pk.y, pk.z, pk.vx, pk.vy, pk.vz, pk.wob, pk.inNet, STATES.indexOf(this.state), this.stateT, pk.c ? this.players.indexOf(pk.c) : -1]) put(v);
     { const D = this.faceoff; for (const v of D ? [D.down, D.won, ...D.q.flatMap(q => q ? [q.a, q.r, q.soon] : [-1])] : [0]) put(v); }
     if (this.phase) { put(this.phase.length); put(this.phT); put(this.side); }
-    { const s = this.solo; for (const v of s ? [1 + this.players.indexOf(s.p), s.lane, s.aim && s.aim[0], s.aim && s.aim[1], s.readT] : [0]) put(v); }
+    { const s = this.solo; for (const v of s ? [1 + this.players.indexOf(s.p), s.u, s.off, s.aim && s.aim[0], s.aim && s.aim[1], s.readT] : [0]) put(v); }
     for (const T of this.teams) { const q = T.queue; for (const v of [T.score, T.line, T.lineT, T.out, T.post, T.nerve, T.held, T.box.length, T.box.length ? T.box[0].t : 0, q ? 1 + ['pass', 'space', 'shoot'].indexOf(q.k) : 0, q ? q.until : 0, q && q.to ? this.players.indexOf(q.to) : -1, q && q.aim, q && q.high, q && q.then]) put(v); } for (const p of this.players) for (const v of [p.x, p.y, p.vx, p.vy, p.face, p.hip, p.stun, p.tx, p.ty, p.wind, p.cool, p.noTouch, p.shT, p.stride]) put(v); return h >>> 0;
   }
   emit(k, o) { this.ev.push(Object.assign({ k, x: this.puck.x, y: this.puck.y }, o)); }

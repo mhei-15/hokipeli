@@ -41,7 +41,7 @@ class Past {
 }
 // Play it: each(M, i) is called after every step, with what happened in M.ev. Returns the match at the end, and whether it is the one that was seen
 function run(moment, each) {
-  const M = thaw(moment.from), taps = moment.taps.slice(); let i = 0; const due = () => { while (taps.length && taps[0][0] <= i) { const [, f, a] = taps.shift(), v = a.map(back); if (f === '=') M[v[0]] = v[1]; else if (M[f]) M[f](...v); /* one from before may have a tap that is gone */ } };
+  const M = thaw(moment.from); if (M.renew) M.renew(); const taps = moment.taps.slice(); let i = 0; const due = () => { while (taps.length && taps[0][0] <= i) { const [, f, a] = taps.shift(), v = a.map(back); if (f === '=') M[v[0]] = v[1]; else if (M[f]) M[f](...v); /* one from before may have a tap that is gone */ } };
   for (due(); i < moment.n;) { M.step(1 / 120); i++; if (each) each(M, i); M.ev.length = 0; due(); } return { M, same: M.sum() === moment.sum };
 }
 
