@@ -67,7 +67,6 @@ let ended = ''; // what became of a penalty shot
 function free(e) {
   if (!e.on) { if (brk) brk.hold = 99; $('tip').replaceChildren(); return; } /* the camera stays until they line up again */ const s = M.solo, me = s.me ? 0 : 1; ghost = null; brk = { s, u: 1, hold: 0 }; ended = ''; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, 1); fade = 1; tips(me); call(me ? 'You\u2019re in goal' : 'You shoot', 1.3); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel');
 }
-const IRON = { post: 'In off the post', bar: 'In off the bar' };
 const ENDS = { post: 'Off the iron', miss: 'Wide', poke: 'Poked away' };
 function alone(e) {
   if (e.on) { if (!M.solo) return; const s = M.solo; if (s.me && s.p.team !== M.user) { call('Breakaway against you', 1.1); return; } /* the friend's: he has the camera, his shot meets our goalie by himself */ melt(); brk = { s, u: brk && brk.s.me === s.me ? brk.u : 0, hold: 0 }; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, brk.u); const me = s.me ? 0 : 1; tips(me); call(me ? 'Breakaway, you\u2019re in goal' : 'Breakaway', 1.1); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel'); }
@@ -140,7 +139,7 @@ function duelFrame(dt) {
   }
   cam.follow(M.solo, dt); cam.frame(M, M.solo, dt, acc);
 }
-function said(e) { if (duel.base && game && game.career) climber.stands(duel.base, M); const g = e.res === 'goal' && M.goals[M.goals.length - 1]; call(g ? 'Goal' + (g.iron ? ', ' + IRON[g.iron].toLowerCase() : g.spot ? ', ' + g.spot.toLowerCase().split(',')[0] : '') : { save: duel.how, ...ENDS }[e.res], 2.4); $('tip').replaceChildren(); marks(); reach(M.all && HockeyShootout.winner(M.marks, M.rounds) === 0); }
+function said(e) { if (duel.base && game && game.career) climber.stands(duel.base, M); call({ goal: 'Goal', save: duel.how, ...ENDS }[e.res], 2.4); $('tip').replaceChildren(); marks(); reach(M.all && HockeyShootout.winner(M.marks, M.rounds) === 0); }
 function after() {
   if (M.win < 0) past.edge(M); if (M.another()) { for (const e of M.ev) view.event(e, M); M.ev.length = 0; turn(); return; }
   if (duel.all) { shotsOver(); return; }
@@ -259,7 +258,7 @@ function strip() {
 function call(t, s) { $('call').classList.remove('low', 'mid'); $('call').firstElementChild.textContent = t; $('call').classList.add('on'); callT = s || 1.3; later = ''; }
 // goals and assists of the men behind the goal: in this game, and in a season game also so far this season (that counter is only updated after the game)
 function scorers(g) {
-  $('spot').lastElementChild.textContent = g.iron ? IRON[g.iron] : g.spot || ''; $('dot').setAttribute('cx', (36 + Math.max(-2.8, Math.min(2.8, g.x)) * 10).toFixed(1)); $('dot').setAttribute('cy', (46 - Math.min(3.7, g.z) * 10 - 1.5).toFixed(1)); // where it went in, seen by the shooter
+  $('dot').setAttribute('cx', (88 + Math.max(-2.8, Math.min(2.8, g.x)) * 26).toFixed(1)); $('dot').setAttribute('cy', (122 - Math.min(3.7, g.z) * 26.5).toFixed(1)); // where it went in, seen by the shooter. The net is 26 to a foot across and 26.5 up, its middle at 88 and the ice at 126
   const row = (tag, cells) => { const r = document.createElement('tr'); for (const c of cells) { const e = document.createElement(tag); e.textContent = c; r.append(e); } return r; }, pts = (n, a) => n + ' G  ' + a + ' A';
   const line = (a, t) => { const n = M.goals.filter(x => x.who === a).length, s = M.goals.filter(x => x.as.includes(a)).length; return row('td', [t + a.num + ' ' + a.name, pts(n, s)].concat(game && !drill ? [pts((a.g || 0) + n, (a.a || 0) + s)] : [])); };
   $('pts').replaceChildren(row('th', [g.free ? 'Penalty shot' : g.as.length ? '' : 'Unassisted', 'This game'].concat(game && !drill ? [game.career ? 'Career' : 'Season'] : [])), line(g.who, ''), ...g.as.map(a => line(a, 'Assist: ')));
@@ -298,7 +297,7 @@ function summary(only) {
     if (only && g.period !== only) { if (g.who) n[whose(g)]++; continue; } // the score goes on from the periods before
     upto(g.period); const t = whose(g), r = el('tr'), who = el('td');
     if (!g.who) { who.append(el('span', name(g.a)), el('small', g.shot ? 'Penalty shot, ' + NO[g.shot] : 'Penalty, ' + g.kind.toLowerCase())); who.colSpan = 2; r.className = 'call'; r.append(el('td', when(g)), el('td', M.teams[t].def.short), who); out.push(r); continue; }
-    n[t]++; const b = el('b', name(g.who)); if (g.pp) b.append(' ', Object.assign(el('abbr', 'PP'), { title: 'Power play goal' })); if (g.en) b.append(' ', Object.assign(el('abbr', 'EN'), { title: 'Empty net goal' }));
+    n[t]++; const b = el('b', name(g.who)); if (g.pp) b.append(' ', Object.assign(el('abbr', 'PP'), { title: 'Power play goal' })); if (g.sh) b.append(' ', Object.assign(el('abbr', 'SH'), { title: 'Shorthanded goal' })); if (g.en) b.append(' ', Object.assign(el('abbr', 'EN'), { title: 'Empty net goal' }));
     who.append(b, el('small', (g.as.length ? (g.as.length > 1 ? 'Assists: ' : 'Assist: ') + g.as.map(name).join(', ') : g.free ? 'Penalty shot' : 'Unassisted'))); r.append(el('td', when(g)), el('td', M.teams[t].def.short), who, el('td', n[0] + '\u2013' + n[1])); again(r, clips.filter(c => c.g === g), 'Watch it again, ' + name(g.who)); out.push(r);
   }
   if (only) { if (!M.goals.some(g => g.period === only)) { const r = el('tr', '', 'call'), d = el('td', out.length ? 'No goals' : 'No goals or penalties'); d.colSpan = 4; r.append(d); out.unshift(r); } return out; }

@@ -6,6 +6,11 @@ What the game is trying to become. `CLAUDE.md` and the files in `docs/` say how 
 
 Ice hockey for the phone that is easy to pick up: few controls, and a game is over in 5 to 10 minutes at most, so that one always fits in. The person decides when to pass and when to shoot. Everything else the players do by themselves, so the game stands or falls with how believably they do it.
 
+The person doesn't control the players' movements, for two reasons:
+
+1. To keep the controls simple for a touchscreen.
+2. To remove the ability for the person to have the players make unrealistic movements or decisions.
+
 The best feeling in it: taking the other team's defence apart with crisp passing, and scoring.
 
 The worst: a player or a whole team doing something no hockey player would.
