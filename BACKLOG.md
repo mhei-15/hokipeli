@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 59, 'A small summary between periods', on `claude/round-59`, entered 28 Dec 2026 00:24 UTC.
+Nobody. Last round: 59.
 
 The critic's last round was 40, the next is 63, then every fifth again. 45 was left out and 50 moved: the owner wants dumped pucks (round 50), goals to watch again (51, done), the Clear button (52, done), a puck to shoot with (53, done), northern lights for the best gear (54, done), the carrier with open ice (55, done), everything about the swipe from the puck, in target practice and on breakaways (56, done) and for clears and dumps (57, done), then the puck drop on the ice (58, done), a break between periods (59, done: a window over the ice that waits to be told; picture in `lab/between.jpg`, before on the left), practice before every career game (60), a hard career (61) and goalies who play the puck (62) first (27 Dec 2026).
 
