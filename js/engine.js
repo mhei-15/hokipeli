@@ -796,9 +796,9 @@ class Match {
     let sc = pk.shot && pk.shot.by.team === T.id ? pk.shot.by : (last && last.team === T.id ? last : null);
     if (!sc) sc = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b);
     if (pk.shot && !pk.shot.counted) { T.st.shots++; pk.shot.counted = true; } else if (!pk.shot) T.st.shots++;
-    pk.shot = null; this.scored = T.id; const opp = this.teams[1 - T.id], pp = this.up(T) > 0 && opp.box.length > 0; if (this.period <= 3 && pp) { opp.box.shift(); T.st.ppG++; } for (const S of this.teams) if (S.out && (S === opp || this.teams[0].score === this.teams[1].score)) S.back = true;
+    pk.shot = null; this.scored = T.id; const opp = this.teams[1 - T.id], pp = this.up(T) > 0 && opp.box.length > 0, sh = this.up(T) < 0 && T.box.length > 0; /* sh: the mirror of pp, a delayed penalty has nobody in the box yet */ if (this.period <= 3 && pp) { opp.box.shift(); T.st.ppG++; } for (const S of this.teams) if (S.out && (S === opp || this.teams[0].score === this.teams[1].score)) S.back = true;
     const as = (this.touches || []).filter(p => p.team === T.id && p.a !== sc.a).slice(-2).reverse().map(p => p.a);
-    const g = { team: T.id, period: this.period, clock: this.clock, who: sc.a, as: [...new Set(as)], x: pk.x * e, z: pk.z, spot: spot || '', en: !!opp.out }; if (this.phase && this.free) g.free = true; /* off a penalty shot */ if (pp) g.pp = true; if (iron) g.iron = iron; /* in off the post or the bar */ this.goals.push(g); // en: into an empty net, or one the goalie was already leaving
+    const g = { team: T.id, period: this.period, clock: this.clock, who: sc.a, as: [...new Set(as)], x: pk.x * e, z: pk.z, spot: spot || '', en: !!opp.out }; if (this.phase && this.free) g.free = true; /* off a penalty shot */ if (pp) g.pp = true; if (sh) g.sh = true; if (iron) g.iron = iron; /* in off the post or the bar */ this.goals.push(g); // en: into an empty net, or one the goalie was already leaving
     this.whistle('goal', 0, 0); this.teams[1 - T.id].g.sad = this.t; this.emit('goal', { team: T.id, g });
     if (this.period > 3) this.endAfter = true;
   }
