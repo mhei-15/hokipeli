@@ -7,6 +7,9 @@ const { Scene, Governor, copy, watch } = root.Scene3D, { rgb } = root.Stage3D, F
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, hyp = Math.hypot, store = { get(k, d) { try { const v = localStorage.getItem('kaukalo3d.' + k); return v === null ? d : +v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaukalo3d.' + k, v); } catch (e) { } }, drop(k) { try { localStorage.removeItem('kaukalo3d.' + k); } catch (e) { } } };
 const LOOK = { angle: 40, wide: 70 }, LIT = [1, 0.776, 0.161]; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
 const PAN = { soon: 0.4, near: 16, full: 8, edge: 3.5, puck: 3, more: 3, k: 5 }; // it moves over for whoever can be passed to. soon: where they are in so many seconds, near, full: who counts, from so many feet behind the man with the puck a little, from there on wholly, edge, puck: how far inside the picture they and the puck stay, more: how much further to the side it may go than for the puck alone, k: how quickly it follows
+// With the puck in their zone on an upright phone it looks down more steeply and hangs so that the zone fills the screen, or half of it would be empty ice below the play. steep, most: so many degrees more than otherwise, up to so many, net, line: at which height of the picture their goal line is, and
+// their blue line at the lowest, 0 top to 1 bottom. It goes there once the person's team has had the puck so far in (y) for so long (s), sooner deep in than near the line, and back when the puck comes out (out) or they carry it out (from away on, as fast as run). k: how quickly
+const DEEP = { steep: 16, most: 72, net: 0.4, line: 0.8, well: [35, 0.5], in: [27, 1.6], out: 23, away: 45, run: 6, k: 2.4 }, RAD = Math.PI / 180;
 
 class View extends Flat {
   // The canvas on top is empty most of the time, and an empty one is hidden, or the phone lays it over the picture sixty times a second for nothing.
@@ -32,26 +35,40 @@ class View extends Flat {
   event(e, M) { super.event(e, M); if (this.scene) this.scene.hall.event(e, M); }
 
   // ---------- the camera ----------
+  get tilt() { const a = this.look.angle; return (this.deep ? lerp(a, this.steep, this.deep) : a) * RAD; } // how steeply it looks down just now
+  get steep() { const a = this.look.angle; return Math.max(a, Math.min(a + DEEP.steep, DEEP.most)); }
   far() { return Math.max(this.look.wide / (2 * TAN * (this.w / this.h)), 112) / this.zoom; }
   // how far ahead of the middle of the picture the ice is that shows at this height of the screen, 0 top to 1 bottom
-  ahead(at) { const e = this.look.angle * Math.PI / 180, D = this.far(), a = e - Math.atan(TAN * (1 - 2 * at)); return a < 0.06 ? 400 : D * Math.sin(e) / Math.tan(a) - D * Math.cos(e); }
+  ahead(at, e = this.look.angle * RAD) { const D = this.far(), a = e - Math.atan(TAN * (1 - 2 * at)); return a < 0.06 ? 400 : D * Math.sin(e) / Math.tan(a) - D * Math.cos(e); }
   // How far to the side the camera stands: where the puck wants it (at), but no further than lets teammates be seen who are level with the puck or ahead of it. That goes for a loose
   // puck and one on its way as well, so that they are in the picture before somebody has it. If two are too far apart for one picture, it stands between them
   across(M, at) {
-    const T = M.teams[M.user], p = M.puck, c = p.c; if (!T || M.phase || this.zoom > 1.05 || c && c !== T.g && !T.sk.includes(c)) return at; const e = this.look.angle * Math.PI / 180, dir = M.user === 1 ? -1 : 1, D = this.far(), cy = c ? c.y : p.y, half = (y, z) => Math.max(1, D + (y - this.f.y) * Math.cos(e) - z * Math.sin(e)) * TAN * this.w / this.h; let lo = -99, hi = 99;
+    const T = M.teams[M.user], p = M.puck, c = p.c; if (!T || M.phase || this.zoom > 1.05 || c && c !== T.g && !T.sk.includes(c)) return at; const e = this.tilt, dir = M.user === 1 ? -1 : 1, D = this.far(), cy = c ? c.y : p.y, half = (y, z) => Math.max(1, D + (y - this.f.y) * Math.cos(e) - z * Math.sin(e)) * TAN * this.w / this.h; let lo = -99, hi = 99;
     for (const m of T.sk) { if (m === c) continue; const x = m.x + m.vx * PAN.soon, y = m.y + m.vy * PAN.soon, u = clamp(((y - cy) * dir + PAN.near) / (PAN.near - PAN.full), 0, 1); if (!u) continue; const h = half(y, 3) - PAN.edge + (1 - u) * 15; lo = Math.max(lo, x - h); hi = Math.min(hi, x + h); }
     const x = p.x + p.vx * 0.2, h = half(p.y, 0) - PAN.puck - Math.max(0, 70 - this.look.wide) * 0.4 /* with less ice in view they do not all fit, and the puck comes first */, l = Math.max(0, 47 - this.look.wide / 2 + PAN.more); return clamp(clamp(lo > hi ? (lo + hi) / 2 : clamp(at, lo, hi), x - h, x + h), -l, l);
   }
+  // Is it to be over their zone, and how far on its way there is it (deep, 0 to 1)? It starts and stops gently, and does not turn back for a puck that only touches the line
+  settle(M, dt, snap) {
+    const p = M.puck, c = p.c, y = p.y, T = M.teams[0]; if (M.user !== 0 || this.zoom !== 1 || this.h < this.w * 1.2 || M.phase || M.pucks) { this.into = false; this.deep = this.vd = this.stay = 0; return; }
+    if (M.state === 'faceoff' || M.state === 'dead' && M.why === 'goal') this.into = false; // the window of a faceoff lies over the bottom of the picture, and the banner of a goal over the middle
+    else if (M.state === 'play') {
+      if (y < DEEP.out || c && c.team === 1 && y < DEEP.away && c.vy < -DEEP.run) { this.into = false; this.stay = 0; }
+      else if (!T.has) this.stay = 0; else { this.stay += y > DEEP.well[0] ? dt / DEEP.well[1] : y > DEEP.in[0] ? dt / DEEP.in[1] : 0; if (this.stay >= 1 || snap && y > DEEP.well[0]) this.into = true; }
+    } else this.stay = 0;
+    const to = this.into ? 1 : 0; if (snap) { this.deep = to; this.vd = 0; return; } const o = this.deep - to, j = this.vd + DEEP.k * o, q = Math.exp(-DEEP.k * dt); this.deep = to + (o + j * dt) * q; this.vd = (this.vd - DEEP.k * j * dt) * q; if (Math.abs(this.deep - to) < 0.0005 && Math.abs(this.vd) < 0.001) { this.deep = to; this.vd = 0; }
+  }
   camera(M, dt, snap) { // narrower than 65 ft and teammates on the far side are off the screen too often to pass to
     const p = M.puck, dir = M.user === 1 ? -1 : 1, top = this.padT / this.h, bot = this.padB / this.h, mid = this.ahead((1 + top - bot) / 2); let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + 6 - mid + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.4, 0, 10) : 0);
-    const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2); if (snap) this.f.y = ty; /* across() reckons with it */ const tx = this.across(M, clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx)), k = snap ? 1 : 1 - Math.exp(-dt * 3.4);
+    const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2), k = snap ? 1 : 1 - Math.exp(-dt * 3.4); this.settle(M, dt, snap); if (snap) this.f.y = this.hang(ty); /* across() reckons with it */ const tx = this.across(M, clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx));
     if (snap) { this.f.x = tx; this.vx = 0; } else { const o = this.f.x - tx, j = this.vx + PAN.k * o, q = Math.exp(-PAN.k * dt); this.f.x = tx + (o + j * dt) * q; this.vx = (this.vx - PAN.k * j * dt) * q; } // to the side on a spring, which starts and stops gently, or it would jerk when somebody new counts
-    this.f.y = lerp(this.f.y, ty, k); this.cam.x = this.f.x; this.cam.y = this.f.y;
+    this.fy = snap ? ty : lerp(this.fy, ty, k); this.f.y = this.hang(this.fy); this.cam.x = this.f.x; this.cam.y = this.f.y;
   }
+  // y: where it looks when it goes along with the puck. How much of the way from there to over their zone it is
+  hang(y) { if (!this.deep) return y; const e = this.steep * RAD; return lerp(y, Math.min(89 - this.ahead(DEEP.net, e), 25 - this.ahead(DEEP.line, e)), this.deep); }
   // where the camera is, and which way is right, up and forward for it
-  aim() { const e = this.look.angle * Math.PI / 180, D = this.far(), c = Math.cos(e), s = Math.sin(e), sh = this.shake, jx = (Math.random() - 0.5) * sh * 0.4, jy = (Math.random() - 0.5) * sh * 0.4, x = this.f.x + jx, y = this.f.y + jy; return { eye: [x, y - D * c, D * s], at: [x, y, 0], up: [0, s, c], fov: FOV, near: 12, D, e, reach: Math.min(56, this.look.wide * 0.85 + 8), reachY: 88, focus: [this.f.x * 0.4, y + 22, 0] }; }
-  toScreen(x, y, z = 0) { const e = this.look.angle * Math.PI / 180, D = this.far(), c = Math.cos(e), s = Math.sin(e), dy = y - this.f.y, d = Math.max(1, D + dy * c - z * s), F = this.h / 2 / TAN; return [this.w / 2 + (x - this.f.x) * F / d, this.h / 2 - (dy * s + z * c) * F / d, F / d]; }
-  ray(cx, cy) { const e = this.look.angle * Math.PI / 180, D = this.far(), c = Math.cos(e), s = Math.sin(e), F = this.h / 2 / TAN, u = (cx - this.w / 2) / F, v = (this.h / 2 - cy) / F; return { o: [this.f.x, this.f.y - D * c, D * s], d: [u, c + v * s, -s + v * c] }; }
+  aim() { const e = this.tilt, D = this.far(), c = Math.cos(e), s = Math.sin(e), sh = this.shake, jx = (Math.random() - 0.5) * sh * 0.4, jy = (Math.random() - 0.5) * sh * 0.4, x = this.f.x + jx, y = this.f.y + jy; return { eye: [x, y - D * c, D * s], at: [x, y, 0], up: [0, s, c], fov: FOV, near: 12, D, e, reach: Math.min(56, this.look.wide * 0.85 + 8), reachY: 88, focus: [this.f.x * 0.4, y + 22, 0] }; }
+  toScreen(x, y, z = 0) { const e = this.tilt, D = this.far(), c = Math.cos(e), s = Math.sin(e), dy = y - this.f.y, d = Math.max(1, D + dy * c - z * s), F = this.h / 2 / TAN; return [this.w / 2 + (x - this.f.x) * F / d, this.h / 2 - (dy * s + z * c) * F / d, F / d]; }
+  ray(cx, cy) { const e = this.tilt, D = this.far(), c = Math.cos(e), s = Math.sin(e), F = this.h / 2 / TAN, u = (cx - this.w / 2) / F, v = (this.h / 2 - cy) / F; return { o: [this.f.x, this.f.y - D * c, D * s], d: [u, c + v * s, -s + v * c] }; }
   // What a finger means. The game asks for a spot on the ice, but a finger goes to what it sees: a man, who stands up from the ice, or the net
   toWorld(cx, cy) { return this.pick(cx, cy, this.ray(cx, cy), (x, y, z) => this.toScreen(x, y, z)); }
   // ray: from the camera through the finger. P: where a point of the rink is on the screen, and how large a foot is there
@@ -98,6 +115,7 @@ class View extends Flat {
     for (let i = 0; i < 2; i++) if (this.lamp[i] > 0) { const [x, y, k] = this.toScreen(0, i ? 97 : -97, 6), r = 34 * k, a = 0.3 + 0.2 * Math.sin(this.time * 14), s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, `rgba(240,34,44,${a})`); s.addColorStop(1, 'rgba(240,34,44,0)'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); }
   }
 }
+Object.assign(View.prototype, { deep: 0, vd: 0, stay: 0, into: false, fy: 0 });
 // something to draw on that draws nothing
 const NONE = new Proxy({}, { get: () => () => { }, set: () => true });
 
@@ -132,7 +150,7 @@ class Side {
 // Breakaways and the shootout. Where the camera stands, how it gets there and what a finger means are those of js/shotcam.js; it only starts from this view
 // instead of from straight above, and the picture is this one
 class ShotCam extends root.HockeyShotCam {
-  high() { const v = this.v, e = v.look.angle * Math.PI / 180, D = v.far(); return { X: v.f.x, Y: v.f.y - D * Math.cos(e), Z: D * Math.sin(e), tilt: e, yaw: Math.PI / 2, F: this.H / 2 / TAN, oy: this.H / 2 }; }
+  high() { const v = this.v, e = v.tilt, D = v.far(); return { X: v.f.x, Y: v.f.y - D * Math.cos(e), Z: D * Math.sin(e), tilt: e, yaw: Math.PI / 2, F: this.H / 2 / TAN, oy: this.H / 2 }; }
   follow(s, dt, snap, u = 1) { super.follow(s, dt, snap, u); this.way = u * u * (3 - 2 * u); this.B = lerp(SIZE, 1.3, this.way); this.U = UP; this.lite = false; }
   // on its way back up a finger means what it means in the game: a man, the net, or a spot on the ice
   point(sx, sy, e) {
