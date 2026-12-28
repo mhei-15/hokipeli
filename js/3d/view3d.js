@@ -8,8 +8,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b
 const LOOK = { angle: 40, wide: 70 }, LIT = [1, 0.776, 0.161]; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
 const PAN = { soon: 0.4, near: 16, full: 8, edge: 3.5, puck: 3, more: 3, k: 5 }; // it moves over for whoever can be passed to. soon: where they are in so many seconds, near, full: who counts, from so many feet behind the man with the puck a little, from there on wholly, edge, puck: how far inside the picture they and the puck stay, more: how much further to the side it may go than for the puck alone, k: how quickly it follows
 // With the puck in their zone on an upright phone it looks down more steeply and hangs so that the zone fills the screen, or half of it would be empty ice below the play. steep, most: so many degrees more than otherwise, up to so many, net, line: at which height of the picture their goal line is, and
-// their blue line at the lowest, 0 top to 1 bottom. It goes there once the person's team has had the puck so far in (y) for so long (s), sooner deep in than near the line, and back when the puck comes out (out), theirs a little before (soon, s), or they carry it out (from away on, as fast as run). k: how quickly, joy: after a goal, out from under its banner
-const DEEP = { steep: 16, most: 72, net: 0.4, line: 0.8, well: [35, 0.5], in: [27, 1.6], out: 23, soon: 0.5, away: 45, run: 6, k: 2.4, joy: 4 }, RAD = Math.PI / 180;
+// their blue line at the lowest, 0 top to 1 bottom. It goes there once the person's team has had the puck so far in (y) for so long (s), sooner deep in than near the line, and back when the puck comes out (out), theirs a little before (soon, s), or they carry it out (from away on, as fast as run). k: how quickly, joy: after a goal, out from under its banner, free: so many pixels below the score the goal line stays, whatever the screen and the slider
+const DEEP = { steep: 16, most: 72, net: 0.4, line: 0.8, well: [35, 0.5], in: [27, 1], out: 23, soon: 0.5, away: 45, run: 6, k: 2.4, joy: 4, free: 64 }, RAD = Math.PI / 180;
 
 class View extends Flat {
   // The canvas on top is empty most of the time, and an empty one is hidden, or the phone lays it over the picture sixty times a second for nothing.
@@ -49,7 +49,7 @@ class View extends Flat {
   }
   // Is it to be over their zone, and how far on its way there is it (deep, 0 to 1)? It starts and stops gently, and does not turn back for a puck that only touches the line
   settle(M, dt, snap) {
-    const p = M.puck, c = p.c, y = p.y, T = M.teams[0]; let goal = false; if (M.user !== 0 || this.zoom !== 1 || this.h < this.w * 1.2 || M.phase || M.pucks) { this.into = false; this.deep = this.vd = this.stay = 0; return; }
+    const p = M.puck, c = p.c, y = p.y, T = M.teams[0]; let goal = false; if (M.user !== 0 || this.rerun || this.zoom !== 1 || this.h < this.w * 1.2 || M.phase || M.pucks) { this.into = false; this.deep = this.vd = this.stay = 0; return; }
     if (M.state === 'faceoff' || M.state === 'dead' && M.why === 'goal') { this.into = false; goal = true; } // the window of a faceoff lies over the bottom of the picture, and the banner of a goal over the middle
     else if (M.state === 'play') {
       if (y < DEEP.out || !T.has && y + p.vy * DEEP.soon < DEEP.out || c && c.team === 1 && y < DEEP.away && c.vy < -DEEP.run) { this.into = false; this.stay = 0; }
@@ -64,7 +64,7 @@ class View extends Flat {
     this.fy = snap ? ty : lerp(this.fy, ty, k); this.f.y = this.hang(this.fy); this.cam.x = this.f.x; this.cam.y = this.f.y;
   }
   // y: where it looks when it goes along with the puck. How much of the way from there to over their zone it is
-  hang(y) { if (!this.deep) return y; const e = this.steep * RAD; return lerp(y, Math.min(89 - this.ahead(DEEP.net, e), 25 - this.ahead(DEEP.line, e)), this.deep); }
+  hang(y) { if (!this.deep) return y; const e = this.steep * RAD; return lerp(y, Math.max(Math.min(89 - this.ahead(DEEP.net, e), 25 - this.ahead(DEEP.line, e)), 89 - this.ahead((this.padT + DEEP.free) / this.h, e)), this.deep); }
   // where the camera is, and which way is right, up and forward for it
   aim() { const e = this.tilt, D = this.far(), c = Math.cos(e), s = Math.sin(e), sh = this.shake, jx = (Math.random() - 0.5) * sh * 0.4, jy = (Math.random() - 0.5) * sh * 0.4, x = this.f.x + jx, y = this.f.y + jy; return { eye: [x, y - D * c, D * s], at: [x, y, 0], up: [0, s, c], fov: FOV, near: 12, D, e, reach: Math.min(56, this.look.wide * 0.85 + 8), reachY: 88, focus: [this.f.x * 0.4, y + 22, 0] }; }
   toScreen(x, y, z = 0) { const e = this.tilt, D = this.far(), c = Math.cos(e), s = Math.sin(e), dy = y - this.f.y, d = Math.max(1, D + dy * c - z * s), F = this.h / 2 / TAN; return [this.w / 2 + (x - this.f.x) * F / d, this.h / 2 - (dy * s + z * c) * F / d, F / d]; }
@@ -115,7 +115,7 @@ class View extends Flat {
     for (let i = 0; i < 2; i++) if (this.lamp[i] > 0) { const [x, y, k] = this.toScreen(0, i ? 97 : -97, 6), r = 34 * k, a = 0.3 + 0.2 * Math.sin(this.time * 14), s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, `rgba(240,34,44,${a})`); s.addColorStop(1, 'rgba(240,34,44,0)'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); }
   }
 }
-Object.assign(View.prototype, { deep: 0, vd: 0, stay: 0, into: false, fy: 0 });
+Object.assign(View.prototype, { deep: 0, vd: 0, stay: 0, into: false, fy: 0, rerun: false });
 // something to draw on that draws nothing
 const NONE = new Proxy({}, { get: () => () => { }, set: () => true });
 

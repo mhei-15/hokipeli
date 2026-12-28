@@ -154,7 +154,7 @@ function after() {
 // again with the same taps, and slowed down around the shot. It is shown from the TV camera at the side, from behind the net, or from above.
 // Big saves get one too, at the next whistle, as play often goes on: the copy and the taps are put by when it happens (gem). In the shootout every save does.
 // All of them are kept until the result is left, to be watched again from there.
-function film(R, dt, frame, fr, hot, snap) { if (rep.side) { side.camera(R, dt, rep.e, hot, snap, rep.back, rep.iron && !snap && R === rep.M && rep.n > rep.key - 34); if (!snap) side.draw(R, frame, fr); } else { view.camera(R, dt, snap); if (!snap) view.draw(R, frame, fr, false); } }
+function film(R, dt, frame, fr, hot, snap) { if (rep.side) { side.camera(R, dt, rep.e, hot, snap, rep.back, rep.iron && !snap && R === rep.M && rep.n > rep.key - 34); if (!snap) side.draw(R, frame, fr); } else { view.rerun = true; /* a replay is seen from the usual camera, wherever the puck is */ view.camera(R, dt, snap); view.rerun = false; if (!snap) view.draw(R, frame, fr, false); } }
 let n = 0, tape = [], taps = [], shotN = 0, repT = 0, rep = null;
 // clip: one goal or save: a copy of the match (m, after n steps), the taps from there on, when the shot and the goal were (shot, key) and at which net (e). Its copy is copied again whenever it is shown.
 // clips: those of this game, in the order in which they came. clip alone: the latest, whose taps are still being noted
