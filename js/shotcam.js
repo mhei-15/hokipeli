@@ -77,7 +77,7 @@ class ShotCam extends root.HockeySide {
   cues(M, s, dt) {
     const g = this.g, c = s.cue, e = s.e, ring = (x, z, r, w, col) => { const p = this.P(x, 89 * e, z * this.U); g.beginPath(); g.arc(p[0], p[1], r * p[2], 0, TAU); g.lineWidth = w * p[2]; g.strokeStyle = col; g.stroke(); return p; };
     if (c && !s.me && !s.over) { const a = M.t - c.t0, u = Math.max(0, 1 - a / (c.len * 0.75)), al = clamp(a / 0.08, 0, 1), r = 0.5 + u * 1.3, x = c.x + c.ex * u, z = Math.max(0.35, c.z + c.ez * u); ring(x, z, r, 0.3, `rgba(16,20,26,${0.55 * al})`); const p = ring(x, z, r, 0.17, `rgba(255,214,64,${al})`); g.fillStyle = `rgba(255,214,64,${0.22 * al})`; g.beginPath(); g.arc(p[0], p[1], r * p[2], 0, TAU); g.fill(); }
-    const m = this.mark; if (m && (m.t += dt) < 0.4) { const u = 1 - m.t / 0.4; if (m.z === undefined) { const p = this.P(m.x, m.y, 0); g.strokeStyle = `rgba(17,24,32,${u})`; g.lineWidth = 0.22 * p[2]; g.beginPath(); for (const o of [0, 0.9]) { g.moveTo(p[0] + (o - 0.5) * m.s * p[2], p[1] - 0.8 * p[2]); g.lineTo(p[0] + (o + 0.3) * m.s * p[2], p[1]); g.lineTo(p[0] + (o - 0.5) * m.s * p[2], p[1] + 0.8 * p[2]); } g.stroke(); } else { ring(m.x, m.z, 0.45 + u * 0.5, 0.26, `rgba(255,255,255,${u})`); ring(m.x, m.z, 0.45 + u * 0.5, 0.13, `rgba(208,32,46,${u})`); } } else this.mark = null;
+    const m = this.mark; if (m && (m.t += dt) < 0.4) { const u = 1 - m.t / 0.4; ring(m.x, m.z, 0.45 + u * 0.5, 0.26, `rgba(255,255,255,${u})`); ring(m.x, m.z, 0.45 + u * 0.5, 0.13, `rgba(208,32,46,${u})`); } else this.mark = null;
   }
 }
 root.HockeyShotCam = ShotCam;
