@@ -1,6 +1,6 @@
 // Tired legs: how long shifts are and how they end, stays in the own zone, and whether a line change follows once the puck is out ("out, and then a line change", VISION.md). Shifts are counted in every situation, but not those an intermission ends; the times and what follows a puck brought out only at even strength.
 // Usage: shifts.js <games> <first seed> [level|ai]. ai: two computers at full strength, both counted; with a level an ordinary person's bot is team 0, his numbers marked "you: ". RAW=1 and shifts.js sum <files> add up runs made side by side
-for (const f of ['engine', 'spots', 'ai', 'teams', 'solo']) require('../js/' + f + '.js');
+for (const f of ['engine', 'spots', 'ai', 'teams', 'solo']) require((process.env.GAME ? require('path').resolve(process.env.GAME) : '..') + '/js/' + f + '.js');
 const H = Hockey, hyp = Math.hypot, N = +process.argv[2] || 12, S0 = +(process.argv[3] || 1), AI = (process.argv[4] || 'ai') === 'ai'; let R = {}, A = {}, n = 0;
 const add = (k, v = 1) => R[k] = (R[k] || 0) + v, put = (k, v) => (A[k] = A[k] || []).push(Math.round(v * 10) / 10);
 if (process.argv[2] === 'sum') { for (const f of process.argv.slice(3)) { const z = JSON.parse(require('fs').readFileSync(f, 'utf8').trim().split('\n').pop()); n += z.n; for (const k in z.R) add(k, z.R[k]); for (const k in z.A) A[k] = (A[k] || []).concat(z.A[k]); } show(); process.exit(); }
