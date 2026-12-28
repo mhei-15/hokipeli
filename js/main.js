@@ -425,8 +425,20 @@ addEventListener('keydown', e => { if (e.target.matches && e.target.matches('inp
 const faces = [], seg = (id, key, fn) => { const el = $(id), show = () => { for (const b of el.children) b.setAttribute('aria-pressed', +b.dataset.v === opts[key]); }; faces.push(show); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const was = HockeyLook.at(el); opts[key] = +b.dataset.v; store.set(key, opts[key]); fn && fn(opts[key]); for (const f of faces) f(); HockeyLook.slide(el, was); }); show(); };
 seg('len', 'len'); seg('lvl', 'lvl');
 document.addEventListener('click', e => { if (e.target.closest('.sheet button, #office button, #career button') && sound.ctx && sound.ctx.state === 'running') sound.play('press', 0.35); }, true); // the buttons of the screens click, once there is sound at all: they never start it
-for (const b of document.querySelectorAll('.help')) b.onclick = () => screen('howto'); // from the menu and from the pause screen
-$('back').onclick = () => screen(mode === 'paused' ? 'paused' : 'menu');
+// How to play, in three parts: the one somebody comes from is up. Done leads back to the very page they were on, as far down as they were
+let helped = null;
+const part = v => { for (const b of $('htabs').children) b.setAttribute('aria-pressed', b.dataset.v === v); for (const p of ['controls', 'career', 'season']) $('h-' + p).hidden = p !== v; };
+function howto(v) {
+  const from = ['paused', 'office', 'career'].find(id => !$(id).hidden) || 'menu', of = from === 'career' ? climber : from === 'office' ? office : null; helped = { from, of, S: of && of.S, top: $(from).scrollTop };
+  $('h-career').innerHTML = climber.rules(); part(v); screen('howto'); $('howto').scrollTop = 0;
+}
+for (const b of document.querySelectorAll('.help')) b.onclick = () => howto('controls'); // from the menu and from the pause screen
+$('htabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const was = HockeyLook.at($('htabs')); part(b.dataset.v); HockeyLook.slide($('htabs'), was); };
+$('back').onclick = () => {
+  const h = helped || { from: mode === 'paused' ? 'paused' : 'menu', top: 0 }; helped = null; screen(h.from);
+  if (h.of && h.of.S !== h.S) { if (h.of.S) theme(h.of === climber ? HockeyClimb.team(climber.S) : HockeyLeague.def(office.club)); h.of.show(); } // a save has come from the store meanwhile
+  $(h.from).scrollTop = h.top;
+};
 seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0 || M.teams.every(T => T.person)) return; /* two people always have them */ past.edge(M); if (v && !M.lv) M.level(level(), true); if (!v && M.solo && !M.phase) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); if (M.state === 'play') snap(); /* a goal may fall before the next one is due */ if (!M.phase) up(); }); /* a penalty shot is played to its end */ const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
 function play(user, men, pair, of) { sound.start(); duel = null; mode = 'play'; drill = men ? new HockeyPower.Power({ men, of, edge: m => past.edge(m) }) : null; begin(user, pair); if (men) call('5 on ' + (5 - men), 1.6); screen(null); view.camera(M, 0, true); }
 function pause() {
@@ -459,9 +471,9 @@ if (window.visualViewport) { const V = visualViewport, up = () => { const k = $(
 // To make room for its keyboard an iPhone pushes the whole page up, and may leave it there when the keyboard has gone: everything looks right, but every tap hits what is below the finger until the game is started again. The page itself never scrolls, so it is simply put back
 const flush = () => { const a = document.activeElement; if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) scrollTo(0, 0); }; addEventListener('focusout', () => { for (const t of [60, 500]) setTimeout(flush, t); }); addEventListener('pageshow', flush); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(flush, 60); }); addEventListener('resize', () => setTimeout(flush, 60));
 function openOffice() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('office'); office.show(); }
-const office = new HockeyOffice($('office'), { theme, open: () => { sound.start(); openOffice(); }, exit: () => menu(), playing: () => !!game, changed: () => { if (!$('office').hidden) theme(HockeyLeague.def(office.club)); else came(); }, play: m => { game = m; play(0); } });
+const office = new HockeyOffice($('office'), { theme, open: () => { sound.start(); openOffice(); }, exit: () => menu(), playing: () => !!game, changed: () => { if (!$('office').hidden) theme(HockeyLeague.def(office.club)); else came(); }, play: m => { game = m; play(0); }, help: howto });
 function openCareer() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('career'); if (climber.S) theme(HockeyClimb.team(climber.S)); climber.show(); }
-const climber = new HockeyClimber($('career'), { theme, open: () => { sound.start(); openCareer(); }, exit: () => menu(), playing: () => !!game, changed: () => came(), noise: (k, v, rate) => { if (sound.ctx && sound.ctx.state === 'running') sound.play(k, v, 0, rate, 0.15); }, play: m => { game = m; m.drill ? { power: () => play(0, 1, null, 3), shootout: () => shootout(null, true, m), target: () => targets(m) }[m.drill]() : play(0); } });
+const climber = new HockeyClimber($('career'), { theme, open: () => { sound.start(); openCareer(); }, exit: () => menu(), playing: () => !!game, changed: () => came(), help: howto, noise: (k, v, rate) => { if (sound.ctx && sound.ctx.state === 'running') sound.play(k, v, 0, rate, 0.15); }, play: m => { game = m; m.drill ? { power: () => play(0, 1, null, 3), shootout: () => shootout(null, true, m), target: () => targets(m) }[m.drill]() : play(0); } });
 const came = () => { if (mode === 'menu' && $('office').hidden && $('career').hidden) front.arrived(); }; // a save has come from the store
 const front = new HockeyFront({ store, office, climber, fit, club: own, team: () => theme(HockeyClimb.team(climber.S)), quick: () => { game = null; play(0); } });
 const back = () => game.career ? openCareer() : openOffice(); // from a game to where it was chosen

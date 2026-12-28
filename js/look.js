@@ -43,5 +43,13 @@ function slide(box, from) {
   const p = root.document.createElement('i'); p.className = 'puck'; p.style.cssText = `left:${to.x}px;width:${to.w}px;top:${b.offsetTop}px;height:${b.offsetHeight}px`; box.append(p); box.classList.add('sliding');
   p.animate([{ transform: `translateX(${from.x - to.x}px) scaleX(${from.w / to.w})` }, { transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' }); setTimeout(() => { p.remove(); if (!box.querySelector('.puck')) box.classList.remove('sliding'); }, 200);
 }
-root.HockeyLook = { flag, wear, sweater, BADGES, grade, badge, slide, at, apart };
+// The small '?' in the header of the career and the season, to How to play
+const help = '<button data-do="help" class="q" aria-label="How to play">?</button>';
+// How wide the longest word of a name is, in ems of the titles: the styles make the name smaller where it would be broken in the middle of a word
+let pen;
+function long(name) {
+  pen = pen || root.document.createElement('canvas').getContext('2d'); pen.font = 'italic 900 100px ' + getComputedStyle(root.document.documentElement).getPropertyValue('--big');
+  return +(Math.max(...String(name).split(' ').map(w => pen.measureText(w).width)) / 100 * 1.04).toFixed(2);
+}
+root.HockeyLook = { flag, wear, sweater, BADGES, grade, badge, slide, at, apart, help, long };
 })(window);
