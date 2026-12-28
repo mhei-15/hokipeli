@@ -133,7 +133,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 /* The season */
 :is(#office,#career){position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;--side:max(16px,calc(50vw - 340px),env(safe-area-inset-left),env(safe-area-inset-right));padding:0 var(--side) max(28px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 :is(#office,#career) header{position:relative;z-index:3;display:flex;align-items:center;gap:12px;background:var(--club);color:var(--club-ink);margin:0 calc(var(--side)*-1) 16px;padding:max(12px,env(safe-area-inset-top)) var(--side) 26px;box-shadow:inset 0 -6px var(--club),inset 0 -14px var(--club2)}:is(#office,#career) header.plain{background:var(--blue);color:#fff;box-shadow:inset 0 -6px var(--blue),inset 0 -14px #fff}
-:is(#office,#career) header>div{flex:1;min-width:0;container-type:inline-size}:is(#office,#career) h2{font:italic 900 52px/.9 var(--big);font-size:min(52px,100cqw / var(--em,1));margin:0;overflow-wrap:anywhere}:is(#office,#career) header p{margin:4px 0 0;font-weight:600}
+:is(#office,#career) header>div{flex:1;min-width:0;container-type:inline-size}:is(#office,#career) h2{font:italic 900 52px/.9 var(--big);margin:0;overflow-wrap:anywhere}@supports (width:1cqw){:is(#office,#career) h2{font-size:min(52px,100cqw / var(--em,1))}}/* only where the unit is known: elsewhere the whole value would be dropped, and the name come out small */:is(#office,#career) header p{margin:4px 0 0;font-weight:600}
 .x{width:46px;height:46px;border-radius:50%;background:var(--puck);color:#fff;display:grid;place-items:center;flex:none;box-shadow:inset 0 2px #46515e,inset 0 -3px #000}.x:active{transform:scale(.94)}
 .q{width:44px;height:46px;flex:none;display:grid;place-items:center;position:relative;z-index:0;margin-right:-6px;font:italic 900 25px/1 var(--big)}.q::before{content:"";position:absolute;width:32px;height:32px;border-radius:50%;border:2px solid currentColor;z-index:-1}.q:active{transform:scale(.94)}
 :is(#office,#career) nav{margin-bottom:18px;position:sticky;top:max(4px,env(safe-area-inset-top));z-index:2}:is(#office,#career) nav::before{content:"";position:absolute;left:-4px;right:-4px;bottom:100%;height:max(4px,env(safe-area-inset-top));background:var(--ice)}:is(#office,#career) nav button{flex:1;font-size:15px;padding:0 2px}:is(#office,#career) main{position:relative}:is(#office,#career) main.new{animation:come .19s cubic-bezier(.2,.9,.3,1)}@keyframes come{from{transform:translateX(var(--way,12px))}}
@@ -316,7 +316,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 </div>
 <dl id="h-career" hidden></dl>
 <dl id="h-season" hidden>
-<dt>Points</dt><dd>Three for a win, two in overtime, one for losing there.</dd>
+<dt>Points</dt><dd>Three for a win, two in overtime, one for losing there. The top eight make the playoffs.</dd>
 <dt>Chemistry</dt><dd>Cleaner passes and quicker support.</dd>
 <dt>Lines</dt><dd>The first line and pair play the power play, the third line kills penalties.</dd>
 <dt>Late in a game</dt><dd>The score decides how your team plays, whatever you picked.</dd>
