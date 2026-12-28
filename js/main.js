@@ -250,7 +250,7 @@ function covers() { const [x, y] = view.toScreen(M.puck.x, M.puck.y, 0); if (y <
 // Stuck in the own zone, and tired: a bar under the name and the score of that team, whichever it is. It goes away a moment after they have got the puck out
 let worn = null; // { M, t: which team, v: how much is left, at: when they were last seen stuck }
 function legs() {
-  let t = 0, v = null; for (const i of [0, 1]) { const x = M.legs(M.teams[i]); if (x !== null) { t = i; v = x; } }
+  let t = 0, v = null; for (const i of [0, 1]) { const x = M.stamina(M.teams[i]); if (x !== null) { t = i; v = x; } }
   if (v !== null) worn = { M, t, v, at: M.t }; else if (worn && (worn.M !== M || M.state !== 'play' || M.t - worn.at > 1.2 || M.t < worn.at)) worn = null;
   cls('legs', 'off', !worn); if (!worn) return; const a = $('n' + worn.t), b = $('s' + worn.t), x = a.offsetLeft, w = b.offsetLeft + b.offsetWidth - x, e = $('legs'); if (shown.legs !== x + ' ' + w) { shown.legs = x + ' ' + w; e.style.left = x + 'px'; e.style.width = w + 'px'; }
   const k = Math.round(worn.v * 200) / 200; if (shown.legsK !== k) { shown.legsK = k; e.firstElementChild.style.transform = `scaleX(${k})`; } cls('legs', 'mid', k <= 0.6 && k > 0.3); cls('legs', 'low', k <= 0.3);

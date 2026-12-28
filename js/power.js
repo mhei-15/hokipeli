@@ -13,7 +13,7 @@ class Power {
   // the next one, from the coming faceoff
   next(M) {
     if (M.t) this.edge(M); const O = M.teams[1], L = O.def.lines, D = O.def.pairs, men = [L[L.length - 1][0], D[D.length - 1][1]], s = ++this.tries % 2 ? -1 : 1; this.over = 0; this.from = -1;
-    O.box = men.slice(0, this.men).map(a => ({ a, kind: '', t: M.minor })); for (const T of M.teams) { T.score = 0; for (const p of T.all) p.shT = 0; } M.why = ''; M.offender = -1; M.next = [22 * s, 69 * M.teams[0].dir];
+    O.box = men.slice(0, this.men).map(a => ({ a, kind: '', t: M.minor })); for (const T of M.teams) { T.score = 0; T.rest = []; for (const p of T.all) p.shT = 0; } M.why = ''; M.offender = -1; M.next = [22 * s, 69 * M.teams[0].dir];
   }
   // one of those that are counted is over. After the last one the match is left as it is, for whoever shows the result
   end(M, how, who) { this.log.push({ how, say: SAY[how] || 'Stopped', who: who || null, t: this.from < 0 ? 0 : M.t - this.from }); if (this.log.length < this.of) this.next(M); else this.done = true; }
