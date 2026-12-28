@@ -627,7 +627,7 @@ const AI = {
     const hold = !X.M.puck.c && !(X.M.puck.pass && X.M.puck.pass.to) && X.M.puck.last && X.M.puck.last.team === X.T.id && !X.M.puck.dump && X.T.wasIn; // loose, but theirs a moment ago: no backing out before the others really have it
     const { M, T, px, py, s, O } = X, me = X.me, taken = new Set(), tac = X.push, push = tac === 1 && T.post > 1.2 /* on the way to it */, trap = tac === 0;
     const ff = [...F], g = M.puck.c, wait = g && g.pos === 'G' && M.crease(g) && M.t - g.heldT < (tac === 2 ? 1.2 : 2.6); // running at a goalie in his crease only makes him cover it, so they hang back at first
-    if (!busy) { ff.sort((a, b) => { const q = p => hyp(me(p).x - px, me(p).y - py) - (T.press === p ? 6 : 0); return q(a) - q(b); }); const f1 = ff.shift(); T.press = f1;
+    if (!busy) { ff.sort((a, b) => { const q = p => hyp(me(p).x - px, me(p).y - py) - (T.press === p ? 6 : 0) + clamp((p.shT - 24) * 0.8, 0, 16) + (p.sub ? 30 : 0); /* rather somebody rested, so that the others can change */ return q(a) - q(b); }); const f1 = ff.shift(); T.press = f1;
       if (wait) { const l = me(f1), q = me(g), dx = l.x - q.x, dy = Math.min(l.y - q.y, -6), w = hyp(dx, dy); this.go(X, f1, q.x + dx / w * 20, q.y + dy / w * 20, 0.75, 'stand off'); }
       else this.pressure(X, f1, true, 'F1 forecheck'); }
     if (tac === 2) { T.hunt = T.play === 2; for (const p of F) p.hunt = true; if (busy) busy.hunt = true; }
