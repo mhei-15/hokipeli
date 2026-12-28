@@ -8,8 +8,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b
 const LOOK = { angle: 40, wide: 70 }, LIT = [1, 0.776, 0.161]; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
 const PAN = { soon: 0.4, near: 16, full: 8, edge: 3.5, puck: 3, more: 3, k: 5 }; // it moves over for whoever can be passed to. soon: where they are in so many seconds, near, full: who counts, from so many feet behind the man with the puck a little, from there on wholly, edge, puck: how far inside the picture they and the puck stay, more: how much further to the side it may go than for the puck alone, k: how quickly it follows
 // With the puck in their zone on an upright phone it looks down more steeply and hangs so that the zone fills the screen, or half of it would be empty ice below the play. steep, most: so many degrees more than otherwise, up to so many, net, line: at which height of the picture their goal line is, and
-// their blue line at the lowest, 0 top to 1 bottom. It goes there once the person's team has had the puck so far in (y) for so long (s), sooner deep in than near the line, and back when the puck comes out (out) or they carry it out (from away on, as fast as run). k: how quickly
-const DEEP = { steep: 16, most: 72, net: 0.4, line: 0.8, well: [35, 0.5], in: [27, 1.6], out: 23, away: 45, run: 6, k: 2.4 }, RAD = Math.PI / 180;
+// their blue line at the lowest, 0 top to 1 bottom. It goes there once the person's team has had the puck so far in (y) for so long (s), sooner deep in than near the line, and back when the puck comes out (out), theirs a little before (soon, s), or they carry it out (from away on, as fast as run). k: how quickly, joy: after a goal, out from under its banner
+const DEEP = { steep: 16, most: 72, net: 0.4, line: 0.8, well: [35, 0.5], in: [27, 1.6], out: 23, soon: 0.5, away: 45, run: 6, k: 2.4, joy: 4 }, RAD = Math.PI / 180;
 
 class View extends Flat {
   // The canvas on top is empty most of the time, and an empty one is hidden, or the phone lays it over the picture sixty times a second for nothing.
@@ -49,13 +49,13 @@ class View extends Flat {
   }
   // Is it to be over their zone, and how far on its way there is it (deep, 0 to 1)? It starts and stops gently, and does not turn back for a puck that only touches the line
   settle(M, dt, snap) {
-    const p = M.puck, c = p.c, y = p.y, T = M.teams[0]; if (M.user !== 0 || this.zoom !== 1 || this.h < this.w * 1.2 || M.phase || M.pucks) { this.into = false; this.deep = this.vd = this.stay = 0; return; }
-    if (M.state === 'faceoff' || M.state === 'dead' && M.why === 'goal') this.into = false; // the window of a faceoff lies over the bottom of the picture, and the banner of a goal over the middle
+    const p = M.puck, c = p.c, y = p.y, T = M.teams[0]; let goal = false; if (M.user !== 0 || this.zoom !== 1 || this.h < this.w * 1.2 || M.phase || M.pucks) { this.into = false; this.deep = this.vd = this.stay = 0; return; }
+    if (M.state === 'faceoff' || M.state === 'dead' && M.why === 'goal') { this.into = false; goal = true; } // the window of a faceoff lies over the bottom of the picture, and the banner of a goal over the middle
     else if (M.state === 'play') {
-      if (y < DEEP.out || c && c.team === 1 && y < DEEP.away && c.vy < -DEEP.run) { this.into = false; this.stay = 0; }
+      if (y < DEEP.out || !T.has && y + p.vy * DEEP.soon < DEEP.out || c && c.team === 1 && y < DEEP.away && c.vy < -DEEP.run) { this.into = false; this.stay = 0; }
       else if (!T.has) this.stay = 0; else { this.stay += y > DEEP.well[0] ? dt / DEEP.well[1] : y > DEEP.in[0] ? dt / DEEP.in[1] : 0; if (this.stay >= 1 || snap && y > DEEP.well[0]) this.into = true; }
     } else this.stay = 0;
-    const to = this.into ? 1 : 0; if (snap) { this.deep = to; this.vd = 0; return; } const o = this.deep - to, j = this.vd + DEEP.k * o, q = Math.exp(-DEEP.k * dt); this.deep = to + (o + j * dt) * q; this.vd = (this.vd - DEEP.k * j * dt) * q; if (Math.abs(this.deep - to) < 0.0005 && Math.abs(this.vd) < 0.001) { this.deep = to; this.vd = 0; }
+    const to = this.into ? 1 : 0, k = goal ? DEEP.joy : DEEP.k; if (snap) { this.deep = to; this.vd = 0; return; } const o = this.deep - to, j = this.vd + k * o, q = Math.exp(-k * dt); this.deep = to + (o + j * dt) * q; this.vd = (this.vd - k * j * dt) * q; if (Math.abs(this.deep - to) < 0.0005 && Math.abs(this.vd) < 0.001) { this.deep = to; this.vd = 0; }
   }
   camera(M, dt, snap) { // narrower than 65 ft and teammates on the far side are off the screen too often to pass to
     const p = M.puck, dir = M.user === 1 ? -1 : 1, top = this.padT / this.h, bot = this.padB / this.h, mid = this.ahead((1 + top - bot) / 2); let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + 6 - mid + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.4, 0, 10) : 0);
