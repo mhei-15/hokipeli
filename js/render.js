@@ -155,7 +155,7 @@ class View {
 
   // ---------- the officials ----------
   // Two linesmen on the blue lines and two referees, one deep at each end. They are only drawn: the engine knows nothing of them, so nothing can hit
-  // them. They keep to the boards, out of the way of play, and a linesman drops the puck.
+  // them. They keep to the boards, out of the way of play, and a linesman drops the puck (drops, see HockeyBody.dropping()): always from the right, as in the window.
   men(M, dt) {
     // every way of drawing comes by here once a frame, so this is where the ice is painted for the end it is seen from
     const turned = !!root.HockeyTurn && root.HockeyTurn.is(M); if (turned !== !!this.turned) { this.turned = turned; this.paintIce(); }
@@ -164,7 +164,7 @@ class View {
     const pk = M.puck, fo = M.state === 'faceoff' && M.fo, free = M.free && M.state === 'dead' && !M.phase; if (!free) this.says = null; else if (!this.says) { const R = this.crew.filter(o => o.ref), o = R.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), l = hyp(pk.x, pk.y) || 1, x = pk.x * (1 - 9 / l) + (o.x < pk.x ? -7 : 7), y = pk.y * (1 - 9 / l), m = Math.min(1, 20 / (hyp(x - o.x, y - o.y) || 1)); this.says = { o, x: lerp(o.x, x, m), y: lerp(o.y, y, m) }; }
     for (const o of this.crew) {
       const e = o.e, far = pk.y * e; let x, y; if (o.ref) { x = -e * 38; y = e * (far > 8 ? 81 : clamp(far + 42, 12, 74)); if (hyp(pk.x - x, pk.y - y) < 17) y = e * (pk.y * e > 74 ? 60 : 88); }
-      else { x = e * 39.6; y = e * (far > 14 ? 23 : clamp(far + 16, 3, 23)); if (hyp(pk.x - x, pk.y - y) < 11) y -= e * 9; if (fo && (fo[1] * e > 0 || fo[1] === 0 && e > 0)) { x = fo[0] + (fo[0] > 0 ? -4.4 : 4.4); y = fo[1]; } }
+      else { x = e * 39.6; y = e * (far > 14 ? 23 : clamp(far + 16, 3, 23)); if (hyp(pk.x - x, pk.y - y) < 11) y -= e * 9; if (fo && (fo[1] * e > 0 || fo[1] === 0 && e > 0)) { x = fo[0] + root.HockeyBody.DROP.from; y = fo[1]; o.drops = true; o.a.left = true; /* he holds it out with the hand on the side of the camera behind the person */ } else o.drops = o.drops && !fo && !!root.HockeyBody.dropping(M); }
       o.point = free && this.says.o === o; if (o.point) { ({ x, y } = this.says); o.to = Math.atan2(-o.y, -o.x); } const b = board(x, y); if (b.d < 2.4) { x += b.nx * (2.4 - b.d); y += b.ny * (2.4 - b.d); } if (o.fresh || fo && !o.fo) { o.x = x; o.y = y; o.vx = o.vy = 0; o.fresh = 0; o.face = o.hip = Math.atan2(pk.y - y, pk.x - x); this.rigs.delete(o); this.feet.delete(o); } o.fo = !!fo; if (!(dt > 0)) continue;
       // skates there without hurry, faster the further behind he is, and steps round the players
       const dx = x - o.x, dy = y - o.y, d = hyp(dx, dy) || 1, rest = d < (o.still ? 5 : 1.2); o.still = rest; let v = rest ? 0 : Math.min(d * 1.5, 23), wx = dx / d * v, wy = dy / d * v; for (const p of M.players) { const ax = o.x - p.x, ay = o.y - p.y, l = hyp(ax, ay) || 1; if (l < 6) { wx += ax / l * (6 - l) * 5; wy += ay / l * (6 - l) * 5; } } const ac = 20 * dt, ux = clamp(wx - o.vx, -ac, ac), uy = clamp(wy - o.vy, -ac, ac); o.vx += ux; o.vy += uy; o.x += o.vx * dt; o.y += o.vy * dt; const k = 1 - Math.exp(-dt * 8); o.ax += (ux / dt - o.ax) * k; o.ay += (uy / dt - o.ay) * k;
@@ -192,7 +192,7 @@ class View {
   burst(x, y, vx, vy, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random() * sp; this.parts.push({ x, y, vx: vx + Math.cos(a) * s, vy: vy + Math.sin(a) * s, t: 0, l: 0.25 + Math.random() * 0.35, r: 0.18 + Math.random() * 0.3 }); } }
 
   draw(M, dt, fr, ui) {
-    const g = this.g, k = this.k * this.d * this.zoom, W = RINK.W + PADX, H = RINK.H + PADY, pk = M.puck, men = this.men(M, dt); this.time = (this.time || 0) + dt;
+    const g = this.g, k = this.k * this.d * this.zoom, W = RINK.W + PADX, H = RINK.H + PADY, pk = root.HockeyBody.shown(M, BODY * 1.08), men = this.men(M, dt); this.time = (this.time || 0) + dt;
     this.shake = Math.max(0, this.shake - dt * 5); const jx = (Math.random() - 0.5) * this.shake * 0.5, jy = (Math.random() - 0.5) * this.shake * 0.5;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#12161b'; g.fillRect(0, 0, this.el.width, this.el.height);
     const base = () => g.setTransform(k, 0, 0, -k, this.el.width / 2 - (this.cam.x + jx) * k, this.el.height / 2 + (this.cam.y + jy) * k);
@@ -205,11 +205,10 @@ class View {
     for (const p of men) { const G = p.pos === 'G', q = G ? null : this.rig(p, M, dt), r = G ? 4.2 : 3.7 + q.kn * 0.5, ux = q ? q.ux * 0.6 : 0, uy = q ? q.uy * 0.6 : 0; g.drawImage(this.shadow(), p.x + ux - r, p.y + uy - r, r * 2, r * 2); }
     if (dt > 0) for (const p of men) this.skates(p, dt); this.bottles(dt);
     // from the back of the picture to the front: men behind a net, the net with the puck in it, everybody else
-    const deep = p => Math.abs(p.y) > 91 && Math.abs(p.x) < 7, flat = pk.z < 0.5; this.snow(dt); if (!pk.hidden && !pk.inNet && flat && deep(pk)) this.drawPuck(M, dt); for (const p of men) if (deep(p)) this.player(p, M, fr);
-    this.net(0, dt, false); this.net(1, dt, false); if (!pk.hidden && pk.inNet) this.drawPuck(M, dt); this.net(0, dt, true); this.net(1, dt, true);
-    if (!pk.hidden && !pk.inNet && flat && !deep(pk)) this.drawPuck(M, dt); for (const p of men.filter(p => !deep(p)).sort((a, b) => b.y - a.y + (a.pos === 'O' ? -4 : 0) + (b.pos === 'O' ? 4 : 0))) this.player(p, M, fr);
-    if (!pk.hidden && !pk.inNet && !flat) this.drawPuck(M, dt); this.marksman(dt);
-    if (pk.hidden && M.state === 'faceoff') { g.fillStyle = '#14171b'; g.beginPath(); g.arc(pk.x, pk.y, 0.5, 0, TAU); g.fill(); }
+    const deep = p => Math.abs(p.y) > 91 && Math.abs(p.x) < 7, flat = pk.z < 0.5; this.snow(dt); if (!pk.hidden && !pk.inNet && flat && deep(pk)) this.drawPuck(pk, dt); for (const p of men) if (deep(p)) this.player(p, M, fr);
+    this.net(0, dt, false); this.net(1, dt, false); if (!pk.hidden && pk.inNet) this.drawPuck(pk, dt); this.net(0, dt, true); this.net(1, dt, true);
+    if (!pk.hidden && !pk.inNet && flat && !deep(pk)) this.drawPuck(pk, dt); for (const p of men.filter(p => !deep(p)).sort((a, b) => b.y - a.y + (a.pos === 'O' ? -4 : 0) + (b.pos === 'O' ? 4 : 0))) this.player(p, M, fr);
+    if (!pk.hidden && !pk.inNet && !flat) this.drawPuck(pk, dt); this.marksman(dt);
     if (this.tactics) this.labels(M);
   }
 
@@ -237,8 +236,8 @@ class View {
     const g = this.g; this.drift(dt, q => { const u = q.t / q.l, r = q.r * (0.7 + u * 1.5), a = 1 - u; g.fillStyle = `rgba(120,152,178,${a * 0.3})`; g.beginPath(); g.arc(q.x + 0.1, q.y - 0.14, r * 0.8, 0, TAU); g.fill(); g.fillStyle = `rgba(255,255,255,${a * 0.85})`; g.beginPath(); g.arc(q.x, q.y, r * 0.72, 0, TAU); g.fill(); });
   }
 
-  drawPuck(M, dt) {
-    const g = this.g, p = M.puck, v = hyp(p.vx, p.vy), T = this.trail, z = p.z, [x, y] = this.up(p.x, p.y, z); if (dt > 0) T.push([x, y]); const hot = p.shot && v > 100; while (T.length > (hot ? 13 : 9)) T.shift();
+  drawPuck(p, dt) { // as HockeyBody.shown() says where it is
+    const g = this.g, v = hyp(p.vx, p.vy), T = this.trail, z = p.z, [x, y] = this.up(p.x, p.y, z); if (dt > 0) T.push([x, y]); const hot = p.shot && v > 100; while (T.length > (hot ? 13 : 9)) T.shift();
     if (!p.c && v > 42 && T.length > 2) { // one tapering streak, thin and faint where it began
       const n = T.length, A = [], B = [], wd = hot ? 0.44 : 0.33; for (let i = 0; i < n; i++) { const a = T[Math.max(0, i - 1)], b = T[Math.min(n - 1, i + 1)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, w = wd * i / (n - 1), nx = -(b[1] - a[1]) / l * w, ny = (b[0] - a[0]) / l * w; A.push([T[i][0] + nx, T[i][1] + ny]); B.unshift([T[i][0] - nx, T[i][1] - ny]); }
       const f = g.createLinearGradient(...T[0], ...T[n - 1]); f.addColorStop(0, 'rgba(24,30,38,0)'); f.addColorStop(1, `rgba(24,30,38,${hot ? 0.5 : 0.32})`); g.fillStyle = f; g.beginPath(); for (const q of A.concat(B)) g.lineTo(...q); g.closePath(); g.fill();
@@ -246,7 +245,7 @@ class View {
     // its shadow stays on the ice, wider and fainter the higher it flies, so the gap between the two tells how high it is
     const sr = 0.58 + z * 0.07; g.fillStyle = `rgba(22,42,62,${0.42 / (1 + z * 0.22)})`; g.beginPath(); g.ellipse(p.x + 0.12 + z * 0.1, p.y - 0.16 - z * 0.14, sr, sr, 0, 0, TAU); g.fill();
     // a flat disc with an edge. Off a stick or a skate it wobbles, and the picture of it narrows as it tips up
-    const r = 0.55 * (1 + z * 0.02), w = p.wob || 0, sp = p.spin * 0.6, sq = 1 - 0.72 * w * Math.abs(Math.sin(p.spin * 1.7 + this.time * 9)), a = sp * 0.35, e = 0.13 + (1 - sq) * 0.2, ex = -Math.sin(a) * e, ey = Math.cos(a) * e, st = v > 55 && !p.c ? Math.min(0.5, v * 0.0035) : 0;
+    const r = 0.55 * (1 + z * 0.02) * (p.big || 1), w = p.wob || 0, sp = p.spin * 0.6, sq = 1 - 0.72 * w * Math.abs(Math.sin(p.spin * 1.7 + this.time * 9)), a = sp * 0.35, e = 0.13 + (1 - sq) * 0.2, ex = -Math.sin(a) * e, ey = Math.cos(a) * e, st = v > 55 && !p.c ? Math.min(0.5, v * 0.0035) : 0;
     if (st) { g.strokeStyle = 'rgba(12,14,17,.45)'; g.lineWidth = r * 1.7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - p.vx / v * st * 2.4, y - p.vy / v * st * 2.4); g.stroke(); }
     g.fillStyle = '#07080a'; g.beginPath(); g.ellipse(x - ex * 0.5, y - ey * 0.5, r, r * sq, a, 0, TAU); g.ellipse(x + ex * 0.5, y + ey * 0.5, r, r * sq, a, 0, TAU); g.fill(); g.fillStyle = '#23272c'; g.beginPath(); g.ellipse(x + ex * 0.5, y + ey * 0.5, r * 0.86, r * 0.86 * sq, a, 0, TAU); g.fill();
     g.save(); g.translate(x + ex * 0.5, y + ey * 0.5); g.rotate(a); g.scale(1, sq); g.rotate(sp); g.strokeStyle = 'rgba(214,222,228,.5)'; g.lineWidth = 0.09; g.beginPath(); g.arc(0, 0, r * 0.48, 0.3, 2.4); g.stroke(); g.restore(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 0.06; g.beginPath(); g.ellipse(x + ex * 0.5, y + ey * 0.5, r * 0.84, r * 0.84 * sq, a, 1.2, 2.6); g.stroke();
