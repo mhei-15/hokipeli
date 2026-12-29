@@ -61,7 +61,7 @@ const SHIFT = { LONG: 20, WHISTLE: 20, WORN: 35, DEEP: 30, NEAR: 20, ROOM: 3, SO
 // Tired legs. p.shT is how long somebody has been out, in seconds, and how tired that has made him. A team stuck in its own zone at even strength tires faster: STUCK so many seconds more every second, all of it once the puck has
 // been in there for SOON seconds (T.pin), but not while it has the puck itself. On the bench REST of them go away every second (T.rest), so nobody is fresh after a short rest. FROM, PER, MOST: from when on he skates slower, one part in PER for
 // every second more, and how much at most. HEAVY: between these two he gets dull as well: he sees later that the puck has changed hands (LATE), is slower to follow the play (LAG), and his stick (STICK) and his body (BODY) find the puck less often. NET: and how many feet less far their goalie gets by then, SET: against so much further while they are rested, so that there are no more goals in all. Nobody decides anything worse for it
-const TIRED = { STUCK: 3, SOON: 4, REST: 1.5, FROM: 24, PER: 260, MOST: 0.16, HEAVY: [30, 60], LATE: 1, LAG: 0.65, STICK: 0.45, BODY: 0.45, NET: 0.42, SET: 0.09, BAR: [16, 66] };
+const TIRED = { STUCK: 3, SOON: 4, REST: 1.5, FROM: 24, PER: 260, MOST: 0.16, HEAVY: [30, 60], LATE: 1, LAG: 0.65, STICK: 0.45, BODY: 0.45, NET: 0.42, SET: 0.11, BAR: [16, 66] };
 const weary = p => clamp((p.shT - TIRED.FROM) / TIRED.PER, 0, TIRED.MOST), dull = t => clamp((t - TIRED.HEAVY[0]) / (TIRED.HEAVY[1] - TIRED.HEAVY[0]), 0, 1), heavy = p => dull(p.shT); // how much of his speed is gone, and how dull he is, 0 to 1
 const POS = ['LW', 'C', 'RW', 'LD', 'RD'], ALL = [...POS, 'XF']; // XF: the extra attacker when the goalie is pulled
 const FOULS = ['Tripping', 'Hooking', 'Slashing', 'Holding', 'Interference'];
@@ -281,8 +281,8 @@ class Match {
     T.g.a = d.goalie;
   }
 
-  // How much a team that is stuck has left, from 1 down to 0, for the bar on the scoreboard. Null while it is not stuck, or has only just been pinned in
-  stamina(T) { return this.state === 'play' && !this.phase && T.pin > TIRED.SOON && !this.up(T) && this.period <= 3 ? clamp(1 - (T.lineT - TIRED.BAR[0]) / (TIRED.BAR[1] - TIRED.BAR[0]), 0, 1) : null; }
+  // How much a team that is stuck has left, from 1 down to 0, for the bar on the scoreboard. Null while it is not stuck, or not for long enough to feel it
+  stamina(T) { if (this.state !== 'play' || this.phase || !(T.pin > TIRED.SOON) || this.up(T) || this.period > 3) return null; const v = clamp(1 - (T.lineT - TIRED.BAR[0]) / (TIRED.BAR[1] - TIRED.BAR[0]), 0, 1); return v < 0.85 ? v : null; }
 
   // how tired somebody still is who comes on now. T.rest: everybody who has played in this period, how tired he was when he was last out, and when that was
   left(T, a) { const r = T.rest.find(r => r.a === a); return r ? Math.max(0, r.w - (this.t - r.t) * TIRED.REST) : 0; }
