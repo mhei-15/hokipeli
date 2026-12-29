@@ -1,0 +1,95 @@
+// ReelSeason: one club of the Liiga through its real season, with the third period of each of its games played by the person. Here is what it goes by: how the answers of liiga.fi
+// are read, which game waits, the table, and the match that begins after two periods. No page and no line in it (reel-ui.js), runs in Node. The rules are in docs/reelseason.md.
+(function (root) {
+'use strict';
+const L = root.HockeyLeague, SEASON = 2027, SITE = 'https://liiga.fi/api/v2/', LIST = `${SITE}schedule?tournament=runkosarja&season=${SEASON}`, GAME = id => `${SITE}games/${SEASON}/${+id}`;
+const V = 1, MIN = 6e4, HOUR = 60 * MIN, DAY = 24 * HOUR, PERIOD = 300, TWO = 2400; // PERIOD: how long the third is, in seconds of play. TWO: two real periods, in seconds
+const EARLY = 80 * MIN, LONG = 5 * HOUR, OPEN = 7 * DAY; // two periods and the break after the first never take less than EARLY. LONG: after that no game still goes on. OPEN: how long the very last game of the season waits, as no other follows it
+
+// ---------- what liiga.fi says ----------
+// Nothing of it is taken on trust: whatever is not as expected makes the whole answer worth nothing (null), as a table with one game missing would be wrong without anybody seeing it
+const plain = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), CLUB = new Map(L.CLUBS.map((c, i) => [plain(c.name), i])); CLUB.set('k-espoo', CLUB.get('kiekko-espoo'));
+const club = n => typeof n === 'string' && CLUB.has(plain(n)) ? CLUB.get(plain(n)) : -1, count = (v, max = 60) => Number.isInteger(v) && v >= 0 && v <= max;
+// The schedule: every game of the regular season as { id, at: when it begins, h, w: home and away club, gh, gw: goals, ot: decided after sixty minutes, on: it has begun, end: it is over }, in the order they are played
+function read(json) {
+  if (!Array.isArray(json) || json.length < 100) return null; const out = [], ids = new Set(), clubs = new Set();
+  for (const x of json) {
+    if (!x || typeof x !== 'object') return null; const at = Date.parse(x.start), h = club(x.homeTeamName), w = club(x.awayTeamName), on = x.started === true, end = x.ended === true;
+    if (!Number.isInteger(x.id) || x.id <= 0 || ids.has(x.id) || x.season !== SEASON || !(at > 0) || h < 0 || w < 0 || h === w || typeof x.started !== 'boolean' || typeof x.ended !== 'boolean') return null;
+    if ((on || end) && !(count(x.homeTeamGoals) && count(x.awayTeamGoals))) return null; ids.add(x.id); clubs.add(h).add(w);
+    const over = end && x.homeTeamGoals !== x.awayTeamGoals; /* level and over: the last goal is not in yet */ if (over && !/^ENDED_DURING_(REGULAR|EXTENDED|WINNING)_/.test(x.finishedType)) return null;
+    out.push({ id: x.id, at, h, w, gh: over ? x.homeTeamGoals : 0, gw: over ? x.awayTeamGoals : 0, ot: over && !x.finishedType.includes('REGULAR') ? 1 : 0, on: on || end, end: over });
+  }
+  return clubs.size === L.CLUBS.length ? out.sort((a, b) => a.at - b.at || a.id - b.id) : null;
+}
+// One game, as far as two periods and no further: how it ended is not in what this returns. { id, on, two: two periods are over, sc: [home, away] after them, goals: [{ t: 0 home, 1 away, p: period, s: second of it, n, who, as: [[n, name]], k }] }
+// Penalty shots that were no goal stand among the goals there: their kind ends in a nought, or nobody has scored
+const KIND = { YV: 'pp', YV2: 'pp', AV: 'sh', TM: 'en', RL: 'free' };
+function one(json, id) {
+  const g = json && json.game; if (!g || g.id !== id || g.season !== SEASON || typeof g.started !== 'boolean' || typeof g.ended !== 'boolean' || !(g.gameTime >= 0) || !Array.isArray(g.periods)) return null;
+  const num = new Map(), sides = [g.homeTeam, g.awayTeam], goals = [], sc = [0, 0]; for (const A of [json.homeTeamPlayers, json.awayTeamPlayers]) if (Array.isArray(A)) for (const p of A) if (p && count(p.jersey, 99)) num.set(p.id, p.jersey);
+  if (!g.started && !g.ended) return { id, on: false, two: false, sc, goals }; if (!sides.every(T => T && club(T.teamName) >= 0 && Array.isArray(T.goalEvents))) return null;
+  const man = p => p && typeof p.lastName === 'string' ? [num.has(p.playerId) ? num.get(p.playerId) : '', p.lastName.slice(0, 30)] : null;
+  for (let t = 0; t < 2; t++) for (const e of sides[t].goalEvents) {
+    if (!e || !Array.isArray(e.goalTypes) || !count(e.gameTime, 9999) || !count(e.period, 9)) return null; if (e.period > 2 || !e.scorerPlayerId || e.goalTypes.some(k => String(k).endsWith('0'))) continue;
+    const who = man(e.scorerPlayer); if (!who || e.period < 1) return null; const k = [...new Set(e.goalTypes.map(k => KIND[k]).filter(Boolean))]; sc[t]++;
+    goals.push({ t, p: e.period, s: Math.max(0, Math.min(1200, e.gameTime - (e.period - 1) * 1200)), n: who[0], who: who[1], as: (Array.isArray(e.assistantPlayers) ? e.assistantPlayers : []).map(man).filter(Boolean).slice(0, 2), k });
+  }
+  // the goals by period are counted there as well. Should the two not agree, the score is that one, and nobody is named, rather than somebody missing
+  const P = g.periods.filter(p => p && (p.index === 1 || p.index === 2)), by = ['homeTeamGoals', 'awayTeamGoals'].map(k => P.reduce((s, p) => s + p[k], 0)); if (P.length !== 2 || !by.every(v => count(v))) return null; const same = by[0] === sc[0] && by[1] === sc[1];
+  return { id, on: true, two: g.ended || g.gameTime >= TWO, sc: by, goals: same ? goals.sort((a, b) => a.p - b.p || a.s - b.s) : [] };
+}
+// as they are kept on the phone: a row for each game instead of a named field for everything
+const slim = G => G.map(g => [g.id, g.at / MIN, g.h, g.w, g.gh, g.gw, g.on + g.ot * 2 + g.end * 4]), full = A => A.map(([id, at, h, w, gh, gw, f]) => ({ id, at: at * MIN, h, w, gh, gw, on: !!(f & 1), ot: f >> 1 & 1, end: !!(f & 4) }));
+
+// ---------- the save ----------
+// { v, my: the club, past: games up to this moment were over when it was picked, and stay as they were, done: { id: [home goals, away goals, ot, home, away] } }
+const known = S => !!S && S.v === V && Number.isInteger(S.my) && !!L.CLUBS[S.my] && S.past >= 0 && !!S.done && typeof S.done === 'object' && Object.values(S.done).every(r => Array.isArray(r) && r.length === 5 && r.every(v => count(v, 99)) && r[0] !== r[1] && L.CLUBS[r[3]] && L.CLUBS[r[4]]);
+const mine = (S, G) => G.filter(g => g.h === S.my || g.w === S.my);
+function create(my, G) { const S = { v: V, my, past: 0, done: {} }; S.past = Math.max(0, ...mine(S, G).filter(g => g.end).map(g => g.at)); return S; }
+// A game that is moved keeps its id, and so its result. Should it come back under another one, the result goes along: to a game of the same two clubs that was not there before
+function claim(S, G, old) {
+  const ids = new Set(G.map(g => g.id)), was = new Set((old || []).map(g => g.id)); let n = 0;
+  for (const id of Object.keys(S.done)) { if (ids.has(+id)) continue; const r = S.done[id], g = old && G.find(g => g.h === r[3] && g.w === r[4] && !was.has(g.id) && !S.done[g.id]); if (g) { delete S.done[id]; S.done[g.id] = r; n++; } } return n;
+}
+
+// ---------- which game it is about ----------
+// t: when liiga.fi was last asked. Whatever should have begun by the clock has, unless it was asked since and says no: then it has been put off
+const begun = (g, now, t) => g.on || g.at <= now && t < g.at + 30 * MIN;
+// { g: the last game that has begun, next: the one after it, what }. what: 'none' has been played yet, 'on' it goes on, 'ready' two periods are over and the third waits, 'half' the third was begun, 'done' it is played, 'real' the real result stands
+// half: the id of a third period that was begun. A game waits until the club's next one begins
+function look(S, G, now, t, two, half) {
+  const A = mine(S, G); let k = -1; A.forEach((g, i) => { if (begun(g, now, t)) k = i; }); const g = A[k] || null, next = A.slice(k + 1).find(g => !S.done[g.id]) || null;
+  const what = !g ? 'none' : S.done[g.id] ? 'done' : g.at <= S.past || !next && now - g.at > OPEN ? 'real' : half === g.id ? 'half' : g.end || two && two.id === g.id && two.two ? 'ready' : 'on';
+  return { g, next, what, waits: what === 'ready' || what === 'half', hide: /on|ready|half/.test(what) ? g.id : 0 };
+}
+// What to ask liiga.fi for now: 'list', the id of a game, or nothing. Seldom: the schedule every ten minutes while anybody plays, else four times a day; the person's own game only once its second period may be over, every two minutes until it is
+function due(S, G, now, t, two, half) {
+  if (!G || now < t) return 'list'; if (S) { const v = look(S, G, now, t, two && two.o, half); if ((v.what === 'on' || v.what === 'ready') && !(two && two.o.id === v.g.id && (two.o.two || now >= two.t && now - two.t < 2 * MIN)) && (v.g.end || now >= v.g.at + EARLY)) return v.g.id; }
+  return now - t > (G.some(g => !g.end && g.at <= now && now - g.at < LONG) ? 10 * MIN : 6 * HOUR) ? 'list' : null;
+}
+
+// ---------- the table ----------
+// Three points for a win, two after sixty minutes, one for losing there; then goal difference, then goals, as liiga.fi orders them. real: without the person. hide: games that are left out
+function table(S, G, real, hide = []) {
+  const T = L.CLUBS.map((c, i) => ({ i, name: c.name, gp: 0, w: 0, otw: 0, otl: 0, l: 0, gf: 0, ga: 0, pts: 0 })), D = real || !S ? {} : S.done, ids = new Set(G.map(g => g.id));
+  const put = (h, w, a, b, ot) => { for (const [t, f, g] of [[T[h], a, b], [T[w], b, a]]) { t.gp++; t.gf += f; t.ga += g; if (f > g) ot ? t.otw++ : t.w++; else ot ? t.otl++ : t.l++; t.pts += f > g ? ot ? 2 : 3 : ot ? 1 : 0; } };
+  for (const g of G) { if (hide.includes(g.id)) continue; const r = D[g.id]; if (r) put(g.h, g.w, r[0], r[1], r[2]); else if (g.end) put(g.h, g.w, g.gh, g.gw, g.ot); }
+  for (const id in D) if (!ids.has(+id) && !hide.includes(+id)) put(D[id][3], D[id][4], D[id][0], D[id][1], D[id][2]); // played, and gone from the schedule for now
+  return T.sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || a.i - b.i);
+}
+// Every third period the person has played, the latest first: { g, me: [own goals, theirs, ot], real: the same as it really ended, or null as long as it goes on }
+function played(S, G) {
+  return G.filter(g => S.done[g.id]).reverse().map(g => { const r = S.done[g.id], own = (a, b, ot) => g.h === S.my ? [a, b, ot] : [b, a, ot]; return { g, me: own(r[0], r[1], r[2]), real: g.end ? own(g.gh, g.gw, g.ot) : null }; });
+}
+
+// ---------- the match ----------
+// The third period: an ordinary match of three periods that begins with the last one. sc: the score so far, the person's team first
+function third(o, sc) { const M = new root.Hockey.Match(Object.assign({}, o, { period: PERIOD, ends: 1 })); M.period = 3; M.teams.forEach((T, i) => { T.score = sc[i]; }); return M; }
+// The real goals of the first two periods as goals of this match, for the scoring summary. The man himself where he is in the line-up, so that a third goal counts as his third
+function before(G, home, teams) {
+  const men = teams.map(d => [...d.lines.flat(), ...d.pairs.flat(), d.goalie]), find = (t, n, name) => { const w = plain(name); return men[t].find(p => p.num === n && plain(p.name).endsWith(w)) || men[t].find(p => plain(p.name) === w) || { num: n, name }; };
+  return G.map(g => { const t = home ? g.t : 1 - g.t, o = { team: t, period: g.p, clock: PERIOD * (1 - g.s / 1200), who: find(t, g.n, g.who), as: g.as.map(a => find(t, a[0], a[1])), x: 0, z: 1, en: false }; for (const k of g.k) o[k] = true; return o; });
+}
+root.HockeyReel = { SEASON, LIST, GAME, PERIOD, MIN, HOUR, read, one, slim, full, known, create, claim, mine, look, due, table, played, third, before };
+})(typeof window !== 'undefined' ? window : globalThis);
