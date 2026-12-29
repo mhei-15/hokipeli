@@ -159,6 +159,7 @@ const TIED = { ONE: 0.9, SHOT: 0.6, DOOR: 16, MILD: 0.35 };
 // A pass from an awkward position (awkward()), as seen from his chest and from the side the puck is on. ACROSS, OUT: how far round he passes as well as straight ahead, across his body and away from it, in radians, and
 // over how much more it gets as bad as it can be. BACKHAND: what the other side of the blade costs. SOFT: how much of its speed the worst one loses, WIDE: how far off it goes (radians, one sigma)
 const TURNED = { ACROSS: [1.75, 1.2], OUT: [1.15, 1.3], BACKHAND: 0.15, SOFT: 0.37, WIDE: 0.1 };
+const JUMP = 1.5; // how much quicker off the mark, in turning and in stopping, whoever goes at the man with the puck in the slot is (p.jump, from pressure() in ai.js). About 31 ft/s² from a standing start: a good skater's first strides
 const EASE = 0.12; // feet a goalie reaches less for shots from further out, which makes up for what the ones above cost ordinary players
 const STICK = 0.2, grip = p => (1 - STICK * p.T.slack) * (1 - TIRED.STICK * heavy(p)); // how much less often the sticks of a team with a slack of 1 get to a pass or to the puck of a man, and those of somebody who is tired
 // Two men on whoever has the puck: one leans on him, the other goes for the puck, and he is not to get away with it for long. NEAR: how close both have to be, in feet. FROM: seconds until it tells.
@@ -500,7 +501,7 @@ class Match {
 
     // edges: strong push at low speed, little left at the top, hard braking, limited turning
     const ax = wx - p.vx, ay = wy - p.vy; let al = ax * hx + ay * hy, at = -ax * hy + ay * hx; const want = al, dsp = hyp(wx, wy);
-    al = clamp(al, -G.brake * dt, G.accel * p.a.speed * (1 - 0.55 * clamp(s / max, 0, 1)) * dt); at = clamp(at, -G.turn * dt, G.turn * dt);
+    const quick = p.jump && !mine ? JUMP : 1; al = clamp(al, -G.brake * quick * dt, G.accel * quick * p.a.speed * (1 - 0.55 * clamp(s / max, 0, 1)) * dt); at = clamp(at, -G.turn * quick * dt, G.turn * quick * dt);
     if (want < -7.5 && s > 11) {
       if (p.brake < 0.3 && p.stopCool <= 0) { p.stopCool = 0.9; if (s > 14) this.emit('stop', { x: p.x, y: p.y, v: s, p }); }
       p.brake = Math.min(1, p.brake + dt * 7);
