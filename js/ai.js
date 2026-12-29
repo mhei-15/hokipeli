@@ -280,7 +280,7 @@ const AI = {
     if (book) {
       for (const r in T.set.men) {
         const p = T.set.men[r], b = p.spot, z = book[r] || Z.find(z => z[2] === b); if (p !== lead) { this.support(X, p, z, book[r] ? 1.2 : 0.85, book[r] ? 2 : 4, lead); continue; }
-        const l = X.me(p); T.spot = book[r] ? [...book[r], true] : b === 'point' ? [0, 35, b] : b === 'bumper' ? [0, 64, b] : b.includes('flank') ? [29 * sgn(l.x), 61, b] : [l.x, clamp(l.y, 70, 85), b]; if (M.puck.c === p) this.carry(X, p); else this.chase(X, p); // true: right there, not up and down his side
+        const l = X.me(p); T.spot = book[r] ? [...book[r], true] : b === 'point' ? [0, 35, b] : b === 'bumper' ? [0, 64, b] : b.includes('flank') ? [29 * sgn(l.x), 61, b] : [14 * sgn(l.x), 83, b]; if (M.puck.c === p) this.carry(X, p); else this.chase(X, p); // true: right there, not up and down his side
       } return;
     }
     const a = assign(T.sk, Z, cost); T.sk.forEach((p, i) => { const z = Z[a[i]]; p.spot = z[2]; if (p === lead) { T.spot = z; if (M.puck.c === p) this.carry(X, p); else this.chase(X, p); } else this.support(X, p, z, 0.85, z[2] === 'point' ? 5 : 4, lead); });
