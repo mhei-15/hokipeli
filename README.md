@@ -37,4 +37,4 @@ Run them from the project folder. `CLAUDE.md` and the files in `docs/` say what 
 
 - Line-ups and player numbers for 2026-27 were read from liiga.fi and EliteProspects. `data/*.txt` is the source and `data/build.py` turns it into `js/liiga.js`.
 - `js/spots.js` holds average player positions measured from one game of the Stathletes Big Data Cup 2026 release. Only the averages are here, not the data. Not for commercial use without asking them.
-- Club names and colours are used, but no club logos.
+- Club names and colours are used, but the game brings no club logos. Whoever wants them loads pictures of their own, which stay on the phone.

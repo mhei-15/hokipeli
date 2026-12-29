@@ -127,15 +127,15 @@ class View {
     // light catching the glass
     g.save(); g.lineCap = 'round'; for (let i = 0; i < 46; i++) { const t0 = rnd(), n = 2 + Math.floor(rnd() * 6); g.strokeStyle = `rgba(255,255,255,${0.25 + rnd() * 0.5})`; g.lineWidth = 0.1; g.beginPath(); for (let j = 0; j <= n; j++) { const [x, y] = edge(t0 + j * 0.0016, 1.84); j ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } g.restore();
   }
-  // the home club's name in the centre circle, in a design of our own
+  // the home club's name in the centre circle, in a design of our own, or the picture the person has loaded for it (logos.js)
   emblem(g) {
-      const cr = this.crest, FONT = '"Sofia Sans Extra Condensed",sans-serif'; if (!cr || !cr.name) return;
-      g.fillStyle = '#f3f8fb'; g.beginPath(); g.arc(0, 0, 11.6, 0, TAU); g.fill(); const pale = root.HockeyOffice && root.HockeyOffice.lum(cr.trim) > 0.9, bar = pale ? cr.color : cr.trim, T = cr.name.toUpperCase();
+      const cr = this.crest, FONT = '"Sofia Sans Extra Condensed",sans-serif'; if (!cr || !cr.name) return; const own = root.HockeyLogos && root.HockeyLogos.of(cr);
+      g.fillStyle = '#f3f8fb'; g.beginPath(); g.arc(0, 0, 11.6, 0, TAU); g.fill(); if (own) { g.save(); g.globalAlpha = 0.95; g.imageSmoothingQuality = 'high'; root.HockeyLogos.round(g, own, 0, 0, 11.2); g.restore(); return; } const pale = root.HockeyOffice && root.HockeyOffice.lum(cr.trim) > 0.9, bar = pale ? cr.color : cr.trim, T = cr.name.toUpperCase();
       g.save(); g.globalAlpha = 0.9; g.beginPath(); g.arc(0, 0, 11.2, 0, TAU); g.arc(0, 0, 10.5, 0, TAU, true); g.fillStyle = cr.color; g.fill(); g.beginPath(); g.arc(0, 0, 10.2, 0, TAU); g.arc(0, 0, 9.85, 0, TAU, true); g.fillStyle = bar; g.fill();
       g.beginPath(); g.arc(0, 0, 9.4, 0, TAU); g.clip(); g.fillStyle = bar; g.fillRect(-10, -5.3, 20, 0.7); g.fillRect(-10, 4.6, 20, 0.7); g.fillStyle = cr.color; g.fillRect(-10, -4.3, 20, 8.6); g.fillStyle = '#ffffff'; g.font = '800 8.4px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.scale(Math.min(1.05, 16.4 / g.measureText(T).width), 1); g.fillText(T, 0, 0.45); g.restore();
   }
   // the home club's crest and both kits; repaints only when they change
-  dress(home, teams) { const k = home.name + home.color + teams[0].short + teams[1].short + (home.place && home.place.rink < 2 ? 'pond' : ''); this.kits = teams.map(t => t.kit); for (const T of teams) for (const q of Object.keys(this.sprites)) if (q.startsWith(T.short)) delete this.sprites[q]; this.crest = home; if (k !== this.crestKey) { this.crestKey = k; if (this.ice) this.paintIce(); } }
+  dress(home, teams) { const k = home.name + home.color + teams[0].short + teams[1].short + (home.place && home.place.rink < 2 ? 'pond' : '') + (root.HockeyLogos ? root.HockeyLogos.stamp(home) : ''); this.kits = teams.map(t => t.kit); for (const T of teams) for (const q of Object.keys(this.sprites)) if (q.startsWith(T.short)) delete this.sprites[q]; this.crest = home; if (k !== this.crestKey) { this.crestKey = k; if (this.ice) this.paintIce(); } }
   zamboni() { this.mg.save(); this.mg.setTransform(1, 0, 0, 1, 0, 0); this.mg.clearRect(0, 0, this.marks.width, this.marks.height); this.mg.restore(); }
 
   // ---------- things painted once per team ----------
