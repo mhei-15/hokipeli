@@ -38,7 +38,8 @@ const KINDS = Object.keys(GEAR), PIECES = ['sticks', 'skates', 'helmets', 'pads'
 const mood = (won, e) => won ? 0.04 + 0.2 * (1 - e) : -0.01 - 0.26 * e, FEW = 0.1, MOVE = 1.35, SULK = 0.1; // FEW: they always come. MOVE: a new rink is worth seeing. SULK: how many more stay away when their team has walked off
 // Stars. The three best of every Liiga and NHL team play for it until they join the person's, and one of the originals makes room for as long as they stay.
 // ask: how likely one of the team that has just been beaten wants to join, in each league: some, and more the less anybody expected that win, and (away) when he was beaten on his own ice. pay: wages after every game, for an average player in Liiga, and how steeply they rise with how good he is
-const STARS = { best: 3, ask: [0, 0.15, 0.15], more: 0.6, away: 0.3, pay: 400, steep: 18 };
+// buy: what one of an NHL team that has been beaten costs, in his wages, when the person goes and gets him: about two wins in the NHL. The wages come on top
+const STARS = { best: 3, ask: [0, 0.15, 0.15], more: 0.6, away: 0.3, pay: 400, steep: 18, buy: 40 };
 // The wages cannot be paid: a sausage company does it, once. Until that is paid back the team plays in its pink, and share of all that is earned goes there. Each game in pink is an advert, worth one part of the debt, so it never lasts longer than parts games. If the wages cannot be paid in pink either, the dearest stars go home
 const DEBT = { share: 0.5, parts: 6 }, SAUSAGE = 'Wobbly Sausages', PINK = kit('#ff9ac6', '#e2548f', '#8a3a1c', '#8a3a1c', { num: '#4d0f2b', light: '#4d0f2b', helmet: '#e2548f', deep: '#4d0f2b', ui: '#ff9ac6' });
 const BENCH = 0.82, K = 12; // how good the person's men are in the gear they start with; and how much a difference in strength decides, when there is no person in it
@@ -122,7 +123,8 @@ const NAMED = ['Kellarin Kiekko', 'HC Umpisuoli', 'Loskan Lyöjät', 'Rämäkän
 const ATTR = ['speed', 'hand', 'pass', 'shot', 'def'], WHERE = ['W', 'C', 'W', 'W', 'C', 'W', 'D', 'D', 'D', 'D', 'G'];
 // how good he is, 1 being an average Liiga player; and the same for people to read, from 1 to 99. Wider than in the season: beer league is about 20, the best of the NHL 90
 const raw = p => p.pos === 'G' ? p.def : p.pos === 'D' ? (p.speed + p.hand * 0.7 + p.pass + p.shot * 0.6 + p.def * 1.7) / 5 : (p.speed + p.hand + p.pass + p.shot + p.def * 0.6) / 4.6;
-const show = v => clamp(Math.round(60 + (v - 1) * 200), 1, 99);
+// most: the person's own team may go past 99, as it does with everything in the shop and more than five stars: or whoever else is bought would seem to do nothing
+const show = (v, most = 99) => clamp(Math.round(60 + (v - 1) * 200), 1, most);
 // a whole team, by what wins games: in 1900 of them (test/climb-bot.js) speed was worth most, a goalie as much better as that the least. That is why a step of
 // goalie gear is a far bigger one than a step of skates, and still cheaper: what a step is worth and what it costs should go together
 const WORTH = { speed: 0.47, hand: 0.097, pass: 0.097, shot: 0.096, def: 0.15 }, NET = 0.09;
@@ -265,12 +267,20 @@ const having = (S, p, at) => mine({ ros: S.ros, gear: S.gear, stars: [...S.stars
 function ask(S, i, e, guest, there) { S.offer = null; const t = TIER(i), dice = roll(S), which = roll(S); if (S.debt || dice >= STARS.ask[t] + (t ? STARS.more * (1 - e) : 0) + (there ? STARS.away : 0)) return; const now = mine(S), A = wanted(S, i).filter(p => rooms(S, p)[0].now > now + 0.004); if (A.length) S.offer = { i, who: full(A[Math.floor(which * A.length)]), ...(guest ? { guest } : {}) }; }
 // He signs, and the man in place at makes room: an original, who goes back to his job, or another star, who goes home. His number is taken by nobody: the originals keep theirs for good
 // A guest only borrows the place, for beer league: whoever has it keeps it, a star with his wages too
-function sign(S, at) {
-  const p = asking(S); if (!p || S.game || S.debt || !rooms(S, p).some(r => r.at === at)) return false; const { i, guest } = S.offer, stars = S.stars.filter(q => q.at !== at), had = new Set([...S.ros, ...(guest ? S.stars : stars), ...(S.guest ? [S.guest] : [])].map(q => q.num)); let num = p.num; while (had.has(num)) num = num > 2 ? num - 1 : 98;
-  const q = { id: at + 100, at, i, num, name: p.name, first: p.first || '', pos: p.pos, style: p.style, left: p.left, g: 0, a: 0, ...faced(p) }; for (const a of ATTR) q[a] = p[a]; if (guest) S.guest = { ...q, stay: guest }; else S.stars = [...stars, q]; S.offer = null; return true;
+function sign(S, at) { const p = asking(S); if (!p || S.game || S.debt || !rooms(S, p).some(r => r.at === at)) return false; const { i, guest } = S.offer; join(S, i, p, at, guest); S.offer = null; return true; }
+function join(S, i, p, at, guest) {
+  const stars = S.stars.filter(q => q.at !== at), had = new Set([...S.ros, ...(guest ? S.stars : stars), ...(S.guest ? [S.guest] : [])].map(q => q.num)); let num = p.num; while (had.has(num)) num = num > 2 ? num - 1 : 98;
+  const q = { id: at + 100, at, i, num, name: p.name, first: p.first || '', pos: p.pos, style: p.style, left: p.left, g: 0, a: 0, ...faced(p) }; for (const a of ATTR) q[a] = p[a]; if (guest) S.guest = { ...q, stay: guest }; else S.stars = [...stars, q];
 }
 const refuse = S => { if (!S.offer || S.game) return false; S.offer = null; return true; };
 function release(S, at) { if (S.game || !S.stars.some(p => p.at === at)) return false; S.stars = S.stars.filter(p => p.at !== at); return true; } // and the original is back
+// Buying them. Whom one has beaten follows from the games played, so nothing more is kept in the save, and careers that had begun have it too; and no dice are thrown, so whoever buys nobody has the career he would have had
+// known: the teams of the NHL beaten in this career, strongest first; a friendly does not count. shut: why nobody can be bought now: a game waits, or somebody dear could be gone after the next one, as those who cannot be paid leave a team that owes money
+const known = S => [16, 17, 18, 19, 20, 21, 22, 23].filter(i => S.log.some(l => l[0] === i && l[1] > l[2] && !l[4])), fetch = p => wage(p) * STARS.buy, shut = S => S.game ? 'game' : S.debt ? 'debt' : S.loan ? 'loan' : '';
+// the three of team i, each with what he costs, and is: 'here' he plays for the person already, 'guest' in beer league only, 'asks' he waits for an answer and would come for nothing
+const sale = (S, i) => teams(S)[i].stars.map(p => ({ i, p, price: fetch(p), is: hired(S, i, p) ? 'here' : S.guest && S.guest.i === i && full(S.guest) === full(p) ? 'guest' : asking(S) === p ? 'asks' : '' }));
+// Star p of team i is bought, for the place at. The money is gone for good, also when he leaves
+function hire(S, i, p, at) { const o = known(S).includes(i) && sale(S, i).find(o => o.p === p); if (!o || o.is || shut(S) || S.money < o.price || !rooms(S, p).some(r => r.at === at)) return false; S.money -= o.price; join(S, i, p, at); rescue(S); return true; }
 // Payday. First the wages of the stars, then the share of the coach, then the loan shark, if this is the day. Returns { wages, paid: to him, took: [kind, step] of the gear he has taken instead, off: what he has forgotten, back: paid back to the sausage company, owed: what it has just lent, gone: who has left unpaid, clear: nothing is owed there any more }
 // free: a friendly, which is not one of the games until a loan is due
 function payday(S, earned, free) {
@@ -343,5 +353,5 @@ const wear = S => S.debt ? PINK : KITS[S.kit], own = K => ({ color: K.ui, dark: 
 
 // Away there is no rink in it, so the views draw the usual arena, with whoever is at home there: away says that the crowd is theirs
 const scene = (S, i, there) => there ? { away: true, gear: [PIECES.map(k => S.gear[k]), WEARS[TIER(i)]] } : ({ rink: S.gear.rink, fill: S.fans, people: came(S), gear: [PIECES.map(k => S.gear[k]), WEARS[TIER(i)]] });
-root.HockeyClimb = { scene, TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, POOL, OLD, pick, club, FEW, STEPS, odds, hard, create, open, net, saved, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, rated, mine, theirs, chance, sells, place, ladder, step, coming, seats, came, asks, away, starts, TIMES, PLACE, price, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other, STARS, DEBT, SAUSAGE, men, full, wage, bill, salary, led, asking, rooms, having, sign, refuse, release, wear, squadOf, TASKS, brings, met, missed, period, shame, shamed, LOAN, SHARK, cost, lends, borrow, repay, DRILLS, WARM, warm, train, reached, trained, FRIENDLY, league, called, stays };
+root.HockeyClimb = { scene, TIERS, GEAR, KINDS, KITS, NAMED, CHAMPS, POOL, OLD, pick, club, FEW, STEPS, odds, hard, create, open, net, saved, stands, sofar, three, teams, tier: TIER, raw, show, strong, geared, rated, mine, theirs, chance, sells, place, ladder, step, coming, seats, came, asks, away, starts, TIMES, PLACE, price, can, last, leave, rescue, final, accept, settle, buy, swap, group, team, other, STARS, DEBT, SAUSAGE, men, full, wage, bill, salary, led, asking, rooms, having, sign, known, shut, sale, hire, refuse, release, wear, squadOf, TASKS, brings, met, missed, period, shame, shamed, LOAN, SHARK, cost, lends, borrow, repay, DRILLS, WARM, warm, train, reached, trained, FRIENDLY, league, called, stays };
 })(typeof window !== 'undefined' ? window : globalThis);
