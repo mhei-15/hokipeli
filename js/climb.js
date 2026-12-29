@@ -52,7 +52,7 @@ const LOAN = { sums: [400, 1000, 2500, 6000, 15000, 40000, 80000], share: 0.5, b
 const DRILLS = { power: { how: 0.49 }, shootout: { how: 0.75 }, target: { how: 0.75, aim: 5 } }, WARM = 0.06;
 // A friendly: now and then, while one still plays in beer league, a team of the NHL is in town and asks for a game among the others there, with the periods of beer league: long odds, a big prize and nothing to lose. often: how likely one comes after a game in beer league, from: after so many games at the earliest,
 // at: behind how many others at most it asks. most: only those come whom an ordinary person would beat less often than that, as odds() has it (in real games it was about 3 in 100 more, test/climb-bot.js friendly). Never again after one that was won. games: for how many games one of its stars then stays, for nothing and in beer league only. says: how many things they may have to say (climb-ui.js)
-const FRIENDLY = { often: 0.17, from: 2, at: 1, most: 0.2, win: 25000, games: [3, 5], says: 6 };
+const FRIENDLY = { often: 0.17, from: 3, at: 1, most: 0.2, win: 25000, games: [3, 5], says: 6 };
 const HUSH = 0.15; // how many stay away after a humiliation, on top of those any loss costs, by how likely a win was
 // How hard an opponent is for the team as it is now, by how often an ordinary person beats him: [what it is called, at least so often]. An equal is just about easy, in beer league with its short games not quite
 const STEPS = [['Easy', 0.75], ['Medium', 0.55], ['Hard', 0.35], ['Very hard', 0]];
@@ -282,7 +282,7 @@ function collect(S) {
 }
 
 // ---------- practice before a game ----------
-// What can be practised before the next game: two of the drills, for one go. S.drill: of: those two, i: against whom, the last opponent (they are still there), or the first who called when there has been none, k: which one was taken, on: 0 offered, 1 begun, 2 over, met: the aim has been reached
+// What can be practised before the next game: two of the drills, for one go. S.drill: of: those two, i: against whom, the last opponent but for a friendly (they are still there), or the first who called when there has been none, k: which one was taken, on: 0 offered, 1 begun, 2 over, met: the aim has been reached
 // Asked for after every game that was played to its end, and at the beginning. The one just practised has a rest, but before the title the shootout does, whatever it was, as that game has none. The dice are not those of the career, so everything else in it comes as it would without this
 function invite(S) {
   const d = S.drill, A = Object.keys(DRILLS), l = S.log.filter(l => l[3] < 3 && !l[4] /* a friendly is not of their league */).pop(), out = final(S) ? 'shootout' : d && d.on ? d.k : A[Math.floor(L.rng((S.seed ^ 0x2545f491) >>> 0)() * A.length)];
@@ -307,15 +307,14 @@ const shame = (S, i) => { const t = TIER(i), u = [10, 100, 1000][t]; return Math
 // starts over once. net: { sh, ga }, the shots on the person's goalie and the goals from them, as they stand. sofar() is asked when the game is opened, and says so with true if it settled the matter
 const stands = (S, us, them, period, how, goals, met, gone, net) => { if (S.game) S.game.now = { us, them, period, how, goals, met: !!met, gone: !!gone, net: net || null }; };
 function sofar(S) { const g = S.game, n = g && g.now; if (!n) return false; delete g.now; if (n.how !== null) { settle(S, n.us, n.them, n.how, n.goals, n.met, n.net); return true; } const over = () => { if (n.gone) g.task = null; /* missed is missed: closing the page is no second chance */ return false; }; if (n.them <= n.us) return over(); if (n.period > 3) g.late = true; if (n.period > 2 || g.again) { settle(S, n.us, n.them, 4, n.goals, false, n.net); return true; } g.again = 1; return over(); }
-// A friendly pays only a win, once, and takes nothing: no points, no tickets, no fewer people, never a humiliation. A win over an NHL team does bring more of them
+// A friendly pays only a win, once, and takes nothing: no points, no tickets, no fewer people, never a humiliation. Only wages are paid as after every game. A win over an NHL team does bring more of them
 // It is over. us, them: goals; how: 0 in regulation, 1 overtime, 2 shootout, 3 given up, 4 closed while behind. goals: [{ who, as }] of the person's men. did: the task has been met; it pays only in a game that was played to its end, won or lost. net: as in stands(). Returns what came of it, kept as S.last until the person has seen it. money: what there is after it, gain: [who, points] of the others
 function settle(S, us, them, how, goals, did, net) {
   const { i, trip, title, task, late } = S.game, free = !!S.game.friendly, t = league(S.game), T = TIERS[t], won = us > them, e = chance(S, i, t), crowd = came(S), was = place(S), prize = won ? free ? FRIENDLY.win : T.win : how > 2 || free ? 0 : T.lose, gate = won && !free ? crowd * T.seat : 0, left = how > 2, extra = task && did && !left ? task.pay : 0, bad = !free && shamed(i, us, them, how, late), price = bad ? shame(S, i) : 0, team = men(S, t), whose = task && task.k === 'man' && team.find(p => p.id % 100 === task.n), by = id => team.find(p => p.id === id), had = S.others.slice();
   for (const g of goals || []) { const p = by(g.who); if (p) p.g++; for (const a of g.as) { const q = by(a); if (q) q.a++; } }
   if (net) { const p = team.find(p => p.pos === 'G'); p.sh += net.sh; p.ga += net.ga; }
   S.money += prize + gate + extra; if (won || !free) S.fans = r3(clamp(S.fans + mood(won, e) - (left ? SULK : 0) - (bad ? HUSH * e : 0), FEW, 1)); if (!free) if (won) S.pts += T.pts; else S.others[i] += T.rest; others(S, i);
-  S.log.push([i, us, them, how, ...(free ? [1] : [])]); if (title && won) S.won = S.log.length; S.game = null; const pay = payday(S, prize + gate + extra, free), fine = Math.min(price, S.money); S.money -= fine; draw(S); let bye = ''; if (S.guest && !--S.guest.stay) { bye = full(S.guest); S.guest = null; }
-  const [a, b] = FRIENDLY.games; if (won) ask(S, i, e, free ? a + Math.floor(L.rng((S.seed ^ 0x3c6ef372) >>> 0)() * (b - a + 1)) : 0); else S.offer = null; if (!left) invite(S); visit(S);
+  S.log.push([i, us, them, how, ...(free ? [1] : [])]); if (title && won) S.won = S.log.length; S.game = null; const pay = payday(S, prize + gate + extra, free), fine = Math.min(price, S.money); S.money -= fine; draw(S); const bye = S.guest && !--S.guest.stay ? full(S.guest) : '', [a, b] = FRIENDLY.games; if (won) ask(S, i, e, free ? a + Math.floor(L.rng((S.seed ^ 0x3c6ef372) >>> 0)() * (b - a + 1)) : 0); else S.offer = null; if (bye) S.guest = null; /* only now, or he who leaves could be the one who asks */ if (!left) invite(S); visit(S);
   return S.last = { i, us, them, how, title: !!title, ...(free ? { friendly: true } : {}), ...(bye ? { bye } : {}), trip, prize, gate, task: task || null, who: whose ? whose.name : '', extra, shame: bad, fine, crowd, next: came(S), was, now: place(S), pts: won && !free ? T.pts : 0, ...pay, star: S.offer && S.offer.who, money: S.money, gain: S.others.map((p, k) => [k, p - had[k]]).filter(g => g[1]) };
 }
 // Meanwhile one game is played in each league, by two who are not here
