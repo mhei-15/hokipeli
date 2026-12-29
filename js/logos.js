@@ -35,7 +35,7 @@ function sort(files) {
 // ---------- a plain ground ----------
 // d: the pixels of a picture, four bytes each. A ground of one colour round the logo is made see-through in place, white mostly, and true is returned. What is of that colour inside of the logo stays: only what can be
 // reached from the edge goes, and through a gap of a few pixels nobody gets in. false: there is no such ground, or nothing would be left, and d is as it was
-const NEAR = 42; // how far a colour may be from that of the ground: a JPEG is never quite even
+const NEAR = 32; // how far a colour may be from that of the ground: a JPEG is never quite even
 function cut(d, w, h) {
   const n = w * h, rim = []; for (let x = 0; x < w; x++) rim.push(x, (h - 1) * w + x); for (let y = 1; y < h - 1; y++) rim.push(y * w, y * w + w - 1);
   if (w < 8 || h < 8 || rim.filter(i => d[i * 4 + 3] < 128).length > rim.length * 0.04) return false; // it has none already
@@ -83,7 +83,7 @@ async function make(f) {
 
 // ---------- keeping them ----------
 // The database is opened anew each time: an iPhone may drop the line to it while the page is in the background, as it is when somebody picks files
-const NAME = 'kaukalo.logos', ask = r => new Promise((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
+const NAME = 'kaukalo.logos', ask = r => { const p = new Promise((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); }); p.catch(() => { }); /* of several that fail together one is enough */ return p; };
 async function within(mode, f) {
   const r = root.indexedDB.open(NAME, 1); r.onupgradeneeded = () => r.result.createObjectStore('logos', { keyPath: 'k' }); const db = await ask(r);
   try { const t = db.transaction('logos', mode), done = new Promise((yes, no) => { t.oncomplete = yes; t.onabort = t.onerror = () => no(t.error || new Error('no room')); }); done.catch(() => { }); let v; try { v = await f(t.objectStore('logos')); } catch (e) { try { t.abort(); } catch (x) { } throw e; } await done; return v; } finally { db.close(); }
