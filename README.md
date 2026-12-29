@@ -1,7 +1,7 @@
 # Hoki Off!
 
 A top-down ice hockey game for a phone. You only pass and shoot; every skater moves on their own using real positional play.
-There is a season mode with the 17 Liiga clubs: line-ups, chemistry, tactics, a transfer market, playoffs, awards, careers and records.
+In ReelSeason you follow one of the 17 Liiga clubs through its real season, with results from liiga.fi, and play the third period of each of its games. There is also a season of your own with those clubs: line-ups, chemistry, tactics, a transfer market, playoffs, awards, careers and records.
 
 For personal use only. Not for sale or commercial use (see "Data" below).
 

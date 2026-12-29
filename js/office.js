@@ -66,7 +66,7 @@ class Office {
   words() { return JSON.stringify(L.pack(this.S)); }
   load(text) {
     let S; this.text = text; this.out = false;
-    try { S = JSON.parse(text.trim()); if (!L.known(S) || !S.clubs[S.my]) throw 0; S = L.unpack(S); L.table(S); L.next(S); for (const c of S.clubs) L.def(c); if (S.champ !== null && !S.clubs[S.champ] || S.po && !Array.isArray(S.po.seeds)) throw 0; const was = this.S; this.S = S; try { this.front(); this.next(L.table(S)); } finally { this.S = was; } /* what cannot be shown is not taken */ } catch (e) { this.said = 'That is not a whole saved season. Copy it again and paste all of it.'; return; }
+    try { S = JSON.parse(text.trim()); if (!L.known(S) || !S.clubs[S.my]) throw 0; S = L.unpack(S); L.table(S); L.next(S); for (const c of S.clubs) L.def(c); if (S.champ !== null && !S.clubs[S.champ] || S.po && !Array.isArray(S.po.seeds)) throw 0; const was = this.S; this.S = S; try { this.next(L.table(S)); } finally { this.S = was; } /* what cannot be shown is not taken */ } catch (e) { this.said = 'That is not a whole saved season. Copy it again and paste all of it.'; return; }
     this.S = S; this.move = false; this.text = this.said = ''; this.tab = 'next'; this.pick = this.want = this.man = null; this.sure = false; this.save(); this.hooks.theme(L.def(this.club));
   }
   mover() {
@@ -86,16 +86,6 @@ class Office {
 
   // his own series is won, and others are still being played
   get through() { const S = this.S, s = S.po && S.po.series.find(s => s.t.includes(S.my)); return !!s && s.w[s.t.indexOf(S.my)] >= L.WINS; }
-
-  // ---------- on the front page (front.js) ----------
-  // say: the line on top, html: what is seen of it, label and go: the button. The next game, or what stands between him and it
-  front() {
-    const S = this.S, open = () => this.hooks.open(), shirt = i => Look.sweater(L.CLUBS[S.clubs[i].kit].kit, S.clubs[i].short); if (!S) return { say: '17 clubs, 16 games, then the playoffs.', html: `<div class="rack">${L.CLUBS.slice(0, 5).map(c => Look.sweater(c.kit, c.short)).join('')}</div>`, label: 'Start a season', go: open };
-    if (S.champ !== null) return { say: `${esc(S.clubs[S.champ].name)} are the champions of season ${+S.year}.`, html: `<div class="meet cup">${shirt(S.champ)}</div>`, label: `On to season ${S.year + 1}`, go: open };
-    const g = L.next(S); if (!g && this.through) return { say: 'You won your series. The others play on.', html: `<div class="meet cup">${shirt(S.my)}</div>`, label: 'See the playoffs', go: open }; if (!g) return { say: `${S.po.seeds.includes(S.my) ? 'You are out.' : 'You missed the playoffs.'} They go on without you.`, html: `<div class="meet cup">${shirt(S.my)}</div>`, label: 'See the playoffs', go: open };
-    const home = g[0] === S.my, op = home ? g[1] : g[0], ser = S.po && S.po.series.find(s => s.t.includes(S.my)), k = ser && ser.t.indexOf(S.my), when = S.po ? `${ROUND[S.po.round]}, ${+ser.w[k]}–${+ser.w[1 - k]}` : `Game ${L.table(S).find(x => x.i === S.my).gp + 1} of ${S.days.length - 1}`;
-    return { say: `${when}, ${home ? 'at home against' : 'away against'} ${esc(S.clubs[op].name)}`, html: `<div class="meet">${shirt(S.my)}${shirt(op)}</div>`, label: 'Play', go: () => this.hooks.play(this.match()) };
-  }
 
   // ---------- screens ----------
   // way: a new page comes in, from the right (1) or from the left (-1); 0: the same page again
