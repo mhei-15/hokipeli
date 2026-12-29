@@ -16,7 +16,7 @@ Everything here is told in words of our own. "(s)" behind a source: only a summa
 
 ## Power play: what the game has
 
-The shape is the umbrella: one at the point, one on each flank, one in the slot, one at the net. "Near" is the side of the puck. Each play is set off by a pass, and by nothing else unless somebody has had the puck for about two seconds.
+These six run five on four, and five on three for a person's men. While one is on, a man at the point with free ice still goes in (`walk()` in `ai.js`). The shape is the umbrella: one at the point, one on each flank, one in the slot, one at the net. "Near" is the side of the puck. Each play is set off by a pass, and by nothing else unless somebody has had the puck for about two seconds.
 
 | Play | Set off by | Who goes where | Endings | Way out |
 |---|---|---|---|---|

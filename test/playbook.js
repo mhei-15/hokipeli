@@ -103,7 +103,7 @@ function rules() {
     let n = 0, some = 0; for (let g = 0; g < 4; g++) { const M = new H.Match({ teams: HockeyTeams, seed: 300 + g, user: 0, level: 1, solos: false, fouls: 0 }), T = M.teams[up], O = M.teams[1 - up], men = D => [D.def.lines[1][0], D.def.pairs[1][1]]; T.box = men(T).slice(0, own).map(a => ({ a, kind: '', t: 99 })); O.box = men(O).slice(0, theirs).map(a => ({ a, kind: '', t: 99 })); M.period = period; if (out) T.out = 2; M.clock = 1e5; M.setupFaceoff(22, 69 * T.dir); if (out) { T.out = 2; M.refit(T); T.g.l = [{}, {}]; } // as if he had been on the ice before
      
       let nx = 0; for (let i = 0; i < 120 * 12 && M.state !== 'dead'; i++) { M.step(1 / 120); M.ev.length = 0; if (T.has && M.puck.y * T.dir > 26) some++; if (T.set || O.set) n++; const c = M.puck.c; if (c && c.team === 0 && M.t > nx) { nx = M.t + .8; tap(M, c, 'ord'); } } }
-    ok(`${what}, ${up ? 'the computer' : 'a person'}: no plays`, !n && some > 60, n ? n + ' steps with one' : '');
+    const by = what === 'five on three' && !up; ok(`${what}, ${up ? 'the computer' : 'a person'}: ${by ? 'plays' : 'no plays'}`, !!n === by && some > 60, n ? n + ' steps with one' : ''); // a person's men play by the book with two men more as well, the computer's do not (umbrella() in ai.js)
   }
   console.log(bad ? bad + ' wrong' : 'all right');
 }
