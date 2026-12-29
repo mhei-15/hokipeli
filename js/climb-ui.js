@@ -106,6 +106,7 @@ class Climber {
         docs.set(S.born, doc); if (doc === first && S.born <= this.gone) this.dead(S.born); /* thrown away here before the store had heard of it */ if (S.game && S.game.now) { delete S.game.now; /* how it stood on the other phone means nothing here */ t = JSON.stringify(S); } far.set(S.born, [S, t]);
       }
       this.docs = b => shut.has(b) ? null : docs.get(b) || more.doc(String(b)); this.old = b => docs.get(b) === first ? { gone: old } : {};
+      if (this.S && this.shelf.other(this.n, this.S.born)) this.n = this.shelf.free(); // another tab has deleted it meanwhile and begun the next one in its place, which must not go with it
       const mine = this.all, up = this.S && this.S.born; let swap = false; clearTimeout(this.due); this.later = null;
       for (const [n, S] of mine) { // those that are here
         const b = S.born; if (!far.has(b) && !shut.has(b) && b <= old && b === +this.was) this.dead(b); // thrown away on another phone, when there was only one
