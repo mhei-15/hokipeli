@@ -68,11 +68,13 @@ function look(S, G, now, t, two, half) {
 function state(S, g, more, now, two, half) {
   return !g ? 'none' : S.done[g.id] ? 'done' : g.at <= S.past || S.shut.includes(g.id) || !more && now - g.at > OPEN ? 'real' : half === g.id ? 'half' : g.end || two && two.id === g.id && two.two ? 'ready' : 'on';
 }
-// What to ask liiga.fi for now: 'list', the id of a game, or nothing. Seldom: the schedule every ten minutes while anybody plays, else four times a day; the person's own game only once its second period may be over, every two minutes until it is
+// What to ask liiga.fi for now: 'list', the id of a game, both or nothing. Seldom: the schedule every ten minutes while anybody plays, else four times a day; the person's own game only once its second period may be over, every two minutes until it is
+// All that is wanted, the schedule first; the caller takes turns when one of them does not come, so that neither can keep the other waiting for ever
 function due(S, G, now, t, two, half) {
-  if (!G || now < t) return 'list'; if (S) { const v = look(S, G, now, t, two && two.o, half); if ((v.what === 'on' || v.what === 'ready') && !(two && two.o.id === v.g.id && (two.o.two || now >= two.t && now - two.t < 2 * MIN)) && (v.g.end || now >= v.g.at + EARLY)) return v.g.id; }
-  if (S && mine(S, G).some(g => !g.on && g.at <= now && t < g.at)) return 'list'; // has it begun?
-  return now - t > (G.some(g => !g.end && g.at <= now && now - g.at < LONG) ? 10 * MIN : 6 * HOUR) ? 'list' : null;
+  if (!G || now < t) return ['list']; const out = [];
+  if (S && mine(S, G).some(g => !g.on && g.at <= now && t < g.at) /* has it begun? */ || now - t > (G.some(g => !g.end && g.at <= now && now - g.at < LONG) ? 10 * MIN : 6 * HOUR)) out.push('list');
+  if (S) { const v = look(S, G, now, t, two && two.o, half), known = two && two.o.id === (v.g || {}).id; if (/^(on|ready)$/.test(v.what) && !(known && (two.o.two || now >= two.t && now - two.t < 2 * MIN)) && (v.g.end || now >= v.g.at + EARLY)) out.push(v.g.id); }
+  return out;
 }
 
 // ---------- the table ----------

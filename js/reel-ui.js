@@ -34,7 +34,7 @@ class Reel {
   // Only while somebody is there to read it: never in a game, nor behind a page that is not looked at. Whoever has no club is asked for nothing until he opens the page
   tick(force) {
     if (this.asking || document.hidden || !this.hooks.here() || !this.S && this.el.hidden) return; this.close(); if (!force && this.now < this.wait && this.wait - this.now < 11 * R.MIN) return;
-    const what = R.due(this.S, this.G, this.now, this.t, this.two, this.half && this.half.id); if (what) this.ask(what);
+    const all = R.due(this.S, this.G, this.now, this.t, this.two, this.half && this.half.id), what = all.find(w => w !== this.failed) || all[0]; if (what) this.ask(what);
   }
   // The next game has begun: whatever was not played to its end is over, and the real result stands
   close() { if (!this.S || !this.G) return; if (R.shut(this.S, this.G)) { this.sync(); R.shut(this.S, this.G); this.save(); } const g = this.half && this.G.find(g => g.id === this.half.id); if (g && g.at <= this.S.past) { this.half = null; drop(HALF); } }
@@ -46,7 +46,7 @@ class Reel {
       const r = await fetch(list ? R.LIST : R.GAME(what), stop ? { signal: stop.signal, credentials: 'omit' } : { credentials: 'omit' }); if (!r.ok) throw 0; let j; try { j = await r.json(); } catch (e) { if (stop && stop.signal.aborted) throw e; j = null; } const got = list ? R.read(j) : R.one(j, what);
       if (!got) err = 'odd'; else if (list) { if (this.S) { this.sync(); if (R.claim(this.S, got, this.G)) this.save(); const h = get(HALF), to = h && h.id ? R.renamed(this.S, h.id, h.h, h.w, got, this.G) : 0; if (to) { h.id = to; put(HALF, h); this.half = h; } } this.G = got; this.t = this.now; this.close(); } else this.two = { t: this.now, o: got }; if (got) this.store();
     } catch (e) { err = 'line'; }
-    clearTimeout(t); this.asking = false; this.err = err; this.fails = err ? this.fails + 1 : 0; this.wait = err ? this.now + Math.min(10 * R.MIN, 15000 * 2 ** this.fails) : 0; if (!this.hooks.here()) return; if (!err) this.tick(); this.hooks.changed(); this.fresh();
+    clearTimeout(t); this.asking = false; this.err = err; this.failed = err ? what : null; this.fails = err ? this.fails + 1 : 0; this.wait = err ? this.now + Math.min(10 * R.MIN, 15000 * 2 ** this.fails) : 0; if (!this.hooks.here()) return; if (!err) this.tick(); this.hooks.changed(); this.fresh();
   }
   // plainly: what is wrong, and since when what is shown holds
   get trouble() { return !this.err ? '' : root.claude && !this.G ? 'This copy of the game cannot reach liiga.fi, where the real games come from. ReelSeason needs the game\u2019s own page.' : this.err === 'odd' ? 'The game cannot read what liiga.fi says.' : 'liiga.fi cannot be reached.'; }
@@ -58,7 +58,7 @@ class Reel {
   // who plays behind the front page
   match() { const v = this.at, g = v && (v.waits || !v.next ? v.g : v.next); return g ? this.sides(g) : null; }
   async play() {
-    if (this.going) return; this.hooks.sound(); /* only a tap may start it */ this.load(); if (this.half && !this.hooks.ver()) { this.going = true; try { await this.hooks.look(); } finally { this.going = false; } if (!this.hooks.here()) return; this.load(); } // is it still the same version of the game?
+    if (this.going) return; this.hooks.sound(); /* only a tap may start it */ this.load(); if (this.half && !this.hooks.ver()) { this.going = true; const from = this.el.hidden; try { await this.hooks.look(); } finally { this.going = false; } if (!this.hooks.here() || this.el.hidden !== from) return; this.load(); } // is it still the same version of the game?
     const v = this.at; if (!v || !v.waits) { this.hooks.open(); return; } const g = v.g, m = this.sides(g), h = v.what === 'half' ? this.half : null, o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; if (!h && !o) { this.hooks.open(); this.tick(true); return; }
     this.who = Math.random(); this.take = true; const sc = h ? h.from : m.home ? o.sc : [o.sc[1], o.sc[0]]; this.hooks.play(Object.assign(m, { reel: g.id, g, from: sc, period: R.PERIOD, goals: h ? h.goals : o.goals, old: h }));
   }
@@ -66,7 +66,7 @@ class Reel {
   same(h) { const v = this.hooks.ver(); return !v || !h.ver || v === h.ver; }
   make(game, o) {
     const h = game.old; if (h && h.m && this.same(h)) try { const M = root.HockeyNotes.thaw(h.m); M.ev = []; M.user = o.user; const C = M.copy(); if (C.state !== 'over') C.step(1 / 120); return M; } catch (e) { }
-    const M = R.third(o, h ? h.sc : game.from); if (h) { M.period = h.per; M.clock = Math.max(1, h.clk); M.goals = R.before(h.own, true, M.teams.map(T => T.def)); if (h.marks) M.state = 'over'; } return M;
+    const M = R.third(o, h ? h.sc : game.from); if (h) { M.period = h.per; M.clock = Math.max(1, h.clk); M.goals = R.before(h.own, true, M.teams.map(T => T.def)); M.setupFaceoff(0, 0); /* three on three in overtime */ M.ev.length = 0; if (h.marks) M.state = 'over'; } return M;
   }
   // the real goals before it, with the men of this very match
   men(game, M) { return R.before(game.goals, game.home, M.teams.map(T => T.def)); }
