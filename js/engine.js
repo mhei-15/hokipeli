@@ -498,7 +498,7 @@ class Match {
     const ly = p.y * dir;
     if (!mine && pk.y * dir < 25.3 && ly < 26) { const lim = Math.sqrt(2 * 20 * Math.max(0, 24.4 - ly)); if (wy * dir > lim) wy = lim * dir; if (p.vy * dir > lim + 3) wy = Math.min(wy * dir, lim * 0.5) * dir; }
 
-    if (mine && !p.T.wasIn && ly > 0 && ly < 25 && this.inside(p)) { const lim = Math.sqrt(2 * 22 * Math.max(0, 18.5 - ly)); if (wy * dir > lim) wy = lim * dir; } // a mate is still in there: hold up at the line
+    if (mine && !p.T.wasIn && ly > 0 && this.inside(p)) { const lim = ly > 24.5 ? -Math.min(9, (ly - 24.5) * 4) : Math.sqrt(2 * 22 * Math.max(0, 18.5 - ly)); if (wy * dir > lim) wy = lim * dir; } // a mate is still in there: hold up at the line, and whoever came too fast for that turns back to the puck, which stays outside (carryPuck)
 
     // edges: strong push at low speed, little left at the top, hard braking, limited turning
     const ax = wx - p.vx, ay = wy - p.vy; let al = ax * hx + ay * hy, at = -ax * hy + ay * hx; const want = al, dsp = hyp(wx, wy);

@@ -396,9 +396,9 @@ const AI = {
   carry(X, c) {
     const { M, T, d, s } = X, me = X.me(c), O = X.O.sk, f = isF(c), held = M.t - c.gotT, sp = hyp(me.vx, me.vy);
     let near = 99; for (const o of O) { const l = X.me(o); near = Math.min(near, hyp(l.x - me.x, l.y - me.y)); }
-    let goals, urg = 1; const ox = Math.abs(me.x) > 6 ? sgn(me.x) : s, waiting = T.sk.some(p => p !== c && X.me(p).y > 25);
+    let goals, urg = 1; const ox = Math.abs(me.x) > 6 ? sgn(me.x) : s, waiting = T.sk.some(p => p !== c && X.me(p).y > 25), out = me.y < 24.5 || waiting && !T.wasIn; // out: the puck is still outside, although he may have slid over the line himself
     if (me.y < -25) { goals = [[ox * 24, 5, 0], [0, 0, -4], [-ox * 24, 0, -9]]; if (me.y < -80 && near > 28) urg = 0.55; else if (near > 34) urg = 0.8; }
-    else if (me.y < 24.5) {
+    else if (out) {
       if (T.offs || (waiting && me.y > 8)) { goals = [[-ox * 24, me.y - 9, 0], [ox * 34, me.y - 11, 1]]; urg = 0.75; }
       else goals = [[ox * 31, 60, 0], [ox * 8, 60, -3], [-ox * 20, 60, -8]];
     } else if (f) {
@@ -411,7 +411,7 @@ const AI = {
       const z = T.spot, w = sin(M.t * 1.3 + c.seed); goals = z[3] ? [[z[0], z[1], 0]] : z[2].includes('flank') ? [[z[0] * (0.9 + 0.1 * w), 60 + 9 * w, 0]] : z[2] === 'point' ? [[14 * w, 35, 0]] : [[z[0], z[1], 0]]; urg = near < 8 ? 0.8 : 0.45; }
     // Clear path: nobody can get between him and the net any more. Then there is only one place to go. With open ice in front of him
     // but somebody still back, he takes that ice, straight up the middle or, with somebody behind him, on his side (bend()), and only decides what to do when he meets the man.
-    const legal = me.y > -30 && me.y < 80 && !T.offs && !(waiting && me.y < 24.5), room = legal ? this.room(X, c) : 0, open = room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
+    const legal = me.y > -30 && me.y < 80 && !T.offs && !(waiting && out), room = legal ? this.room(X, c) : 0, open = room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
     c.alone = open;
     if (open) { // straighten out towards the slot, then cut across the goalie to the forehand
       const hand = c.a.left ? -1 : 1, near2 = me.y > 62; goals = [[near2 ? hand * -4 : this.bend(X, c, 74, 0.25), near2 ? 82 : 74, 0]]; urg = me.y > 58 ? 0.86 : 1;
@@ -436,7 +436,7 @@ const AI = {
       for (const o of O) { const l = X.me(o), ex = l.x + l.vx * 0.4, ey = l.y + l.vy * 0.4, dd = hyp(ex - nx, ey - ny), path = segNear(me.x, me.y, nx, ny, ex, ey)[1]; if (dd < 14 && !(c.driving && l.y < me.y - 1)) q -= ((14 - dd) / 14) * ((14 - dd) / 14) * 13; if (path < 5) q -= (5 - path) * 1.5; }
       if (b < 5) q -= (5 - b) * 0.7;
       if (foes.length) q -= this.bump(X, c, foes, a, v) * wary;
-      if (me.y > 25.5 && ny < 31) q -= 6 + (31 - ny) * 1.6 + (ny < 26.5 ? 12 : 0); if (me.y < 24.5 && (T.offs || waiting) && ny > 23) q -= 14;
+      if (!out && me.y > 25.5 && ny < 31) q -= 6 + (31 - ny) * 1.6 + (ny < 26.5 ? 12 : 0); if (out && (T.offs || waiting) && ny > 23) q -= 14;
       if (me.y > -25 && ny < me.y - 4 && me.y < 25 && !back) q -= 2;
       if (sp > 6) q -= Math.abs(angDiff(a, atan2(me.vy, me.vx))) * 1.5 * stiff; if (c.carryA !== null && c.carryA !== undefined) q -= Math.abs(angDiff(a, c.carryA)) * 0.7 * stiff;
       if (q > best) { best = q; ba = a; }
@@ -720,7 +720,7 @@ const AI = {
     const press = clamp(1 - (near - 3) / 11, 0, 1);
     // Between the blue lines the puck goes forward or it goes deep. Only now and then, with nobody near, does he turn it back for a new start, more often with a man more; and he has to when a teammate is still offside
     if (c.dumpT !== c.gotT) { c.dumpT = c.gotT; c.dumpQ = M.rand(); c.backQ = M.rand(); }
-    const mid = me.y > -25 && me.y < 25.3, inside = T.offs || T.sk.some(p => p !== c && X.me(p).y > 26), few = T.sk.length < 4 && M.up(T) === 0, /* 3 on 3: there is room to circle back, and nobody gives the puck away */ back = inside || few || near > 15 && c.backQ < (X.pp ? 0.4 : 0.12);
+    const mid = me.y > -25 && (me.y < 25.3 || !T.wasIn), inside = T.offs || T.sk.some(p => p !== c && X.me(p).y > 26), few = T.sk.length < 4 && M.up(T) === 0, /* 3 on 3: there is room to circle back, and nobody gives the puck away */ back = inside || few || near > 15 && c.backQ < (X.pp ? 0.4 : 0.12);
     if (T.spot && X.pp && me.y > 26 && !c.alone && !X.O.out) { this.work(X, c, near, press); return; }
     // carry on
     const fx = clamp(me.x + me.vx * 0.8, -40, 40), fy = clamp(me.y + me.vy * 0.8, -98, 98), keep = 1 - 0.42 * press * press, cost = (x, y) => 0.02 + 1.1 * threat(-x, -y) * (y < -25 ? 1 : 0.7);
@@ -742,7 +742,7 @@ const AI = {
     for (const m of T.sk) {
       if (m === c || m.stun > 0) continue; const l = X.me(m), [tx, ty] = M.lead(c, m, 65), lx = tx * d, ly = ty * d, L = hyp(tx - pk.x, ty - pk.y), u = M.awkward(c, atan2(ty - pk.y, tx - pk.x)); // behind his back it is soft and goes wide
       if (me.y > 26 && (l.y < 27.5 || ly < 27)) continue; // once in, it stays in
-      if (mid && ly < me.y - 5 && !back) continue; if (L < 7 || L > 105) continue; if (ly > 25 && (T.offs || (me.y < 25.3 && T.sk.some(p => p !== c && X.me(p).y > 26)))) continue; if (me.y < 0 && ly > 24 && L > 70) continue;
+      if (mid && ly < me.y - 5 && !back) continue; if (L < 7 || L > 105) continue; if (ly > 25 && (T.offs || ((me.y < 25.3 || !T.wasIn) && T.sk.some(p => p !== c && X.me(p).y > 26)))) continue; if (me.y < 0 && ly > 24 && L > 70) continue;
       let P = lane(M, T, pk.x, pk.y, tx, ty, M.pace(L, u)) * (1 - L * 0.0016) * (1 - u * (0.12 + L * 0.006)); let sep = 99; for (const o of O) { const q = X.me(o); sep = Math.min(sep, hyp(q.x + q.vx * 0.3 - lx, q.y + q.vy * 0.3 - ly)); }
       P *= clamp(0.62 + sep * 0.045, 0.6, 1);
       if (me.y < -60 && Math.abs(pk.x) < 40 && ly < -62 && Math.abs(lx) < 18 && Math.abs(me.x) > 18 && ly > -86) P *= 0.75; // no pucks through your own slot
