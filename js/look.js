@@ -20,7 +20,7 @@ function sweater(K, word) {
   return `<svg class="sweater" viewBox="0 0 100 97" aria-hidden="true"><clipPath id="${id}"><path d="${BODY}"/></clipPath><g clip-path="url(#${id})"><path d="M0 0H100V97H0z" fill="${K.body}"/>${Q.line === K.body ? '' : `<path d="M0 0H100V15.500Q76 29.500 50 29.500T0 15.500z" fill="${Q.line}"/>`}<path d="M0 0H100V13Q76 27 50 27T0 13z" fill="${Q.yoke}"/>${hem}${arm}<path d="M23 40V95H30Q26 66 23 40zM77 40V95H70Q74 66 77 40z" fill="#000" opacity=".13"/></g><path d="M36 8Q50 24 64 8L60 7Q50 16 40 7z" fill="${apart(Q.yoke, K.trim) > 1.25 ? K.trim : Q.name}"/><path d="M46 17L54 23M54 17L46 23" stroke="${apart(Q.yoke, '#ffffff') > 1.6 ? '#fff' : '#66727d'}" stroke-width="1.6"/>${w ? `<text x="50" y="60" text-anchor="middle" font-size="31" textLength="${w.length > 2 ? 42 : 28}" lengthAdjust="spacingAndGlyphs" fill="${K.num}"${apart(K.body, K.num) < 4.5 ? ` stroke="${K.deep}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"` : ''}>${w}</text>` : ''}<path d="${BODY}" fill="none" stroke="#0d1e38" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
 }
 
-// The badge for how good a team or a man is, in the career: the number, 1 to 99, on something he would wear for it. from: the lowest number that gets it. Beer league is cut out of cardboard, somebody on the way up has a patch of felt, the Liiga is mostly
+// The badge for how good a team or a man is, in the career: the number, 1 to 99, or more for a team full of stars, on something he would wear for it. from: the lowest number that gets it. Beer league is cut out of cardboard, somebody on the way up has a patch of felt, the Liiga is mostly
 // bronze, the NHL silver, and its best have the last. Each has a shape of its own too, so that nobody has to tell the colours apart; and none is green, yellow, orange, red or blue, which mean something else on these pages
 const BADGES = [
   { from: 1, body: '#dcbd90', ink: '#2b1a0c', d: 'M6 8L39 5L40 35L24 40L4 37Z', edge: '#7d5a33', art: '<path d="M10 14V34M16 13V37M22 12V38M28 12V37M34 11V35" stroke="#b28f60" stroke-width="1" opacity=".55"/>', over: '<path d="M13 2L32 0L33 8L14 10Z" fill="#f4f1e6" stroke="#7d5a33" stroke-width=".8"/>' },
@@ -31,7 +31,7 @@ const BADGES = [
 ], grade = n => BADGES.reduce((g, b, k) => n >= b.from ? k : g, 0);
 // more: a class for its size or place. It says 'rated 60' to whoever cannot see it
 function badge(n, more) {
-  const B = BADGES[grade(n)]; return `<svg class="badge${more ? ' ' + more : ''}" data-g="${grade(n)}" viewBox="0 0 44 44" role="img" aria-label="rated ${+n}"><path d="${B.d}" fill="${B.body}"/>${B.art}<path d="${B.d}" fill="none" stroke="${B.edge}" stroke-width="1.600" stroke-linejoin="round"/>${B.over}<text x="22" y="32" text-anchor="middle" font-size="26" fill="${B.ink}">${+n}</text></svg>`;
+  const B = BADGES[grade(n)]; return `<svg class="badge${more ? ' ' + more : ''}" data-g="${grade(n)}" viewBox="0 0 44 44" role="img" aria-label="rated ${+n}"><path d="${B.d}" fill="${B.body}"/>${B.art}<path d="${B.d}" fill="none" stroke="${B.edge}" stroke-width="1.600" stroke-linejoin="round"/>${B.over}<text x="22" y="32" text-anchor="middle" font-size="${n > 99 ? 20 : 26}"${n > 99 ? ' dy="-2"' : ''} fill="${B.ink}">${+n}</text></svg>`;
 }
 
 // The puck slides from the last choice to this one. box: what holds the buttons, from: where it was, { x, w }, as at() gave it
