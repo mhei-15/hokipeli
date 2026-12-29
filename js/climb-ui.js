@@ -56,7 +56,7 @@ class Climber {
   get twice() { const [a, b] = this.taps; return b.t - a.t < CALM && Math.hypot(b.x - a.x, b.y - a.y) < 45; }
   // tab: the page: one of TABS, 'choose', or 'call', which is the first of TABS when nothing waits. base: the tab that choosing a game goes back to
   // market: the page of the players one can buy is open, man: which of them has been tapped, [his team, which of its three], signed: { p, out } who has just been bought, for as long as the page stays
-  clean() { this.tab = 'call'; this.base = this.home; this.pick = null; this.shark = this.gym = this.room = this.free = this.market = false; this.man = this.signed = null; this.news = ''; this.edit = this.sure = this.move = this.out = this.report = false; this.said = this.text = ''; }
+  clean() { this.tab = 'call'; this.base = 'shop'; this.pick = null; this.shark = this.gym = this.room = this.free = this.market = false; this.man = this.signed = null; this.news = ''; this.edit = this.sure = this.move = this.out = this.report = false; this.said = this.text = ''; }
 
   // ---------- kept on the phone, and as an artifact in the viewer's own private spot too, as with the season ----------
   // The one that got further is the real one, unless it has been thrown away: gone says when that last happened, born when each career began
@@ -163,7 +163,7 @@ class Climber {
     if (k === 'start') { const v = this.el.querySelector('#cname').value.trim().slice(0, 18) || C.NAMED[this.kit]; this.clean(); this.S = C.create(v, this.kit, this.lot, this.begun = this.now(), C.pick(this.lot)); this.lot = Date.now() % 1e9; this.line(); this.save(); this.hooks.theme(C.team(this.S)); }
     if (k === 'tab') { this.seen(); this.clean(); this.tab = d.t; }
     if (k === 'call') this.clean();
-    if (k === 'choose') { const b = this.base; this.clean(); this.tab = k; this.base = TABS.some(x => x[0] === from) ? from : b; this.calm(); } if (k === 'ready') this.tab = this.base;
+    if (k === 'choose') { this.clean(); this.tab = k; this.base = TABS.some(x => x[0] === from) ? from : this.home; this.calm(); } if (k === 'ready') this.tab = this.base;
     if (k === 'ask' || k === 'title') { if (k === 'ask' && performance.now() - this.fresh[d.t] < CALM) return; if (!C.accept(S, k === 'title' ? 'title' : +d.t)) return; this.save(); return this.hooks.play(this.match()); }
     if (k === 'again') return this.hooks.play(this.match());
     if (k === 'gym') this.gym = true; if (k === 'nogym') this.gym = false; if (k === 'train') { if (!C.train(S, d.k)) return this.show(); this.gym = false; this.news = ''; this.save(); return this.hooks.play(this.session()); }
@@ -171,7 +171,7 @@ class Climber {
     if (/^(sign|room|noroom|refuse)$/.test(k)) { const p = C.asking(S); if (!p) return this.show();
       if (k === 'sign') this.room = true; if (k === 'noroom') this.room = false; if (k === 'refuse' && C.refuse(S)) { this.room = false; this.news = `${C.full(p)} stays where he is.`; this.tab = 'call'; this.save(); }
       if (k === 'room') { const at = +d.id % 100, out = C.men(S).find(q => q.id % 100 === at), guest = S.offer.guest; if (!C.sign(S, at)) return; this.room = false; this.news = guest ? `${C.full(p)} plays for you in beer league now.` : `${C.full(p)} plays for you now. ${out.at ? `${C.full(out)} has gone home.` : `${out.name} goes back to work: ${trade(out)}.`}`; this.tab = 'team'; this.save(); } this.calm(); }
-    if (/^(market|freed|edit)$/.test(k)) this.signed = null; if (k === 'market') this.market = true; if (k === 'nomarket') this.market = false; if (k === 'man') { this.down = this.el.scrollTop; this.man = [+d.i, +d.n]; this.room = false; } if (k === 'noman') this.man = null; if (k === 'fetch') this.room = true; if (k === 'nofetch') this.room = false;
+    if (/^(market|freed|edit|gym)$/.test(k)) this.signed = null; if (k === 'market') this.market = true; if (k === 'nomarket') this.market = false; if (k === 'man') { this.down = this.el.scrollTop; this.man = [+d.i, +d.n]; this.room = false; } if (k === 'noman') this.man = null; if (k === 'fetch') this.room = true; if (k === 'nofetch') this.room = false;
     if (k === 'hire') { const o = this.chosen, at = +d.id % 100, out = C.men(S).find(q => q.id % 100 === at); if (!o || !C.hire(S, o.i, o.p, at)) return this.show(); this.clean(); this.tab = 'team'; this.signed = { p: C.men(S).find(q => q.id === at + 100), out }; this.line(); this.save(); this.calm(); had = []; }
     if (k === 'free') this.free = true; if (k === 'stay') this.free = false;
     if (k === 'freed') { const p = C.men(S).find(q => q.id === +d.id), o = p && S.ros.find(q => q.id === p.at); if (o && C.release(S, p.at)) { this.pick = null; this.free = false; this.news = `${C.full(p)} has gone home. ${o.name} is back.`; this.save(); } }
