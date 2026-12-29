@@ -31,7 +31,7 @@ class Page {
   // one picture for the club that is open: that needs no looking over
   async single(f) { const k = this.at; if (!k) return; const me = ++this.job; this.said = ''; this.busy = 'Opening the picture'; this.show(); let o; try { o = await G.make(f); } catch (e) { if (me === this.job) { this.busy = ''; this.said = 'This picture could not be opened.'; if (!G.have.has(k)) this.at = null; this.show(); } return; } if (me !== this.job) return; await this.keep([[k, o]], me); if (me === this.job && !G.have.has(k)) { this.at = null; this.show(); } }
   // all of them or none. False too when somebody has gone on to something else meanwhile
-  async keep(L, me = ++this.job) { this.busy = 'Keeping them'; let ok = true, shut = false; try { await G.keep(L); } catch (e) { ok = false; shut = !!e.shut; } if (me !== this.job) return false; this.busy = ''; this.said = ok ? '' : shut ? SHUT : 'There is no room for them on this phone. Everything is as it was.'; this.show(); return ok; }
+  async keep(L, me = ++this.job) { this.busy = 'Keeping them'; let ok = true, shut = false; try { await G.keep(L); } catch (e) { ok = false; shut = !!e.shut; } if (me !== this.job) { if (!this.busy && !this.found && !this.el.hidden) this.show(); return false; } this.busy = ''; this.said = ok ? '' : shut ? SHUT : 'There is no room for them on this phone. Everything is as it was.'; this.show(); return ok; }
 
   async act(k, d) {
     if (k === 'exit') { if (this.found || this.busy || G.have.has(this.at)) { this.clean(); this.show(); return; } this.clean(); return this.hooks.exit(); } if (this.busy) { if (k === 'cancel') { this.clean(); this.show(); } return; } const F = this.found, y = this.el.scrollTop;

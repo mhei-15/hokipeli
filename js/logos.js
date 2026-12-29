@@ -47,7 +47,7 @@ function cut(d, w, h) {
   const r = Math.max(1, Math.round(Math.max(w, h) / 320)), spread = (A, r, v) => { const line = (A, len, many, step, next) => { const B = new Uint8Array(n).fill(1 - v); for (let j = 0; j < many; j++) { let last = -1e9; for (let i = 0; i < len; i++) { const q = j * next + i * step; if (A[q] === v) last = i; if (i - last <= r) B[q] = v; } last = 1e9; for (let i = len - 1; i >= 0; i--) { const q = j * next + i * step; if (A[q] === v) last = i; if (last - i <= r) B[q] = v; } } return B; }; return line(line(A, w, h, 1, w), h, w, w, 1); };
   const open = spread(like, r, 0), out = new Uint8Array(n), Q = rim.filter(i => open[i]); for (const i of Q) out[i] = 1;
   while (Q.length) { const i = Q.pop(), x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && open[j] && !out[j]) { out[j] = 1; Q.push(j); } }
-  const wide = spread(out, r, 1); let gone = 0; for (let i = 0; i < n; i++) if (out[i] = wide[i] && like[i] ? 1 : 0) gone++; if (gone < n * 0.01 || gone > n * 0.985) return false;
+  const wide = spread(out, r, 1); let gone = 0; for (let i = 0; i < n; i++) if (out[i] = wide[i] && like[i] ? 1 : 0) gone++; if (gone < n * 0.01 || n - gone < Math.max(30, n * 0.0005)) return false; // small letters on a large sheet are a logo too
   // where logo and ground run into each other the ground is taken out of the colour as well, or a pale line would stay
   const soft = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x; if (out[i] || like[i]) continue; let by = false, F = -1, most = 0; for (let b = Math.max(0, y - 2); b <= Math.min(h - 1, y + 2); b++) for (let a = Math.max(0, x - 2); a <= Math.min(w - 1, x + 2); a++) { const j = b * w + a; if (out[j]) { if (Math.abs(a - x) < 2 && Math.abs(b - y) < 2) by = true; } else { const q = far(j); if (q > most) { most = q; F = j; } } }
@@ -92,7 +92,7 @@ async function make(f) {
 // The database is opened anew each time: an iPhone may drop the line to it while the page is in the background, as it is when somebody picks files
 const NAME = 'kaukalo.logos', ask = r => { const p = new Promise((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); }); p.catch(() => { }); /* of several that fail together one is enough */ return p; };
 async function within(mode, f) {
-  let r; try { r = root.indexedDB.open(NAME, 1); } catch (e) { throw Object.assign(new Error('no store'), { shut: true }); } r.onupgradeneeded = () => r.result.createObjectStore('logos', { keyPath: 'k' }); let db; try { db = await ask(r); } catch (e) { throw Object.assign(new Error('no store'), { shut: true }); }
+  let r; try { r = root.indexedDB.open(NAME, 1); } catch (e) { throw Object.assign(new Error('no store'), { shut: true }); } r.onupgradeneeded = () => r.result.createObjectStore('logos', { keyPath: 'k' }); let db; try { db = await ask(r); } catch (e) { throw Object.assign(new Error('no store'), { shut: !e || e.name !== 'QuotaExceededError' }); }
   try { const t = db.transaction('logos', mode), done = new Promise((yes, no) => { t.oncomplete = yes; t.onabort = t.onerror = () => no(t.error || new Error('no room')); }); done.catch(() => { }); let v; try { v = await f(t.objectStore('logos')); } catch (e) { try { t.abort(); } catch (x) { } throw e; } await done; return v; } finally { db.close(); }
 }
 const have = new Map(); let count = 0; // club to { on, a, b, url, img, n }: n is another number for each picture there has been, for whoever has to paint again

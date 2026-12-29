@@ -17,8 +17,8 @@ The game brings no club logos along. Whoever wants them loads pictures of their 
 - They stay on the phone, and are never sent anywhere. No real logo in the repository, in tests or in a picture for a report. Those that liiga.fi links to are not fetched or offered.
 - They show beside the clubs and in the table of ReelSeason, on the scoreboard in place of the three letters (over the ice, between periods, and on the screens of the arena), on the result, and at centre ice in place of our own design. Wherever the club plays, in the career too. Not on sweaters. Without one everything is as it was, to the pixel.
 - Each gets a white edge with a thin dark line round it, as on a sticker, so that it can be told from any ground.
-- Files are matched by their names, else by the folder they lie in. Before anything is kept one sees all clubs with what was found; what fits none, or two, waits at the side. Of two files for one club the one with less else in its name wins, and the other waits too. One picture picked for one club is kept at once.
-- A plain ground is taken away from the edge inwards and never through a gap of a few pixels, so white inside a logo stays. It can be put back, for each club by itself.
+- Files are matched by their names, else by the folder they lie in. Before anything is kept one sees all clubs with what was found; what fits none, or two, waits at the side. Of two files for one club the one with less else in its name wins, and the other waits too, or takes its place if it is damaged. One picture picked for one club is kept at once.
+- The ground is whatever is white in two corners, or of one colour in three, else what most of the edge has: tightly cropped logos often touch the edge. So a square badge that is white on one side loses that side, which one sees at once and can put back. It is taken away from the edge inwards and never through a gap of a few pixels, so white inside a logo stays. It can be put back, for each club by itself.
 - Loading a folder again changes only the clubs that are in it.
 
 ## Tests
