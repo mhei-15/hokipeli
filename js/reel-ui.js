@@ -41,7 +41,7 @@ class Reel {
     clearTimeout(t); this.asking = false; this.err = err; this.fails = err ? this.fails + 1 : 0; this.wait = err ? this.now + Math.min(10 * R.MIN, 15000 * 2 ** this.fails) : 0; if (this.hooks.playing()) return; if (!err) this.tick(); this.hooks.changed(); if (!this.el.hidden) this.show();
   }
   // plainly: what is wrong, and since when what is shown holds
-  get trouble() { return !this.err ? '' : root.claude && !this.G ? 'This copy of the game cannot reach liiga.fi, where the real games come from. ReelSeason needs the game\u2019s own page.' : this.err === 'odd' ? 'liiga.fi answers in a way the game does not understand.' : 'liiga.fi cannot be reached.'; }
+  get trouble() { return !this.err ? '' : root.claude && !this.G ? 'This copy of the game cannot reach liiga.fi, where the real games come from. ReelSeason needs the game\u2019s own page.' : this.err === 'odd' ? 'The game cannot read what liiga.fi says.' : 'liiga.fi cannot be reached.'; }
 
   // ---------- the third period ----------
   get clubs() { return this.list = this.list || L.create(6, 1).clubs; } // the real line-ups, nobody's own
@@ -72,21 +72,21 @@ class Reel {
   }
 
   // ---------- on the front page (front.js) ----------
-  vs(g) { return g.h === this.S.my ? `${nm(g.w)} at home` : `at ${nm(g.h)}`; }
+  vs(g) { return g.h === this.S.my ? `v ${nm(g.w)}` : `at ${nm(g.h)}`; }
   soon(g) { return g ? `${this.vs(g)}, ${when(g.at, this.now)}` : 'The regular season is over'; }
   meet(g, more) { const home = g.h === this.S.my; return `<div class="meet">${shirt(this.S.my)}${shirt(home ? g.w : g.h)}${more || ''}</div>`; }
   // a game that is over: what became of it with the person, and really
-  both(g, me, real) { const box = (r, w) => `<div><b>${r.replace(' OT', '<i>OT</i>')}</b><span>${w}</span></div>`; return `<div class="both">${shirt(this.S.my)}${me ? box(dash(me), 'With you') : ''}${box(real ? dash(real) : '\u2026', me ? real ? 'Really' : 'Still on' : 'Final')}${shirt(g.h === this.S.my ? g.w : g.h)}</div>`; }
+  both(g, me, real) { const box = (r, w) => `<div><b>${r ? `${r[0]}\u2013${r[1]}` : '\u2026'}</b><span>${w}</span>${r && r[2] ? '<span>OT</span>' : ''}</div>`; return `<div class="both">${shirt(this.S.my)}${me ? box(me, 'With you') : ''}${box(real, me ? real ? 'Really' : 'Still on' : 'Final')}${shirt(g.h === this.S.my ? g.w : g.h)}</div>`; }
   own(g) { return g.h === this.S.my ? [g.gh, g.gw, g.ot] : [g.gw, g.gh, g.ot]; }
   stood(h) { return h.per > 3 ? `${dash(h.sc)} in overtime` : `${dash(h.sc)}, ${Math.floor(h.clk / 60)}:${String(Math.floor(h.clk % 60)).padStart(2, '0')} left`; }
   after(g) { const o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; return o ? g.h === this.S.my ? o.sc : [o.sc[1], o.sc[0]] : null; } // the score after two periods, the person's club first
   front() {
-    const open = () => this.hooks.open(); if (!this.S) return { say: 'Tonight\u2019s real game in the Liiga: its third period is yours.', html: `<div class="rack">${[16, 1, 2, 6, 9].map(shirt).join('')}</div>`, label: 'Pick your club', go: open };
-    const v = this.at; if (!v) return { say: this.trouble || 'Asking liiga.fi for the games', html: `<div class="meet cup">${shirt(this.S.my)}</div>`, label: this.trouble ? 'Try again' : 'Your club', go: this.trouble ? () => this.tick(true) : open };
+    const open = () => this.hooks.open(); if (!this.S) return { say: 'Your club\u2019s real games: the third period is yours.', html: `<div class="rack">${[16, 1, 2, 6, 9].map(shirt).join('')}</div>`, label: 'Pick your club', go: open };
+    const v = this.at; if (!v) return { say: this.trouble || 'Asking liiga.fi for the games', html: `<div class="meet cup">${shirt(this.S.my)}</div>`, label: this.trouble ? 'Try again' : 'See the table', go: this.trouble ? () => this.tick(true) : open };
     const { g, next, what } = v; if (what === 'half') return { say: `Not finished: ${this.stood(this.half)}, ${this.vs(g)}`, html: this.meet(g), label: 'Go on', go: () => this.play() };
-    if (what === 'ready') { const s = this.after(g); return s ? { say: `${dash(s)} after two periods, ${this.vs(g)}`, html: this.meet(g), label: 'Play the third', go: () => this.play() } : { say: this.trouble || `Two periods are over, ${this.vs(g)}`, html: this.meet(g), label: this.trouble ? 'Try again' : 'Your club', go: this.trouble ? () => this.tick(true) : open }; }
-    if (what === 'on') return { say: `On now, ${this.vs(g)}. The third is yours after two periods.`, html: this.meet(g), label: 'Your club', go: open }; const T = R.table(this.S, this.G), k = T.findIndex(r => r.i === this.S.my);
-    return { say: `${ord(k + 1)} place. ${next ? 'Next: ' : ''}${this.soon(next)}`, html: g ? this.both(g, what === 'done' ? R.played(this.S, [g])[0].me : null, g.end ? this.own(g) : null) : this.meet(next), label: 'Your club', go: open };
+    if (what === 'ready') { const s = this.after(g); return s ? { say: `${dash(s)} after two periods, ${this.vs(g)}`, html: this.meet(g), label: 'Play the third', go: () => this.play() } : { say: this.trouble || `Two periods are over, ${this.vs(g)}`, html: this.meet(g), label: this.trouble ? 'Try again' : 'See the table', go: this.trouble ? () => this.tick(true) : open }; }
+    if (what === 'on') return { say: 'On now. The third is yours after two periods.', html: this.meet(g), label: 'See the table', go: open }; const T = R.table(this.S, this.G), k = T.findIndex(r => r.i === this.S.my);
+    return { say: `${ord(k + 1)} place. ${next ? 'Next: ' : ''}${this.soon(next)}`, html: g ? this.both(g, what === 'done' ? R.played(this.S, [g])[0].me : null, g.end ? this.own(g) : null) : this.meet(next), label: 'See the table', go: open };
   }
 
   // ---------- the page ----------

@@ -20,7 +20,8 @@ This file is loaded into every session, so only what everybody needs stands here
 | Whatever is drawn on the ice, 3D and classic, sweaters, faces, cameras, replays, speed (`js/3d/`, `render.js`, `side.js`) | `docs/3d.md` |
 | Screens, strip, result, notes, sounds, adverts, the app and its updates (`index.html`, `front.js`, `look.js`, `notes.js`, `audio.js`, `app.js`, `sw.js`) | `docs/screens.md` |
 | The career (`climb.js`, `climb-ui.js`, `goods.js`, `nhl.js`) | `docs/career.md`, and `docs/screens.md` for a new screen |
-| The season, its save, awards and records (`league.js`, `office.js`) | `docs/season.md` |
+| ReelSeason, the real season of a club (`reel.js`, `reel-ui.js`) | `docs/reelseason.md`, and `docs/screens.md` |
+| The season of one's own, its save, awards and records (`league.js`, `office.js`) | `docs/season.md` |
 | Two people on two phones (`net.js`, `turn.js`, `friend.js`, `relay/`) | `docs/friend.md` |
 
 A new rule, decision or test goes into the file it belongs to, in a sentence or two; here only what everybody has to know, whatever they work on. When something changes, change the sentence that is there instead of adding another. Of measurements keep the latest.
@@ -60,7 +61,9 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/climb.js` | `HockeyClimb`: the career, from beer league to beating the champions of the NHL: its tables (`TIERS`, `GEAR`, `STARS`, `DEBT`, `TASKS`, `LOAN`), the 24 other teams, who asks for a game, tasks, practice before a game, money, the loan shark, crowd, ladder, stars and their wages. Runs in Node |
 | `js/climb-ui.js` | `HockeyClimber`: the screens of the career, the clock of those who wait, saving |
 | `js/goods.js` | `HockeyGoods`: the pictures of the career's shop, six steps of each kind, drawn as SVG: `picture(kind, step, kit)` |
-| `js/front.js` | `HockeyFront`: the front page. What is chosen in its groove (season, career, quick game), and the settings. What to show of a season or a career, and what its button does, they say themselves: `front()` in `office.js` and `climb-ui.js` |
+| `js/front.js` | `HockeyFront`: the front page. What is chosen in its groove (ReelSeason, career, quick game), and the settings. What to show of ReelSeason or a career, and what its button does, they say themselves: `front()` in `reel-ui.js` and `climb-ui.js` |
+| `js/reel.js` | `HockeyReel`: ReelSeason without its page: reading the answers of liiga.fi, which game waits, the table, the match that begins after two periods. Runs in Node |
+| `js/reel-ui.js` | `HockeyReelSeason`: its page, asking liiga.fi, keeping a third period that was begun |
 | `js/look.js` | `HockeyLook`: what the look of the screens needs beyond the styles in `index.html`: a club's sweater, the badge for a rating in the career (`BADGES`), a club's colours for words, the puck that slides to what is chosen |
 | `js/office.js` | Season and manager screens, saving |
 | `js/main.js` | Game loop, input, score strip, goal replays, power play practice |
@@ -131,7 +134,7 @@ Every test is described in the file of its subject in `docs/`; `grep -n "name.js
 - `test/copy.js <first> <games>`: replays identical to the live game
 - `test/same.js <first seed> <games>`: the same taps give the same game in Chrome's engine (Node), in Safari's (Bun, left out if not installed) and in one whose own maths is a hair off. Run it after every change to the engine or the AI
 - `test/two.js <games> <first seed> <pace 0> <pace 1>`: two people against each other: both phones work out the same game
-- `test/screens.js [folder] [WxH ...]` (Playwright): every screen on three phones. Run it after any change to a screen. `ONLY=menus`, `season`, `career` or `play` for a part
+- `test/screens.js [folder] [WxH ...]` (Playwright): every screen on three phones. Run it after any change to a screen. `ONLY=menus`, `reel`, `season`, `career` or `play` for a part
 - `test/update.js <folder of an older copy>` (Playwright): a phone with an older version gets this one. Run it before releasing anything that touches saving, `sw.js` or a key in the store
 
 With Playwright (pictures go to `test/`, ignored by git). Of these, those without "3D" in their description are in the classic look, by `test/classic.js`.

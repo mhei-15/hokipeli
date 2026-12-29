@@ -1,4 +1,6 @@
-# The season
+# The season of one's own
+
+Until 29 Dec 2026 it was on the front page. Now ReelSeason is there (`reelseason.md`), and this one at the bottom of its page. The length of its periods and how hard the others play are those chosen for a quick game.
 
 Clubs, schedule, market, awards, careers and records of players, saving: `league.js`, `liiga.js`, `office.js`.
 

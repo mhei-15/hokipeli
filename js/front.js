@@ -37,7 +37,7 @@ class Front {
     this.dear = w === 'career' && !!this.climber.S; this.at = performance.now(); const n = this.now = quick ? { say: '<b>Tap a teammate</b> to pass, <b>the net</b> to shoot.', label: 'Play', go: this.quick } : this.ask(w === 'reel' ? this.reel : this.climber);
     $('say').innerHTML = n.say; $('next').innerHTML = set ? '' : n.html; $('next').hidden = set; $('set').hidden = !set;
     $('play').textContent = n.label; $('play').hidden = !n.go;
-    $('len').parentElement.hidden = w === 'reel'; /* its third period is always as long */ $('season').hidden = w !== 'reel' || /club$/.test(n.label); /* the button goes there */ $('climb').hidden = w !== 'career' || !this.climber.S; $('watch').hidden = !quick; $('set-b').hidden = w !== 'reel'; $('set-b').setAttribute('aria-expanded', this.set); this.fit();
+    $('len').parentElement.hidden = w === 'reel'; /* its third period is always as long */ $('season').hidden = w !== 'reel'; $('climb').hidden = w !== 'career' || !this.climber.S; $('watch').hidden = !quick; $('set-b').hidden = w !== 'reel'; $('set-b').setAttribute('aria-expanded', this.set); this.fit();
   }
 }
 root.HockeyFront = Front;
