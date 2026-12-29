@@ -14,7 +14,7 @@ const digits = n => ['', 'six', 'long', 'vast', 'vast more'][Math.max(0, Math.mi
 const TOP = 999, badge = v => Look.badge(C.show(v)), ours = v => Look.badge(C.show(v, TOP)) /* the person's own team, which may be better than 99 */, rise = (a, b) => `<span class="rise">${ours(a)}<svg viewBox="0 0 10 14" role="img" aria-label="to"><path d="M2 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>${ours(b)}</span>`; // a rating never stands anywhere but in a badge: this one, or from one to the next
 // What is heard when something new arrives: [sound, how loud, how fast]. grand: what is an event, rather than one more thing on the shelf
 const SOUNDS = { sticks: ['clash', 0.7, 1], skates: ['stop', 0.6, 1], helmets: ['knock', 0.8, 0.8], pads: ['pad', 0.9, 0.9], coach: ['whistle', 0.3, 1], rink: ['horn', 0.3, 1] }, grand = (k, n) => k === 'rink' || n === C.GEAR[k].steps.length - 1;
-const COSTS = /^(ask|again|call|choose|ready|tab|title|buy|borrow|repay|sign|room|noroom|refuse|free|stay|freed|lose|keep|wipe|gym|nogym|train|help|market|nomarket|man|noman|fetch|nofetch|hire)$/, list = A => A.join(', ').replace(/, (?!.*, )/, ' and '), small = w => w[0].toLowerCase() + w.slice(1);
+const COSTS = /^(ask|again|call|choose|ready|tab|title|buy|borrow|repay|sign|room|noroom|refuse|free|stay|freed|lose|keep|wipe|gym|nogym|train|help|market|nomarket|man|noman|fetch|nofetch|hire|start|turn|anew|noanew)$/, list = A => A.join(', ').replace(/, (?!.*, )/, ' and '), small = w => w[0].toLowerCase() + w.slice(1);
 const WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], mins = t => ({ 60: '1', 120: '2', 150: '2½' })[C.TIERS[t].period], percent = n => n ? Math.round(C.GEAR.coach.share[n] * 100) + '%' : '', lasts = t => mins(t) + ' min periods';
 // what a task asks for, for a list and for a sentence. who: the man it is about
 const ASKS = { first: () => ['Score first', 'score the first goal'], regular: () => ['No overtime', 'win without overtime'], shutout: () => ['Shutout', 'win with a shutout'], by: n => ['Win by ' + n, `win by ${WORD[n]} or more`], power: () => ['Power play', 'score on a power play'],
@@ -42,57 +42,101 @@ const LOCK = '<svg class="lock" viewBox="0 0 24 28" role="img" aria-label="locke
 const named = (S, i) => (i === C.LAST ? 'the ' : '') + whole(C.foe(S, i).name); // in a sentence
 const trade = p => p.job === 'DJ' ? p.job : p.job.toLowerCase();
 
+// The careers on the phone, each in a place of its own, so that whatever is written for one leaves the others as they are, to the last letter. The first place has the key that was there when there could be only one. One that cannot
+// be read, as a newer version of the game wrote it, stays where it is and its place is not used again. Where the browser keeps nothing they are remembered for as long as the page is open
+const MOST = 3, PLACES = 24 /* more than three can only come from another device; none of them is thrown away for that */, place = n => n > 1 ? KEY + '.' + n : KEY;
+class Shelf {
+  constructor() { this.mem = {}; this.last = {}; this.seen = new Map(); }
+  text(n) { if (n in this.mem) return this.mem[n]; try { return localStorage.getItem(place(n)); } catch (e) { return null; } }
+  read(n) { const t = this.last[n] = this.text(n); if (t === null) return null; try { return C.open(JSON.parse(t)); } catch (e) { return null; } } // one to play with
+  put(n, t) { this.last[n] = t; try { t === null ? localStorage.removeItem(place(n)) : localStorage.setItem(place(n), t); delete this.mem[n]; } catch (e) { this.mem[n] = t; } }
+  free() { let n = 1; while (this.text(n) !== null) n++; return n; }
+  // every one that can be read, [place, career], only to look at: they are opened once, until their text changes
+  all() { const A = [], seen = new Map(); for (let n = 1; n <= PLACES; n++) { const t = this.text(n); if (t === null) continue; let S = this.seen.get(t); if (S === undefined) try { S = C.open(JSON.parse(t)); } catch (e) { S = null; } seen.set(t, S); if (S) A.push([n, S]); } this.seen = seen; return A; }
+  // Is there another career in place n than the one with this born? Another tab of the game may have deleted one and begun the next there
+  other(n, born) { const t = this.text(n); if (t === null || t === this.last[n]) return false; try { return JSON.parse(t).born !== born; } catch (e) { return true; } }
+}
+
 class Climber {
   // hooks: play(game), noise(sound, how loud, how fast), theme(team), open() shows these screens, exit(), playing(), changed() when another save has come from the store
   // taps: the last two, wherever they were: the first may have been on the front page. By when the finger came, not when its turn came: on a slow phone the second one waits while the page is made
   constructor(el, hooks) {
-    this.el = el; this.taps = [{ t: -1e9 }, { t: -1e9 }]; root.document.addEventListener('click', e => { this.taps = [this.taps[1], { t: e.timeStamp, x: e.clientX, y: e.clientY }]; }, true); this.hooks = hooks; this.S = null; this.doc = null; this.fresh = [0, 0, 0]; this.wait = [0, 0, 0]; this.stay = []; this.clean(); this.kit = 0; this.called = ''; this.lot = Date.now() % 1e9; // lot: which clubs a new career would draw
-    try { const t = localStorage.getItem(KEY); if (t) { try { this.S = C.open(JSON.parse(t)); } catch (e) { } if (!this.S) localStorage.setItem(KEY + '.odd', t); } } catch (e) { } // a save that cannot be read is put by, not written over
-    if (this.S && this.S.game && this.S.game.now) { C.sofar(this.S); this.S.at = Date.now(); this.local(); } if (this.dropped()) this.local(); /* at stays as it is, as in seen(): that alone must not make this one newer than the one on another phone */ this.report = !!(this.S && this.S.last); // closed in the middle of a game; and what came of one stays until it has been seen
+    this.el = el; this.taps = [{ t: -1e9 }, { t: -1e9 }]; root.document.addEventListener('click', e => { this.taps = [this.taps[1], { t: e.timeStamp, x: e.clientX, y: e.clientY }]; }, true); this.hooks = hooks; this.S = null; this.n = 0; /* its place */ this.shelf = new Shelf(); this.docs = null; this.out = new Map(); this.fresh = [0, 0, 0]; this.wait = [0, 0, 0]; this.stay = []; this.clean(); this.kit = 0; this.called = ''; this.lot = Date.now() % 1e9; // lot: which clubs a new career would draw
+    { const A = this.shelf.all(), up = +this.mark('up') || 1; if (A.length) { this.n = (A.find(([n]) => n === up) || A[0])[0]; this.S = this.shelf.read(this.n); } this.was = this.mark('was'); if (this.was === null) this.mark('was', this.was = this.S ? this.S.born : 0); if (this.S) this.wake(); } // the one that was up last
     el.addEventListener('click', e => { if (!this.running) return; e.stopPropagation(); if (performance.now() - this.told < CALM) return; this.cut = e.timeStamp; this.length = 0; this.play(); }, true); // while the report plays, the first tap anywhere only brings it to its end
     el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !(performance.now() - this.came < CALM) && !(e.timeStamp - this.cut < CALM) && !(b.dataset.do === 'on' && performance.now() - this.told < CALM) && !(COSTS.test(b.dataset.do) && this.twice)) this.act(b.dataset.do, b.dataset); }); // nor may the second of two quick taps put away what came of a game before it has been seen
     for (const k of ['touchmove', 'wheel']) el.addEventListener(k, () => { if (this.way) this.way.hand = true; }, { passive: true }); // whoever scrolls himself is left alone, as soon as the page has moved: a tap wobbles too
-    el.addEventListener('change', e => { const i = e.target.closest('input[data-name]'); if (i) this.rename(i.dataset.name, i.value); });
+    el.addEventListener('change', e => { const i = e.target.closest('input[data-name]'); if (i && this.S && +i.dataset.of === this.S.born /* the page may go while somebody types, as another career has come up */) this.rename(i.dataset.name, i.value); });
     this.at = 0; setInterval(() => this.tick(), 200); this.line(); this.connect();
   }
   get twice() { const [a, b] = this.taps; return b.t - a.t < CALM && Math.hypot(b.x - a.x, b.y - a.y) < 45; }
   // tab: the page: one of TABS, 'choose', or 'call', which is the first of TABS when nothing waits. base: the tab that choosing a game goes back to
   // market: the page of the players one can buy is open, man: which of them has been tapped, [his team, which of its three], signed: { p, out } who has just been bought, for as long as the page stays
-  clean() { this.tab = 'call'; this.base = 'shop'; this.pick = null; this.shark = this.gym = this.room = this.free = this.market = false; this.man = this.signed = null; this.news = ''; this.edit = this.sure = this.move = this.out = this.report = false; this.said = this.text = ''; }
+  clean() { this.tab = 'call'; this.base = 'shop'; this.pick = null; this.shark = this.gym = this.room = this.free = this.market = false; this.man = this.signed = null; this.news = ''; this.edit = this.sure = this.move = this.blocked = this.anew = this.report = false; this.said = this.text = ''; }
+
+  // ---------- up to three careers, one of them up ----------
+  // What is kept beside them: 'up' the place of the one that is up, 'dead' the careers that were deleted here, by when they were born; 'gone' is from the versions with only one, and says when that was thrown away; 'was' which career those had left here, or 0: 'gone' is about no other
+  mark(k, v) { try { if (v !== undefined) localStorage.setItem(KEY + '.' + k, v); return localStorage.getItem(KEY + '.' + k); } catch (e) { return null; } }
+  dead(b) { let A = this.buried || []; try { A = [...new Set([...A, ...JSON.parse(this.mark('dead')) || []])]; } catch (e) { } if (b !== undefined && !A.includes(b)) this.mark('dead', JSON.stringify(A = [...A, b].slice(-200))); return this.buried = A; }
+  // all of them, [place, career], the one that is up as it is now
+  get all() { const A = this.shelf.all().filter(([n]) => n !== this.n); if (this.S) A.push([this.n || this.shelf.free(), this.S]); return A.sort((a, b) => a[0] - b[0]); }
+  get full() { return this.all.length >= MOST; }
+  // the one in place n comes up. The one that was up is in the save already, and is not written again
+  turn(n) { this.flush(); this.clean(); this.S = n ? this.shelf.read(n) : null; this.n = this.S ? n : 0; if (!this.S) return; this.mark('up', n); this.wake(); this.line(); }
+  // It is opened: it may have been closed in the middle of a game or of practice, and what came of its last game stays until it has been seen
+  wake() { const S = this.S; if (S.game && S.game.now) { C.sofar(S); S.at = Date.now(); this.local(); } if (this.dropped()) this.local(); /* at stays as it is, as in seen(): that alone must not make this one newer than the one on another phone */ this.report = !!S.last; }
+  // a new one, begun or pasted, takes a free place and is up from now on. What tells careers apart is when they were born, so no two may be born at the same time
+  add(S) { this.flush(); S.born = Math.max(Date.now(), this.gone + 1, ...this.all.map(([, o]) => o.born + 1), ...this.dead().map(b => b + 1)); this.clean(); this.S = S; this.n = this.shelf.free(); this.shelf.last[this.n] = null; this.mark('up', this.n); this.line(); }
+  // the one that is up is deleted, and the one played last of the others comes up
+  drop() { const b = this.S.born; clearTimeout(this.due); this.later = null; this.dead(b); if (!this.shelf.other(this.n, b)) this.shelf.put(this.n, null); this.S = null; this.n = 0; this.bury(b); this.turn(this.latest()); }
+  enough() { this.anew = false; if (!this.S) { this.turn(this.latest()); this.hooks.theme(C.team(this.S)); } } // there are three by now, from the store or another tab
+  latest() { return this.shelf.all().sort((a, b) => b[1].at - a[1].at).map(([n]) => n)[0] || 0; }
 
   // ---------- kept on the phone, and as an artifact in the viewer's own private spot too, as with the season ----------
-  // The one that got further is the real one, unless it has been thrown away: gone says when that last happened, born when each career began
+  // Every career has a document of its own there, so that two devices with different ones up do not write over each other: 'career' for the one from when there was only one, all others under 'career/more', by when they were born.
+  // A career is the same one wherever it was born at the same moment. Of its two saves the one that got further is the real one, unless it has been deleted; careers that are different ones are all kept
   async connect() {
     try {
       if (!root.claude || !root.claude.use) return; const [db, user] = await Promise.all([root.claude.use('db'), root.claude.use('user')]); if (!db || !user) return;
-      const id = await user.id(); if (!id) return; const doc = db.doc('data/users/' + id + '/career'), snap = await doc.get(); if (snap.metadata && snap.metadata.fromCache && !snap.exists) return;
-      const kept = snap.exists ? snap.data() : {}, raw = kept.json ? JSON.parse(kept.json) : null, got = C.open(raw); if (raw && !got) return; // saved by a newer version of the game: leave it alone
+      const id = await user.id(); if (!id) return; const path = 'data/users/' + id + '/career', first = db.doc(path), more = db.collection(path + '/more'), [one, rest] = await Promise.all([first.get(), more.get()]), unsure = s => !!(s.metadata && s.metadata.fromCache); if (unsure(one) && !one.exists || unsure(rest) && !rest.docs.length) return;
       while (this.hooks.playing()) await new Promise(r => setTimeout(r, 1000)); // never swap the career under a running game
-      this.doc = doc; const gone = Math.max(this.gone(), +kept.gone || 0); if (this.S && this.S.born === this.begun && this.begun <= gone) this.S.born = this.begun = gone + 1; const far = got && got.born > gone ? got : null, own = this.S && this.S.born > gone ? this.S : null, d = !far ? -1 : !own ? 1 : ahead(far) - ahead(own) || far.at - own.at; this.gone(gone);
-      if (d > 0 || this.S && !own) { if (far && far.game) delete far.game.now; /* how it stood on the other phone means nothing here */ this.S = far; this.clean(); this.report = !!(far && far.last); this.dropped(); this.line(); this.local(); if (!this.el.hidden) { if (far) this.hooks.theme(C.team(far)); this.show(); this.came = performance.now(); /* whatever the finger was on its way to is gone */ } this.hooks.changed(); }
-      if (d < 0 && (own || got)) this.push(); // (own || got): this one is newer, or the one there has been thrown away here
+      const old = one.exists && +one.data().gone || 0, far = new Map(), docs = new Map(), shut = new Set(); // shut: saved by a newer version of the game: left alone
+      for (const [doc, d] of [...one.exists ? [[first, one.data()]] : [], ...rest.docs.map(s => [more.doc(s.id), s.data()])]) {
+        let t = d.json; if (!t) { if (Number.isFinite(d.dead)) this.dead(d.dead); continue; } let X = null; try { X = JSON.parse(t); } catch (e) { } const S = C.open(X); if (!S) { if (X) shut.add(X.born); continue; }
+        docs.set(S.born, doc); if (doc === first && S.born <= this.gone) this.dead(S.born); /* thrown away here before the store had heard of it */ if (S.game && S.game.now) { delete S.game.now; /* how it stood on the other phone means nothing here */ t = JSON.stringify(S); } far.set(S.born, [S, t]);
+      }
+      this.docs = b => shut.has(b) ? null : docs.get(b) || more.doc(String(b)); this.old = b => docs.get(b) === first ? { gone: old } : {};
+      if (this.S && this.shelf.other(this.n, this.S.born)) this.n = this.shelf.free(); // another tab has deleted it meanwhile and begun the next one in its place, which must not go with it
+      const mine = this.all, up = this.S && this.S.born; let swap = false; clearTimeout(this.due); this.later = null;
+      for (const [n, S] of mine) { // those that are here
+        const b = S.born; if (!far.has(b) && !shut.has(b) && b <= old && b === +this.was) this.dead(b); // thrown away on another phone, when there was only one
+        if (this.dead().includes(b)) { this.shelf.put(n, null); if (b === up) { this.S = null; this.n = 0; swap = true; } continue; }
+        const f = far.get(b), d = f ? ahead(f[0]) - ahead(S) || f[0].at - S.at : -1; if (d > 0) { this.shelf.put(n, f[1]); if (b === up) swap = true; } else if (d < 0) this.push(S);
+      }
+      for (const [b, f] of far) if (this.dead().includes(b)) this.bury(b); else if (!mine.some(([, S]) => S.born === b)) { this.shelf.put(this.shelf.free(), f[1]); if (!this.S) swap = true; }
+      if (swap) { this.turn(this.n || this.latest()); if (!this.el.hidden) { if (this.S) this.hooks.theme(C.team(this.S)); this.show(); this.came = performance.now(); /* whatever the finger was on its way to is gone */ } this.hooks.changed(); }
     } catch (e) { }
   }
-  gone(v) { const k = KEY + '.gone'; try { if (v) localStorage.setItem(k, v); return +localStorage.getItem(k) || 0; } catch (e) { return v || 0; } }
-  // the clocks of two phones differ: what is thrown away is so whatever its own said, and what begins now is always younger
-  throwAway() { this.gone(Math.max(Date.now(), this.S.born, this.gone())); }
-  now() { return Math.max(Date.now(), this.gone() + 1); }
-  local() { try { this.S ? localStorage.setItem(KEY, JSON.stringify(this.S)) : localStorage.removeItem(KEY); } catch (e) { } }
-  save() { this.S.at = Date.now(); this.local(); this.push(); }
-  soon() { this.S.at = Date.now(); this.local(); clearTimeout(this.due); this.due = setTimeout(() => this.push(), 1500); } // for small things that come often
-  async push() { if (!this.doc) return; this.dirty = true; if (this.busy) return; this.busy = true; while (this.dirty) { this.dirty = false; try { await this.doc.set(this.S ? { json: JSON.stringify(this.S), at: this.S.at, gone: this.gone() } : { json: '', gone: this.gone() }); } catch (e) { break; } } this.busy = false; }
+  get gone() { return +this.mark('gone') || 0; }
+  local() { const S = this.S; if (!this.n || this.shelf.other(this.n, S.born)) { this.n = this.shelf.free(); this.mark('up', this.n); } this.shelf.put(this.n, JSON.stringify(S)); }
+  save() { this.S.at = Date.now(); this.local(); this.push(this.S); }
+  soon() { this.S.at = Date.now(); this.local(); clearTimeout(this.due); this.later = this.S; this.due = setTimeout(() => this.flush(), 1500); } // for small things that come often
+  flush() { clearTimeout(this.due); const S = this.later; this.later = null; if (S) this.push(S); }
+  bury(b) { this.send(b, { json: '', dead: b }); this.send('x' + b, { json: '', dead: b }); } // said in a place apart too, as another device that has it up may still write to the career's own
+  push(S) { this.send(S.born, { json: JSON.stringify(S), at: S.at || 0 }); }
+  // to the store, one after the other. d: what is to stand there for the career that was born then
+  async send(born, d) { if (!this.docs || !this.docs(born)) return; this.out.set(born, { ...d, ...this.old(born) }); if (this.busy) return; this.busy = true; while (this.out.size) { const [b, v] = this.out.entries().next().value; this.out.delete(b); try { await this.docs(b).set(v); } catch (e) { } } this.busy = false; }
   words() { return JSON.stringify(this.S); }
   copy() {
-    const done = ok => { this.said = ok ? 'Copied. Now paste it where you want to play.' : 'Copying was blocked. Hold a finger on the text below and copy all of it.'; this.out = !ok; this.show(); if (!ok) { const t = this.el.querySelector('#cout'); t.focus(); t.select(); } };
+    const done = ok => { this.said = ok ? 'Copied. Now paste it where you want to play.' : 'Copying was blocked. Hold a finger on the text below and copy all of it.'; this.blocked = !ok; this.show(); if (!ok) { const t = this.el.querySelector('#cout'); t.focus(); t.select(); } };
     try { navigator.clipboard.writeText(this.words()).then(() => done(true), () => done(false)); } catch (e) { done(false); }
   }
   load(text) {
-    let S; this.text = text; this.out = false; try { S = C.open(JSON.parse(text.trim())); } catch (e) { } if (!S) { this.said = 'That is not a whole saved career. Copy it again and paste all of it.'; return; }
-    if (this.S) this.throwAway(); S.born = this.begun = this.now(); this.clean(); this.S = S; this.report = !!S.last; this.dropped(); this.line(); this.save(); this.hooks.theme(C.team(S)); // born now: it was chosen over the one that was here
-   
+    let S; this.text = text; this.blocked = false; try { S = C.open(JSON.parse(text.trim())); } catch (e) { } if (!S) { this.said = 'That is not a whole saved career. Copy it again and paste all of it.'; return; }
+    if (this.full) return this.enough(); this.add(S); this.report = !!S.last; this.dropped(); this.save(); this.hooks.theme(C.team(S)); // it takes a free place, and those that are here stay as they are
   }
 
-  seen() { this.report = false; this.way = null; if (this.S && this.S.last) { this.S.last = null; this.local(); this.push(); } } // the report has been put away. at stays as it is: that alone must not make this career newer than the one on another phone, where more may have happened since
+  seen() { this.report = false; this.way = null; if (this.S && this.S.last) { this.S.last = null; this.local(); this.push(this.S); } } // the report has been put away. at stays as it is: that alone must not make this career newer than the one on another phone, where more may have happened since
 
   // ---------- who is waiting for a game ----------
   line() { if (this.S) this.wait = [0, 1, 2].map(t => C.stays(this.S, t)); }
@@ -162,7 +206,7 @@ class Climber {
   act(k, d) {
     if (k === 'help') return this.hooks.help('career'); const S = this.S, from = this.tab; let had = null; if (k === 'exit') { this.seen(); this.clean(); return this.hooks.exit(); }
     if (k === 'cloth' || k === 'lot') { const i = this.el.querySelector('#cname'); if (i && i.value !== C.NAMED[this.kit]) this.called = i.value; if (k === 'lot') this.lot = (this.lot * 16807 + 11) % 1e9; else this.kit = +d.i; }
-    if (k === 'start') { const v = this.el.querySelector('#cname').value.trim().slice(0, 18) || C.NAMED[this.kit]; this.clean(); this.S = C.create(v, this.kit, this.lot, this.begun = this.now(), C.pick(this.lot)); this.lot = Date.now() % 1e9; this.line(); this.save(); this.hooks.theme(C.team(this.S)); }
+    if (k === 'start' && this.full) this.enough(); else if (k === 'start') { const v = this.el.querySelector('#cname').value.trim().slice(0, 18) || C.NAMED[this.kit]; this.add(C.create(v, this.kit, this.lot, 0, C.pick(this.lot))); this.lot = Date.now() % 1e9; this.called = ''; this.save(); this.hooks.theme(C.team(this.S)); }
     if (k === 'tab') { this.seen(); this.clean(); this.tab = d.t; }
     if (k === 'call') this.clean();
     if (k === 'choose') { this.clean(); this.tab = k; this.base = TABS.some(x => x[0] === from) ? from : this.home; this.calm(); } if (k === 'ready') this.tab = this.base;
@@ -182,10 +226,11 @@ class Climber {
     if (k === 'shark') this.shark = true; if (k === 'noshark') this.shark = false; if (k === 'borrow' && C.borrow(S, +d.v) || k === 'repay' && C.repay(S)) { this.line(); this.save(); }
     if (k === 'slot') { if (performance.now() - this.fresh[0] < CALM) return; /* the star who has just come: the finger was on whoever made room */ if (this.pick === null) this.pick = +d.id; else { if (this.pick !== +d.id && !C.swap(S, this.pick, +d.id)) this.pick = +d.id; else { if (this.pick !== +d.id) this.save(); this.pick = null; } } }
     if (k === 'edit') this.edit = !this.edit;
-    if (k === 'quit') this.sure = true; if (k === 'keep') this.sure = false; if (k === 'wipe') { this.throwAway(); this.S = null; this.clean(); this.local(); this.push(); }
+    if (k === 'quit') this.sure = true; if (k === 'keep') this.sure = false; if (k === 'wipe' && S || k === 'turn' && this.all.some(([n]) => n === +d.n)) { k === 'wipe' ? this.drop() : this.turn(+d.n); if (this.S) this.hooks.theme(C.team(this.S)); }
+    if (k === 'anew' && !this.full) { this.anew = true; this.move = this.sure = false; this.said = this.text = this.called = ''; this.down = this.el.scrollTop; const A = this.all.map(([, o]) => o.kit); this.kit = Math.max(0, C.KITS.findIndex((_, i) => !A.includes(i))); } if (k === 'noanew') { this.anew = this.move = false; this.said = this.text = ''; }
     if (k === 'slot') this.free = false; if (k === 'buy') this.news = '';
-    if (k === 'logos') return this.hooks.logos(); if (k === 'move') { this.move = !this.move; this.said = this.text = ''; this.out = false; } if (k === 'copy') return this.copy(); if (k === 'load') this.load(this.el.querySelector('#cpaste').value);
-    const y = this.el.scrollTop, was = Look.at(this.el.querySelector('nav')), nth = t => TABS.findIndex(x => x[0] === t); this.show(k === 'tab' ? nth(d.t) - nth(from) : /^(on|call|choose)$/.test(k) ? 1 : k === 'ready' ? -1 : 0); Look.slide(this.el.querySelector('nav'), was); if (!this.way) this.el.scrollTop = /^(tab|call|choose|ready|start|on|lose|edit|wipe|load|sign|room|noroom|refuse|shark|noshark|borrow|repay|gym|nogym|market|nomarket|man|fetch|nofetch|hire)$/.test(k) ? 0 : k === 'noman' ? this.down : y; if (k === 'hire' && had) this.unveil(); else if (had) this.unpack(...had);
+    if (k === 'logos') return this.hooks.logos(); if (k === 'move') { this.move = !this.move; this.said = this.text = ''; this.blocked = false; } if (k === 'copy') return this.copy(); if (k === 'load') this.load(this.el.querySelector('#cpaste').value);
+    const y = this.el.scrollTop, was = Look.at(this.el.querySelector('nav')), nth = t => TABS.findIndex(x => x[0] === t); this.show(k === 'tab' ? nth(d.t) - nth(from) : /^(on|call|choose)$/.test(k) ? 1 : k === 'ready' ? -1 : 0); Look.slide(this.el.querySelector('nav'), was); if (!this.way) this.el.scrollTop = /^(tab|call|choose|ready|start|on|lose|edit|wipe|load|sign|room|noroom|refuse|shark|noshark|borrow|repay|gym|nogym|market|nomarket|man|fetch|nofetch|hire|turn|anew)$/.test(k) ? 0 : k === 'noman' || k === 'noanew' ? this.down : y; if (k === 'hire' && had) this.unveil(); else if (had) this.unpack(...had);
   }
   rename(what, v) { v = v.trim().slice(0, 18); const S = this.S; if (!S) return; if (v) { if (what === 'team') { S.name = v; S.short = C.three(v, S.clubs); this.hooks.theme(C.team(S)); } else { const p = S.ros.find(p => p.id === +what); if (p) p.name = v; } this.save(); const h = this.el.querySelector('h2'); h.textContent = S.name; h.style.setProperty('--em', Look.long(S.name)); } else this.show(); } // the page stays as it is, or the finger that is on its way to the next name would miss it
 
@@ -216,14 +261,14 @@ class Climber {
   // ---------- screens ----------
   // way: a new page comes in, from the right (1) or from the left (-1); 0: the same page again
   show(way = 0) {
-    this.el.hidden = false; const S = this.S; if (!S) { this.el.innerHTML = this.begin(); return; }
+    this.el.hidden = false; const S = this.S; if (!S || this.anew) { this.el.innerHTML = this.begin(); return; }
     this.ready(); this.way = null; // how the page goes along with the report
     if (this.tab === 'choose' && this.waits && this.waits !== 'title') this.tab = 'call'; if (this.tab === 'call' && !this.waits) this.tab = this.home; const t = this.tab, prep = TABS.find(x => x[0] === t), back = t === 'choose' && TABS.find(x => x[0] === this.base);
     this.el.innerHTML = `<header><div><h2 style="--em:${Look.long(S.name)}">${esc(S.name)}</h2></div>${Look.help}${CROSS}</header>
 <div class="bar"><div class="cash"><b class="${digits(S.money)}">${euro(S.money)}</b><span>${ord(C.place(S))} of 25</span>${ours(C.mine(S))}</div><nav>${back ? `<button data-do="ready" class="back"><svg width="11" height="16" viewBox="0 0 11 16" aria-hidden="true"><path d="M9 2L3 8l6 6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to ${back[2]}</button>` : TABS.map(([k, n]) => `<button data-do="tab" data-t="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</nav></div><main${way ? ` class="new" style="--way:${way > 0 ? 12 : -12}px"` : ''}>${prep ? this.first() : ''}${this[t]()}</main>${prep && !(t === 'team' && this.chosen) /* there his price has the only button */ || t === 'call' && this.waits === 'title' && !C.can(S, 'title') ? this.foot() : ''}`; this.at = performance.now();
     const had = this.had, rate = C.show(C.mine(S), TOP); this.had = { S, money: S.money, rate }; if (had && had.S === S && Look.grade(rate) > Look.grade(had.rate)) this.el.querySelector('.cash .badge').classList.add('new'); /* a better badge than before: it is stamped on */ if (t === 'call' && this.waits === 'report') this.play(true); else if (had && had.S === S && had.money !== S.money) this.spend(had.money, S.money, had.rate, rate);
   }
-  begin() { return `<header class="plain"><div><h2>Career</h2></div>${Look.help}${CROSS}</header><main><p>Your team: ten amateurs and a goalie, on figure skates, with sofa cushions for pads and nobody to coach them. Win games, sell tickets, buy better gear and climb.</p><div class="clubs" role="group" aria-label="Your sweater">${C.KITS.map((K, i) => `<button data-do="cloth" data-i="${i}" aria-pressed="${this.kit === i}" aria-label="Sweater ${i + 1}">${Look.sweater(K, '')}</button>`).join('')}</div><label class="nm">Name of your team<input id="cname" value="${esc(this.called || C.NAMED[this.kit])}" maxlength="18" autocomplete="off" autocorrect="off" spellcheck="false"></label><button class="big" data-do="start">Start</button><div class="draw"><h4>Your opponents</h4><button class="ghost" data-do="lot">Draw others</button>${this.drawn()}</div>${this.mover()}</main>`; }
+  begin() { return `<header class="plain"><div><h2>Career</h2></div>${Look.help}${CROSS}</header><main><p>Your team: ten amateurs and a goalie, on figure skates, with sofa cushions for pads and nobody to coach them. Win games, sell tickets, buy better gear and climb.</p><div class="clubs" role="group" aria-label="Your sweater">${C.KITS.map((K, i) => `<button data-do="cloth" data-i="${i}" aria-pressed="${this.kit === i}" aria-label="Sweater ${i + 1}">${Look.sweater(K, '')}</button>`).join('')}</div><label class="nm">Name of your team<input id="cname" value="${esc(this.called || C.NAMED[this.kit])}" maxlength="18" autocomplete="off" autocorrect="off" spellcheck="false"></label><button class="big" data-do="start">Start</button>${this.anew ? `<button class="ghost" data-do="noanew">Back to ${esc(this.S.name)}</button>` : ''}<div class="draw"><h4>Your opponents</h4><button class="ghost" data-do="lot">Draw others</button>${this.drawn()}</div>${this.mover()}</main>`; }
   // the clubs a new career would have, strongest first
   drawn() { const A = C.pick(this.lot).map(C.club), top = C.foe({ era: C.era(this.lot) }, C.LAST); return `<section><h5>For the title</h5><div class="peak">${Look.sweater(top.kit, top.short)}<div><strong>${whole(top.name)}</strong><span>${[1, 0, 2, 4, 3, 5, 6, 7, 8, 9, 10].map(k => esc(top.ros[k].name)).join(', ')}</span></div></div></section>` + [2, 1, 0].map(t => { const Q = A.slice(t * 8, t * 8 + 8); return `<section><h5>${C.TIERS[t].name}</h5><div>${Q.map(([, s, K]) => Look.sweater(K, s)).join('')}</div><p>${Q.map(c => esc(c[0]).replace(/ /g, NB)).join(', ')}</p></section>`; }).join(''); }
   // The All-Stars, above everybody else: on the ladder of a career, with a lock until one is at the top, and before one starts, with their names
@@ -359,14 +404,16 @@ class Climber {
   visitor(p) { const S = this.S; return `<div class="pl star">${badge(C.rated(S, p))}<strong>${esc(p.name)}</strong><span>In for ${esc(C.men(S).find(q => q.id % 100 === p.at).name)}</span><span>${this.did(p)}</span></div>`; }
   did(p) { return p.pos === 'G' ? 'Goalie' + (C.saved(p) === null ? '' : `, ${C.saved(p)}% saved`) : `${{ C: 'Centre', W: 'Wing', D: 'Defence' }[p.pos]}, ${+p.g} G ${+p.a} A`; }
   team() {
-    const S = this.S, M = C.men(S), pk = M.find(p => p.id === this.pick); if (this.edit) return `<label class="nm">Name of your team<input data-name="team" value="${esc(S.name)}" maxlength="18"></label>${M.filter(p => !p.at).map(p => `<label class="nm">${+p.num}, ${esc(trade(p))}<input data-name="${+p.id}" value="${esc(p.name)}" maxlength="18"></label>`).join('')}<button class="ghost" data-do="edit">Done</button>`;
+    const S = this.S, M = C.men(S), pk = M.find(p => p.id === this.pick); if (this.edit) return `<label class="nm">Name of your team<input data-name="team" data-of="${S.born}" value="${esc(S.name)}" maxlength="18"></label>${M.filter(p => !p.at).map(p => `<label class="nm">${+p.num}, ${esc(trade(p))}<input data-name="${+p.id}" data-of="${S.born}" value="${esc(p.name)}" maxlength="18"></label>`).join('')}<button class="ghost" data-do="edit">Done</button>`;
     const card = p => this.card(p, 'slot'), five = (n, a, b) => `<section class="unit"><h4>${n}</h4><div class="ps">${M.slice(...a).map(card).join('')}</div><div class="ps n2">${M.slice(...b).map(card).join('')}</div></section>`;
     if (this.market) { const o = this.chosen; return o ? this.offer(o) : this.stall(); } { const d = this.gym && C.warm(S); if (d) return this.hall(d); }
-    return `${this.signed ? this.press(this.signed) : ''}${this.dealer()}${this.home === 'team' ? this.warm() : '' /* else it is in the shop */}<p class="two">${pk ? `Now tap who ${esc(pk.name)} should trade places with.` : 'Tap two players to swap them.'}</p>${S.guest ? `<section class="unit"><h4>In beer league</h4><div class="ps n2">${this.visitor(S.guest)}</div></section>` : ''}${five('1st line', [0, 3], [6, 8])}${five('2nd line', [3, 6], [8, 10])}<section class="unit"><h4>Goalie</h4><div class="ps n2">${card(M[10])}</div></section>${!pk || !pk.at || S.game ? '' : this.free ? `<div class="card"><p>${esc(C.full(pk))} goes home, and ${esc(S.ros.find(q => q.id === pk.at).name)} is back in his place.${this.worth(pk) ? ` To have him back costs ${euro(this.worth(pk))}.` : ''}</p><div class="row"><button data-do="stay">Keep him</button><button data-do="freed" data-id="${+pk.id}">Let him go</button></div></div>` : `<button class="ghost" data-do="free">Let ${esc(pk.name)} go</button>`}${S.won ? `<h4>Retired numbers</h4>${this.roof()}` : ''}<button class="ghost" data-do="edit">Rename team and players</button><button class="ghost" data-do="logos">Club logos</button>${this.mover()}${this.sure ? '<div class="card"><p>This deletes the whole career for good.</p><div class="row"><button data-do="keep">Keep it</button><button data-do="wipe">Delete and start again</button></div></div>' : '<button class="ghost" data-do="quit">Start over with a new team</button>'}`;
+    return `${this.signed ? this.press(this.signed) : ''}${this.dealer()}${this.home === 'team' ? this.warm() : '' /* else it is in the shop */}<p class="two">${pk ? `Now tap who ${esc(pk.name)} should trade places with.` : 'Tap two players to swap them.'}</p>${S.guest ? `<section class="unit"><h4>In beer league</h4><div class="ps n2">${this.visitor(S.guest)}</div></section>` : ''}${five('1st line', [0, 3], [6, 8])}${five('2nd line', [3, 6], [8, 10])}<section class="unit"><h4>Goalie</h4><div class="ps n2">${card(M[10])}</div></section>${!pk || !pk.at || S.game ? '' : this.free ? `<div class="card"><p>${esc(C.full(pk))} goes home, and ${esc(S.ros.find(q => q.id === pk.at).name)} is back in his place.${this.worth(pk) ? ` To have him back costs ${euro(this.worth(pk))}.` : ''}</p><div class="row"><button data-do="stay">Keep him</button><button data-do="freed" data-id="${+pk.id}">Let him go</button></div></div>` : `<button class="ghost" data-do="free">Let ${esc(pk.name)} go</button>`}${S.won ? `<h4>Retired numbers</h4>${this.roof()}` : ''}<button class="ghost" data-do="edit">Rename team and players</button><button class="ghost" data-do="logos">Club logos</button>${this.rest()}${this.mover()}${this.full ? `<button class="ghost" disabled>${WORD[MOST][0].toUpperCase() + WORD[MOST].slice(1)} careers at most</button>` : '<button class="ghost" data-do="anew">New career</button>'}${this.sure ? `<div class="card"><p>This deletes the whole career of ${esc(S.name)} for good.</p><div class="row"><button data-do="keep">Keep it</button><button data-do="wipe">Delete it</button></div></div>` : '<button class="ghost" data-do="quit">Delete this career</button>'}`;
   }
+  // the careers there are, once there is more than one: a tap on another one and it is up
+  rest() { const A = this.all; return A.length < 2 ? '' : `<h4>Careers</h4>${A.map(([n, S]) => `<button class="lender mine" data-do="turn" data-n="${n}" ${S === this.S ? 'disabled aria-current="true"' : ''}>${Look.sweater(C.wear(S), S.short)}<span><strong>${esc(S.name)}</strong>${ord(C.place(S))} of 25, <b>${euro(S.money)}</b></span></button>`).join('')}`; }
   mover() {
-    const S = this.S; if (!this.move) return `<button class="ghost" data-do="move">${S ? 'Back up or move this career' : 'Bring a career from elsewhere'}</button>`;
-    return `<div class="card">${this.said ? `<p role="status"><strong>${this.said}</strong></p>` : ''}${S ? `<h4 style="margin-top:0">Take this career along</h4><p>Copy it, then paste it into the game somewhere else, or into a note as a backup.</p>${this.out ? `<textarea id="cout" readonly aria-label="Your career as text">${esc(this.words())}</textarea>` : ''}<button class="big next" data-do="copy">Copy career</button><h4>Bring a career in</h4><p>This replaces your career with ${esc(S.name)} here.</p>` : '<h4 style="margin-top:0">Bring a career in</h4><p>Where you play now, open the career, then Team, and tap “Back up or move this career”. Copy it and paste it here.</p>'}<textarea id="cpaste" placeholder="Paste the career here" aria-label="Paste a career here" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(this.text)}</textarea><div class="row"><button data-do="move">Close</button><button data-do="load">${S ? 'Replace my career' : 'Load career'}</button></div></div>`;
+    const S = this.anew ? null : this.S; if (!this.move) return `<button class="ghost" data-do="move">${S ? 'Back up or move this career' : 'Bring a career from elsewhere'}</button>`;
+    return `<div class="card">${this.said ? `<p role="status"><strong>${this.said}</strong></p>` : ''}${S ? `<h4 style="margin-top:0">Take this career along</h4><p>Copy it, then paste it into the game somewhere else, or into a note as a backup.</p>${this.blocked ? `<textarea id="cout" readonly aria-label="Your career as text">${esc(this.words())}</textarea>` : ''}<button class="big next" data-do="copy">Copy career</button>${this.full ? '' : '<h4>Bring a career in</h4>'}` : '<h4 style="margin-top:0">Bring a career in</h4><p>Where you play now, open the career, then Team, and tap “Back up or move this career”. Copy it and paste it here.</p>'}${S && this.full ? '' : `<textarea id="cpaste" placeholder="Paste the career here" aria-label="Paste a career here" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(this.text)}</textarea>`}<div class="row"><button data-do="move">Close</button>${S && this.full ? '' : '<button data-do="load">Load career</button>'}</div></div>`;
   }
 
   // the loan shark's own page, behind a button in the shop
