@@ -459,7 +459,7 @@ $('htabs').onclick = e => { const b = e.target.closest('button'); if (!b) return
 $('back').onclick = () => {
   const h = helped || { from: mode === 'paused' ? 'paused' : 'menu', top: 0 }; helped = null; screen(h.from);
   if (h.of && h.of.S !== h.S) { if (h.of.S) theme(h.of === climber ? HockeyClimb.team(climber.S) : HockeyLeague.def(h.of.club)); h.of.show(); } // a save has come from the store meanwhile
-  $(h.from).scrollTop = h.top;
+  if (h.of === reel) reel.show(); /* liiga.fi may have answered */ $(h.from).scrollTop = h.top;
 };
 seg('snd', 'snd', v => { sound.start(); sound.set(!!v); }); seg('rep-seg', 'rep'); seg('brk', 'brk', v => { if (duel || !M || M.user < 0 || M.teams.every(T => T.person)) return; /* two people always have them */ past.edge(M); if (v && !M.lv) M.level(level(), true); if (!v && M.solo && !M.phase) M.leave('off'); M.solos = !!v; M.ev.length = 0; cut(); if (M.state === 'play') snap(); /* a goal may fall before the next one is due */ if (!M.phase) up(); }); /* a penalty shot is played to its end */ const handed = v => document.body.classList.toggle('lefty', !!v); seg('hand', 'hand', handed); handed(opts.hand); seg('tac', 'tac', v => { view.tactics = !!v; });
 function play(user, men, pair, of) { sound.start(); duel = null; mode = 'play'; drill = men ? new HockeyPower.Power({ men, of, edge: m => past.edge(m) }) : null; begin(user, pair); if (men) call('5 on ' + (5 - men), 1.6); screen(null); view.camera(M, 0, true); }
@@ -499,8 +499,8 @@ const climber = new HockeyClimber($('career'), { theme, open: () => { sound.star
 const came = () => { if (mode === 'menu' && $('office').hidden && $('career').hidden && $('reel').hidden) { front.arrived(); tellMoved(); } }; // a save has come from the store
 // ReelSeason: the third period of the real games of one club (reel.js, reel-ui.js)
 function openReel() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('reel'); reel.show(); reel.tick(); }
-const reel = new HockeyReelSeason($('reel'), { theme, open: () => { sound.start(); openReel(); }, exit: () => menu(), help: howto, playing: () => !!game, season: () => { sound.start(); openOffice(); }, own: () => office.S ? `${office.club.name}, season ${+office.S.year}` : '', ver: () => friend.ver || 0, changed: () => { if (mode === 'menu' && !$('menu').hidden) front.news(); },
-  play: m => { game = m; play(0); if (!m.old) { inter = { p: 3, from: true, up: false }; interval(); hold(); return; } const D = reel.shots(m); if (M.state === 'over' || D) shootout(M, false, null, D); pause(); hudClock(); } });
+const reel = new HockeyReelSeason($('reel'), { theme, open: () => { sound.start(); openReel(); }, exit: () => menu(), help: howto, here: () => mode === 'menu' && !($('menu').hidden && $('reel').hidden), sound: () => sound.start(), look: version, season: () => { sound.start(); openOffice(); }, own: () => office.S ? `${office.club.name}, season ${+office.S.year}` : '', ver: () => friend.ver || 0, changed: () => { if (mode === 'menu' && !$('menu').hidden) front.news(); },
+  play: m => { game = m; play(0); if (!m.old) { inter = { p: 3, from: true, up: false }; interval(); hold(); return; } const D = reel.shots(m, level()); if (M.state === 'over' || D) shootout(M, false, null, D); else if (M.solo && !M.solo.over) M.free ? free({ on: true }) : alone({ on: true }); /* what the event did that was there before */ hold(); pause(); hudClock(); } });
 // The season has left the front page: whoever has one saved is told once where it is
 function tellMoved() { if (office.S && !+store.get('moved', 0) && mode === 'menu' && !$('menu').hidden) { $('mwhat').textContent = `${office.club.name}, season ${+office.S.year}`; screen('moved'); } }
 for (const [id, f] of [['mgo', () => { sound.start(); openOffice(); }], ['mback', () => { store.set('moved', 1); screen('menu'); }]]) $(id).onclick = f;

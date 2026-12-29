@@ -36,36 +36,42 @@ function one(json, id) {
     goals.push({ t, p: e.period, s: Math.max(0, Math.min(1200, e.gameTime - (e.period - 1) * 1200)), n: who[0], who: who[1], as: (Array.isArray(e.assistantPlayers) ? e.assistantPlayers : []).map(man).filter(Boolean).slice(0, 2), k });
   }
   // the goals by period are counted there as well. Should the two not agree, the score is that one, and nobody is named, rather than somebody missing
-  const P = g.periods.filter(p => p && (p.index === 1 || p.index === 2)), by = ['homeTeamGoals', 'awayTeamGoals'].map(k => P.reduce((s, p) => s + p[k], 0)); if (P.length !== 2 || !by.every(v => count(v))) return null; const same = by[0] === sc[0] && by[1] === sc[1];
-  return { id, on: true, two: g.ended || g.gameTime >= TWO, sc: by, goals: same ? goals.sort((a, b) => a.p - b.p || a.s - b.s) : [] };
+  const two = g.ended || g.gameTime >= TWO || g.currentPeriod > 2, P = g.periods.filter(p => p && (p.index === 1 || p.index === 2)), by = ['homeTeamGoals', 'awayTeamGoals'].map(k => P.reduce((s, p) => s + p[k], 0)); if (two && P.length !== 2 || !by.every(v => count(v))) return null; const same = by[0] === sc[0] && by[1] === sc[1];
+  return { id, on: true, two, sc: by, goals: same ? goals.sort((a, b) => a.p - b.p || a.s - b.s) : [] };
 }
 // as they are kept on the phone: a row for each game instead of a named field for everything
 const slim = G => G.map(g => [g.id, g.at / MIN, g.h, g.w, g.gh, g.gw, g.on + g.ot * 2 + g.end * 4]), full = A => A.map(([id, at, h, w, gh, gw, f]) => ({ id, at: at * MIN, h, w, gh, gw, ot: f >> 1 & 1, on: !!(f & 1), end: !!(f & 4) }));
 
 // ---------- the save ----------
-// { v, my: the club, past: games up to this moment were over when it was picked, and stay as they were, done: { id: [home goals, away goals, ot, home, away] } }
-const known = S => !!S && S.v === V && Number.isInteger(S.my) && !!L.CLUBS[S.my] && S.past >= 0 && !!S.done && typeof S.done === 'object' && Object.values(S.done).every(r => Array.isArray(r) && r.length === 5 && r.every(v => count(v, 99)) && r[0] !== r[1] && L.CLUBS[r[3]] && L.CLUBS[r[4]]);
+// { v, year: of the season, my: the club, past: games up to this moment stay as they were: they were over when it was picked, or have been left, shut: games played or begun with another club, which nobody gets a second go at,
+// done: { id: [home goals, away goals, ot, home, away] } }
+const known = S => !!S && S.v === V && S.year === SEASON && Array.isArray(S.shut) && Number.isInteger(S.my) && !!L.CLUBS[S.my] && S.past >= 0 && !!S.done && typeof S.done === 'object' && Object.values(S.done).every(r => Array.isArray(r) && r.length === 5 && r.every(v => count(v, 99)) && r[0] !== r[1] && L.CLUBS[r[3]] && L.CLUBS[r[4]]);
 const mine = (S, G) => G.filter(g => g.h === S.my || g.w === S.my);
-function create(my, G) { const S = { v: V, my, past: 0, done: {} }; S.past = Math.max(0, ...mine(S, G).filter(g => g.end).map(g => g.at)); return S; }
+function create(my, G, shut = []) { const S = { v: V, year: SEASON, my, past: 0, shut, done: {} }; S.past = Math.max(0, ...mine(S, G).filter(g => g.end).map(g => g.at)); return S; }
 // A game that is moved keeps its id, and so its result. Should it come back under another one, the result goes along: to a game of the same two clubs that was not there before
 function claim(S, G, old) {
-  const ids = new Set(G.map(g => g.id)), was = new Set((old || []).map(g => g.id)); let n = 0;
-  for (const id of Object.keys(S.done)) { if (ids.has(+id)) continue; const r = S.done[id], g = old && G.find(g => g.h === r[3] && g.w === r[4] && !was.has(g.id) && !S.done[g.id]); if (g) { delete S.done[id]; S.done[g.id] = r; n++; } } return n;
+  let n = 0; for (const id of Object.keys(S.done)) { const r = S.done[id], to = renamed(S, +id, r[3], r[4], G, old); if (to) { delete S.done[id]; S.done[to] = r; n++; } } return n;
 }
+function renamed(S, id, h, w, G, old) { if (!old || G.some(g => g.id === id)) return 0; const g = G.find(g => g.h === h && g.w === w && !S.done[g.id] && !old.some(o => o.id === g.id)); return g ? g.id : 0; }
+// Once liiga.fi has said that a game has begun, all before it are over and done with, whatever happens to that one afterwards. True if that is news
+function shut(S, G) { const A = mine(S, G), k = A.reduce((k, g, i) => g.on ? i : k, -1), to = k > 0 ? A[k - 1].at : 0; if (to <= S.past) return false; S.past = to; return true; }
 
 // ---------- which game it is about ----------
 // t: when liiga.fi was last asked. Whatever should have begun by the clock has, unless it was asked since and says no: then it has been put off
 const begun = (g, now, t) => g.on || g.at <= now && t < g.at + 30 * MIN;
 // { g: the last game that has begun, next: the one after it, what }. what: 'none' has been played yet, 'on' it goes on, 'ready' two periods are over and the third waits, 'half' the third was begun, 'done' it is played, 'real' the real result stands
-// half: the id of a third period that was begun. A game waits until the club's next one begins
+// half: the id of a third period that was begun. A game waits until the club's next one begins, and that takes the word of liiga.fi, not only the clock of the phone: it may begin late, or be put off that very evening
 function look(S, G, now, t, two, half) {
-  const A = mine(S, G); let k = -1; A.forEach((g, i) => { if (begun(g, now, t)) k = i; }); const g = A[k] || null, next = A.slice(k + 1).find(g => !S.done[g.id]) || null;
-  const what = !g ? 'none' : S.done[g.id] ? 'done' : g.at <= S.past || !next && now - g.at > OPEN ? 'real' : half === g.id ? 'half' : g.end || two && two.id === g.id && two.two ? 'ready' : 'on';
-  return { g, next, what, waits: what === 'ready' || what === 'half', hide: /^(on|ready|half)$/.test(what) ? g.id : 0 };
+  const A = mine(S, G), at = k => { const g = A[k] || null; return { g, next: A.slice(k + 1).find(g => !S.done[g.id] && (g.at > now || begun(g, now, t))) || null, what: state(S, g, A.slice(k + 1).some(g => !g.on), now, two, half) }; }; let k = -1, c = -1; A.forEach((g, i) => { if (g.on) k = i; if (begun(g, now, t)) c = i; });
+  let v = at(k); if (c > k && !/^(ready|half)$/.test(v.what)) v = at(c); return Object.assign(v, { waits: /^(ready|half)$/.test(v.what), hide: /^(on|ready|half)$/.test(v.what) ? v.g.id : 0 });
+}
+function state(S, g, more, now, two, half) {
+  return !g ? 'none' : S.done[g.id] ? 'done' : g.at <= S.past || S.shut.includes(g.id) || !more && now - g.at > OPEN ? 'real' : half === g.id ? 'half' : g.end || two && two.id === g.id && two.two ? 'ready' : 'on';
 }
 // What to ask liiga.fi for now: 'list', the id of a game, or nothing. Seldom: the schedule every ten minutes while anybody plays, else four times a day; the person's own game only once its second period may be over, every two minutes until it is
 function due(S, G, now, t, two, half) {
   if (!G || now < t) return 'list'; if (S) { const v = look(S, G, now, t, two && two.o, half); if ((v.what === 'on' || v.what === 'ready') && !(two && two.o.id === v.g.id && (two.o.two || now >= two.t && now - two.t < 2 * MIN)) && (v.g.end || now >= v.g.at + EARLY)) return v.g.id; }
+  if (S && mine(S, G).some(g => !g.on && g.at <= now && t < g.at)) return 'list'; // has it begun?
   return now - t > (G.some(g => !g.end && g.at <= now && now - g.at < LONG) ? 10 * MIN : 6 * HOUR) ? 'list' : null;
 }
 
@@ -89,7 +95,11 @@ function third(o, sc) { const M = new root.Hockey.Match(Object.assign({}, o, { p
 // The real goals of the first two periods as goals of this match, for the scoring summary. The man himself where he is in the line-up, so that a third goal counts as his third
 function before(G, home, teams) {
   const men = teams.map(d => [...d.lines.flat(), ...d.pairs.flat(), d.goalie]), find = (t, n, name) => { const w = plain(name); return men[t].find(p => p.num === n && plain(p.name).endsWith(w)) || men[t].find(p => plain(p.name) === w) || { num: n, name }; };
-  return G.map(g => { const t = home ? g.t : 1 - g.t, o = { team: t, period: g.p, clock: PERIOD * (1 - g.s / 1200), who: find(t, g.n, g.who), as: g.as.map(a => find(t, a[0], a[1])), x: 0, z: 1, en: false }; for (const k of g.k) o[k] = true; return o; });
+  return G.map(g => { const t = home ? g.t : 1 - g.t, o = { team: t, period: g.p, clock: g.c === undefined ? PERIOD * (1 - g.s / 1200) : g.c, who: find(t, g.n, g.who), as: g.as.map(a => find(t, a[0], a[1])), x: 0, z: 1, en: false }; for (const k of g.k) o[k] = true; return o; });
 }
-root.HockeyReel = { SEASON, LIST, GAME, PERIOD, MIN, HOUR, read, one, slim, full, known, create, claim, mine, look, due, table, played, third, before };
+// The goals of a match in the same few words, for a third period that has to go on without the match itself
+const short = M => M.goals.map(g => ({ t: g.team, p: g.period, c: g.clock, n: g.who.num, who: g.who.name, as: g.as.map(a => [a.num, a.name]), k: ['pp', 'sh', 'en', 'free'].filter(k => g[k]) }));
+// A shootout that goes on after the marks there are
+function shots(o, marks) { const D = new root.HockeyShootout.Shootout(o); marks.forEach((L, t) => L.forEach((v, i) => { D.marks[t].push(v); D.log.push({ team: t, a: D.order[t][i % D.order[t].length], res: v ? 'goal' : 'save' }); })); D.win = root.HockeyShootout.winner(D.marks, D.rounds); if (!D.another()) D.phase = 'after'; D.ev.length = 0; return D; }
+root.HockeyReel = { SEASON, LIST, GAME, PERIOD, MIN, HOUR, read, one, slim, full, known, create, claim, renamed, shut, mine, look, due, table, played, third, before, short, shots };
 })(typeof window !== 'undefined' ? window : globalThis);

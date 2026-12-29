@@ -8,10 +8,10 @@ const $ = id => document.getElementById(id), Look = root.HockeyLook, CALM = 450;
 class Front {
   // o: store, office, climber, reel, quick() starts a quick game, club() puts the person's club on, team() the career's, fit() after the page has changed its height
   constructor(o) {
-    Object.assign(this, o, { way: '', set: false, touched: false }); for (const k of ['pointerdown', 'click']) $('menu').addEventListener(k, () => { this.touched = true; });
+    Object.assign(this, o, { way: '', set: false, touched: false, turned: -1e9 }); for (const k of ['pointerdown', 'click']) $('menu').addEventListener(k, () => { this.touched = true; });
     $('way').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== this.way) this.turn(b.dataset.v); });
     $('next').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) this.climber.act('ask', { t: b.dataset.t }); });
-    $('play').onclick = () => { if (this.now.go && !(this.dear && performance.now() - this.at < CALM)) this.now.go(); };
+    $('play').onclick = () => { if (this.now.go && !(performance.now() - (this.dear ? this.at : this.turned) < CALM)) this.now.go(); };
     $('set-b').onclick = () => this.settings();
   }
   settings() { this.set = !this.set; this.show(); }
@@ -29,7 +29,7 @@ class Front {
   // The saves come from the artifact's store a moment after the page: whoever has not touched anything by then finds his season or career up
   arrived() { if (this.way === 'quick' && !this.touched) this.way = ''; this.pick(); this.show(); }
   // something new from liiga.fi: a game that waits comes up by itself, unless somebody has begun to choose
-  news() { if (this.way !== 'reel' && this.reel.waiting && !this.touched) this.way = 'reel'; if (this.way === 'reel' && !this.set) this.show(); }
+  news() { if (this.way !== 'reel' && this.reel.waiting && !this.touched) { this.way = 'reel'; this.turned = performance.now(); /* a tap that was meant for what was there before does nothing */ } if (this.way === 'reel' && !this.set) this.show(); }
   show() {
     const w = this.way, quick = w === 'quick', set = quick || this.set; // a career has none: its leagues say how long a game is, and who comes how hard
     for (const b of $('way').children) b.setAttribute('aria-pressed', b.dataset.v === w);
