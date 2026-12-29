@@ -22,8 +22,8 @@ const PLAYS = {
   low: { on: ['point near'], late: ['point net', 'slot net', 'far net', 'near net', 'hold net'], ends: ['slot', 'far'], for: free => clamp((free(16, 84) - 4) / 9, 0, 1),
     at: [{ net: [16, 84], far: [-11, 75], slot: [2, 62], point: [5, 36], then: { net: 1 } }, { net: [14, 83], near: [29, 60], far: [-9, 79], slot: [5, 68], point: [2, 38] }] },
   // Pass and go: whoever has given the puck away cuts through behind them to the net. The man in the slot steps out to the side he has left, and takes one of them with him
-  go: { on: ['near point', 'near net', 'hold point'], ends: ['near', 'slot'], for: free => clamp((free(13, 71) - 2) / 8, 0, 1),
-    at: [{ near: [9, 77], slot: [24, 58], net: [-5, 82], far: [-27, 61], point: [-12, 37], then: { far: 1 } }, { near: [9, 79], slot: [0, 62], net: [-15, 83], point: [0, 36], then: { net: 2 } }, { net: [-14, 83], near: [9, 79], slot: [-3, 67], far: [-28, 60], point: [0, 37] }] },
+  go: { on: ['near point', 'near net', 'hold point'], ends: ['near', 'slot'], for: free => 0.6 * clamp((free(13, 71) - 2) / 8, 0, 1),
+    at: [{ near: [9, 77], slot: [24, 58], net: [-5, 82], far: [-23, 67], point: [-12, 37], then: { far: 1 } }, { near: [9, 79], slot: [0, 62], net: [-15, 83], point: [0, 36], then: { net: 2 } }, { net: [-14, 83], near: [9, 79], slot: [-3, 67], far: [-28, 60], point: [0, 37] }] },
   // The man in the slot goes down beside the net with whoever has him, and the far flank comes into the room he has left
   swing: { on: ['point near', 'far near', 'slot near', 'hold near'], ends: ['net', 'far', 'slot'], for: free => clamp((9 - free(0, 64)) / 7, 0, 1),
     at: [{ slot: [13, 78], far: [-3, 63], net: [-8.5, 80], point: [-10, 38] }] },
