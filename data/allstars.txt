@@ -1,0 +1,48 @@
+# The All-Stars of a decade, who play for the title in the career: eleven each of the 1990s, the 2000s and the 2010s, turned into ratings by nhl.py.
+# Only men who have stopped playing, and nobody in two of the teams. Jagr, Selänne, Kariya, Lidström and Chelios belong to the 1990s by a decision of 27 Dec 2026, the others were chosen on 29 Dec 2026.
+# Looked up on 29 Dec 2026 through a search engine that quotes these pages: hockey-reference.com, statscrew.com, statmuse.com, eliteprospects.com, nhl.com, hhof.com, wikipedia.org. Where they differed, what most of them say.
+# Each line is his best regular season of those ten years (1990-91 to 1999-00, and so on), by points; a goalie's by save percentage.
+# Sweater numbers are those of that season, but for two: Selänne has 8, as in Anaheim from 1996 on (13 in Winnipeg, where this season was), and Chara 3, as with the Islanders and in Ottawa,
+# as 33 is Henrik Sedin's. Not tied to the very season by any page: the numbers of the 2000s, and Weber's.
+# Datsyuk and Bergeron were centres and play on the wing here. Kopitar stopped in 2026. Perry (50 goals in 2010-11) still plays, so he is not in it.
+# Price has played no game since 2022, Weber none since 2021; neither is said by every page to have announced it.
+# @first year, name
+# place, number, first name, last name (_ for a space in it), position, hand, season, games, goals, assists; a goalie: games, saves, goals against, and the league's save percentage that season
+# Stopper at the end of a defenceman's line: he was feared for keeping others from scoring more than for his points, which is all nhl.py could go by
+# place: 1 to 3 the first line, 4 to 6 the second, 7 and 8, 9 and 10 the pairs, 11 the goalie
+@1990 1990s All-Stars
+1 9 Paul Kariya W L 1995-96 82 50 58
+2 99 Wayne Gretzky C L 1990-91 78 41 122
+3 68 Jaromir Jagr W L 1995-96 82 62 87
+4 20 Luc Robitaille W L 1992-93 84 63 62
+5 66 Mario Lemieux C R 1995-96 70 69 92
+6 8 Teemu Selänne W R 1992-93 84 76 56
+7 5 Nicklas Lidström D L 1999-00 81 20 53
+8 7 Chris Chelios D R 1992-93 84 15 58 Stopper
+9 77 Ray Bourque D L 1990-91 76 21 73
+10 2 Al MacInnis D R 1990-91 78 28 75
+11 39 Dominik Hasek G L 1998-99 64 1758 119 0.908
+@2000 2000s All-Stars
+1 17 Ilya Kovalchuk W R 2005-06 78 52 46
+2 19 Joe Sakic C L 2000-01 82 54 64
+3 12 Jarome Iginla W R 2007-08 82 50 48
+4 40 Henrik Zetterberg W L 2007-08 75 43 49
+5 21 Peter Forsberg C L 2002-03 75 29 77
+6 26 Martin St._Louis W L 2006-07 82 43 59
+7 44 Chris Pronger D L 2006-07 66 13 46 Stopper
+8 4 Rob Blake D R 2000-01 67 19 40
+9 27 Scott Niedermayer D L 2006-07 79 15 54
+10 56 Sergei Zubov D R 2005-06 78 13 58
+11 30 Martin Brodeur G L 2006-07 78 2011 171 0.905
+@2010 2010s All-Stars
+1 22 Daniel Sedin W L 2010-11 82 41 63
+2 33 Henrik Sedin C L 2010-11 82 19 75
+3 81 Marian Hossa W L 2011-12 81 29 48
+4 13 Pavel Datsyuk C L 2011-12 70 19 48
+5 11 Anze Kopitar C L 2017-18 82 35 57
+6 37 Patrice Bergeron C R 2018-19 65 32 47
+7 2 Duncan Keith D L 2013-14 79 6 55
+8 6 Shea Weber D R 2013-14 79 23 33 Stopper
+9 3 Zdeno Chara D L 2011-12 79 12 40 Stopper
+10 76 P.K. Subban D R 2014-15 82 15 45
+11 31 Carey Price G L 2014-15 66 1823 130 0.915
