@@ -131,15 +131,16 @@ function marks() {
 }
 const round = (X = M) => Math.max(1, Math.ceil((X.log.length + (X.phase === 'after' ? 0 : 1)) / 2));
 function duelFrame(dt) {
-  acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'duel') roll(); for (const e of M.ev) { if (mode === 'duel') sound.event(e, M); view.event(e, M); if (e.k === 'shot') shoots(e); if (e.k === 'goal') keepGoal(e); if (e.k === 'save') { duel.how = SAVES[e.how]; clip = keep({ say: duel.how, e: -e.g.T.dir }, shotN, n); } if (e.k === 'done') said(e); } M.ev.length = 0; }
+  acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'duel') roll(); for (const e of M.ev) { if (mode === 'duel') sound.event(e, M); view.event(e, M); if (e.k === 'shot') shoots(e); if (e.k === 'goal') { banner(e, 9); /* after() takes it away */ keepGoal(e); } if (e.k === 'save') { duel.how = SAVES[e.how]; clip = keep({ say: duel.how, e: -e.g.T.dir }, shotN, n); } if (e.k === 'done') said(e); } M.ev.length = 0; }
   if (mode === 'duel') {
-    sound.frame(M, dt); hudClock(); knob(); net.frame(M, dt, true); if (callT > 0 && (callT -= dt) <= 0) $('call').classList.remove('on');
+    sound.frame(M, dt); hudClock(); knob(); net.frame(M, dt, true); if (callT > 0 && (callT -= dt) <= 0) $('call').classList.remove('on'); if (goalT > 0 && (goalT -= dt) <= 0) $('goal').classList.remove('on');
     if ((M.res === 'goal' && M.phT > 1.8 || M.res === 'save' && M.phT > 1.2) && opts.rep && clip && !duel.seen) { duel.seen = true; replay(clip); return; } if (M.phase === 'after' && M.phT > (M.res === 'goal' ? 3 : 2.2)) { after(); if (!duel) return; } // decided, and back in the game it was for
   }
   cam.follow(M.solo, dt); cam.frame(M, M.solo, dt, acc);
 }
-function said(e) { if (duel.base && game && game.career) climber.stands(duel.base, M); call({ goal: 'Goal', save: duel.how, ...ENDS }[e.res], 2.4); $('tip').replaceChildren(); marks(); reach(M.all && HockeyShootout.winner(M.marks, M.rounds) === 0); }
+function said(e) { if (duel.base && game && game.career) climber.stands(duel.base, M); if (e.res === 'goal') $('call').classList.remove('on'); /* the banner says it */ else call({ save: duel.how, ...ENDS }[e.res], 2.4); $('tip').replaceChildren(); marks(); reach(M.all && HockeyShootout.winner(M.marks, M.rounds) === 0); }
 function after() {
+  goalT = 0; $('goal').classList.remove('on');
   if (M.win < 0) past.edge(M); if (M.another()) { for (const e of M.ev) view.event(e, M); M.ev.length = 0; turn(); return; }
   if (duel.all) { shotsOver(); return; }
   sound.quiet(); $('call').classList.remove('on', 'away'); const [a, b] = M.teams, w = M.teams[M.win];
@@ -268,8 +269,13 @@ function scorers(g) {
   $('dot').setAttribute('cx', Math.max(26, Math.min(150, 88 + g.x * 26)).toFixed(1)); $('dot').setAttribute('cy', Math.max(36, Math.min(96, 122 - g.z * 26.5)).toFixed(1)); // where it went in, seen by the shooter. The net is 26 to a foot across and 26.5 up, its middle at 88 and the ice at 126. The dot is larger than a puck, so it stops where it touches the inside of the frame, the bar along the ice (110) too
   const row = (tag, cells) => { const r = document.createElement('tr'); for (const c of cells) { const e = document.createElement(tag); e.textContent = c; r.append(e); } return r; }, pts = (n, a) => n + ' G  ' + a + ' A';
   const line = (a, t) => { const n = M.goals.filter(x => x.who === a).length, s = M.goals.filter(x => x.as.includes(a)).length; return row('td', [t + a.num + ' ' + a.name, pts(n, s)].concat(game && !drill ? [pts((a.g || 0) + n, (a.a || 0) + s)] : [])); };
+  if (duel) { $('pts').replaceChildren(row('td', [g.who.num + ' ' + g.who.name])); return; } /* in the shootout nobody passes, and its goals count for nobody */
   $('pts').replaceChildren(row('th', [g.free ? 'Penalty shot' : g.as.length ? '' : 'Unassisted', 'This game'].concat(game && !drill ? [game.career ? 'Career' : 'Season'] : [])), line(g.who, ''), ...g.as.map(a => line(a, 'Assist: ')));
   const done = game && game.career && climber.cheer(M); if (done) { const r = row('th', [done]); r.firstChild.colSpan = 3; r.className = 'done'; $('pts').append(r); }
+}
+// A goal is on its banner until s seconds are over: the net with the goalie it beat, as he was at that moment. Only 3D can draw him; in the classic look and with nobody in it the net is empty
+function banner(e, s) {
+  const el = $('goal'), T = M.teams[1 - e.team], S = view.scene, cv = $('beat'); cv.width = cv.height = 0; el.classList.toggle('away', e.team === 1); scorers(e.g); if (S && !e.g.en) S.beaten(M, T.g, -T.dir, cv); el.classList.add('on'); goalT = s;
 }
 const WHY = { penalty: '', offside: 'Offside', icing: 'Icing', save: 'Save', cover: 'Covered' };
 function events() {
@@ -282,7 +288,7 @@ function events() {
     if (e.k === 'waved') wavT = 1.4; if (e.k === 'hit' && e.big) { hitT = 1.5; hitBy = { t: e.by.a.num + ' ' + e.by.a.name, c: e.by.team }; } if (e.k === 'setup') hitT = 0;
     if (e.k === 'penalty') { const t = e.kind + ', ' + M.teams[e.team].def.short + ' ' + e.a.num + ' ' + e.a.name; if (M.state !== 'break') call(t, 2.2); else if (!inter) { later = t; callT = 1.5; /* called at the horn: first that the period is over. With the window between periods it is in there */ } }
     if (e.k === 'period') { call(e.period > 3 ? 'Overtime' : 'End of ' + ORD[e.period - 1], 2.6); periodOver(e.period); }
-    if (e.k === 'goal') { const g = e.g, el = $('goal'); el.classList.toggle('away', e.team === 1); scorers(g); el.classList.add('on'); goalT = 3.5; if (shotN < n - 360) shotN = n - 90; keepGoal(e); repT = opts.rep && clip ? 2.9 : 0; }
+    if (e.k === 'goal') { banner(e, 3.5); if (shotN < n - 360) shotN = n - 90; keepGoal(e); repT = opts.rep && clip ? 2.9 : 0; }
     if (e.k === 'final') { const m = M; setTimeout(() => { if (M === m) finish(); }, 1200); }
   }
   M.ev.length = 0;
