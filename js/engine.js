@@ -158,6 +158,9 @@ const WITH = 0.8; // how much of the way of a carrier close to the net the goali
 const TIED = { ONE: 0.9, SHOT: 0.6, DOOR: 16, MILD: 0.35 };
 // A pass from an awkward position (awkward()), as seen from his chest and from the side the puck is on. ACROSS, OUT: how far round he passes as well as straight ahead, across his body and away from it, in radians, and
 // over how much more it gets as bad as it can be. BACKHAND: what the other side of the blade costs. SOFT: how much of its speed the worst one loses, WIDE: how far off it goes (radians, one sigma)
+// Whoever has the puck in a power play that is set up skates with his chest to his mates, see move(). KEEP: how much he minds turning his hips round, against skating backwards. CHEST: how far his chest turns from the line he skates along, SLOW, FAST: and his hips, standing nearly still and at speed, in radians.
+// GUARD: a checker this near, in feet, makes him take the puck to the other side of him: later than elsewhere, as he keeps it on his forehand for the pass. SIDE: how far out on that side, in feet
+const OPEN = { KEEP: 0.7, CHEST: 1.35, SLOW: 0.8, FAST: 0.45, GUARD: 5.5, SIDE: 1 };
 const TURNED = { ACROSS: [1.75, 1.2], OUT: [1.15, 1.3], BACKHAND: 0.15, SOFT: 0.37, WIDE: 0.1 };
 const rushed = (p, c) => p.jump ? lerp(1, RUSHED, clamp((((p.vx - c.vx) * (c.x - p.x) + (p.vy - c.vy) * (c.y - p.y)) / (hyp(c.x - p.x, c.y - p.y) || 1) - 6) / 8, 0, 1)) : 1; // c: the man he comes at, and how fast the two get nearer is what counts. Skating along with him, or once he is there, he is as good as set
 const JUMP = 1.5, RUSHED = 0.4; // Whoever goes at the man with the puck in the slot (p.jump, from pressure() in ai.js). JUMP: how much quicker he is off the mark, in turning and in stopping: about 31 ft/s² from a standing start, a good skater's first strides. RUSHED: how much of the usual his stick, his body in the way of a shot and his check on a shooter are worth while he comes at him like that, the two getting nearer by 14 ft/s or more (rushed(); all of it again from 6 ft/s down, as a man who stands there or skates along with him): he is there sooner, to be in the way, but is not set, and takes the puck no more often than before. Nor does he run the man over: running into him is no hit, unless he is the one who meant to hit (contact())
@@ -202,7 +205,7 @@ class Match {
     this.ev = [];
     this.teams = opts.teams.map((d, i) => ({
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, pair: 0, lineT: 0, /* the lines and the pairs take turns by themselves: see change() */ offs: false, wasIn: false, entryT: 99, side: 1,
-      variant: 0, variantT: 0, chaser: null, lane: null, also: null, has: false, hasT: 0, sent: false, after: false, // sent: they have dumped it in and nobody has touched it yet, HockeyAI.read(), after: or a tenth of a second ago. hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
+      variant: 0, variantT: 0, walk: null, chaser: null, lane: null, also: null, has: false, hasT: 0, sent: false, after: false, // sent: they have dumped it in and nobody has touched it yet, HockeyAI.read(), after: or a tenth of a second ago. hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
       slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, play: 1, mood: 0, nerve: 0.5, /* how they play without the puck: HockeyAI.posture() */ queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much further the goalie reaches (feet). Against each other both people have the same
@@ -225,7 +228,7 @@ class Match {
   }
 
   mk(T, pos) {
-    return { T, team: T.id, pos, x: 0, y: 0, vx: 0, vy: 0, face: T.dir > 0 ? Math.PI / 2 : -Math.PI / 2, tx: 0, ty: 0, urg: 0.6, look: null,
+    return { T, team: T.id, pos, x: 0, y: 0, vx: 0, vy: 0, face: T.dir > 0 ? Math.PI / 2 : -Math.PI / 2, tx: 0, ty: 0, urg: 0.6, look: null, eyes: null,
       stun: 0, cool: 0, hitCool: 0, noTouch: 0, stride: this.rand() * 6, brake: 0, stopCool: 0, side: 1, swing: 0, wind: 0, gotT: 0, thinkT: 0,
       role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, gx: 0, gy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, kneel: 0, rush: 0, jam: 0, lean: 0, kept: 0, fling: null, fell: null, deke: 0, dekeCool: 0, seed: this.rand() * 10 };
   }
@@ -475,7 +478,7 @@ class Match {
 
   // ---------- skating ----------
   move(p, dt) {
-    const pk = this.puck, mine = pk.c === p, dir = p.T.dir;
+    const pk = this.puck, mine = pk.c === p, dir = p.T.dir; if (!mine) p.eyes = null;
     p.stun = Math.max(0, p.stun - dt); p.cool -= dt; p.hitCool -= dt; p.noTouch -= dt; p.stopCool -= dt; p.react = Math.max(0, p.react - dt); p.kneel = Math.max(0, p.kneel - dt); p.dekeCool -= dt;
     if (p.fell) { this.down(p, dt); return; }
     if (p.wind > 0) { if (p.load > this.t && mine && p.T.held && p.clip && p.wind <= PICK.WRIST) p.clip.t0 = this.t + p.wind; /* the stick is back and waits for the finger */ else p.wind -= dt; if (p.wind <= 0) { if (mine && p.fling) this.flung(p); else if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
@@ -519,8 +522,12 @@ class Match {
     if (Math.floor(p.stride / Math.PI) !== old && ns > 4 && p.pushing > 0.3) this.emit('stride', { x: p.x, y: p.y, v: ns, p, push: p.pushing });
 
     // shoulders: eyes on the puck, but the chest mostly follows the skates; skate backwards only when defending
-    let wf; const C = p.clip && CLIPS[p.clip.k];
+    // Set up with a man more, whoever has the puck keeps his chest to his mates (p.eyes, from carry() in ai.js) whichever way he goes: forwards, backwards, or along the line with his hips half open
+    let wf, open = null; const C = p.clip && CLIPS[p.clip.k];
+    if (mine && p.eyes) { const la = atan2(p.eyes[1] - p.y, p.eyes[0] - p.x), far = b => Math.abs(angDiff(la, va + b)) + OPEN.KEEP * Math.abs(angDiff(p.hip, va + b)); if (s > 2) p.bk = far(Math.PI) < far(0); const on = s > 2 ? va + (p.bk ? Math.PI : 0) : la, r = angDiff(la, on); open = [on + clamp(r, -OPEN.CHEST, OPEN.CHEST), on + clamp(r, -1, 1) * lerp(OPEN.SLOW, OPEN.FAST, clamp((s - 4) / 9, 0, 1))]; }
+    else if (mine) p.bk = false;
     if (C && ct > -C.pre) wf = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn];
+    else if (open) wf = open[0];
     else if (mine) wf = ns > 4 ? va : atan2(89 * dir - p.y, -p.x);
     else {
       const la = p.look ? atan2(p.look[1] - p.y, p.look[0] - p.x) : va, rel = angDiff(la, va), can = !p.T.has && !direct && p.urg < 0.99;
@@ -530,7 +537,7 @@ class Match {
     if (p.brake > 0.25 && !C) wf += angDiff(p.hip, wf) * 0.4 * p.brake; // shoulders open up in a stop
     const kw = C && ct > -C.pre && ct < 0.25 ? 900 : 130; p.fv += (kw * angDiff(wf, p.face) - 2 * Math.sqrt(kw) * p.fv) * dt; p.fv = clamp(p.fv, kw > 200 ? -17 : -7, kw > 200 ? 17 : 7); p.face += p.fv * dt;
     // hips: along the travel, across it in a hockey stop, around in one pivot when going from forward to backward
-    let wh = p.face; if (C && ct > -C.pre && ct < C.post * 0.7) wh = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn + 1]; else if (p.brake > 0.25 && ns > 3) wh = va + (angDiff(p.hip, va) > 0 ? 1 : -1) * 1.45; else if (ns > 3) wh = p.bk ? va + Math.PI : va;
+    let wh = p.face; if (C && ct > -C.pre && ct < C.post * 0.7) wh = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn + 1]; else if (p.brake > 0.25 && ns > 3) wh = va + (angDiff(p.hip, va) > 0 ? 1 : -1) * 1.45; else if (open) wh = open[1]; else if (ns > 3) wh = p.bk ? va + Math.PI : va;
     p.hv += (110 * angDiff(wh, p.hip) - 21 * p.hv) * dt; p.hv = clamp(p.hv, -8, 8); p.hip += p.hv * dt;
     const tw = angDiff(p.face, p.hip); if (Math.abs(tw) > 1.45) p.hip += (Math.abs(tw) - 1.45) * sgn(tw) * Math.min(1, dt * 14);
 
@@ -742,10 +749,10 @@ class Match {
       const on = c.how === 'stick'; c.dribble += dt * 5; const [f, l] = on ? [3.1, hs * 0.25 + sin(c.dribble) * 0.3] : c.at; bx = c.x + cs * f - sn * l; by = c.y + sn * f + cs * l; stiff = on ? 14 : 30;
     } else {
       let near = null, nd = 1e9; for (const o of this.teams[1 - c.team].sk) { const d = hyp(o.x - c.x, o.y - c.y); if (d < nd) { nd = d; near = o; } }
-      const fx = near.x - c.x, fy = near.y - c.y, ahead = fx * cs + fy * sn, lat = -fx * sn + fy * cs, guard = nd < 9 && Math.abs(lat) > 1.2 && ahead < 6;
+      const fx = near.x - c.x, fy = near.y - c.y, ahead = fx * cs + fy * sn, lat = -fx * sn + fy * cs, guard = nd < (c.eyes ? OPEN.GUARD : 9) && Math.abs(lat) > 1.2 && ahead < 6;
       // three ways to handle it: pushed ahead in open ice, soft hands side to side, or kept on the far side of a check
       c.rush += ((nd > 13 && sp > 17 ? 1 : 0) - c.rush) * Math.min(1, dt * 5);
-      c.side = lerp(c.side, guard ? -sgn(lat) * 1.9 : hs * 0.7, Math.min(1, dt * 5));
+      c.side = lerp(c.side, guard ? -sgn(lat) * 1.9 : hs * (c.eyes ? OPEN.SIDE : 0.7), Math.min(1, dt * (c.eyes && !guard ? 9 : 5)));
       if (c.deke > 0) c.deke -= dt; else if (!guard && near && ahead > 3 && ahead < 10 && Math.abs(lat) < 4 && c.dekeCool <= 0 && this.rand() < dt * 5 * (c.a.hand * 3 - 2.2)) { c.deke = 0.62; c.dekeDir = lat > 0 ? -1 : 1; c.dekeCool = 2.4; near.cool = Math.max(near.cool, 0.38); }
       const beat = Math.floor(c.dribble / Math.PI - 0.5); c.dribble += dt * lerp(12.5, 6, c.rush); if (Math.floor(c.dribble / Math.PI - 0.5) !== beat) this.emit('tap', { v: guard ? 0.4 : lerp(1, 0.3, c.rush), p: c });
       const q = sin(c.dribble), amp = guard ? 0.55 : lerp(1.45, 0.55, c.rush); let l = c.side + (q * 1.1 - sin(c.dribble * 3) * 0.1) * amp, f = lerp(4.1, 5.1, c.rush) + cos(c.dribble) * 0.45 * c.rush;
