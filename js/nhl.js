@@ -486,3 +486,42 @@
   [14, 86, "Teräväinen", "Teuvo", "W", "Playmaker", 1, 1.138, 1.172, 1.177, 1.118, 1.096]]
 };
 (typeof window !== 'undefined' ? window : globalThis).NHLTable = 'CAR EDM NJD MIN COL OTT VGK DAL FLA NSH TBL STL BUF NYI MTL UTA WSH WPG NYR BOS CBJ SEA SJS ANA PHI LAK DET PIT CGY CHI TOR VAN'.split(' ');
+// NHLStars: the All-Stars of the 1990s, the 2000s and the 2010s, eleven each, as they were in their best season of those years (data/allstars.txt). Each: as above.
+(typeof window !== 'undefined' ? window : globalThis).NHLStars = [
+[
+  [1, 9, "Kariya", "Paul", "W", "Shooter", 1, 1.191, 1.188, 1.17, 1.239, 1.146],
+  [2, 99, "Gretzky", "Wayne", "C", "Playmaker", 1, 1.229, 1.251, 1.263, 1.209, 1.201],
+  [3, 68, "Jagr", "Jaromir", "W", "Playmaker", 1, 1.224, 1.233, 1.245, 1.192, 1.184],
+  [4, 20, "Robitaille", "Luc", "W", "Shooter", 1, 1.205, 1.208, 1.179, 1.232, 1.159],
+  [5, 66, "Lemieux", "Mario", "C", "Shooter", 0, 1.244, 1.251, 1.219, 1.288, 1.202],
+  [6, 8, "Selänne", "Teemu", "W", "Shooter", 0, 1.209, 1.205, 1.184, 1.244, 1.164],
+  [7, 5, "Lidström", "Nicklas", "D", "Mover", 1, 1.186, 1.192, 1.203, 1.188, 1.17],
+  [8, 7, "Chelios", "Chris", "D", "Stopper", 0, 1.165, 1.156, 1.166, 1.174, 1.219],
+  [9, 77, "Bourque", "Ray", "D", "Mover", 1, 1.203, 1.205, 1.224, 1.204, 1.19],
+  [10, 2, "MacInnis", "Al", "D", "Mover", 0, 1.201, 1.224, 1.238, 1.221, 1.184],
+  [11, 39, "Hasek", "Dominik", "G", "Goalie", 1, 1, 1, 1, 1, 1.218]],
+[
+  [1, 17, "Kovalchuk", "Ilya", "W", "Shooter", 0, 1.194, 1.187, 1.157, 1.232, 1.148],
+  [2, 19, "Sakic", "Joe", "C", "Shooter", 1, 1.201, 1.193, 1.167, 1.25, 1.16],
+  [3, 12, "Iginla", "Jarome", "W", "Shooter", 0, 1.178, 1.191, 1.164, 1.225, 1.143],
+  [4, 40, "Zetterberg", "Henrik", "W", "Shooter", 1, 1.186, 1.18, 1.168, 1.225, 1.154],
+  [5, 21, "Forsberg", "Peter", "C", "Playmaker", 1, 1.2, 1.215, 1.235, 1.163, 1.141],
+  [6, 26, "St. Louis", "Martin", "W", "Shooter", 1, 1.184, 1.192, 1.169, 1.224, 1.146],
+  [7, 25, "Pronger", "Chris", "D", "Stopper", 1, 1.168, 1.154, 1.171, 1.181, 1.215],
+  [8, 4, "Blake", "Rob", "D", "Mover", 0, 1.176, 1.193, 1.203, 1.192, 1.17],
+  [9, 27, "Niedermayer", "Scott", "D", "Mover", 1, 1.181, 1.19, 1.215, 1.194, 1.159],
+  [10, 56, "Zubov", "Sergei", "D", "Mover", 0, 1.185, 1.186, 1.211, 1.196, 1.167],
+  [11, 30, "Brodeur", "Martin", "G", "Goalie", 1, 1, 1, 1, 1, 1.2]],
+[
+  [1, 22, "Daniel Sedin", "Daniel", "W", "Playmaker", 1, 1.191, 1.206, 1.214, 1.159, 1.154],
+  [2, 33, "Henrik Sedin", "Henrik", "C", "Playmaker", 1, 1.177, 1.205, 1.21, 1.154, 1.143],
+  [3, 81, "Hossa", "Marian", "W", "Playmaker", 1, 1.169, 1.193, 1.206, 1.138, 1.125],
+  [4, 13, "Datsyuk", "Pavel", "C", "Playmaker", 1, 1.175, 1.192, 1.21, 1.132, 1.121],
+  [5, 11, "Kopitar", "Anze", "C", "Playmaker", 1, 1.187, 1.194, 1.214, 1.146, 1.14],
+  [6, 37, "Bergeron", "Patrice", "C", "Playmaker", 0, 1.184, 1.208, 1.221, 1.152, 1.135],
+  [7, 2, "Keith", "Duncan", "D", "Mover", 1, 1.169, 1.186, 1.207, 1.18, 1.161],
+  [8, 6, "Weber", "Shea", "D", "Stopper", 0, 1.157, 1.14, 1.168, 1.168, 1.204],
+  [9, 3, "Chara", "Zdeno", "D", "Stopper", 1, 1.161, 1.14, 1.151, 1.161, 1.206],
+  [10, 76, "Subban", "P.K.", "D", "Mover", 0, 1.173, 1.179, 1.201, 1.186, 1.157],
+  [11, 31, "Price", "Carey", "G", "Goalie", 1, 1, 1, 1, 1, 1.203]]
+];

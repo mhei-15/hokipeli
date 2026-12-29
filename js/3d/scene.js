@@ -64,13 +64,34 @@ class Scene {
     const A = PORTRAIT, k = Math.min(3, Math.max(1, root.devicePixelRatio || 1)) * A.scale, w = Math.round(A.w * k), h = Math.round(A.h * k), was = [p.dn, p.pz], b = new Float32Array(BONES * 16), c = Math.cos(A.tilt), z = (126 - A.y - A.h / 2) / A.foot, L = this.set(p) ? this.set(p).masks : this.masks;
     skin(keeper(p, M, this.view.guard(p, M), A.size, 1), p.x, p.y, A.size, b); [p.dn, p.pz] = was; // he does not move on by being looked at
     const men = [{ mesh: this.pick(L, 2), lite: null, bones: b, look: this.look(p), tag: this.tag(p), hand: p.a.left ? 0.4 : -0.4, turned: !p.a.left }];
-    this.stage.apart({ men, eye: [0, (89 - A.far * c) * e, z + A.far * Math.sin(A.tilt)], at: [0, 89 * e, z], up: [0, 0, 1], fov: 2 * Math.atan(A.h / A.foot / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: this.S.roof, sun: this.stage.sun.map((v, i) => i < 2 ? v * e : v) /* the light always from the same side, whichever net it is */ }, w, h, px => {
-      const o = document.createElement('canvas'), g = o.getContext('2d'), I = new ImageData(w, h), D = I.data; o.width = cv.width = w; o.height = cv.height = h; for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4, j = (h - 1 - y) * w * 4; x < w; x++, i += 4, j += 4) { const a = px[j + 3]; if (!a) continue; for (let n = 0; n < 3; n++) D[i + n] = px[j + n] * 255 / a; D[i + 3] = a; } g.putImageData(I, 0, 0);
+    this.alone({ men, eye: [0, (89 - A.far * c) * e, z + A.far * Math.sin(A.tilt)], at: [0, 89 * e, z], up: [0, 0, 1], fov: 2 * Math.atan(A.h / A.foot / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: this.S.roof, sun: this.stage.sun.map((v, i) => i < 2 ? v * e : v) /* the light always from the same side, whichever net it is */ }, w, h, cv, o => {
       // a thin line round him in the colour of the net and the words, as white pads are lost on a white banner and a yellow sweater on a yellow one
       const c = cv.getContext('2d'), line = A.line * k; for (let i = 0; i < 16; i++) c.drawImage(o, Math.cos(i * Math.PI / 8) * line, Math.sin(i * Math.PI / 8) * line); c.globalCompositeOperation = 'source-in'; c.fillStyle = getComputedStyle(cv).color; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; c.drawImage(o, 0, 0);
     });
   }
+  // what Stage.apart() draws, as a canvas of its own for done(), and cv at its size, empty
+  alone(S, w, h, cv, done) {
+    this.stage.apart(S, w, h, px => {
+      const o = document.createElement('canvas'), g = o.getContext('2d'), I = new ImageData(w, h), D = I.data; o.width = cv.width = w; o.height = cv.height = h; for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4, j = (h - 1 - y) * w * 4; x < w; x++, i += 4, j += 4) { const a = px[j + 3]; if (!a) continue; for (let n = 0; n < 3; n++) D[i + n] = px[j + n] * 255 / a; D[i + 3] = a; } g.putImageData(I, 0, 0); done(o);
+    });
+  }
+  // All eleven of team T as for a photograph, for the introduction before the game for the title: rows: the men, row by row from the back, each from left to right. They stand on ice of their own, so nothing in the match knows of it.
+  // cv: the canvas they are painted on, wide css pixels wide. Returns false if there are no models yet, then there are only their sweaters
+  photo(M, T, rows, cv, wide, done) {
+    if (!this.ready) return false; const A = PHOTO, k = Math.min(3, Math.max(1.5, root.devicePixelRatio || 1)), w = Math.round(wide * k), h = Math.round(w / A.ratio), N = Object.assign(Object.create(M), { t: 1, state: 'dead', why: '', fo: null, faceoff: null, puck: { x: 0, y: -60, z: 0, vx: 0, vy: 0, c: null, pass: null, spin: 0, wob: 0 } }), keep = this.view.rigs, men = []; this.view.rigs = new Map();
+    try {
+      rows.forEach((R, n) => R.forEach((a, i) => {
+        const G = a.pos === 'G', p = { ...(G ? T.g : T.sk[0]), a, pos: a.pos, x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, face: -Math.PI / 2, hip: -Math.PI / 2, hv: 0, fv: 0, look: [0, -60], clip: null, one: null, kneel: 0, wind: 0, brake: 0, pushing: 0, bk: false, down: 0, stun: 0, lean: 0, fell: null, fling: null, deke: 0, rest: true, dn: 0, pz: 0, seed: i * 1.7 + n }, b = new Float32Array(BONES * 16), W = this.set(p), L = G ? W ? W.masks : this.masks : W ? W.men : this.meshes;
+        let J, hand; if (G) { J = keeper(p, N, this.view.guard(p, N), 1, 1); hand = a.left ? 0.4 : -0.4; } else { const q = pose(this.view, p, N, 1 / 60); J = joints(q, 1, solve, false); hand = q.hs; }
+        skin(J, (i - (R.length - 1) / 2) * A.gap, (rows.length - 1 - n) * A.back, 1, b); men.push({ at: [0, 0], fade: 1, mesh: this.pick(L, 1), lite: null, bones: b, look: this.look(p), tag: this.tag(p), hand, turned: G && !a.left, fine: false }); // the light comes from ahead of them
+      }));
+    } finally { this.view.rigs = keep; }
+    const c = Math.cos(A.tilt), foot = w / (A.gap * 4 + A.edge); // so many pixels to a foot, where the front row stands
+    this.alone({ men, eye: [0, -A.far * c, A.at + A.far * Math.sin(A.tilt)], at: [0, 0, A.at], up: [0, 0, 1], fov: 2 * Math.atan(h / foot / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: 1, sun: this.stage.sun.map((v, i) => i === 1 ? -Math.abs(v) : v) }, w, h, cv, o => { cv.getContext('2d').drawImage(o, 0, 0); this.warm = false; /* the goalie on the goal banner has another size: made ready once more */ done(); }); return true;
+  }
 }
+// gap: so many feet from one to the next, edge: more for the outer ones, back: how far behind each other the rows stand, tilt: how steeply it is looked at, at: how high the middle of the picture is, far: from how far away, ratio: wide to high
+const PHOTO = { gap: 3.3, edge: 1, back: 4.6, tilt: 0.3, at: 3.1, far: 60, ratio: 1.5 };
 // w, h: how much of the banner's net he may cover, in its units, 26 to a foot across, with the ice at 126 and its middle at 88; y: where that begins, scale: how large a unit is there on the screen
 const PORTRAIT = { w: 324, h: 182, y: -26, foot: 26.5, scale: 92 / 176, size: 1.08, far: 70, tilt: 0.06, line: 1.6 };
 // The counter, and the governor: a phone slows down as it warms up, so when frames start to come late the picture gets a little less sharp, one step at a
