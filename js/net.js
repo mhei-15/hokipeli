@@ -109,8 +109,8 @@ function again(M, u, taps, x, y, same) { const C = soon(M, u, taps), i = same ? 
 // Do both phones have the same game? Two versions of it would play two different matches. text(name): gives, or promises, what is in js/name.js. The files themselves,
 // because constants inside them count as much as functions; and what is running, in case a newer file has been stored since the page was opened
 async function version(text) {
-  const { Match } = root.Hockey, P = Match.prototype, run = [Match, JSON.stringify(root.HockeySolo), ...Object.getOwnPropertyNames(P).sort().map(k => Object.getOwnPropertyDescriptor(P, k).value), ...Object.getOwnPropertyNames(root.HockeyAI).sort().map(k => root.HockeyAI[k])].map(String); let h = 7;
-  const s = (await Promise.all(['engine', 'spots', 'ai', 'solo', 'liiga', 'league', 'net'].map(text))).concat(run).join('\n'); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995) ^ h >>> 13; return h >>> 0;
+  const { Match } = root.Hockey, B = root.HockeyPlays, P = Match.prototype, run = [Match, JSON.stringify(root.HockeySolo), JSON.stringify(B.PLAYS), ...Object.values(B.PLAYS).map(L => L.for), B.step, B.begin, B.cast, ...Object.getOwnPropertyNames(P).sort().map(k => Object.getOwnPropertyDescriptor(P, k).value), ...Object.getOwnPropertyNames(root.HockeyAI).sort().map(k => root.HockeyAI[k])].map(String); let h = 7;
+  const s = (await Promise.all(['engine', 'spots', 'plays', 'ai', 'solo', 'liiga', 'league', 'net'].map(text))).concat(run).join('\n'); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995) ^ h >>> 13; return h >>> 0;
 }
 
 // ---------- the two of them ----------

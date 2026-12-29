@@ -26,7 +26,7 @@ function phone(W, i, o, seed) {
   const g = () => A.g.user;
   function hands() { const { M, pair } = A, u = g(), T = M.teams[u], c = M.puck.c, d = T.dir, z = M.solo; if (z && z.p.team !== u && r() < 0.1) { A.tried = (A.tried || 0) + 1; pair.tap(M, 'swipe', [1, 1, false]); } if (z && z.p.team === u) { if (z !== A.solo) { A.solo = z; A.solos = (A.solos || 0) + 1; } else if (89 - z.p.y * d < (o.ms > 100 ? 36 : 24) && !z.aim && A.shot !== z && pair.tap(M, 'tapShoot', [0, 0, true])) { pair.tap(M, 'swipe', [r() < 0.5 ? 1 : -1, 1, false]); A.shot = z; } if (z.aim && A.shot === z) { A.fired = (A.fired || 0) + 1; A.shot = null; } return; } if (A.up && W.t > A.up) { A.up = 0; pair.tap(M, 'lift', []); } if (!c || c.team !== u || c.wind > 0 || W.t < A.next || A.sent) return; A.next = W.t + 350 + r() * 500; const y = c.y * d;
     if (y > 32 && r() < 0.6) { const hold = r() < 0.3; if (pair.tap(M, 'tapShoot', [r() < 0.5 ? 1 : -1, 0, hold])) { A.sent = { t: W.t }; if (hold) A.up = W.t + 300; } }
-    else { const L = T.sk.filter(p => p !== c), p = L.sort((a, b) => b.y * d - a.y * d)[Math.floor(r() * 3)], q = pair.tap(M, 'tapPass', [p.x, p.y]); if (q && q.to) A.sent = { t: W.t, i: T.all.indexOf(q.to) }; } }
+    else { const L = T.sk.filter(p => p !== c), p = L.sort((a, b) => b.y * d - a.y * d)[Math.floor(r() * Math.min(3, L.length))], q = pair.tap(M, 'tapPass', [p.x, p.y]); if (q && q.to) A.sent = { t: W.t, i: T.all.indexOf(q.to) }; } }
   return A;
 }
 function play(o, secs, during) {
