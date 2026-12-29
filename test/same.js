@@ -1,7 +1,7 @@
 // Does every phone work out the same game from the same taps? node test/same.js <first seed> <games>
 // Plays seeded games three times side by side and compares M.sum() all the way: in Node (Chrome's engine), in Bun (Safari's engine, left out if not installed), and in a
 // Node whose own Math.sin and the like are a hair off, as another browser's may be, and which is the other person's phone. Also looks for such functions in the source
-const fs = require('fs'), path = require('path'), cp = require('child_process'), js = f => path.join(__dirname, '../js', f + '.js'), FILES = ['engine', 'spots', 'ai', 'teams', 'solo', 'shootout', 'target'];
+const fs = require('fs'), path = require('path'), cp = require('child_process'), js = f => path.join(__dirname, '../js', f + '.js'), FILES = ['engine', 'spots', 'plays', 'ai', 'teams', 'solo', 'shootout', 'target'];
 const A = +(process.argv[2] || 1), N = +(process.argv[3] || 6), LOOSE = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'expm1', 'log', 'log2', 'log10', 'log1p', 'pow', 'hypot', 'cbrt', 'sinh', 'cosh', 'tanh'];
 
 if (process.env.PART) {
