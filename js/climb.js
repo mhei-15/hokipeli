@@ -21,7 +21,7 @@ const TIERS = [
 // Home or away. home: how many of those who ask want to come to the person, of the easy ones and of all others: the weak need the ticket money. big: a win at home by as many goals as would make a humiliation: how much more the tickets then bring, and how many more come next time
 const PLACE = { home: [0.7, 0.4], big: 0.25, glow: 0.05 };
 // When a game of beer league begins: only a joke. bad: how many are of the really bad ones, which are the last of the list
-const TIMES = ['Tuesday 23:00', 'Sunday 06:30', 'Wednesday 22:45', 'Monday 23:15', 'Saturday 06:00', 'Thursday 22:30', 'Friday 23:30', 'Sunday 05:45', 'Monday 05:30', 'Midsummer Eve 23:59', 'Christmas Day 05:15', 'May Day 06:00'], BAD = 3, LATE = 0.06;
+const TIMES = ['Tuesday 23:00', 'Sunday 06:30', 'Wednesday 22:45', 'Monday 23:15', 'Saturday 06:00', 'Thursday 22:30', 'Friday 23:30', 'Sunday 05:45', 'Monday 05:30', 'Midsummer Eve 23:59', 'Christmas Day 05:15', 'New Year’s Day 06:15'], BAD = 3, LATE = 0.06;
 // What money buys, one step after the other. [name, price]; the first is what the team starts with
 const GEAR = {
   sticks: { name: 'Sticks', does: 'Shots, passes and puck control', add: ['hand', 'pass', 'shot'], up: [0, 0.056, 0.112, 0.168, 0.224, 0.28], steps: [['Wooden sticks from the attic', 0], ['Wooden sticks from a shop', 500], ['Composite sticks', 2500], ['Made-to-measure composite', 10000], ['Black steel sticks', 35000], ['Northern lights sticks', 80000]] },
