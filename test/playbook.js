@@ -1,5 +1,5 @@
 // The playbook of the power play (plays.js, docs/playbook.md): does the attack move, is the man at the back door ever open, does every play come up, open a chance and end in something?
-// node test/playbook.js <power plays> <first seed> [level] [ord|eye|ai]. ord and eye: the persons of tricks.js, ai: the computer has the power play and ord kills it. Each power play as in manup.js: a faceoff in their zone, a man in the box, until he is out and the attack is over
+// node test/playbook.js <power plays> <first seed> [level] [ord|eye|one|ai]. ord, eye and one: the persons of tricks.js, ai: the computer has the power play and ord kills it. Each power play as in manup.js: a faceoff in their zone, a man in the box, until he is out and the attack is over
 // Every 0.4 s, with the puck settled in there, each pass that could be made is tried out in a copy of the match, second tap and all: does a shot come of it? LOOKS=0 in front: without that, twenty times as fast
 // GAME=<folder>: another copy of the game. RAW=1 in front: as JSON, and node test/playbook.js sum <files> adds up runs made side by side. SHOW=1: every pass, play and shot in there
 // CURVE=1 in front: each play as it begins is played on in a copy with nobody tapping: how often a pass to each man would give him a shot, by how long ago it began
@@ -33,7 +33,7 @@ function tap(M, c, how) {
   if (how === 'ord') { for (const m of T.sk) if (m !== c) { const v = lane(M, T, m) * 1.2 + (m.y - y) * .022 + r() * .5 - (y > 25 && m.y < 27 ? 1 : 0); if (v > bv) { bv = v; best = m; } } if (y > 30 && y < 86 && l < 42 && r() < (l < 30 ? .65 : .3)) M.tapShoot(r() < .5 ? 0 : r() < .5 ? -1 : 1); else if (r() < .6) { M.tapPass(best.x, best.y); if (best.y > 50 && best.y < 85 && r() < .35) M.tapShoot(0); } return; }
   if (y > 30 && y < 86 && AI.xg(c.x, y) > .1) { M.tapShoot(r() < .5 ? -1 : 1); return; } const good = (x, y) => (y > 26 ? AI.xg(x, y) : 0) + 0.02 + clamp((y + 90) / 180, 0, 1) * 0.05, here = good(c.x, y);
   for (const m of T.sk) { if (m === c || y > 25 && m.y < 27 || m.y > 25 && y < 25) continue; let free = 99; for (const o of M.teams[1].sk) free = Math.min(free, hyp(o.x - m.x, o.y - m.y)); const v = lane(M, T, m) ** 2 * good(m.x, m.y) * clamp(.6 + free * .04, .6, 1); if (v > bv) { bv = v; best = m; } }
-  if (best && bv > here * 1.15) { M.tapPass(best.x, best.y); if (best.y > 55 && AI.xg(best.x, best.y) > .1) M.tapShoot(0); }
+  if (best && bv > here * 1.15) { M.tapPass(best.x, best.y); if (how === 'one' ? best.y > 50 : best.y > 55 && AI.xg(best.x, best.y) > .1) M.tapShoot(0); }
 }
 if (RULES) { rules(); process.exit(process.exitCode); }
 const up = HOW === 'ai' ? 1 : 0;
