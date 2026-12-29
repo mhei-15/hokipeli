@@ -72,7 +72,7 @@ class Scene {
   }
 }
 // w, h: how much of the banner's net he may cover, in its units, 26 to a foot across, with the ice at 126 and its middle at 88; y: where that begins, scale: how large a unit is there on the screen
-const PORTRAIT = { w: 312, h: 182, y: -26, foot: 26.5, scale: 92 / 176, size: 1.08, far: 70, tilt: 0.06, line: 1.6 };
+const PORTRAIT = { w: 324, h: 182, y: -26, foot: 26.5, scale: 92 / 176, size: 1.08, far: 70, tilt: 0.06, line: 1.6 };
 // The counter, and the governor: a phone slows down as it warms up, so when frames start to come late the picture gets a little less sharp, one step at a
 // time. It gets sharper again only after a good while, longer each time that went wrong
 const STEPS = [1, 0.86, 0.74, 0.63, 0.54];
