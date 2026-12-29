@@ -15,20 +15,23 @@ const LAST = 3, OPEN = 2, DONE = 0.8, REST = 0.35, HOLD = 1.8, HELP = 1.6, HOME 
 
 const PLAYS = {
   // The far flank fades to the back post while the eyes are on the puck. Whoever goes down with him leaves the slot, and the man in there steps into the room
-  fade: { on: ['point near', 'slot near', 'net near', 'far near', 'hold near'], ends: ['far', 'slot'], for: free => clamp((free(-10, 77) - 3) / 9, 0, 1),
-    at: [{ far: [-10, 77], net: [5, 82], slot: [-3, 60], point: [-9, 38] }] },
+  fade: { on: ['point near', 'net near', 'far near'], ends: ['far', 'slot'], for: free => clamp((free(-10, 77) - 3) / 9, 0, 1),
+    at: [{ far: [-9, 79], net: [5, 82], slot: [-3, 60], point: [-9, 38] }] },
   // Down low: the man at the net slips out beside it and gets the puck. From there out to the slot, first time, or across to the far post
-  low: { on: ['point near', 'slot near', 'far near', 'hold near'], late: ['point net', 'slot net', 'far net', 'near net', 'hold net'], ends: ['slot', 'far'], for: free => clamp((free(16, 84) - 4) / 9, 0, 1),
-    at: [{ net: [16, 84], far: [-15, 71], slot: [2, 62], point: [5, 36], then: { net: 1 } }, { near: [29, 60], far: [-9, 78], slot: [5, 68], point: [2, 38] }] },
+  low: { on: ['point near'], late: ['point net', 'slot net', 'far net', 'near net', 'hold net'], ends: ['slot', 'far'], for: free => clamp((free(16, 84) - 4) / 9, 0, 1),
+    at: [{ net: [16, 84], far: [-15, 71], slot: [2, 62], point: [5, 36], then: { net: 1 } }, { near: [29, 60], far: [-9, 79], slot: [5, 68], point: [2, 38] }] },
   // Pass and go: whoever has given the puck away cuts through behind them to the net. The man in the slot steps out to the side he has left, and takes one of them with him
   go: { on: ['near point', 'far point', 'slot point', 'net point', 'near net', 'hold point'], ends: ['near', 'slot'], for: free => clamp((free(13, 71) - 2) / 8, 0, 1),
     at: [{ near: [9, 77], slot: [24, 58], net: [-5, 82], far: [-24, 61], point: [-12, 37] }] },
   // The man in the slot goes down beside the net with whoever has him, and the far flank comes into the room he has left
   swing: { on: ['point near', 'far near', 'slot near', 'hold near'], ends: ['far', 'net', 'slot'], for: free => clamp((9 - free(0, 64)) / 7, 0, 1),
-    at: [{ slot: [13, 78], far: [-3, 63], net: [-8, 80], point: [-10, 38] }] },
+    at: [{ slot: [13, 78], far: [-3, 63], net: [-8.5, 80], point: [-10, 38] }] },
+  // Two against one on the far side: the man in the slot draws his man up and out, and the far flank slides in above the one at the far post
+  weak: { on: ['slot near', 'far near', 'hold near', 'net near'], ends: ['far', 'net'], for: free => clamp((free(-8, 70) - 3) / 8, 0, 1),
+    at: [{ slot: [10, 56], far: [-8, 70], net: [-9, 80], point: [-9, 38] }] },
   // Into the middle, and all of them come at him: that leaves both sides of the net
   middle: { on: ['near slot', 'point slot', 'net slot', 'hold slot'], ends: ['far', 'near'], for: () => 0.6,
-    at: [{ far: [-12, 77], near: [17, 70], net: [3, 82], point: [0, 36] }] }
+    at: [{ far: [-9, 78], near: [17, 70], net: [3, 82], point: [0, 36] }] }
 };
 const ROLES = ['point', 'near', 'far', 'slot', 'net'], NAME = { point: 'point', slot: 'bumper', net: 'net front' }; // NAME: what the same place is called in umbrella() in ai.js
 

@@ -14,13 +14,13 @@ const zone = (x, y) => y < 47 ? 'point' : y > 86 ? 'behind the net' : Math.abs(x
 const kind = (x, y, tx, ty) => { const a = zone(x, y), b = zone(tx, ty), side = b !== 'slot' && b !== 'net' && Math.abs(x) > 6 && Math.abs(tx) > 6 ? x * tx > 0 ? 'same ' : 'far ' : ''; return `${a} to ${back(x, tx, ty) ? 'back door' : side + b}`; };
 const back = (px, x, y) => px * x < 0 && Math.abs(px) > 6 && Math.abs(x) > 4 && Math.abs(x) < 21 && y > 70 && y < 88; // the far side of the net from the puck, within 21 ft of the middle and 19 ft of the goal line. Not the man right in front of the goalie
 // the pass and the second tap, in a copy: where the shot is taken from, or null
-function shot(M, T, m) {
-  const B = M.copy(), t = B.teams[T.id], q = t.sk[T.sk.indexOf(m)], d = t.dir, c = B.puck.c; B.ev.length = 0; if (t.person) B.tapPass(q.x, q.y); else { B.pass(c, q); if (B.puck.pass) B.puck.pass.one = true; } let on = false;
+function shot(M, T, m, dice) {
+  const B = M.copy(); if (dice) B.rs ^= dice * 0x9E3779B1; const t = B.teams[T.id], q = t.sk[T.sk.indexOf(m)], d = t.dir, c = B.puck.c; B.ev.length = 0; if (t.person) B.tapPass(q.x, q.y); else { B.pass(c, q); if (B.puck.pass) B.puck.pass.one = true; } let on = false;
   for (let i = 0; i < 200; i++) { if (!on && B.puck.pass && B.puck.pass.to === q) { on = true; if (t.person) B.tapShoot(0); } B.step(1 / 120); for (const e of B.ev) if (e.k === 'shot' && e.p === q) return { x: q.x * d, y: q.y * d, goal: 0 }; B.ev.length = 0; const c = B.puck.c; if (B.state !== 'play' || c && i > 5) { if (!(c === q)) return null; } }
   return null;
 }
-// a chance at the back door has just come up: how long is it there, with nobody tapping
-function last(M, T, m) { const F = M.copy(), t = F.teams[T.id], q = t.sk[T.sk.indexOf(m)], d = t.dir; let len = 1, miss = 0; for (let i = 0; i < 20 && miss < 2; i++) { for (let j = 0; j < 12; j++) F.step(1 / 120); F.ev.length = 0; const c = F.puck.c; if (F.state !== 'play' || !c || c.team !== t.id || c === q || F.puck.y * d < 25) break; const s = shot(F, t, q); if (s && back(F.puck.x * d, s.x, s.y)) { len += 1 + miss; miss = 0; } else miss++; } return len / 10; }
+// a chance at the back door has just come up: how long is it there, with nobody tapping? For as long as two passes out of three would get there, but for a moment of 0.2 s
+function last(M, T, m) { const F = M.copy(), t = F.teams[T.id], q = t.sk[T.sk.indexOf(m)], d = t.dir; let len = 1, miss = 0; for (let i = 0; i < 20 && miss < 3; i++) { for (let j = 0; j < 12; j++) F.step(1 / 120); F.ev.length = 0; const c = F.puck.c; if (F.state !== 'play' || !c || c.team !== t.id || c === q || F.puck.y * d < 25) break; let k = 0; for (let j = 0; j < 3 && k < 2 && k + 3 - j >= 2; j++) { const s = shot(F, t, q, j); if (s && back(F.puck.x * d, s.x, s.y)) k++; } if (k > 1) { len += 1 + miss; miss = 0; } else miss++; } return len / 10; }
 function curve(M, T, k) {
   const F = M.copy(), t = F.teams[T.id], d = t.dir, S = t.set, by = {}; for (const r in S.men) by[r] = S.men[r]; const first = F.puck.pass && F.puck.pass.to;
   for (let i = 1; i <= 16; i++) { for (let j = 0; j < 24; j++) F.step(1 / 120); F.ev.length = 0; const c = F.puck.c; if (F.state !== 'play') return; if (!c) continue; if (c !== first) return; const K = `curve: ${k}: ${(i / 5).toFixed(1)}: `; add(K + 'n'); let any = false;
