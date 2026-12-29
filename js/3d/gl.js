@@ -189,7 +189,7 @@ class Stage {
     use(this.glass, VP, eye); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, S.word); men(this.glass, 'glass'); if (S.panes) { g.enable(g.CULL_FACE); use(this.pane, VP, eye); still(this.pane, S.panes); g.disable(g.CULL_FACE); } g.depthMask(true); g.disable(g.BLEND); g.bindVertexArray(null);
   }
   // Some of the men by themselves, w by h pixels, see-through where nobody is. The chip is asked for the picture and says when it is there, a frame or two later, so that no frame waits for it.
-  // done gets the pixels, from the bottom row up, each colour already mixed with how much of the pixel is covered. Whoever asks again before that gets only the later one; done null: nobody wants it, it only makes the chip ready
+  // done gets the pixels, from the bottom row up, each colour already mixed with how much of the pixel is covered. Whoever asks again before that gets only the later one
   apart(S, w, h, done) {
     const g = this.g, job = this.job = {}; let O = this.out;
     if (!O || O.width !== w || O.height !== h) {
@@ -198,7 +198,7 @@ class Stage {
       part(O.f, g.COLOR_ATTACHMENT0, g.RGBA8, n); part(O.f, g.DEPTH_ATTACHMENT, g.DEPTH_COMPONENT24, n); part(O.flat, g.COLOR_ATTACHMENT0, g.RGBA8, 0);
     }
     this.draw(S, O); g.bindFramebuffer(g.READ_FRAMEBUFFER, O.f); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, O.flat); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST);
-    g.bindFramebuffer(g.READ_FRAMEBUFFER, O.flat); g.bindBuffer(g.PIXEL_PACK_BUFFER, O.pixels); g.bufferData(g.PIXEL_PACK_BUFFER, w * h * 4, g.STREAM_READ); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, 0); g.bindBuffer(g.PIXEL_PACK_BUFFER, null); g.bindFramebuffer(g.FRAMEBUFFER, null); if (!done) return;
+    g.bindFramebuffer(g.READ_FRAMEBUFFER, O.flat); g.bindBuffer(g.PIXEL_PACK_BUFFER, O.pixels); g.bufferData(g.PIXEL_PACK_BUFFER, w * h * 4, g.STREAM_READ); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, 0); g.bindBuffer(g.PIXEL_PACK_BUFFER, null); g.bindFramebuffer(g.FRAMEBUFFER, null);
     const there = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); const ask = () => {
       if (g.isContextLost()) return; const q = this.job === job ? g.clientWaitSync(there, 0, 0) : 0; if (q === g.TIMEOUT_EXPIRED) { requestAnimationFrame(ask); return; } g.deleteSync(there); if (q !== g.ALREADY_SIGNALED && q !== g.CONDITION_SATISFIED) return;
       const px = new Uint8Array(w * h * 4); g.bindBuffer(g.PIXEL_PACK_BUFFER, O.pixels); g.getBufferSubData(g.PIXEL_PACK_BUFFER, 0, px); g.bindBuffer(g.PIXEL_PACK_BUFFER, null); done(px);

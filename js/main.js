@@ -131,7 +131,7 @@ function marks() {
 }
 const round = (X = M) => Math.max(1, Math.ceil((X.log.length + (X.phase === 'after' ? 0 : 1)) / 2));
 function duelFrame(dt) {
-  acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'duel') roll(); for (const e of M.ev) { if (mode === 'duel') sound.event(e, M); view.event(e, M); if (e.k === 'shot') shoots(e); if (e.k === 'goal') { banner(e, 3); keepGoal(e); } if (e.k === 'save') { duel.how = SAVES[e.how]; clip = keep({ say: duel.how, e: -e.g.T.dir }, shotN, n); } if (e.k === 'done') said(e); } M.ev.length = 0; }
+  acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; if (mode === 'duel') roll(); for (const e of M.ev) { if (mode === 'duel') sound.event(e, M); view.event(e, M); if (e.k === 'shot') shoots(e); if (e.k === 'goal') { banner(e, 9); /* after() takes it away */ keepGoal(e); } if (e.k === 'save') { duel.how = SAVES[e.how]; clip = keep({ say: duel.how, e: -e.g.T.dir }, shotN, n); } if (e.k === 'done') said(e); } M.ev.length = 0; }
   if (mode === 'duel') {
     sound.frame(M, dt); hudClock(); knob(); net.frame(M, dt, true); if (callT > 0 && (callT -= dt) <= 0) $('call').classList.remove('on'); if (goalT > 0 && (goalT -= dt) <= 0) $('goal').classList.remove('on');
     if ((M.res === 'goal' && M.phT > 1.8 || M.res === 'save' && M.phT > 1.2) && opts.rep && clip && !duel.seen) { duel.seen = true; replay(clip); return; } if (M.phase === 'after' && M.phT > (M.res === 'goal' ? 3 : 2.2)) { after(); if (!duel) return; } // decided, and back in the game it was for
