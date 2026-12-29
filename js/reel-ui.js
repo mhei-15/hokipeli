@@ -76,7 +76,7 @@ class Reel {
   soon(g) { return g ? `${this.vs(g)}, ${when(g.at, this.now)}` : 'The regular season is over'; }
   meet(g, more) { const home = g.h === this.S.my; return `<div class="meet">${shirt(this.S.my)}${shirt(home ? g.w : g.h)}${more || ''}</div>`; }
   // a game that is over: what became of it with the person, and really
-  both(g, me, real) { const box = (r, w) => `<div><b>${r ? `${r[0]}\u2013${r[1]}` : '\u2026'}</b><span>${w}</span>${r && r[2] ? '<span>OT</span>' : ''}</div>`; return `<div class="both">${shirt(this.S.my)}${me ? box(me, 'With you') : ''}${box(real, me ? real ? 'Really' : 'Still on' : 'Final')}${shirt(g.h === this.S.my ? g.w : g.h)}</div>`; }
+  both(g, me, real) { const late = me && me[2] || real && real[2], box = (r, w) => `<div><b>${r ? `${r[0]}\u2013${r[1]}` : '\u2026'}</b><span>${w}</span>${late ? `<span>${r && r[2] ? 'OT' : '\u00a0'}</span>` : '' /* both as high */}</div>`; return `<div class="both">${shirt(this.S.my)}${me ? box(me, 'With you') : ''}${box(real, me ? real ? 'Really' : 'Still on' : 'Final')}${shirt(g.h === this.S.my ? g.w : g.h)}</div>`; }
   own(g) { return g.h === this.S.my ? [g.gh, g.gw, g.ot] : [g.gw, g.gh, g.ot]; }
   stood(h) { return h.per > 3 ? `${dash(h.sc)} in overtime` : `${dash(h.sc)}, ${Math.floor(h.clk / 60)}:${String(Math.floor(h.clk % 60)).padStart(2, '0')} left`; }
   after(g) { const o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; return o ? g.h === this.S.my ? o.sc : [o.sc[1], o.sc[0]] : null; } // the score after two periods, the person's club first
