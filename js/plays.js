@@ -11,7 +11,7 @@
 (function (root) {
 'use strict';
 const { clamp, hyp, sgn } = root.Hockey;
-const LAST = 3, OPEN = 2, DONE = 0.8, REST = 0.35, HOLD = 1.8, HELP = 1.6, HOME = 34, AGAIN = 0.55, LUCK = 0.5; // in seconds, but for the last three. LAST: how long a step waits for its pass. OPEN: and how much longer while one of those it is for is free. DONE: how long after the last pass everybody still goes on. REST: so long after a play until the next one may begin. HOLD: so long somebody has the puck before a man comes to help him, HELP: and for how long. HOME: nobody may be further than this from his place, in feet, when a play begins. AGAIN: how much worse the play is that they have just had, LUCK: how much of the choice is chance
+const LAST = 3, OPEN = 2, DONE = 0.8, REST = 0.35, HOLD = 1.8, HELP = 1.6, HOME = 30, AGAIN = 0.55, LUCK = 0.5; // in seconds, but for the last three. LAST: how long a step waits for its pass. OPEN: and how much longer while one of those it is for is free. DONE: how long after the last pass everybody still goes on. REST: so long after a play until the next one may begin. HOLD: so long somebody has the puck before a man comes to help him, HELP: and for how long. HOME: nobody may be further than this from his place, in feet, when a play begins. AGAIN: how much worse the play is that they have just had, LUCK: how much of the choice is chance
 
 const PLAYS = {
   // The far flank fades to the back post while the eyes are on the puck. Whoever goes down with him leaves the slot, and the man in there steps into the room
@@ -68,7 +68,7 @@ function step(X, lead, lane, assign) {
 function begin(X, a, b, assign) {
   const { M, T, me, O } = X, l = me(a), q = me(b || a), s = Math.abs(l.x) > 12 ? sgn(l.x) : Math.abs(q.x) > 12 ? sgn(q.x) : T.side, men = cast(X, a, b, s, assign), is = p => ROLES.find(r => men[r] === p), on = (b ? is(b) : 'hold') + ' ' + is(a);
   const free = (x, y) => { let d = 99; for (const o of O.sk) d = Math.min(d, hyp(me(o).x - x * s, me(o).y - y)); return d; }; let best = null, bv = -9, from = 0;
-  for (const k in PLAYS) { const L = PLAYS[k], n = L.on.includes(on) ? 0 : L.late && L.late.includes(on) ? L.at.length - 1 : -1; if (n < 0 || L.ends.some(r => { const z = L.at[L.at.length - 1][r]; return men[r] === a || hyp(me(men[r]).x - z[0] * s, me(men[r]).y - z[1]) > HOME; })) continue; const v = 0.05 + L.for(free) + M.rand() * LUCK - (T.wasSet && T.wasSet[0] === k ? AGAIN : 0); if (v > bv) { bv = v; best = k; from = n; } }
+  for (const k in PLAYS) { const L = PLAYS[k], n = L.on.includes(on) ? 0 : L.late && L.late.includes(on) ? L.at.length - 1 : -1; if (n < 0 || L.ends.every(r => { const z = L.at[L.at.length - 1][r]; return men[r] === a || hyp(me(men[r]).x - z[0] * s, me(men[r]).y - z[1]) > HOME; })) continue; const v = 0.05 + L.for(free) + M.rand() * LUCK - (T.wasSet && T.wasSet[0] === k ? AGAIN : 0); if (v > bv) { bv = v; best = k; from = n; } }
   return best ? T.set = { k: best, s, men, n: from, at: M.t, t0: M.t, end: 0, to: '' } : null;
 }
 
