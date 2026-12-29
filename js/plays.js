@@ -11,7 +11,7 @@
 (function (root) {
 'use strict';
 const { clamp, hyp, sgn } = root.Hockey;
-const LAST = 3, OPEN = 2, DONE = 0.8, REST = 0.35, HOLD = 1.8, HELP = 1.6, HOME = 30, AGAIN = 0.55, LUCK = 0.5; // in seconds, but for the last three. LAST: how long a step waits for its pass. OPEN: and how much longer while one of those it is for is free. DONE: how long after the last pass everybody still goes on. REST: so long after a play until the next one may begin. HOLD: so long somebody has the puck before a man comes to help him, HELP: and for how long. HOME: nobody may be further than this from his place, in feet, when a play begins. AGAIN: how much worse the play is that they have just had, LUCK: how much of the choice is chance
+const LAST = 3, OPEN = 2, DONE = 0.8, REST = 0.35, HOLD = 1.8, HELP = 1.6, HOME = 30, AGAIN = 0.55, LUCK = 0.5, LEAST = 0.55; // in seconds, but for the last three. LAST: how long a step waits for its pass. OPEN: and how much longer while one of those it is for is free. DONE: how long after the last pass everybody still goes on. REST: so long after a play until the next one may begin. HOLD: so long somebody has the puck before a man comes to help him, HELP: and for how long. HOME: nobody may be further than this from his place, in feet, when a play begins. AGAIN: how much worse the play is that they have just had, LUCK: how much of the choice is chance
 
 const PLAYS = {
   // The far flank fades to the back post while the eyes are on the puck. Whoever goes down with him leaves the slot, and the man in there steps into the room
@@ -21,8 +21,8 @@ const PLAYS = {
   low: { on: ['point near'], late: ['point net', 'slot net', 'far net', 'near net', 'hold net'], ends: ['slot', 'far'], for: free => clamp((free(16, 84) - 4) / 9, 0, 1),
     at: [{ net: [16, 84], far: [-15, 71], slot: [2, 62], point: [5, 36], then: { net: 1 } }, { near: [29, 60], far: [-9, 79], slot: [5, 68], point: [2, 38] }] },
   // Pass and go: whoever has given the puck away cuts through behind them to the net. The man in the slot steps out to the side he has left, and takes one of them with him
-  go: { on: ['near point', 'far point', 'slot point', 'net point', 'near net', 'hold point'], ends: ['near', 'slot'], for: free => clamp((free(13, 71) - 2) / 8, 0, 1),
-    at: [{ near: [9, 77], slot: [24, 58], net: [-5, 82], far: [-24, 61], point: [-12, 37] }] },
+  go: { on: ['near point', 'near net', 'hold point'], ends: ['near', 'slot'], for: free => clamp((free(13, 71) - 2) / 8, 0, 1),
+    at: [{ near: [9, 77], slot: [24, 58], net: [-5, 82], far: [-27, 61], point: [-12, 37], then: { far: 1 } }, { near: [9, 79], slot: [0, 62], net: [-15, 83], point: [0, 36], then: { net: 2 } }, { near: [9, 79], slot: [-3, 67], far: [-28, 60], point: [0, 37] }] },
   // The man in the slot goes down beside the net with whoever has him, and the far flank comes into the room he has left
   swing: { on: ['point near', 'far near', 'slot near', 'hold near'], ends: ['far', 'net', 'slot'], for: free => clamp((9 - free(0, 64)) / 7, 0, 1),
     at: [{ slot: [13, 78], far: [-3, 63], net: [-8.5, 80], point: [-10, 38] }] },
@@ -60,15 +60,15 @@ function step(X, lead, lane, assign) {
   const c = pk.c;
   if (S && !S.end && M.t - S.at > LAST + (PLAYS[S.k].ends.some(r => S.men[r] !== c && lane(S.men[r]) > 0.6) ? OPEN : 0)) { over(X, 'nothing open'); S = null; }
   if (S && S.end && M.t > S.end + DONE) { over(X, 'to the ' + S.to); S = null; }
-  if (!S && c === lead && M.t - Math.max(c.gotT, T.wasSet ? T.wasSet[1] : 0) > HOLD) S = begin(X, c, null, assign);
+  if (!S && c === lead) { const on = M.t - Math.max(c.gotT, T.wasSet ? T.wasSet[1] : 0); if (on > HOLD && (on > HOLD + OPEN || !T.sk.some(p => p !== c && me(p).y > 60 && Math.abs(me(p).x) < 15 && lane(p) > 0.6))) S = begin(X, c, null, assign); } // not while somebody is waiting for it in a good place: he would be off just as he is tapped
   if (!S) return null;
   const A = PLAYS[S.k].at[S.n], W = {}; for (const r of ROLES) { S.men[r].spot = spot(r, S.s); W[r] = A[r] ? [A[r][0] * S.s, A[r][1], S.men[r].spot] : null; } return W;
 }
 // Which play is it to be? a has the puck, or is getting it from b. Without b he has had it for a while
 function begin(X, a, b, assign) {
   const { M, T, me, O } = X, l = me(a), q = me(b || a), s = Math.abs(l.x) > 12 ? sgn(l.x) : Math.abs(q.x) > 12 ? sgn(q.x) : T.side, men = cast(X, a, b, s, assign), is = p => ROLES.find(r => men[r] === p), on = (b ? is(b) : 'hold') + ' ' + is(a);
-  const free = (x, y) => { let d = 99; for (const o of O.sk) d = Math.min(d, hyp(me(o).x - x * s, me(o).y - y)); return d; }; let best = null, bv = -9, from = 0;
-  for (const k in PLAYS) { const L = PLAYS[k], n = L.on.includes(on) ? 0 : L.late && L.late.includes(on) ? L.at.length - 1 : -1; if (n < 0 || L.ends.every(r => { const z = L.at[L.at.length - 1][r]; return men[r] === a || hyp(me(men[r]).x - z[0] * s, me(men[r]).y - z[1]) > HOME; })) continue; const v = 0.05 + L.for(free) + M.rand() * LUCK - (T.wasSet && T.wasSet[0] === k ? AGAIN : 0); if (v > bv) { bv = v; best = k; from = n; } }
+  const free = (x, y) => { let d = 99; for (const o of O.sk) d = Math.min(d, hyp(me(o).x - x * s, me(o).y - y)); return d; }; let best = null, bv = b ? LEAST : -9, from = 0;
+  for (const k in PLAYS) { const L = PLAYS[k], n = L.on.includes(on) ? 0 : L.late && L.late.includes(on) ? L.at.length - 1 : -1; if (n < 0 || L.ends.every(r => { const z = L.at[n][r]; return men[r] === a || hyp(me(men[r]).x - z[0] * s, me(men[r]).y - z[1]) > HOME; })) continue; const v = 0.05 + L.for(free) + M.rand() * LUCK - (T.wasSet && T.wasSet[0] === k ? AGAIN : 0); if (v > bv) { bv = v; best = k; from = n; } }
   return best ? T.set = { k: best, s, men, n: from, at: M.t, t0: M.t, end: 0, to: '' } : null;
 }
 
