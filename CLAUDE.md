@@ -14,7 +14,7 @@ This file is loaded into every session, so only what everybody needs stands here
 
 | You touch | Read first |
 |---|---|
-| Passes, shots, goalies, defence, hits, faceoffs, taps, the Shoot button, practice (`engine.js`, `ai.js`, `spots.js`, `draw.js`, `ghost.js`, `target.js`, `power.js`, input in `main.js`) | `docs/play.md` |
+| Passes, shots, goalies, defence, hits, faceoffs, taps, the Shoot button, practice (`engine.js`, `ai.js`, `plays.js`, `spots.js`, `draw.js`, `ghost.js`, `target.js`, `power.js`, input in `main.js`) | `docs/play.md`, and `docs/playbook.md` for the plays of a set attack |
 | Breakaways, penalty shots, the shootout (`solo.js`, `shootout.js`, `shotcam.js`) | `docs/duel.md` |
 | How skaters and goalies move and stand (`body.js`, goalies in `render.js`, `CLIPS`) | `docs/bodies.md` |
 | Whatever is drawn on the ice, 3D and classic, sweaters, faces, cameras, replays, speed (`js/3d/`, `render.js`, `side.js`) | `docs/3d.md` |
@@ -34,6 +34,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 |---|---|
 | `js/engine.js` | `Hockey.Match`: skating, puck, goalies, passes, shots, dump-ins, rules (offside, icing, penalties, overtime), line changes. No drawing, no sound. |
 | `js/spots.js` | Measured average positions for the players off the puck |
+| `js/plays.js` | `HockeyPlays`: the playbook with a man more: what sets a play off, who goes where, what it opens. Loaded before `ai.js` |
 | `js/ai.js` | `HockeyAI`: roles and spots for each team, decisions of the computer's puck carrier, `path` / `reach` / `lane` helpers |
 | `js/body.js` | `HockeyBody`: the skaters. `pose()` works out a skeleton in three dimensions once a frame, `Painter` draws it, for both cameras; the goalies borrow its trunk, arms and mask |
 | `js/render.js` | `View`: canvas drawing. `paintIce()` paints rink, boards, benches and crowd once; players are posed every frame |
@@ -94,8 +95,8 @@ After a medium to big feature update, start an independent subagent to review th
 - World is centred on the centre dot: x ±42.5, y ±100. Each team thinks in its own frame, `world * T.dir`: own net at y -89, other net at +89, blue lines ±25.
 - The person's team is team 0 and attacks up the screen.
 - `M.user` is only whose phone it is: for the picture, the sound and as the default for taps. Never let `engine.js`, `ai.js` or `solo.js` decide anything by it: two phones with different `user` and the same taps must work out the same game (`test/two.js`).
-- All randomness in the engine goes through `M.rand()`, which keeps its state in the match. Never use `Math.random()` in `engine.js` or `ai.js`: goal replays re-run a copy of the match and must come out identical (`test/copy.js`).
-- Browsers differ in the last digit of `Math.sin`, `cos`, `atan2`, `exp`, `log`, `pow`, `hypot` and `**`: with those, Safari and Chrome were playing different games within ten seconds of the same taps. The engine has its own (`Hockey.maths` in `engine.js`), made of + - * / and `Math.sqrt` only. Use them in `engine.js`, `ai.js`, `solo.js`, `shootout.js` and `target.js`; drawing and sound may use `Math`. `test/same.js` checks.
+- All randomness in the engine goes through `M.rand()`, which keeps its state in the match. Never use `Math.random()` in `engine.js`, `ai.js` or `plays.js`: goal replays re-run a copy of the match and must come out identical (`test/copy.js`).
+- Browsers differ in the last digit of `Math.sin`, `cos`, `atan2`, `exp`, `log`, `pow`, `hypot` and `**`: with those, Safari and Chrome were playing different games within ten seconds of the same taps. The engine has its own (`Hockey.maths` in `engine.js`), made of + - * / and `Math.sqrt` only. Use them in `engine.js`, `ai.js`, `plays.js`, `solo.js`, `shootout.js` and `target.js`; drawing and sound may use `Math`. `test/same.js` checks.
 - Keep functions out of the match state, or `copy()` breaks (it uses `structuredClone`).
 - During a penalty shot `M.state` is `play` as well: whatever asks for that and means play has to ask for `!M.phase` too (`docs/duel.md`).
 - `main.js` keeps the match turned half round on the phone of team 1. A new field of the match with a place, a direction or a team number in it that a view reads has to be added to `on()` in `turn.js` (`docs/friend.md`).
