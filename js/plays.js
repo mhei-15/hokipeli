@@ -74,8 +74,8 @@ function step(X, lead, open, assign) {
   }
   if (S && !S.end && M.t - S.at > LAST + (PLAYS[S.k].ends.some(r => S.men[r] !== c && open(S.men[r]) > 0.6) ? OPEN : 0)) S = over(X, 'nothing open');
   if (S && S.end && M.t > S.end + DONE) S = over(X, 'to the ' + S.to);
-  if (!S && c === lead) { // he has had it for a while. Not while somebody is waiting for it in a good place: he would be off just as he is tapped
-    const on = M.t - Math.max(c.gotT, T.wasSet ? T.wasSet[1] : 0, M.t - T.entryT + 1.6 /* set up since then */) - HOLD; if (on > OPEN || on > 0 && !T.sk.some(p => p !== c && me(p).y > 55 && open(p) > 0.6)) S = begin(X, c, null, assign);
+  if (!S && c === lead) { // he has had it for a while: those who are still coming in behind him go straight to where the play wants them. Not while somebody is free for a pass: he would be off just as he is tapped
+    const on = M.t - Math.max(c.gotT, T.wasSet ? T.wasSet[1] : 0) - HOLD; if (Math.min(on, T.entryT - 1.6) > OPEN || on > 0 && !T.sk.some(p => p !== c && me(p).y > 55 && open(p) > 0.6)) S = begin(X, c, null, assign);
   }
   if (!S) return null; const A = PLAYS[S.k].at[S.n], W = {}; for (const r of ROLES) { S.men[r].spot = spot(r, S.s); W[r] = A[r] ? [A[r][0] * S.s, A[r][1], S.men[r].spot] : null; } return W;
 }
