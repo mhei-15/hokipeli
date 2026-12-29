@@ -61,7 +61,7 @@ const SHIFT = { LONG: 20, WHISTLE: 20, WORN: 35, DEEP: 30, NEAR: 20, ROOM: 3, SO
 // Tired legs. p.shT is how long somebody has been out, in seconds, and how tired that has made him. A team stuck in its own zone at even strength tires faster: STUCK so many seconds more every second, all of it once the puck has
 // been in there for SOON seconds (T.pin), but not while it has the puck itself. On the bench REST of them go away every second (T.rest), so nobody is fresh after a short rest, and nobody comes on for a man unless he is FRESH seconds less tired than that one. FROM, PER, MOST: from when on he skates slower, one part in PER for
 // every second more, and how much at most, KILL: a man short. HEAVY: between these two he gets dull as well: he sees later that the puck has changed hands (LATE), is slower to follow the play (LAG), and his stick (STICK) and his body (BODY) find the puck less often. NET: and how many feet less far their goalie gets by then, SET: against so much further while they are rested, so that there are no more goals in all. BAR: between these two the bar on the scoreboard runs out. Nobody decides anything worse for it
-const TIRED = { STUCK: 3, SOON: 4, REST: 1.5, FRESH: 15, FROM: 24, PER: 260, MOST: 0.16, KILL: 0.09, HEAVY: [30, 60], LATE: 1, LAG: 0.65, STICK: 0.45, BODY: 0.45, NET: 0.5, SET: 0.17, BAR: [16, 66] };
+const TIRED = { STUCK: 3, SOON: 4, REST: 2.5, FRESH: 15, FROM: 24, PER: 260, MOST: 0.16, KILL: 0.09, HEAVY: [30, 60], LATE: 1, LAG: 0.65, STICK: 0.45, BODY: 0.45, NET: 0.5, SET: 0.17, BAR: [16, 66] };
 const weary = p => clamp((p.shT - TIRED.FROM) / TIRED.PER, 0, p.T.box.length ? TIRED.KILL : TIRED.MOST), dull = t => clamp((t - TIRED.HEAVY[0]) / (TIRED.HEAVY[1] - TIRED.HEAVY[0]), 0, 1), heavy = p => p.T.box.length ? 0 : dull(p.shT); // how much of his speed is gone, and how dull he is, 0 to 1. A man short only the speed counts, and less of it: power plays score often enough
 const POS = ['LW', 'C', 'RW', 'LD', 'RD'], ALL = [...POS, 'XF']; // XF: the extra attacker when the goalie is pulled
 const FOULS = ['Tripping', 'Hooking', 'Slashing', 'Holding', 'Interference'];
@@ -256,7 +256,7 @@ class Match {
     const safe = SHIFT.NEAR + Math.max(0, py + Math.min(0, pk.vy * d) * SHIFT.SOON - 25) * SHIFT.ROOM;
     for (const p of T.sk) {
       if (!p.sub || p.fell) continue; const D = far(p);
-      if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = this.left(T, p.a); if (T.slack > 0) p.react = 0.8 * T.slack; /* nobody has told him where to go */ if (!short) { T.subs = T.subs || [0, 0]; T.subs[isD(p) ? 1 : 0]++; } this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
+      if (D < 3.4) { const f = p.face; this.place(p, -39.8, p.y); p.face = p.hip = f; p.a = p.sub; p.sub = null; p.shT = this.unrested(T, p.a); if (T.slack > 0) p.react = 0.8 * T.slack; /* nobody has told him where to go */ if (!short) { T.subs = T.subs || [0, 0]; T.subs[isD(p) ? 1 : 0]++; } this.emit('change', { team: T.id, x: -40, y: p.y }); continue; }
       if (!may || pk.c === p || (pk.pass && pk.pass.to === p) || (theirs && D > safe) || (isD(p) && T.has && (pk.c || pk.pass && pk.pass.to) && py > 25 && D > 12) || this.t - p.subT > 5) { p.sub = null; p.subT = this.t + 1; continue; }
       p.tx = -40; p.ty = spot(p); p.urg = 1; p.thru = D > 9; p.rest = false; p.slot = null; p.role = 'line change';
     }
@@ -274,10 +274,12 @@ class Match {
   }
 
   dress(T) {
-    const d = T.def, up = this.period > 3 ? 0 : this.up(T), fit = (L, i, e) => { for (const j of [i, i + e]) if (L[j] && !T.sk.some(p => L[j].includes(p.a) && p.shT > SHIFT.WHISTLE) && !L[j].some(a => this.left(T, a) > SHIFT.WORN)) return j; return i; }, // a man more or less: the best ones, or the killers, unless they have only just been out for long
+    const d = T.def, up = this.period > 3 ? 0 : this.up(T), fit = (L, i, e) => { for (const j of [i, i + e]) if (L[j] && !T.sk.some(p => L[j].includes(p.a) && p.shT > SHIFT.WHISTLE) && !L[j].some(a => this.unrested(T, a) > SHIFT.WORN)) return j; return i; }, // a man more or less: the best ones, or the killers, unless they have only just been out for long
       f = up > 0 ? fit(d.lines, 0, 1) : up < 0 ? fit(d.lines, d.lines.length - 1, -1) : T.line % d.lines.length, q = up ? fit(d.pairs, 0, 1) : T.pair % d.pairs.length;
     const used = new Set(T.box.map(b => b.a)), take = (rows, i, col) => { for (let k = 0; k < rows.length; k++) for (const c of [col, 0, 1, 2]) { const a = rows[(i + k) % rows.length][c]; if (a && !used.has(a)) { used.add(a); return a; } } return rows[i][col]; };
-    for (const p of T.all) { const i = ALL.indexOf(p.pos); if (!T.sk.includes(p)) continue; const was = p.a; p.a = i < 3 ? take(d.lines, f, i) : i < 5 ? take(d.pairs, q, i - 3) : take(d.lines, 0, 1); if (p.a !== was || !p.shT) p.shT = this.left(T, p.a); }
+    const old = []; for (const p of T.all) { const i = ALL.indexOf(p.pos); if (!T.sk.includes(p)) continue; const was = p.a; p.a = i < 3 ? take(d.lines, f, i) : i < 5 ? take(d.pairs, q, i - 3) : take(d.lines, 0, 1); p.shT = p.a === was && p.shT || 0; if (p.a !== was) old.push([p, was]); }
+    if (!up && T.sk.length === 5) for (const [p, was] of old) if (was && !T.box.some(b => b.a === was) && !T.sk.some(q => q.a === was) && this.unrested(T, p.a) > this.unrested(T, was) + 5) p.a = was; // whoever is more tired than the man he comes on for stays on the bench
+    for (const p of T.sk) p.shT = p.shT || this.unrested(T, p.a);
     T.g.a = d.goalie;
   }
 
@@ -287,13 +289,13 @@ class Match {
   stamina(T) { if (this.state !== 'play' || this.phase || !(T.pin > TIRED.SOON) || !this.wears(T)) return null; const v = clamp(1 - (T.lineT - TIRED.BAR[0]) / (TIRED.BAR[1] - TIRED.BAR[0]), 0, 1); return v < 0.85 ? v : null; }
 
   // how tired somebody still is who comes on now. T.rest: everybody who has played in this period, how tired he was when he was last out, and when that was
-  fresher(T, a, than) { return this.left(T, a) <= than - TIRED.FRESH; }
-  left(T, a) { const r = T.rest.find(r => r.a === a); return r ? Math.max(0, r.w - (this.t - r.t) * TIRED.REST) : 0; }
+  fresher(T, a, than) { return this.unrested(T, a) <= than - TIRED.FRESH; }
+  unrested(T, a) { const r = T.rest.find(r => r.a === a); return r ? Math.max(0, r.w - (this.t - r.t) * TIRED.REST) : 0; }
 
   // someone joins a live game: from the box, or over the boards as the extra attacker
   join(T, x, y, a) {
     const had = new Set(T.sk); this.refit(T);
-    for (const p of T.sk) if (!had.has(p)) { this.place(p, x, y); if (a) p.a = a; else { const on = new Set(T.sk.filter(q => q !== p).map(q => q.a).concat(T.box.map(b => b.a))); p.a = T.def.lines.flat().find(q => !on.has(q)) || T.def.lines[0][0]; } p.shT = this.left(T, p.a); p.l = null; }
+    for (const p of T.sk) if (!had.has(p)) { this.place(p, x, y); if (a) p.a = a; else { const on = new Set(T.sk.filter(q => q !== p).map(q => q.a).concat(T.box.map(b => b.a))); p.a = T.def.lines.flat().find(q => !on.has(q)) || T.def.lines[0][0]; } p.shT = this.unrested(T, p.a); p.l = null; }
     for (const q of this.players) if (!q.l) q.l = [{}, {}]; for (const p of T.sk) for (const D of this.teams) { const l = p.l[D.id]; l.x = p.x * D.dir; l.y = p.y * D.dir; l.vx = l.vy = 0; }
   }
 
@@ -355,7 +357,7 @@ class Match {
       const five = T.sk.length > 2, most = (this.why === 'icing' ? 10 : SHIFT.WHISTLE + 10 * T.slack); // not five after a penalty shot: then as long as all of them had been out before it
       if (this.offender !== T.id) for (const D of [false, true]) {
         const L = T.sk.filter(p => (p.pos[1] === 'D') === D), rows = D ? T.def.pairs : T.def.lines, tired = (five ? L.reduce((a, p) => a + p.shT, 0) / L.length : T.lineT) > most, half = five && T.subs && T.subs[D ? 1 : 0] >= L.length / 2; if (!tired && !half) continue;
-        let at = (D ? T.pair : T.line) + 1; if (tired && five) for (let k = 0; k < rows.length; k++) if (!L.some(p => p.shT > most && rows[(at + k) % rows.length].includes(p.a))) { at += k; break; } if (!half && five && !rows[at % rows.length].some(a => this.fresher(T, a, L.reduce((s, p) => s + p.shT, 0) / L.length))) continue; /* those on the bench are no better off */ if (D) T.pair = at; else T.line = at; // nobody who has been out for long goes out again, whoever's turn it is
+        let at = (D ? T.pair : T.line) + 1; if (tired && five) for (let k = 0; k < rows.length; k++) if (!L.some(p => p.shT > most && rows[(at + k) % rows.length].includes(p.a))) { at += k; break; } if (!half && five && this.why !== 'icing' && !rows[at % rows.length].some(a => this.fresher(T, a, L.reduce((s, p) => s + p.shT, 0) / L.length))) continue; /* those on the bench are no better off */ if (D) T.pair = at; else T.line = at; // nobody who has been out for long goes out again, whoever's turn it is
       }
       if (five) for (const p of T.all) if (!T.sk.includes(p)) p.shT = 0;
       if (T.back || T.out === 1) { T.out = 0; T.back = false; }
