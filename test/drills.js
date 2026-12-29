@@ -1,5 +1,5 @@
 // The drills that have an end, power play (js/power.js), shootout with three shots each (js/shootout.js) and target practice (js/target.js), and in the career (js/climb.js, climb-ui.js).
-// node test/drills.js rules (Node only): do they end, and as they should
+// node test/drills.js rules (Node only): do they end, and as they should, and does power play practice without an end begin anew each time
 // node test/drills.js page [upright|small|sideways] [free|power|shootout|target|closed|title] (Playwright): on the page, with pictures: each from its button to its result, in the career two offered, met or not, paid once, left, closed in the middle. LOOK=3d in front: in 3D
 // node test/drills.js aims <rounds> <first seed> (Node only): how often an ordinary person meets the aim of each, in each league, against an opponent of the career about as good as his team
 const [, , part = 'rules', ...args] = process.argv; let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'BAD  ') + n, x === undefined ? '' : typeof x === 'string' ? x : JSON.stringify(x)); }, pc = v => Math.round(v * 100) + '%', DT = 1 / 120;
