@@ -6,7 +6,7 @@ const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e)
 const ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'), dash = r => `${r[0]}\u2013${r[1]}${r[2] ? ' OT' : ''}`, nm = i => esc(L.CLUBS[i].name), shirt = i => Look.sweater(L.CLUBS[i].kit, L.CLUBS[i].short);
 // A moment, in the time of the phone
 const day = d => new Date(d).setHours(0, 0, 0, 0), time = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), date = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const when = (t, now) => { const n = Math.round((day(t) - day(now)) / R.HOUR / 24); return `${n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'long' }) + ' ' + date(t)} at ${time(t)}`; };
+const when = (t, now) => { const n = Math.round((day(t) - day(now)) / R.HOUR / 24); return `${n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'short' }) + ' ' + date(t)}${Math.abs(n) > 1 ? ',' : ' at'} ${time(t)}`; };
 const CROSS = '<button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>';
 
 class Reel {
@@ -76,7 +76,7 @@ class Reel {
   soon(g) { return g ? `${this.vs(g)}, ${when(g.at, this.now)}` : 'The regular season is over'; }
   meet(g, more) { const home = g.h === this.S.my; return `<div class="meet">${shirt(this.S.my)}${shirt(home ? g.w : g.h)}${more || ''}</div>`; }
   // a game that is over: what became of it with the person, and really
-  both(g, me, real) { const box = (r, w) => `<div><b>${r}</b><span>${w}</span></div>`; return `<div class="both">${shirt(this.S.my)}${me ? box(dash(me), 'With you') : ''}${box(real ? dash(real) : '\u2026', me ? real ? 'Really' : 'Really, not over yet' : 'Final')}${shirt(g.h === this.S.my ? g.w : g.h)}</div>`; }
+  both(g, me, real) { const box = (r, w) => `<div><b>${r.replace(' OT', '<i>OT</i>')}</b><span>${w}</span></div>`; return `<div class="both">${shirt(this.S.my)}${me ? box(dash(me), 'With you') : ''}${box(real ? dash(real) : '\u2026', me ? real ? 'Really' : 'Still on' : 'Final')}${shirt(g.h === this.S.my ? g.w : g.h)}</div>`; }
   own(g) { return g.h === this.S.my ? [g.gh, g.gw, g.ot] : [g.gw, g.gh, g.ot]; }
   stood(h) { return h.per > 3 ? `${dash(h.sc)} in overtime` : `${dash(h.sc)}, ${Math.floor(h.clk / 60)}:${String(Math.floor(h.clk % 60)).padStart(2, '0')} left`; }
   after(g) { const o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; return o ? g.h === this.S.my ? o.sc : [o.sc[1], o.sc[0]] : null; } // the score after two periods, the person's club first
@@ -114,7 +114,7 @@ class Reel {
   // Would they do better with the person? Only games that are over on both sides are compared
   sums() {
     const P = R.played(this.S, this.G); if (!P.length) return ''; const off = [this.at.hide, ...P.filter(p => !p.real).map(p => p.g.id)], [A, B] = [false, true].map(real => { const T = R.table(this.S, this.G, real, off), k = T.findIndex(r => r.i === this.S.my); return [ord(k + 1), T[k].pts]; });
-    return `<h4>With you, and really</h4><table class="tbl duo"><thead><tr><th></th><th>With you</th><th>Really</th></tr></thead><tbody>${[['Place', 0], ['Points', 1]].map(([n, i]) => `<tr class="sum"><td>${n}</td><td>${A[i]}</td><td>${B[i]}</td></tr>`).join('')}${P.map(p => `<tr><td>${date(p.g.at)}, ${this.vs(p.g)}</td><td><b>${dash(p.me)}</b></td><td>${p.real ? dash(p.real) : '\u2026'}</td></tr>`).join('')}</tbody></table>`;
+    return `<h4>With you, and really</h4><table class="tbl duo"><thead><tr><th></th><th>With you</th><th>Really</th></tr></thead><tbody>${[['Place', 0], ['Points', 1]].map(([n, i]) => `<tr><td><b>${n}</b></td><td><b>${A[i]}</b></td><td><b>${B[i]}</b></td></tr>`).join('')}${P.map(p => `<tr><td>${date(p.g.at)}, ${this.vs(p.g)}</td><td>${dash(p.me)}</td><td>${p.real ? dash(p.real) : '\u2026'}</td></tr>`).join('')}</tbody></table>`;
   }
   table(T) {
     const v = this.at; return `<h4>Table</h4><table class="tbl"><thead><tr><th></th><th>GP</th><th>W</th><th>OT</th><th>L</th><th>Goals</th><th>Pts</th></tr></thead><tbody>${T.map((r, i) => `<tr class="${r.i === this.S.my ? 'me' : ''}"><td>${i + 1} ${esc(r.name)}</td><td>${r.gp}</td><td>${r.w}</td><td>${r.otw}\u2013${r.otl}</td><td>${r.l}</td><td>${r.gf}\u2013${r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table><p class="note">${v.waits ? `Without the game ${v.g.h === this.S.my ? 'against ' + nm(v.g.w) : 'at ' + nm(v.g.h)}, until you have played it. ` : ''}Results from liiga.fi, ${when(this.t, this.now)}.</p>`;

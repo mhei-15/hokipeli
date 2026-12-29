@@ -500,7 +500,7 @@ const came = () => { if (mode === 'menu' && $('office').hidden && $('career').hi
 // ReelSeason: the third period of the real games of one club (reel.js, reel-ui.js)
 function openReel() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('reel'); reel.show(); reel.tick(); }
 const reel = new HockeyReelSeason($('reel'), { theme, open: () => { sound.start(); openReel(); }, exit: () => menu(), help: howto, playing: () => !!game, season: () => { sound.start(); openOffice(); }, own: () => office.S ? `${office.club.name}, season ${+office.S.year}` : '', ver: () => friend.ver || 0, changed: () => { if (mode === 'menu' && !$('menu').hidden) front.news(); },
-  play: m => { game = m; play(0); if (!m.old) { inter = { p: 3, from: true, up: false }; interval(); hold(); return; } const D = reel.shots(m); if (M.state === 'over' || D) shootout(M, false, null, D); pause(); } });
+  play: m => { game = m; play(0); if (!m.old) { inter = { p: 3, from: true, up: false }; interval(); hold(); return; } const D = reel.shots(m); if (M.state === 'over' || D) shootout(M, false, null, D); pause(); hudClock(); } });
 // The season has left the front page: whoever has one saved is told once where it is
 function tellMoved() { if (office.S && !+store.get('moved', 0) && mode === 'menu' && !$('menu').hidden) { $('mwhat').textContent = `${office.club.name}, season ${+office.S.year}`; screen('moved'); } }
 for (const [id, f] of [['mgo', () => { sound.start(); openOffice(); }], ['mback', () => { store.set('moved', 1); screen('menu'); }]]) $(id).onclick = f;

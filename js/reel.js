@@ -40,7 +40,7 @@ function one(json, id) {
   return { id, on: true, two: g.ended || g.gameTime >= TWO, sc: by, goals: same ? goals.sort((a, b) => a.p - b.p || a.s - b.s) : [] };
 }
 // as they are kept on the phone: a row for each game instead of a named field for everything
-const slim = G => G.map(g => [g.id, g.at / MIN, g.h, g.w, g.gh, g.gw, g.on + g.ot * 2 + g.end * 4]), full = A => A.map(([id, at, h, w, gh, gw, f]) => ({ id, at: at * MIN, h, w, gh, gw, on: !!(f & 1), ot: f >> 1 & 1, end: !!(f & 4) }));
+const slim = G => G.map(g => [g.id, g.at / MIN, g.h, g.w, g.gh, g.gw, g.on + g.ot * 2 + g.end * 4]), full = A => A.map(([id, at, h, w, gh, gw, f]) => ({ id, at: at * MIN, h, w, gh, gw, ot: f >> 1 & 1, on: !!(f & 1), end: !!(f & 4) }));
 
 // ---------- the save ----------
 // { v, my: the club, past: games up to this moment were over when it was picked, and stay as they were, done: { id: [home goals, away goals, ot, home, away] } }
@@ -61,7 +61,7 @@ const begun = (g, now, t) => g.on || g.at <= now && t < g.at + 30 * MIN;
 function look(S, G, now, t, two, half) {
   const A = mine(S, G); let k = -1; A.forEach((g, i) => { if (begun(g, now, t)) k = i; }); const g = A[k] || null, next = A.slice(k + 1).find(g => !S.done[g.id]) || null;
   const what = !g ? 'none' : S.done[g.id] ? 'done' : g.at <= S.past || !next && now - g.at > OPEN ? 'real' : half === g.id ? 'half' : g.end || two && two.id === g.id && two.two ? 'ready' : 'on';
-  return { g, next, what, waits: what === 'ready' || what === 'half', hide: /on|ready|half/.test(what) ? g.id : 0 };
+  return { g, next, what, waits: what === 'ready' || what === 'half', hide: /^(on|ready|half)$/.test(what) ? g.id : 0 };
 }
 // What to ask liiga.fi for now: 'list', the id of a game, or nothing. Seldom: the schedule every ten minutes while anybody plays, else four times a day; the person's own game only once its second period may be over, every two minutes until it is
 function due(S, G, now, t, two, half) {

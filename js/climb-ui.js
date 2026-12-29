@@ -170,7 +170,7 @@ class Climber {
   rename(what, v) { v = v.trim().slice(0, 18); const S = this.S; if (!S) return; if (v) { if (what === 'team') { S.name = v; S.short = C.three(v, S.clubs); this.hooks.theme(C.team(S)); } else { const p = S.ros.find(p => p.id === +what); if (p) p.name = v; } this.save(); const h = this.el.querySelector('h2'); h.textContent = S.name; h.style.setProperty('--em', Look.long(S.name)); } else this.show(); } // the page stays as it is, or the finger that is on its way to the next name would miss it
 
   // ---------- on the front page (front.js) ----------
-  // As front() in office.js. Those who ask for a game stand there themselves, and a tap on one starts it. Their clock stands still here, as on the other pages of the career
+  // As front() in reel-ui.js. Those who ask for a game stand there themselves, and a tap on one starts it. Their clock stands still here, as on the other pages of the career
   front() {
     const S = this.S, open = () => { this.tab = 'call'; this.hooks.open(); }; if (!S) return { say: 'From beer league to the champions of the NHL.', html: `<div class="rack">${C.KITS.slice(0, 5).map(K => Look.sweater(K, '')).join('')}</div>`, label: 'Start a career', go: open };
     this.ready(); if (this.report && S.last) return { say: 'Your last game is over.', html: this.meet(S.last.i), label: 'See what came of it', go: open };
