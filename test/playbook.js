@@ -44,7 +44,7 @@ function pose(M, T, O, k) { // a man in the box and a faceoff in their zone, as 
   M.clock = 1e5; M.period = 2; M.phase = undefined; const Ls = O.def.lines, Ds = O.def.pairs; T.box = []; O.box = [{ a: Ls[Ls.length - 1][0], kind: '', t: M.minor }]; for (const S of M.teams) { S.score = 0; for (const p of S.all) p.shT = 0; } M.why = ''; M.offender = -1; M.ev.length = 0; M.setupFaceoff((k % 2 ? 1 : -1) * 22, 69 * T.dir);
 }
 function one(M, T, O, k) {
-  pose(M, T, O, k); add('power plays'); const pk = M.puck, d = T.dir; let n = 0, over = 0, who = null, nx = 0, dead = false, inT = 0, there = null, pl = null, lp = null, ls = null; const trail = [];
+  pose(M, T, O, k); add('power plays'); const pk = M.puck, d = T.dir; let n = 0, over = 0, who = null, nx = 0, dead = false, inT = 0, five = 0, there = null, pl = null, lp = null, ls = null; const trail = [];
   while (n++ < 120 * 60) {
     M.step(1 / 120); const c = pk.c, P = pk.pass, py = pk.y * d;
     // which play is on
@@ -56,7 +56,7 @@ function one(M, T, O, k) {
       if (e.k === 'goal') { if (e.team === T.id) { add(over ? 'goals just after' : 'goals'); add('all goals'); if (ls) { if (ls.one) add('goal: ' + (ls.K || 'no pass') + ', first time'); else add('goal: other'); if (ls.set) add('goal off a play: ' + ls.set); if (ls.bd) add('goals at the back door'); } } else add('goals against'); dead = true; if (SHOW) console.log('  GOAL', e.team === T.id); }
     }
     M.ev.length = 0; if (dead) break; if (M.state !== 'play') { who = null; inT = 0; trail.length = 0; there = null; if (over) break; continue; }
-    const mine = c && c.T === T && c.pos !== 'G' && py > 25, on = mine || P && P.to && P.by.T === T && py > 25; if (on) inT += 1 / 120; else if (c && c.T !== T || py < 25) { inT = 0; trail.length = 0; there = null; } const set = inT > 1.6 && T.entryT > 1.6 && M.up(T) > 0;
+    const mine = c && c.T === T && c.pos !== 'G' && py > 25, on = mine || P && P.to && P.by.T === T && py > 25; if (on) inT += 1 / 120; else if (c && c.T !== T || py < 25) { inT = 0; trail.length = 0; there = null; } if (!inT) five = 0; else if (five < 1 && T.sk.every(p => p.y * d > 26)) five += 1 / 120; const set = inT > 1.6 && T.entryT > 1.6 && M.up(T) > 0 && five >= 1; // settled: all five have been in there for a second
     if (set && n % 12 === 0) { // how much they move
       const D = T.sk.filter(p => p.pos[1] === 'D'); for (const p of D) { add('defenceman: tenths'); if (hyp(p.vx, p.vy) < 2) add('defenceman: nearly still'); } if (!T.sk.some(p => p.y * d < 48)) add('tenths with nobody at the point'); add('tenths set');
       trail.push(T.sk.map(p => [p, p.x, p.y])); if (trail.length > 40) for (const [p, x, y] of trail.shift()) if (T.sk.includes(p)) put(p.pos[1] === 'D' ? 'defenceman: ft from where he was 4 s before' : 'forward: ft from where he was 4 s before', hyp(p.x - x, p.y - y));

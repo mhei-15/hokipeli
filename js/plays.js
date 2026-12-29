@@ -24,7 +24,7 @@ const PLAYS = {
   go: { on: ['near point', 'near net', 'hold point'], ends: ['near', 'slot'], for: free => clamp((free(13, 71) - 2) / 8, 0, 1),
     at: [{ near: [9, 77], slot: [24, 58], net: [-5, 82], far: [-27, 61], point: [-12, 37], then: { far: 1 } }, { near: [9, 79], slot: [0, 62], net: [-15, 83], point: [0, 36], then: { net: 2 } }, { near: [9, 79], slot: [-3, 67], far: [-28, 60], point: [0, 37] }] },
   // The man in the slot goes down beside the net with whoever has him, and the far flank comes into the room he has left
-  swing: { on: ['point near', 'far near', 'slot near', 'hold near'], ends: ['far', 'net', 'slot'], for: free => clamp((9 - free(0, 64)) / 7, 0, 1),
+  swing: { on: ['point near', 'far near', 'slot near', 'hold near'], ends: ['net', 'far', 'slot'], for: free => clamp((9 - free(0, 64)) / 7, 0, 1),
     at: [{ slot: [13, 78], far: [-3, 63], net: [-8.5, 80], point: [-10, 38] }] },
   // Two against one on the far side: the man in the slot draws his man up and out, and the far flank slides in above the one at the far post
   weak: { on: ['slot near', 'far near', 'hold near', 'net near'], ends: ['far', 'net'], for: free => clamp((free(-8, 70) - 3) / 8, 0, 1),
