@@ -15,7 +15,7 @@ const Turn = {
     const flip = (o, ...K) => { for (const k of K) if (typeof o[k] === 'number') put(o, k, -o[k]); }, spin = (o, ...K) => { for (const k of K) if (typeof o[k] === 'number') put(o, k, o[k] > 0 ? o[k] - HALF : o[k] + HALF); }, swap = (o, k) => { if (o[k] === 0 || o[k] === 1) put(o, k, 1 - o[k]); }; // -1 is nobody and stays
     const spot = (o, k) => { if (o[k]) put(o, k, o[k].map((v, i) => i < 2 ? -v : v)); };
     for (const p of new Set([...M.teams.flatMap(T => [...T.all, T.g]), ...M.players])) {
-      flip(p, 'x', 'y', 'vx', 'vy', 'tx', 'ty', 'wx', 'wy', 'ax', 'ay', 'post', 'slideX'); spin(p, 'face', 'hip'); spot(p, 'look'); swap(p, 'team');
+      flip(p, 'x', 'y', 'vx', 'vy', 'tx', 'ty', 'wx', 'wy', 'ax', 'ay', 'post', 'slideX'); spin(p, 'face', 'hip'); spot(p, 'look'); spot(p, 'eyes'); swap(p, 'team');
       if (p.clip) { flip(p.clip, 'x', 'y'); spin(p.clip, 'a'); } if (p.fell) spin(p.fell, 'a', 'h'); if (p.one) { flip(p.one, 'cx', 'cy', 'ox', 'oy'); spin(p.one, 'a'); }
     }
     // a breakaway, also when it is over: the camera is still on its way back from it
