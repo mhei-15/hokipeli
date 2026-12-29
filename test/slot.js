@@ -33,7 +33,7 @@ function look(M, T, last, since) {
   for (const p of T.sk) {
     const x = p.x * d, y = p.y * d, now = pk.c === p, got = now ? M.t - p.gotT : 0; let L = last.get(p); if (!(y > 50 && y < 84 && Math.abs(x) < 18)) { last.delete(p); continue; }
     if (!L) last.set(p, L = { t: M.t, from: [x, y], man: 0, had: now && got > 0.15 }); if (!home) continue; const dn = hyp(x, 89 - y), S = O.sk.map(o => [hyp(o.x - p.x, o.y - p.y), o]).sort((a, b) => a[0] - b[0]), near = S[0][0], k = now ? 'with' : 'without', aim = now ? 8 : 10;
-    if (now && got < .3) continue; add(k); const part = now ? [since < 3 ? 'in the first 3 s after a faceoff' : 'later than that', p.gotT < L.t ? 'he brought it in' : 'he got it in there', O.pin < 8 ? 'they have been in there under 8 s' : 'they have been in there 8 s or longer'] : []; for (const q of part) add('part ' + q);
+    if (now && got < .3) continue; add(k); const part = now ? [since < 3 ? 'in the first 3 s after a faceoff' : 'later than that', L.had ? 'he brought it in' : 'he got it in there', O.pin < 8 ? 'they have been in there under 8 s' : 'they have been in there 8 s or longer'] : []; for (const q of part) add('part ' + q);
     if (near < aim) { L.al = ''; continue; } add(k + ' alone'); for (const q of part) add('part ' + q + ' alone'); if (L.al === k) continue; L.al = k; add(k + ' times alone'); // once for each time he gets free, and once more when he gets the puck there or passes it on
     const m = now ? O.sk.find(o => O.press === o) : O.sk.find(o => o.man === p); let why;
     const goal = m && hyp(m.tx - p.x, m.ty - p.y);
