@@ -56,6 +56,7 @@ From beer league to the title: `climb.js`, `climb-ui.js`, `goods.js`, `nhl.js`. 
 - The title is played against the All-Stars of the 1990s, the 2000s or the 2010s, one of them for each career, all rated 99: a last opponent one is after from the first day. They stand above the first place of the ladder with a lock, outside the 25 and without points, and are shown with their names before a career begins, where drawing again changes them too. The best NHL club is an ordinary opponent.
   - Only men who have stopped playing, as good as in the best season they had in those years, in their real positions, and nobody in two of the teams. A centre may play on the wing, as in such teams. Jagr, Selänne, Kariya, Lidström and Chelios are of the 1990s
   - Their sweaters are our own, like no club's of the career and like nothing worn in a real all-star game
+  - They take the appearance fee of an NHL team once, and after a loss they stay in town: the next try costs nothing. With the fee every time a weak person with a small rink paid for hopeless tries for ever and never got better gear
   - An ordinary person wins about six in ten at the first try. If that moves, how they play is changed (`led()`), not the 99
   - None of them ever asks to join, and none can be bought
 - Home is for money, away is for stars, and it stands on the card. The weak mostly want to come to the person, as they need the ticket money: 7 in 10 of the easy ones, 4 in 10 of the others. So an easy game at home is worth waiting for, and a gamble. The title is played at home.
