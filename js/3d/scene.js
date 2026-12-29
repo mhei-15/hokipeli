@@ -25,7 +25,7 @@ class Scene {
   pick(L, i) { while (!L[i]) i++; return L[i]; }
   // a new pair of teams, and the ice painted for them
   dress(home) {
-    const g0 = this.stage.g, S = this.S; for (const t of [...this.tags.values(), S.iceT, S.word]) if (t) g0.deleteTexture(t); this.tags.clear(); this.looks.clear(); this.bones.clear(); this.todo = null;
+    const g0 = this.stage.g, S = this.S; for (const t of [...this.tags.values(), S.iceT, S.word]) if (t) g0.deleteTexture(t); this.tags.clear(); this.looks.clear(); this.bones.clear(); this.todo = null; this.warm = false;
     // the rink of a career (places.js): made when it is first wanted
     const Q = root.Places3D, at = home.place && Q && home.place.rink >= 0 ? home.place.rink : -1, place = at < 0 ? null : Q.PLACES[at]; if (place && !this.places[at]) this.places[at] = Q.build(this.stage, at, this.usual); this.arena = place ? { ...this.usual, ...this.places[at] } : this.usual; S.roof = place ? place.roof : 1; S.gap = place ? 1 - 0.93 * home.place.fill : 0.07; this.snow = !!(place && place.snow);
     this.hall.dress(home, place, place && home.place.fill); this.kit(home);
@@ -53,9 +53,26 @@ class Scene {
     if (this.snow) for (let i = 0; i < 150 && n < 519; i++, n++) { const a = Math.sin(i * 91.7) * 43758.5, b = Math.sin(i * 47.3) * 24634.6, u = a - Math.floor(a), v = b - Math.floor(b), h = (v * 7 + i * 0.13 - this.clock * (0.055 + 0.03 * u)) % 1, z = (h < 0 ? h + 1 : h) * 30; SNOW[n * 4] = S.at[0] + (u - 0.5) * 110 + Math.sin(this.clock * 0.6 + i) * 1.6; SNOW[n * 4 + 1] = S.at[1] + (v - 0.5) * 150; SNOW[n * 4 + 2] = z; SNOW[n * 4 + 3] = 0.75; } // it snows a little out there
     { let joy = 0; for (let i = 0; i < 2; i++) if (view.lamp[i] > 0) joy = view.crest && M.teams[i ? 0 : 1].def.name === view.crest.name ? 0.9 : 0.1; this.hall.tick(dt, joy, view.gov ? view.gov.sharp : 1); this.hall.board(M, view.crest); S.cube = !!o.cube; S.low = !!o.low; }
     const N = [0, 1].find(i => view.bulge[i] > 0.01), net = N === undefined ? [0, 0, 0] : [view.dent[N][0], view.dent[N][1] * UP, (N ? 1 : -1) * Math.sin(view.bulge[N] * 9) * view.bulge[N] * 1.1];
-    Object.assign(S, { men, light: this.ribbons.out, puck: pk.hidden ? [0, 999] : [pk.x, pk.y], flakes: SNOW.subarray(0, n * 4), props: o.props, cast: this.arena.nets, panes: o.panes, twins: [this.arena.still, ...(this.arena.fence || []), ...this.arena.nets], rings: o.rings, net }); this.stage.detail = o.high ? 1 : 0; this.stage.draw(S);
+    Object.assign(S, { men, light: this.ribbons.out, puck: pk.hidden ? [0, 999] : [pk.x, pk.y], flakes: SNOW.subarray(0, n * 4), props: o.props, cast: this.arena.nets, panes: o.panes, twins: [this.arena.still, ...(this.arena.fence || []), ...this.arena.nets], rings: o.rings, net }); this.stage.detail = o.high ? 1 : 0; this.stage.draw(S); if (!this.warm) { this.warm = true; for (const T of M.teams) if (T.g) this.beaten(M, T.g, 1, document.createElement('canvas')); } // for nothing, so that the first goal does not pay for making it ready
+  }
+  // The goalie who has just been beaten, for the net on the goal banner (#beat): he alone, as he stands at this moment, seen from in front of his net. e: which net, by the sign of its y.
+  // The net there is no taller than a real one, and not stretched like the one on the ice (TALL), so he is drawn at the size that fits it (PORTRAIT.size). cv: the canvas he is painted on, a frame or two later
+  beaten(M, p, e, cv) {
+    if (!this.ready) return; try { this.portrait(M, p, e, cv); } catch (x) { setTimeout(() => { throw x; }); } // then the net stays empty, and the game goes on
+  }
+  portrait(M, p, e, cv) {
+    const A = PORTRAIT, k = Math.min(3, Math.max(1, root.devicePixelRatio || 1)) * A.scale, w = Math.round(A.w * k), h = Math.round(A.h * k), was = [p.dn, p.pz], b = new Float32Array(BONES * 16), c = Math.cos(A.tilt), z = (126 - A.y - A.h / 2) / A.foot, L = this.set(p) ? this.set(p).masks : this.masks;
+    skin(keeper(p, M, this.view.guard(p, M), A.size, 1), p.x, p.y, A.size, b); [p.dn, p.pz] = was; // he does not move on by being looked at
+    const men = [{ mesh: this.pick(L, 2), lite: null, bones: b, look: this.look(p), tag: this.tag(p), hand: p.a.left ? 0.4 : -0.4, turned: !p.a.left }];
+    this.stage.apart({ men, eye: [0, (89 - A.far * c) * e, z + A.far * Math.sin(A.tilt)], at: [0, 89 * e, z], up: [0, 0, 1], fov: 2 * Math.atan(A.h / A.foot / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: this.S.roof, sun: this.stage.sun.map((v, i) => i < 2 ? v * e : v) /* the light always from the same side, whichever net it is */ }, w, h, px => {
+      const o = document.createElement('canvas'), g = o.getContext('2d'), I = new ImageData(w, h), D = I.data; o.width = cv.width = w; o.height = cv.height = h; for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4, j = (h - 1 - y) * w * 4; x < w; x++, i += 4, j += 4) { const a = px[j + 3]; if (!a) continue; for (let n = 0; n < 3; n++) D[i + n] = px[j + n] * 255 / a; D[i + 3] = a; } g.putImageData(I, 0, 0);
+      // a thin line round him in the colour of the net and the words, as white pads are lost on a white banner and a yellow sweater on a yellow one
+      const c = cv.getContext('2d'), line = A.line * k; for (let i = 0; i < 16; i++) c.drawImage(o, Math.cos(i * Math.PI / 8) * line, Math.sin(i * Math.PI / 8) * line); c.globalCompositeOperation = 'source-in'; c.fillStyle = getComputedStyle(cv).color; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; c.drawImage(o, 0, 0);
+    });
   }
 }
+// w, h: how much of the banner's net he may cover, in its units, 26 to a foot across, with the ice at 126 and its middle at 88; y: where that begins, scale: how large a unit is there on the screen
+const PORTRAIT = { w: 324, h: 182, y: -26, foot: 26.5, scale: 92 / 176, size: 1.08, far: 70, tilt: 0.06, line: 1.6 };
 // The counter, and the governor: a phone slows down as it warms up, so when frames start to come late the picture gets a little less sharp, one step at a
 // time. It gets sharper again only after a good while, longer each time that went wrong
 const STEPS = [1, 0.86, 0.74, 0.63, 0.54];
