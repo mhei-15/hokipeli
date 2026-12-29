@@ -29,7 +29,7 @@
 4 40 Henrik Zetterberg W L 2007-08 75 43 49
 5 21 Peter Forsberg C L 2002-03 75 29 77
 6 26 Martin St._Louis W L 2006-07 82 43 59
-7 44 Chris Pronger D L 2006-07 66 13 46 Stopper
+7 25 Chris Pronger D L 2006-07 66 13 46 Stopper
 8 4 Rob Blake D R 2000-01 67 19 40
 9 27 Scott Niedermayer D L 2006-07 79 15 54
 10 56 Sergei Zubov D R 2005-06 78 13 58

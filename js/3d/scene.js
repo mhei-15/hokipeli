@@ -87,7 +87,7 @@ class Scene {
       }));
     } finally { this.view.rigs = keep; }
     const c = Math.cos(A.tilt), foot = w / (A.gap * 4 + A.edge); // so many pixels to a foot, where the front row stands
-    this.alone({ men, eye: [0, -A.far * c, A.at + A.far * Math.sin(A.tilt)], at: [0, 0, A.at], up: [0, 0, 1], fov: 2 * Math.atan(h / foot / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: 1, sun: this.stage.sun.map((v, i) => i === 1 ? -Math.abs(v) : v) }, w, h, cv, o => { cv.getContext('2d').drawImage(o, 0, 0); done(); }); return true;
+    this.alone({ men, eye: [0, -A.far * c, A.at + A.far * Math.sin(A.tilt)], at: [0, 0, A.at], up: [0, 0, 1], fov: 2 * Math.atan(h / foot / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: 1, sun: this.stage.sun.map((v, i) => i === 1 ? -Math.abs(v) : v) }, w, h, cv, o => { cv.getContext('2d').drawImage(o, 0, 0); this.warm = false; /* the goalie on the goal banner has another size: made ready once more */ done(); }); return true;
   }
 }
 // gap: so many feet from one to the next, edge: more for the outer ones, back: how far behind each other the rows stand, tilt: how steeply it is looked at, at: how high the middle of the picture is, far: from how far away, ratio: wide to high
