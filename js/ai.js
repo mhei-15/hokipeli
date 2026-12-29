@@ -138,7 +138,7 @@ const AI = {
     let lead = pk.c && pk.c.team === T.id ? pk.c : pk.pass && pk.pass.to && pk.pass.by.team === T.id ? pk.pass.to : T.chaser;
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
     T.leadP = lead; T.hunt = false; T.lane = T.also = null;
-    for (const p of T.sk) { p.thru = p.hunt = p.mark = p.jump = false; p.look = [pk.x, pk.y]; }
+    for (const p of T.sk) { p.thru = p.hunt = p.mark = false; if (!pk.shot) p.jump = false; /* while a shot is on its way whoever was coming at the shooter is still that: shotPath() asks when the puck gets to him */ p.look = [pk.x, pk.y]; }
     if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead); if (pk.pass && pk.pass.firm && pk.pass.by.team !== T.id || pk.c && pk.c.team !== T.id && pk.c.wind > 0 && pk.c.fling && pk.c.fling.out) this.retreat(T.ctx);
     this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
@@ -481,8 +481,8 @@ const AI = {
     const pk = X.M.puck, c = pk.c || (pk.pass && pk.pass.to) || pk, me = X.me(p), d = X.d;
     const cx = c.x * d, cy = c.y * d, vx = (c.vx || 0) * d, vy = (c.vy || 0) * d, dist = hyp(cx - me.x, cy - me.y), t = clamp(dist / 34, 0, 0.9);
     let x = cx + vx * t, y = cy + vy * t; const nx = -x, ny = -89 - y, l = hyp(nx, ny) || 1, goalSide = ((me.x - cx) * (0 - cx) + (me.y - cy) * (-89 - cy)) / l > 1.5, off = Math.min(l * 0.6, !goalSide && cy < 20 ? clamp(dist * 0.6, 4, 13) : tight ? clamp(dist * 0.22, 0.6, 4) : clamp(dist * 0.4, 3, 8));
-    x += nx / l * off; y += ny / l * off; const slot = tight && !(c === pk && pk.shot) && X.up >= 0 && !X.M.solo && dist < CLOSE.FROM && cy < CLOSE.TOP && cy > -86 && Math.abs(cx) < CLOSE.WIDE; if (slot) p.react = Math.min(p.react, CLOSE.SEES * (SLOW * X.T.slack + TIRED.LATE * heavy(p)));
-    this.go(X, p, x, y, 1, role || 'pressure'); p.thru = tight && dist < 9 || slot; p.jump = slot;
+    x += nx / l * off; y += ny / l * off; const slot = tight && !(c === pk && pk.shot) && X.up >= 0 && !X.M.solo && dist < CLOSE.FROM && cy < CLOSE.TOP && cy > -86 && Math.abs(cx) < CLOSE.WIDE; if (slot) { p.react = Math.min(p.react, Math.max(0, CLOSE.SEES * (SLOW * X.T.slack + TIRED.LATE * heavy(p)))); p.jump = true; }
+    this.go(X, p, x, y, 1, role || 'pressure'); p.thru = tight && dist < 9 || slot;
   },
 
   // Blend a zone spot with the opponent standing in it. Goal side, stick in the lane.
@@ -531,7 +531,7 @@ const AI = {
     }
     // right in front of the net one is not enough: the next nearest comes at him as well, from the side he is on. Anywhere else in the slot the next one comes while the first is still on his way, rather one who is between him and the net
     let aid = null; if (pr && Math.abs(cx) < 14 && cy > -86 && dn < 24) { let b = 13; for (const p of free) { if (p === pr) continue; const l = me(p), d = hyp(l.x - cx, l.y - cy); if (d < b) { b = d; aid = p; } } }
-    if (!aid && pr && Math.abs(cx) < 18 && cy > -86 && cy < -50 && hyp(me(pr).x - cx, me(pr).y - cy) > CLOSE.FAR) { let b = CLOSE.HELP; for (const p of free) { if (p === pr || p.fell || p.stun > 0 || p.sub) continue; const l = me(p), d = hyp(l.x - cx, l.y - cy) + (inner(l) ? 0 : 5); if (d < b) { b = d; aid = p; } } }
+    if (!aid && pr && !M.puck.shot && Math.abs(cx) < 18 && cy > -86 && cy < -50 && hyp(me(pr).x - cx, me(pr).y - cy) > CLOSE.FAR) { let b = CLOSE.HELP; for (const p of free) { if (p === pr || p.fell || p.stun > 0 || p.sub) continue; const l = me(p), d = hyp(l.x - cx, l.y - cy) + (inner(l) ? 0 : 5); if (d < b) { b = d; aid = p; } } }
     if (aid) this.pressure(X, aid, true, 'pressure');
     const rest = free.filter(p => p !== pr && p !== aid), gone = pr || busy, Z = Object.assign({}, spots);
     if (gone) { // someone fills in for the man who left his spot, the least important one stays empty
