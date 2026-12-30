@@ -1,6 +1,6 @@
 # ReelSeason
 
-One club of the Liiga through its real season, with the third period of each of its games played by the person: would they do better with me? `reel.js` (plain, runs in Node), `reel-ui.js` (the page, the line to liiga.fi, what is kept), `game.reel` in `main.js`.
+One club of the Liiga through its real season, with the third period of each of its games played by the person: would they do better with me? `reel.js` (plain, runs in Node), `reel-ui.js` (the page, the line to liiga.fi, what is kept), `taken.js` (the match and a third that was begun, shared with `lastnight.md`), `game.reel` in `main.js`.
 
 The name is written ReelSeason, the real season and a highlight reel in one word.
 

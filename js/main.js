@@ -521,7 +521,7 @@ const reel = new HockeyReelSeason($('reel'), { theme, open: () => { sound.start(
 // One that was begun goes on, in the pause screen
 function goOn(m) { const D = host().shots(m, level()); if (M.state === 'over' || D) shootout(M, null, D); else if (M.solo && !M.solo.over) { M.free ? free({ on: true }) : alone({ on: true }); if (brk) brk.u = 1; /* down there already */ } hold(); pause(); hudClock(); }
 // Last night's endings: real games of the NHL with ten minutes left (night.js, night-ui.js)
-function openNight() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('night'); night.show(); night.tick(); }
+function openNight() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('night'); night.open(); }
 const night = new HockeyLastNight($('night'), { exit: () => menu(), here: () => mode === 'menu' && !$('night').hidden, sound: () => sound.start(), look: version, ver: () => friend.ver || 0, play: m => { game = m; play(0); if (m.old) goOn(m); else hold(); } });
 // Logos of one's own (logos.js, logos-ui.js). They come from their store a moment after the page, and may change while a match runs behind it
 const logos = new HockeyLogoPage($('logos'), { exit: () => home() });

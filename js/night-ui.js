@@ -51,9 +51,10 @@ class Night extends root.HockeyTaken {
   // At every whistle, and whenever the page may be gone in a moment
   keep(game, M, D) { if (this.take && this.S && !((get(KEY) || {}).done || {})[game.reel]) { this.take = false; drop(HALF); } if (this.mine(game.reel)) this.hold(game, M, D, { g: game.g }); }
   // It is decided. ot: 1 in overtime, 2 in a shootout
-  over(game, us, them, ot) { const id = game.reel; if (!this.mine(id)) return; const S = get(KEY); if (N.known(S)) this.S = S; N.put(this.S, id, us, them, ot); if (!this.save()) { drop(LAST); this.save(); } this.half = null; drop(HALF); }
+  over(game, us, them, ot) { const id = game.reel; if (!this.mine(id)) return; const S = get(KEY); if (N.known(S)) this.S = S; N.put(this.S, id, us, them, ot); if (!this.save()) { drop(LAST); this.save(); } this.half = null; drop(HALF); this.last = game.g; }
 
   // ---------- the page ----------
+  open() { this.load(); this.show(); this.el.scrollTop = 0; this.tick(); } // read again: another window may have played one
   act(k, d) {
     if (k === 'exit') { this.pick = null; this.sel = 0; return this.hooks.exit(); } if (k === 'play') return this.play(+d.id); if (k === 'again') { this.tick(true); return; }
     if (k === 'team') { const i = this.pick.indexOf(d.v); i < 0 ? this.pick.push(d.v) : this.pick.splice(i, 1); const b = this.el.querySelector(`[data-v=${d.v}]`); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); return; } // nothing moves under the finger
@@ -69,7 +70,7 @@ class Night extends root.HockeyTaken {
     return `<header class="plain"><div><h2>Teams you follow</h2></div>${CROSS}</header><main><p>Their games never show up here, so nothing you still want to watch is given away.</p><div class="clubs">${TEAMS.map(c => { const on = this.pick.includes(c.k); return `<button data-do="team" data-v="${c.k}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${shirt(c.k)}${esc(c.name)}</button>`; }).join('')}</div><div class="foot"><button class="big" data-do="follow">Done</button></div></main>`;
   }
   night() {
-    const v = this.at, h = this.half, S = this.S, all = v.games, g = h ? h.g : all.find(g => g.id === this.sel) || all.find(g => !S.done[g.id]) || all[0], rest = all.filter(o => o !== g && (!g || o.id !== g.id) && (!h || S.done[o.id])), wait = !g && !v.none && !this.err, old = v.night && v.night.d !== N.last(this.now);
+    const v = this.at, h = this.half, S = this.S, all = v.games, g = h ? h.g : all.find(g => g.id === this.sel) || (this.last && this.last.id === this.sel && S.done[this.sel] ? this.last : null) /* finished days later: its night is no longer here */ || all.find(g => !S.done[g.id]) || all[0], rest = all.filter(o => o !== g && (!g || o.id !== g.id) && (!h || S.done[o.id])), wait = !g && !v.none && !this.err, old = v.night && v.night.d !== N.last(this.now);
     return `<header class="plain"><div><h2>Last night\u2019s NHL</h2></div>${CROSS}</header><main>${wait ? '<p role="status">Asking for last night\u2019s games</p>' : ''}${g ? this.card(g, h, old && !h ? v.night.d : '') : ''}${v.none && !g ? '<div class="card hero"><p>No close endings lately.</p></div>' : ''}${this.said(!!g)}${S.n ? `<p class="tally"><b>${S.w} of ${S.n}</b> turned around</p>` : ''}${rest.length ? `<h4>More endings</h4><div class="ends">${rest.map(g => this.row(g)).join('')}</div>` : ''}<button class="ghost" data-do="teams">Teams you follow</button></main>`;
   }
   said() { const t = this.trouble; return t ? `<div class="card" role="status"><p>${t}</p><button class="ghost" data-do="again">Try again</button></div>` : ''; }
