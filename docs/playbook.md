@@ -1,6 +1,6 @@
 # The playbook
 
-What real teams do on a power play and in a settled attack, and what the game has made of it. The first part is built (`js/plays.js`, since 29 Dec 2026), the second is material for the playbook at even strength. How the plays fit into the rest of the game is in `play.md`.
+What real teams do on a power play and in a settled attack, and what the game has made of it. Both parts are built (`js/plays.js`): the power play since 29 Dec 2026, even strength since 30 Dec 2026. How the plays fit into the rest of the game is in `play.md`.
 
 Everything here is told in words of our own. "(s)" behind a source: only a summary by a search engine was seen, not the page, so numbers from there are rough. Feet and seconds are the game's own: no source gives runs in either.
 
@@ -48,7 +48,23 @@ Where they come from:
 - What closes the back door: the far defender sinks as the puck goes down, and when a defenceman goes out to the corner a forward drops to his side of the net. [Sound of Hockey, the penalty kill](https://soundofhockey.com/2022/04/22/kraken-coach-dave-hakstols-scheme-and-philosophies-the-penalty-kill-part-8/)
 - If back doors ever become too easy, that is the lever: let the far defender sink sooner. The runs of the attack should stay.
 
-## Even strength: material, not built
+## Even strength: what the game has
+
+Five on five and set up in there, for both teams alike. Another five parts: the point (the defenceman on the side of the puck), the back (the other one), the wall (whoever is at the boards on the side of the puck), the low man (beside the net or behind it) and the high man, the third forward. The puck is on the right in the table, "far" is the empty side. The spots come from a map of where a mate would be open: the boards on the side of the puck all the way down, the far post with the puck low, and the far circle.
+
+| Play | Set off by | Who goes where | Endings | Way out |
+|---|---|---|---|---|
+| **cycle** | the puck comes to the wall | the low man goes in behind him, the high man to the far circle. Once it is low: whoever sent it down loops into the slot, the high man goes to the far post and the point comes down the boards | the slot; the pass across | up the wall |
+| **cut** | the puck comes to the wall | the high man comes close, for the bump into the middle, the low man stays below | the slot | down low, the point |
+| **up** | the puck comes to the point | the low man in front of the goalie, one at the boards for the pass straight back down, the high man in the far circle | the far circle; the net; the shot from the point | the boards, across to the back |
+| **down** | the same | the high man takes the net, and the low one stays in the corner | the net | the same |
+| **door** | the puck comes to the wall or down low, not with a lead to protect | the back goes down to the far post, and the high man is back at the line for him in the same moment | the far post | the wall, the point |
+| **round** | the puck comes down low | one up the wall, one at the far post, whichever side he comes out on | the far post | the wall |
+| **wide** | the puck comes to the slot | one to the far post, one to the near side, and they come at him | the far post; his own shot | the point |
+
+cycle is 1 below, cut 2, up and down 3, door 4, and round what is left of 5: a pass to a man cannot go round behind the net, so he carries it there himself.
+
+### What it comes from
 
 Three forwards in a triangle, two defencemen high, and whoever has the puck has at least two passes. [Five man unit](https://cdn1.sportngin.com/attachments/document/dfc7-2294372/Creating_Offense_5_man_unit_Oct_20.pdf) ("unit" below)
 
@@ -64,4 +80,4 @@ Three forwards in a triangle, two defencemen high, and whoever has the puck has 
 8. **From behind the net, with a runner from high.** One man on each dot, moving, and the high one down the middle. [From behind the net](https://members.thecoachessite.com/article/net-automatic-unlock-scoring-potential-from-behind-the-net)
 9. **Low triangle, just after the puck was won.** The corner to behind the net and at once to a man driving to the front. All three are low: only right after winning it. [Sound of Hockey, offensive zone plays](https://soundofhockey.com/2022/03/30/kraken-coach-dave-hakstols-scheme-and-philosophies-offensive-zone-plays-part-7/)
 
-For the game 1 with 2 as the way to keep the puck, 3 as the way out, and 4 and 5 as the big chances look like the five to begin with. Rules that would come with them: count who is above the puck before anybody runs, at least two; whoever fills in starts together with the runner; no run while the puck is fought for or the carrier has his back to the middle; with a lead late, only 1, 2 and 3.
+6 to 9 are not built. Rules that hold for all of them: two always stay above the puck; whoever fills in starts together with the runner; the door not with a lead to protect.
