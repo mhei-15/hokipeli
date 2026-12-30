@@ -871,7 +871,7 @@ class Match {
   shoot(c, aim, once, high, pick) {
     const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !once) { this.sense(aim, high); return; }
     if (!once && !c.about && !this.solo && !this.pucks && c.y * c.T.dir > 25 && !this.teams[1 - c.team].out && (c.viaPass || this.t - c.slipT < 1) && this.t - c.gotT < TURN.SOON && this.off(c) > TURN.OFF) { c.about = { aim, high }; c.deke = 0; return; } // he has just got it, with his back to the net: he turns first
-    if (c.about && this.off(c) >= TURN.DONE && this.t - c.gotT <= TURN.MOST) { c.about.aim = aim; c.about.high = high; return; } c.about = null; // pressed again meanwhile
+    if (c.about && this.off(c) >= TURN.DONE && this.t - c.gotT <= TURN.MOST) { c.about.aim = aim; c.about.high = high; return; } /* pressed again meanwhile */ if (c.about) c.turnT = c.gotT; c.about = null;
     c.shotAim = aim; c.shotHigh = high; c.pick = !!pick; c.load = 0; c.deke = 0; c.fling = null; const a = atan2(gy - c.y, -c.x);
     if (once) { c.clip = { k: 'one', t0: this.t, a: c.clip && c.clip.k === 'one' ? c.clip.a : a }; c.kneel = 0.62; this.release(c, true, true); return; }
     // the person always starts a wrist shot, so a tap is quick from anywhere; if the finger is still down when it would go, move() makes it a slap shot
@@ -1272,7 +1272,7 @@ class Match {
   // He wins over a teammate beside him, more so if the finger has not moved (same). Out of the zone it does nothing.
   again(x, y, same, u = this.user) {
     const T = this.whose(u); if (!T) return null; const pk = this.puck, c = pk.c, P = pk.pass, q = T.queue, L = [];
-    if (q && q.k === 'pass' && q.to !== c) L.push({ to: q.to, then: true }); if (!c && P && P.to && P.by.team === T.id && !P.fo && P.to.pos !== 'G') L.push({ to: P.to }); if (c && c.team === T.id && c.pos !== 'G' && c.viaPass && (this.t - c.gotT < 0.5 || c.about) && c.wind <= 0) L.push({ to: c, late: true });
+    if (q && q.k === 'pass' && q.to !== c) L.push({ to: q.to, then: true }); if (!c && P && P.to && P.by.team === T.id && !P.fo && P.to.pos !== 'G') L.push({ to: P.to }); if (c && c.team === T.id && c.pos !== 'G' && c.viaPass && (this.t - c.gotT < 0.5 && c.wind <= 0 || c.about || c.wind > 0 && c.turnT === c.gotT /* he has turned first and is about to shoot: that tap means him, not a mate beside him */)) L.push({ to: c, late: true });
     const D = p => segNear(p.x - p.vx * 0.5, p.y - p.vy * 0.5, p.x + p.vx * 0.12, p.y + p.vy * 0.12, x, y)[1]; let best = null, bd = 8; for (const o of L) { const d = o.to === same ? Math.min(D(o.to), 1) : D(o.to); if (d < bd) { bd = d; best = o; } }
     if (!best || T.sk.some(p => !L.some(o => o.to === p) && D(p) + 3 < bd)) return null; const ly = best.to.y * T.dir; best.on = ly > 26 && ly < 87; return best.late && !best.on ? null : best;
   }
