@@ -1,8 +1,8 @@
 // Does the stick touch the puck when it shoots? For every shot of whole games, two numbers, both from the puck to the blade as it is drawn in 3D, from heel to toe:
 // "as it leaves": the nearest the puck is to the blade in one of the pictures of the last 0.07 s before it leaves, or at the moment itself. That is what is seen.
 // "ever": the nearest the blade comes to the place the puck leaves from, in the quarter second before and the 0.15 s after, and when. Kinder: a stick that swings through that place too early or too late still counts.
-// A wrist shot has the puck on the blade. A one-timer is hit as the pass arrives, and its blade goes by the clip.
-// node test/touch.js <games> <first seed> [level] [ord|eye|one]: the person is one of those of test/tricks.js; one hits every pass in front of the net first time. GAME=<folder>: another copy of the game. SHOW=1: the worst one-timers, with game and time
+// The numbers go from the middle of the puck to the line of the blade. A wrist shot has the puck on it (0.1 ft). A one-timer is hit as the pass arrives, and its blade goes by the clip.
+// node test/touch.js <games> <first seed> [level] [ord|eye|one]: the person is one of those of test/tricks.js; one hits every pass in front of the net first time. GAME=<folder>: another copy of the game, of 30 Dec 2026 or later, as it needs the blade solve() lays since then. SHOW=1: the worst one-timers, with game and time
 // RAW=1 in front: as JSON, and node test/touch.js sum <files> adds up runs made side by side
 // It only measures. Men are drawn 1.75 times life size and the puck where it is, so a foot here is a foot on the ice as it is seen, the height of the blade too. The blade is followed 60 times a second, and between two of those along straight lines
 'use strict';
@@ -18,9 +18,8 @@ function tap(M, c, how) {
   for (const m of T.sk) { if (m === c || y > 25 && m.y < 27 || m.y > 25 && y < 25) continue; let free = 99; for (const o of M.teams[1].sk) free = Math.min(free, hyp(o.x - m.x, o.y - m.y)); const v = lane(M, T, m) ** 2 * good(m.x, m.y) * clamp(.6 + free * .04, .6, 1); if (v > bv) { bv = v; best = m; } }
   if (best && bv > here * 1.15) { M.tapPass(best.x, best.y); if (how === 'one' ? best.y > 50 : best.y > 55 && HockeyAI.xg(best.x, best.y) > .1) M.tapShoot(0); }
 }
-// The blade as js/3d/model.js lays it (joints()): from the heel, a little up the shaft from the point pose() works out, to the toe, in feet on the ice
-const unit = v => { const l = hyp(...v) || 1; return v.map(x => x / l); };
-function blade(p, q) { const S = HockeyBody.solve(q, CS), d = unit([0, 1, 2].map(i => S.bl[i] - S.hand[i])), f = unit([d[0], d[1], 0]), a = -q.hs * 0.42, X = [f[0] * Math.cos(a) - f[1] * Math.sin(a), f[0] * Math.sin(a) + f[1] * Math.cos(a)], h = [S.bl[0] - d[0] * 0.2, S.bl[1] - d[1] * 0.2]; return [p.x + CS * (h[0] - X[0] * 0.06), p.y + CS * (h[1] - X[1] * 0.06), p.x + CS * (h[0] + X[0] * 0.96), p.y + CS * (h[1] + X[1] * 0.96), CS * S.bl[2]]; }
+// The blade as solve() in js/body.js lays it and js/3d/model.js sculpts it: from the heel along foot.x to the toe, 0.96 ft of his own, in feet on the ice; and how high its lower edge is
+function blade(p, q) { const S = HockeyBody.solve(q, CS), h = S.foot.heel, x = S.foot.x; return [p.x + CS * h[0], p.y + CS * h[1], p.x + CS * (h[0] + x[0] * 0.96), p.y + CS * (h[1] + x[1] * 0.96), CS * Math.max(0, S.bl[2] - 0.05)]; }
 // from a point to the blade b: heel x, y, toe x, y
 const off = (b, X, Y) => { const ux = b[2] - b[0], uy = b[3] - b[1], l2 = ux * ux + uy * uy, f = l2 ? clamp(((X - b[0]) * ux + (Y - b[1]) * uy) / l2, 0, 1) : 0; return hyp(b[0] + ux * f - X, b[1] + uy * f - Y); }, mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
 const A = {}, put = (k, v) => (A[k] = A[k] || []).push(Math.round(v * 1000) / 1000), all = [];
