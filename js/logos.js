@@ -23,9 +23,9 @@ function hits(W) {
   const runs = new Set(W); for (let i = 0; i < W.length; i++) for (let j = i + 1, s = W[i]; j < Math.min(W.length, i + 5); j++) runs.add(s += W[j]); // 'kiekko espoo' is one name
   const a = RULES.filter(r => r.word.some(n => runs.has(n)) || r.sure.some(n => runs.has(n) || W.some(w => w.includes(n)))); return (a.length ? a : RULES.filter(r => r.maybe.some(n => runs.has(n)))).map(r => r.k);
 }
-// a file: { name, type, size, webkitRelativePath }. The clubs it may belong to: by its own name, else by the folder it lies in, but not by the one that was picked, which holds them all
-function whose(f) { const own = hits(words(f.name)); if (own.length) return own; const dirs = String(f.webkitRelativePath || '').split('/').slice(1, -1); while (dirs.length) { const h = hits(words(dirs.pop() + '.x')); if (h.length) return h; } return []; }
-// All files of a folder: { of: Map of club to its files, the best first, side: those that fit two clubs and then those that fit none, pictures: how many there were }. Better is the one with the least else in its name, then the finer kind, then the larger
+// a file: { name, type, size }. The clubs it may belong to, by its name
+const whose = f => hits(words(f.name));
+// All files that were picked: { of: Map of club to its files, the best first, side: those that fit two clubs and then those that fit none, pictures: how many there were }. Better is the one with the least else in its name, then the finer kind, then the larger
 function sort(files) {
   const all = [...files].filter(isPicture), of = new Map(), side = [], kind = f => /\.svg$/i.test(f.name) ? 2 : /\.(jpe?g|heic|heif|bmp|gif)$/i.test(f.name) ? 0 : 1, more = f => words(f.name).join('').length;
   const none = []; for (const f of all) { const h = whose(f); if (h.length !== 1) (h.length ? side : none).push(f); else if (of.has(h[0])) of.get(h[0]).push(f); else of.set(h[0], [f]); } for (const L of of.values()) L.sort((a, b) => more(a) - more(b) || kind(b) - kind(a) || (b.size || 0) - (a.size || 0));
@@ -109,8 +109,11 @@ const API = {
   // that of a club, or null. d: anything with its name and its three letters, as in a match. A club that has been renamed is somebody else
   of(d) { const c = d && have.size && CLUBS.find(c => c.k === d.short && c.name === d.name); return c && have.get(c.k) || null; },
   stamp(d) { const o = API.of(d); return o ? '#' + o.n : ''; },
+  url(d) { const o = API.of(d); return o ? o.url : ''; },
   // for a page: nothing for a club without one
   html(d, more, alt) { const o = API.of(d); return o ? `<img class="logo${more ? ' ' + more : ''}" src="${o.url}" alt="${alt ? String(alt).replace(/[&<>"']/g, '') : ''}">` : ''; },
+  // For the chest in 3D: its pixels as it is shown. Where it is see-through they have the colour of the cloth, or a dark line would come in round it as it gets small
+  chest(o, K) { const s = shown(o), c = sheet(s.w, s.h), g = pen(c); g.drawImage(o.img, 0, 0, c.width, c.height); const D = g.getImageData(0, 0, c.width, c.height), d = D.data, n = parseInt(K.body.slice(1), 16); for (let i = 0; i < d.length; i += 4) if (!d[i + 3]) { d[i] = n >> 16; d[i + 1] = n >> 8 & 255; d[i + 2] = n & 255; } done(c); return D; },
   // into a circle round (x, y), or into a box w by h
   round(g, o, x, y, R) { const s = shown(o), k = R / s.r; g.drawImage(o.img, x - s.w * k / 2, y - s.h * k / 2, s.w * k, s.h * k); },
   fit(g, o, x, y, w, h) { const s = shown(o), k = Math.min(w / s.w, h / s.h); g.drawImage(o.img, x - s.w * k / 2, y - s.h * k / 2, s.w * k, s.h * k); }
