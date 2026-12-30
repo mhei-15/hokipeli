@@ -26,7 +26,7 @@ async function pool(list, n, work) { let i = 0; await Promise.all(Array.from({ l
 
 // ---------- good or bad ----------
 const name = t => [...Object.entries(t.env).filter(([k]) => k === 'ONLY').map(e => e.join('=')), t.test, ...t.args].join(' ');
-const CRASH = /\b\w*Error: |\bUncaught\b|\bTimeout \d+ ?ms exceeded|Target page, context or browser has been closed/, ERRORS = /\berrors:? \[(?!\s*\])/; // the second: "errors [...]" with something in it
+const CRASH = /\b\w*Error: |\bUncaught\b|\bTimeout \d+ ?ms exceeded|Target page, context or browser has been closed|^Node\.js v\d/ /* the last line of whatever was not caught */, ERRORS = /\berrors:? \[(?!\s*\])/; // the second: "errors [...]" with something in it
 function judge(t, r, K) {
   const all = r.s.split('\n').map(l => l.trim()), lines = all.filter(l => /^(BAD|FAIL)\b/.test(l)), mine = K.filter(k => k.test === name(t)), is = l => mine.some(k => l.startsWith(k.line)), fresh = lines.filter(l => !is(l)), seen = lines.length - fresh.length, why = [];
   if (r.late) why.push('not done after ' + Math.round(r.sec) + ' s'); else if (r.signal) why.push('was killed: ' + r.signal);
@@ -41,7 +41,9 @@ async function check(list) {
   if (bad.length) return 1;
   const one = async (t, times, more = '') => judge(t, await run([path.join('test', t.test + '.js'), ...t.args.map(a => a === '@before' ? copyOf('origin/main', true) : a === '@pictures' ? fs.mkdtempSync(path.join(out, 'pictures-')) : a)], t.env, Math.max(60, t.sec * times), path.join(out, [name(t), ...Object.values(t.env)].join(' ').replace(/[^\w-]+/g, '-') + more + '.txt'), t.bun ? 'bun' : undefined), K);
   const again = [], work = async t => { const j = await one(t, 3); seen += j.known; gone.push(...j.gone); if (j.why.length) again.push([t, j]); if (++tick % 15 === 0) console.log(`     ${tick} of ${list.length}, ${Math.round((Date.now() - t0) / 1000)} s`); };
-  await pool(list.slice().sort((a, b) => b.sec - a.sec), JOBS, work);
+  // a test that opens a page goes by the clock and runs short of time beside three others: it counts double
+  const heavy = t => !t.args.includes('rules') && /playwright|\.\/classic/.test(fs.readFileSync(path.join(__dirname, t.test + '.js'), 'utf8')) ? Math.min(2, JOBS) : 1, todo = list.slice().sort((a, b) => b.sec - a.sec); let busy = 0;
+  await new Promise(done => { const next = () => { if (!todo.length && !busy) return done(); for (let i = 0; i < todo.length;) { const w = heavy(todo[i]); if (busy + w > JOBS) { i++; continue; } const [t] = todo.splice(i, 1); busy += w; work(t).then(() => { busy -= w; next(); }); } }; next(); });
   for (const [t, first] of again) { const j = await one(t, 3, '-alone'); if (j.why.length) { bad.push(name(t)); console.log('NEW  ' + name(t) + ': ' + j.why.join('\n       ')); } else shaky++, console.log('shaky ' + name(t) + ': fails beside others, passes alone: ' + first.why[0]); }
   for (const g of gone) console.log(`gone ${g.test}: "${g.line}" did not come this time. If it is mended, take it out of test/known.txt`);
   console.log(`${bad.length ? 'BAD  ' + bad.length + ' of ' + list.length + ' tests have something new' : 'ok   ' + list.length + ' tests, nothing new'}${seen ? ', ' + seen + ' known' : ''}${shaky ? ', ' + shaky + ' shaky' : ''}, ${Math.round((Date.now() - t0) / 1000)} s. Their words: ${out}`); return bad.length ? 1 : 0;
@@ -62,7 +64,7 @@ async function compare(what, games, levels) {
   const mean = (Q, k) => Q[k] / Q.n, vary = (Q, k, sq) => Math.max(0, Q[sq] / Q.n - mean(Q, k) ** 2) / Q.n;
   const rows = l => [['for', 'f2', 'goals for'], ['against', 'a2', 'goals against']].map(([k, sq, say]) => { const a = S[l + 'before'], b = S[l + 'now'], d = mean(b, k) - mean(a, k); return { say, a: mean(a, k), b: mean(b, k), d, m: 2 * Math.sqrt(vary(a, k, sq) + vary(b, k, sq)) }; });
   await play(levels, 0, games); const doubt = levels.filter(l => rows(l).some(r => Math.abs(r.d) > LIMIT)); if (doubt.length) { console.log('     over the limit on ' + doubt.map(l => ['Easy', 'Normal', 'Hard'][l]).join(' and ') + ', so as many games again'); await play(doubt, games, 2 * games); }
-  for (const l of levels) { const b = S[l + 'now'], a = S[l + 'before']; console.log(`${['Easy', 'Normal', 'Hard'][l]}, ${b.n} games each (won in three periods ${(a.won / a.n * 100).toFixed(0)}% before, ${(b.won / b.n * 100).toFixed(0)}% now)`); for (const r of rows(l)) { const far = Math.abs(r.d) > LIMIT; if (far) over = true; console.log(`${far ? 'BAD ' : 'ok  '} ${r.say.padEnd(14)} ${r.a.toFixed(2)} -> ${r.b.toFixed(2)}  ${r.d >= 0 ? '+' : ''}${r.d.toFixed(2)}, give or take ${r.m.toFixed(2)}${far ? ': moved by more than ' + LIMIT : r.m > 1.5 * LIMIT ? ': too few games to tell' : Math.abs(r.d) > r.m ? ': a small change, but probably a real one' : ': no change to be seen'}`); } }
+  for (const l of levels) { const b = S[l + 'now'], a = S[l + 'before']; console.log(`${['Easy', 'Normal', 'Hard'][l]}, ${b.n} games each (won in three periods ${(a.won / a.n * 100).toFixed(0)}% before, ${(b.won / b.n * 100).toFixed(0)}% now)`); for (const r of rows(l)) { const far = Math.abs(r.d) > LIMIT; if (far || r.m > 1.5 * LIMIT) over = true; console.log(`${far ? 'BAD ' : r.m > 1.5 * LIMIT ? '??  ' : 'ok  '} ${r.say.padEnd(14)} ${r.a.toFixed(2)} -> ${r.b.toFixed(2)}  ${r.d >= 0 ? '+' : ''}${r.d.toFixed(2)}, give or take ${r.m.toFixed(2)}${far ? ': moved by more than ' + LIMIT : r.m > 1.5 * LIMIT ? ': too few games to tell' : Math.abs(r.d) > r.m ? ': a small change, but probably a real one' : ': no change to be seen'}`); } }
   console.log(`${Math.round((Date.now() - t0) / 60e3)} minutes`); return over ? 1 : 0;
 }
 
