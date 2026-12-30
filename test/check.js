@@ -39,6 +39,8 @@ async function check(list) {
   // the page may not even load: every file is read first
   for (const d of ['.', 'js', 'js/3d', 'test']) for (const f of fs.readdirSync(path.join(HOME, d))) if (f.endsWith('.js')) { const r = cp.spawnSync(process.execPath, ['--check', path.join(HOME, d, f)], { encoding: 'utf8' }); if (r.status) { console.log('NEW  ' + d + '/' + f + ' cannot be read: ' + (r.stderr.split('\n').find(l => /Error/.test(l)) || '')); bad.push(f); } }
   if (bad.length) return 1;
+  // from one version to the next can only be tried when there is a next one
+  const alike = cp.spawnSync('git', ['diff', '--quiet', 'origin/main', '--', 'index.html', 'js', 'sw.js', 'manifest.webmanifest', 'icons'], { cwd: HOME }).status === 0; if (alike) list = list.filter(t => !t.args.includes('@before') || console.log('     left out, as the game is the same as on origin/main: ' + name(t)));
   const one = async (t, times, more = '') => judge(t, await run([path.join('test', t.test + '.js'), ...t.args.map(a => a === '@before' ? copyOf('origin/main', true) : a === '@pictures' ? fs.mkdtempSync(path.join(out, 'pictures-')) : a)], t.env, Math.max(60, t.sec * times), path.join(out, [name(t), ...Object.values(t.env)].join(' ').replace(/[^\w-]+/g, '-') + more + '.txt'), t.bun ? 'bun' : undefined), K);
   const again = [], work = async t => { const j = await one(t, 3); seen += j.known; gone.push(...j.gone); if (j.why.length) again.push([t, j]); if (++tick % 15 === 0) console.log(`     ${tick} of ${list.length}, ${Math.round((Date.now() - t0) / 1000)} s`); };
   // a test that opens a page goes by the clock and runs short of time beside three others: it counts double
