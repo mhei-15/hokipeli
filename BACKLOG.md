@@ -197,10 +197,6 @@ Where a "done when" below says that no simple habit does better in `test/tricks.
 - `test/feel.js`, "their shots: not lit", fails about once in twelve runs, before round 30 too, perhaps when the person's goalie covers the shot at once: then the button is lit for that. `test/again.js`, "a little late: he still shoots", fails about twice in a hundred, before round 30 too (counted on both): a second tap 0.07 s after he has got the puck then does nothing. The first is a test only, the second may be the game.
 - In the classic look the ring that closes in on whoever has won the puck is painted over the boards and the crowd when he is right at the boards. In 3D they hide that part of it.
 
-## On trial
-
-New controls, and new ways to use one: released, and nothing is built on them until the owner has played some 15 games and says that they stay (`WORKING-ALONE.md`). Name and date of release. Nothing at the moment.
-
 ## Needs a decision (C)
 
 - **Classic graphics out for good (issue #5).** Second step, after 3D for everybody (released in round 7, 25 Dec 2026) has been played for a while: take the classic drawing out of the code, and tell phones where 3D fails that they cannot play. 3D borrows from it (`View`, `HockeySide`, `HockeyShotCam`, the marks on the ice), so find out first what can go. To be asked again then, as it shuts those phones out.
