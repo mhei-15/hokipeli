@@ -4,26 +4,33 @@ Rules for the session that works through `BACKLOG.md` by itself, with nobody the
 
 It works without a break, one round after another, until the usage limit stops it. Every round is a new session, because a long conversation gets forgetful. So nothing may be known only to a session: what the next round needs is in the repository when a round ends. One session, the starter, does nothing but open them. It does so when a round has sent it its report, and a scheduled task, "Kaukalo: start the next round", wakes it every hour in case none came, for example because the allowance ran out. Sessions opened by a scheduled task directly cannot push, which is why there is a starter.
 
-Only one round runs at a time. "Being worked on" in `BACKLOG.md` on `main` says which:
+Two rounds may run at once (agreed by the owner on 30 Dec 2026), one of each kind. "Being worked on" in `BACKLOG.md` on `main` has a line for each:
 
-- A new round reads it first. If it names a round, and that round's branch has a commit from the last two hours, or the round itself was entered in that time, the new session changes nothing and ends in one line.
+- **On the play**: whatever changes what a match or how hard the career is gets worked out by (`engine.js`, `ai.js`, `plays.js`, `spots.js`, `solo.js`, `shootout.js`, `target.js`, `power.js`, the tables of `climb.js`), and the critic, who measures it. Never two of these at once.
+- **Beside it**: everything else, such as screens, sound and drawing. Such a round takes the top item of "Next" that changes nothing of the above, passes over the others, and leaves those files alone. If its item turns out to need them after all, that part goes back into the backlog for a round on the play.
+- They share the numbers: a new round has the highest number that stands there, plus 1. A session is told on which line it works.
+- Both release to `main`, `next` and the trial page, so each fetches just before it does, brings in what the other has released, and reruns the tests that touches. It changes no line in "Being worked on" but its own.
+
+For each line these hold:
+
+- A new round reads its line first. If it names a round, and that round's branch has a commit from the last two hours, or the round itself was entered in that time, the new session changes nothing and ends in one line.
 - If it names a round older than that, the round was cut off. The new session enters itself in its place, merges that branch into its own and finishes the work.
 - If it says "Nobody", the new session enters itself: number, item, its own branch, time in UTC. It pushes that to `main` before anything else. If the push is refused because `main` has moved, it fetches and looks again from the start, as another round may have been quicker. Never force it.
 - During a round, commit and push to the own branch at least once an hour: that is the sign of life. Before pushing to `main` or `next`, or publishing the trial, look whether the entry is still the own one. If not, another round has taken over: stop.
-- At the end of a round the entry goes back to "Nobody", with the number of the last round, so that the critic's turn can be counted.
+- At the end of a round its line goes back to "Nobody", with the number of the last round there, so that the critic's turn can be counted.
 
-Nothing waits for an answer to a report: finished work is released, because questions get buried when many reports come in. If the owner does answer one ("Take it out", "Yes", or a question), it is in the session that wrote it. That session then does it, by the rules below, even if another round is running by now: it fetches first, touches nothing but that item, and leaves "Being worked on" alone.
+Nothing waits for an answer to a report: finished work is released, because questions get buried when many reports come in. If the owner does answer one ("Take it out", "Yes", or a question), it is in the session that wrote it. That session then does it, by the rules below, even if other rounds are running by now: it fetches first, touches nothing but that item, and leaves "Being worked on" alone.
 
 It uses what the plan includes and nothing beyond: at the start of each round it looks at its own session (`rate_limit_info`), and while `isUsingOverage` is true it does nothing and ends the round.
 
 ## One round
 
 1. Read this file, `VISION.md`, `CLAUDE.md`, and of `BACKLOG.md` "Being worked on" and "Next" down to the item you take, the rest only where that item points to it. Then read the files in `docs/` that `CLAUDE.md` names for your item, whole, before anything is changed. (The critic reads all of the backlog, `docs/history.md` and `docs/play.md`.) Rounds that change gameplay may follow one another directly, without a wait (since 26 Dec 2026). Look at the branches all the same: if another thread, not a cut-off round you are taking over, is at work on the engine or the AI right now, leave gameplay alone this round. That is so when its branch has commits to them that are not on `main` and are from the last hour, or older while its session is still at work (`list_sessions`), as long tests can take more than an hour without a push. Then look for what is new from the owner: notes in the collection `notes` of the trial page, and issues ("Issues on GitHub"). Notes are judged like reports before they go into the backlog, broken things to the top. New reports on the board are none of a round's business: they have a session of their own ("Reports from the owner").
-2. Take the top item of "Next" that may be started. One item a round; a group that the backlog names is one item. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
+2. Take the top item of "Next" that may be started on your line. One item a round; a group that the backlog names is one item. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
 3. Measure or photograph how it is now, before changing anything.
 4. Build it, and look at the pictures. `node test/check.js` (2 to 3 minutes) before every long measurement and before the review: a long run on something broken is thrown away.
 5. Have it reviewed, as `CLAUDE.md` says.
-6. `node test/check.js all` on the result (20 to 30 minutes, so in the background), so that nothing breaks on a screen nobody was thinking of. Then put it where it belongs ("Who decides what"), bring the backlog up to date, and write the report. Then set "Being worked on" back to "Nobody" and send the report to the starter, which opens the next round.
+6. `node test/check.js all` on the result (20 to 30 minutes, so in the background), so that nothing breaks on a screen nobody was thinking of. Then put it where it belongs ("Who decides what"), bring the backlog up to date, and write the report. Then set your line in "Being worked on" back to "Nobody" and send the report to the starter, which opens the next round.
 
 Commit and push unfinished work often, to the session's own branch: a usage limit can stop a round anywhere, and the container is gone afterwards. A round that was cut off is finished before a new one starts.
 
@@ -54,6 +61,7 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 - In doubt between A and B it makes no difference. In doubt between B and C: if it can be taken out again with nothing lost, it is B.
 - What the owner has already agreed to in the backlog or an issue is not asked again.
 - A change that moves goals for or against by more than 0.2 a game, without that being its aim, is not finished: bring them back first. Measure it with `node test/check.js compare`, which plays 300 games each and as many again when in doubt. Over 100 games two copies of the same game are that far apart one time in four (30 Dec 2026), so fewer say nothing, and nothing is tuned after them.
+- **Side effects are not tuned for hours** (agreed by the owner on 30 Dec 2026: round 83 spent its last two hours and nine variants on a pass that came off a tenth less often). What an item moves without meaning to, such as how often one kind of pass or shot comes off, gets two tries, also where its "done when" says that it stays as it is. If it is still off then, the reviewer says whether somebody playing would notice. If not, it is released as it is, with the number in the report. If so, what is left becomes an item of its own, or the part that causes it is taken out. Goals for and against stay within 0.2 all the same, and what is broken is not a side effect.
 - Small choices inside an item are made, not asked, the way `VISION.md` points. The report lists those a player would notice.
 - Where `VISION.md` and a decision in `CLAUDE.md` contradict each other, the decision holds and the contradiction goes into the report as a question.
 
@@ -107,16 +115,16 @@ They are written on the page "Kaukalo board". The starter looks for new ones eve
 
 ## What the starter does besides opening rounds
 
-Its scheduled task holds its instructions, with the address of the board. Since 30 Dec 2026 these belong to them:
+Its scheduled task holds its instructions, with the address of the board. It keeps both lines of "Being worked on" busy, as long as "Next" has something for them. Since 30 Dec 2026 these belong to them too:
 
-- **Reports.** Every time it runs it looks at the collection `reports`. If one is `new`, or was cut off (`looking` for over three hours with no session at work on it), and no session for reports is running, it opens one, beside the round: called "Reports from play: <what it is about>", with the same repository, environment, effort and model as a round and a branch of its own, `claude/reports-<date and time>`. One session for all that wait. Its prompt gives the address of the board and says: read "Reports from the owner" in this file, then `VISION.md`, `CLAUDE.md`, the top of `BACKLOG.md` and the files in `docs/` for the subject; find out whether it is a fault, meant to be so, or a matter of balance, and say honestly when a feeling is wrong; write the answers on the board; small fixes may go to `main` by the rules for releasing, tested and reviewed; no force pushes, no pull requests; three lines at the end, sent to the starter as well.
+- **Reports.** Every time it runs it looks at the collection `reports`. If one is `new`, or was cut off (`looking` for over three hours with no session at work on it), and no session for reports is running, it opens one, beside the rounds: called "Reports from play: <what it is about>", with the same repository, environment, effort and model as a round and a branch of its own, `claude/reports-<date and time>`. One session for all that wait. Its prompt gives the address of the board and says: read "Reports from the owner" in this file, then `VISION.md`, `CLAUDE.md`, the top of `BACKLOG.md` and the files in `docs/` for the subject; find out whether it is a fault, meant to be so, or a matter of balance, and say honestly when a feeling is wrong; write the answers on the board; small fixes may go to `main` by the rules for releasing, tested and reviewed; no force pushes, no pull requests; three lines at the end, sent to the starter as well.
 - **When a round has finished an item that names a report**, it sets that report to `fixed`, with a plain sentence and the time.
 - **"Needs you" on the board** is everything that waits for the owner: decisions, a report that is `ask` (without its words, as a guest reads the board), and what only the owner can repair, such as a build on Cloudflare that fails, until it is repaired. What is settled goes. Pitch threads are not listed: they may rest for days.
 - **Cards say what is new** and how it is used. No "Look at", no question whether something feels right.
 
 ## Every tenth round: a critic
 
-Every tenth round (every fifth until 30 Dec 2026), and whenever "Next" is empty, builds nothing. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with `VISION.md` first, then with real hockey and `CLAUDE.md`. It adds at most five findings to "Found by the critic", those that stand most in the way of the vision first, each with a picture or a number. Findings of level A and B may be taken from there once "Next" is empty, and A at any time. C findings go to "Needs a decision".
+Every tenth round (every fifth until 30 Dec 2026), and whenever "Next" is empty, builds nothing. If that number has gone to a round beside the play, the next one on the play is the critic's. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with `VISION.md` first, then with real hockey and `CLAUDE.md`. It adds at most five findings to "Found by the critic", those that stand most in the way of the vision first, each with a picture or a number. Findings of level A and B may be taken from there once "Next" is empty, and A at any time. C findings go to "Needs a decision".
 
 ## When the rounds move to a new model
 
