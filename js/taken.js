@@ -5,7 +5,7 @@
 const R = root.HockeyReel, get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, drop = k => { try { localStorage.removeItem(k); } catch (e) { } };
 class Taken {
   // half: the key under which the one that was begun is kept. hooks.ver(): which version of the game this is, 0 as long as that is not known. A game as main.js has it: { reel: its number, from: the real score, the person's first, goals: the real ones, home, teams, crest, clock: what is left of the period, if not all of it, down: the clock runs down, ends: 0 if nobody wins in a shootout, old: how it stood when it was left }
-  constructor(half) { this.key = half; this.half = null; }
+  constructor(half) { this.key = half; this.half = null; this.unkept = null; }
   // The match for main.js: a new one, or the one that was begun, as it was at that moment. A newer version of the game cannot go on in the middle of an older one's match: then with its score and its clock, from centre ice
   same(h) { const v = this.hooks.ver(); return !v || !h.ver || v === h.ver; }
   make(game, o) {
@@ -19,8 +19,8 @@ class Taken {
   spare() { }
   // How it stands. M: the match, D: its shootout, more: what else its page wants to know of it. who: the window it is played in; the last one that began has it, and what others still play counts for nothing
   hold(game, M, D, more) {
-    const F = root.HockeyNotes.freeze, h = Object.assign({ id: game.reel, who: this.who, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, clk: M.state === 'break' ? R.PERIOD : M.clock }, more); this.half = h;
-    if (!put(this.key, Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h))) { if (!put(this.key, h)) { this.spare(); put(this.key, h); } /* no room: at least the score and the clock */ } else { this.half = Object.assign({ m: true }, h); }
+    const F = root.HockeyNotes.freeze, h = Object.assign({ id: game.reel, who: this.who, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, clk: M.state === 'break' ? R.PERIOD : M.clock }, more), all = Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h); this.half = h; this.unkept = null;
+    if (!put(this.key, all)) { if (!put(this.key, h)) { this.spare(); if (!put(this.key, h)) this.unkept = all; } /* no room: at least the score and the clock, and if not even that, as long as the page is open (unkept) */ } else { this.half = Object.assign({ m: true }, h); }
   }
 }
 root.HockeyTaken = Object.assign(Taken, { get, put, drop });

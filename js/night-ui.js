@@ -3,7 +3,7 @@
 'use strict';
 const N = root.HockeyNight, R = root.HockeyReel, Q = root.HockeyQuick, Look = root.HockeyLook, KEY = 'kaukalo.night', HALF = KEY + '.now', LAST = KEY + '.games', esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const { get, put, drop } = root.HockeyTaken, TEAMS = Q.CLUBS.filter(c => c.nhl), shirt = k => { const c = Q.club(k); return Look.sweater(c.kit, { name: c.name, short: c.k }); }, dash = (a, b) => `${a}\u2013${b}`, time = q => `${(q.p - 1) * 20 + Math.floor(Math.min(1199, q.s) / 60)}:${String(Math.min(1199, q.s) % 60).padStart(2, '0')}`;
-const KIND = { '-2': 'Two goals behind', '-1': 'A goal behind', 0: 'Level', 1: 'A goal ahead', 2: 'Two goals ahead' }, GO = v => v < 0 ? 'Turn it around' : v ? 'Hold the lead' : 'Win it';
+const ASKING = 'Asking for last night\u2019s games', KIND = { '-2': 'Two goals behind', '-1': 'A goal behind', 0: 'Level', 1: 'A goal ahead', 2: 'Two goals ahead' }, GO = v => v < 0 ? 'Turn it around' : v ? 'Hold the lead' : 'Win it';
 const CROSS = '<button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>';
 
 class Night extends root.HockeyTaken {
@@ -18,7 +18,10 @@ class Night extends root.HockeyTaken {
     setInterval(() => this.tick(), 15000); document.addEventListener('visibilitychange', () => { this.again(); this.tick(); }); addEventListener('storage', e => { if (!e.key || e.key === KEY || e.key === HALF) this.again(); }); // the other window has saved something: a team one follows there goes from here at once
   }
   // Read again before an ending is begun, and before anything is saved: the game may be open twice on this phone, and nobody gets a second go in the other one
-  load() { const S = get(KEY), h = get(HALF); this.S = this.loose ? this.S : N.known(S) ? S : S === null && this.S || null; /* a browser that keeps nothing: as long as the page is open */ this.half = this.S && h && h.id && h.sc && h.g && !this.hides(h.g) && !this.S.done[h.id] && !this.S.shut.includes(h.id) ? h : null; }
+  load() {
+    const S = get(KEY), old = this.S; this.S = N.known(S) ? S : S === null && old || null; /* a browser that keeps nothing: as long as the page is open */ if (this.loose && old) { this.S = N.known(S) ? N.join(S, old) : old; this.save(); }
+    const k = get(HALF), h = this.unkept && !(k && k.id) ? this.unkept : k; this.half = this.S && h && h.id && h.sc && h.g && !this.hides(h.g) && !this.S.done[h.id] && !this.S.shut.includes(h.id) ? h : null;
+  }
   hides(g) { return this.S.mine.includes(g.h) || this.S.mine.includes(g.w); }
   save() { if (!put(KEY, this.S)) { this.spare(); this.loose = !put(KEY, this.S); } else this.loose = false; } // loose: there is no room at all, and what is known here counts
   spare() { drop(LAST); }
@@ -54,30 +57,31 @@ class Night extends root.HockeyTaken {
   // At every whistle, and whenever the page may be gone in a moment
   keep(game, M, D) { if (this.take && this.S && !((get(KEY) || {}).done || {})[game.reel]) { this.take = false; drop(HALF); } if (this.mine(game.reel)) this.hold(game, M, D, { g: game.g }); }
   // It is decided. ot: 1 in overtime, 2 in a shootout
-  over(game, us, them, ot) { const id = game.reel; if (!this.mine(id)) return; const S = get(KEY); if (N.known(S) && !this.loose) this.S = S; N.put(this.S, id, us, them, ot); this.save(); this.half = null; drop(HALF); this.last = game.g; }
+  over(game, us, them, ot) { const id = game.reel; if (!this.mine(id)) return; const S = get(KEY); if (N.known(S) && !this.loose) this.S = S; N.put(this.S, id, us, them, ot); this.save(); this.unkept = this.half = null; drop(HALF); if (this.loose) this.save(); /* what was begun took the room */ this.last = game.g; }
 
   // ---------- the page ----------
   open() { this.load(); this.show(); this.el.scrollTop = 0; this.tick(); } // read again: another window may have played one
   act(k, d) {
-    if (k === 'exit') { this.pick = null; this.sel = 0; return this.hooks.exit(); } if (k === 'play') return this.play(+d.id); if (k === 'again') { this.err = ''; this.tick(true); return this.show(); }
+    if (k === 'exit') { this.pick = null; this.sel = 0; return this.hooks.exit(); } if (k === 'play') return this.play(+d.id); if (k === 'again') { this.tick(true); return this.show(); }
     if (k === 'team') { const i = this.pick.indexOf(d.v); i < 0 ? this.pick.push(d.v) : this.pick.splice(i, 1); const b = this.el.querySelector(`[data-v=${d.v}]`); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); this.el.querySelector('.gone').hidden = !this.lost; return; } // nothing moves under the finger
     if (k === 'teams') this.pick = this.S.mine.slice(); if (k === 'show') this.sel = +d.id; if (k === 'follow') this.follow(); this.show(); this.el.scrollTop = 0; this.tick();
   }
   // Whoever begins to follow a team in the middle of its ending gives that one up: nothing of the team is shown from now on
-  follow() { const mine = this.pick.slice(); this.load(); this.S = this.S || N.create([]); const h = get(HALF); this.S.mine = mine; if (h && h.g && this.hides(h.g)) { this.S.shut.push(h.id); this.half = null; drop(HALF); } this.save(); this.load(); this.pick = null; this.sel = 0; }
-  get lost() { const h = this.half; return !!h && (this.pick.includes(h.g.h) || this.pick.includes(h.g.w)); }
+  follow() { const mine = this.pick.slice(); this.load(); this.S = this.S || N.create([]); const h = this.begun; this.S.mine = mine; if (h && h.g && this.hides(h.g)) { this.S.shut.push(h.id); this.unkept = null; drop(HALF); } this.save(); this.load(); this.pick = null; this.sel = 0; }
+  get begun() { const h = get(HALF); return h && h.g ? h : this.unkept; } // also one that a damaged save knows nothing of
+  get lost() { const h = this.begun; return !!h && !!this.pick && (this.pick.includes(h.g.h) || this.pick.includes(h.g.w)); }
   show() {
     this.el.hidden = false; if (!this.S && !this.pick) this.pick = []; this.drawn = N.last(this.now); const html = this.pick ? this.teams() : this.night();
     if (html !== this.was || !this.el.firstChild) { this.was = html; const y = this.el.scrollTop; this.el.innerHTML = html; this.el.scrollTop = y; } if (this.pick) this.was = ''; /* what was tapped there is not in it */
   }
   teams() {
-    return `<header class="plain"><div><h2>Teams you follow</h2></div>${CROSS}</header><main><p>Their games never show up here, so nothing you still want to watch is given away.</p><div class="clubs">${TEAMS.map(c => { const on = this.pick.includes(c.k); return `<button data-do="team" data-v="${c.k}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${shirt(c.k)}${esc(c.name)}</button>`; }).join('')}</div><div class="foot"><p class="gone" role="status" hidden>The ending you have begun will be gone.</p><button class="big" data-do="follow">Done</button></div></main>`;
+    return `<header class="plain"><div><h2>Teams you follow</h2></div>${CROSS}</header><main><p>Their games never show up here, so nothing you still want to watch is given away.</p><div class="clubs">${TEAMS.map(c => { const on = this.pick.includes(c.k); return `<button data-do="team" data-v="${c.k}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${shirt(c.k)}${esc(c.name)}</button>`; }).join('')}</div><div class="foot"><p class="gone" role="status"${this.lost ? '' : ' hidden'}>The ending you have begun will be gone.</p><button class="big" data-do="follow">Done</button></div></main>`;
   }
   night() {
     const v = this.at, h = this.half, S = this.S, old = this.last && S.done[this.last.id] && !this.hides(this.last) ? this.last : null /* finished days later: its night is no longer here */, all = v.games, sel = all.find(g => g.id === this.sel) || (old && old.id === this.sel ? old : null), g = h ? sel && S.done[sel.id] ? sel : h.g : sel || all.find(g => !S.done[g.id]) || all[0], rest = [...(h ? [h.g] : []), ...all.filter(o => h ? S.done[o.id] : true)].filter(o => !g || o.id !== g.id), wait = !g && !v.none && !this.err;
-    return `<header class="plain"><div><h2>Last night\u2019s NHL</h2></div>${CROSS}</header><main>${wait ? '<p role="status">Asking for last night\u2019s games</p>' : ''}${g ? this.card(g, h && h.id === g.id ? h : null) : ''}${v.none && !g ? '<div class="card hero"><p>No close endings lately.</p></div>' : ''}${this.said(!!g)}${S.n ? `<p class="tally"><b>${S.w} of ${S.n}</b> turned around</p>` : ''}${rest.length ? `<h4>More endings</h4><div class="ends">${rest.map(g => this.row(g)).join('')}</div>` : ''}<button class="ghost" data-do="teams">Teams you follow</button></main>`;
+    return `<header class="plain"><div><h2>Last night\u2019s NHL</h2></div>${CROSS}</header><main>${wait ? `<p role="status">${ASKING}</p>` : ''}${g ? this.card(g, h && h.id === g.id ? h : null) : ''}${v.none && !g ? `<div class="card hero"><p>${v.odd ? 'The game cannot read the NHL\u2019s results.' : 'No close endings lately.'}</p></div>` : ''}${this.said(!!g)}${S.n ? `<p class="tally"><b>${S.w} of ${S.n}</b> turned around</p>` : ''}${rest.length ? `<h4>More endings</h4><div class="ends">${rest.map(g => this.row(g)).join('')}</div>` : ''}<button class="ghost" data-do="teams">Teams you follow</button></main>`;
   }
-  said() { const t = this.trouble; return t ? `<div class="card" role="status"><p>${t}</p><button class="ghost" data-do="again">Try again</button></div>` : ''; }
+  said() { const t = this.trouble; return t && this.asking ? `<div class="card" role="status"><p>${ASKING}</p></div>` : t ? `<div class="card" role="status"><p>${t}</p><button class="ghost" data-do="again">Try again</button></div>` : ''; }
   pair(g) { const t = N.us(g), k = [g.h, g.w]; return [k[t], k[1 - t]]; }
   // the ending up front: not played yet, begun, or played, with the real one beside it
   card(g, h) {

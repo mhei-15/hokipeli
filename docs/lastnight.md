@@ -6,13 +6,15 @@ Real games of the NHL, taken over with ten minutes left by whoever plays the tea
 
 - A night is one answer of the NHL (`/v1/score/<date>`), read through the proxy of the owner's NHL app, as the NHL lets no page read it (`SITE`). Nobody has promised either. It is asked for only while the page is open, never during a game, and a night that is over only once (`look()`): every half hour for three days as long as the recap of a game that was played or a game that was odd is missing, and every ten minutes while games still go on.
 - A night has the date it began on in New York; the one shown is the day before that date there. Until its last game is over the one before stays, until 10 in the morning there at the latest. A night with nothing in it leads to the one before that had games (`prevDate`), eight days back at most. Without a line the last one that is known is shown, with its date.
-- Nothing is taken on trust: `read()` gives null for what is no night, and `one()` leaves out a single game with anything odd in it, such as goals that do not add up to the result, step by step; if none of them can be read, the answer is null too. Here that is right, unlike in ReelSeason, as there is no table. Names go through `esc()`, and a recap is only taken as a path under `/video/`.
+- Nothing is taken on trust: `read()` gives null for what is no night, and `one()` leaves out a single game with anything odd in it, such as goals that do not add up to the result, step by step, and marks the night as `odd`; if no night can be read, the page says so. Here that is right, unlike in ReelSeason, as there is no table. Names go through `esc()`, and a recap is only taken as a path under `/video/`.
 - `us()` is the team that lost, `lead()` by how much it was in front at the moment (`FROM`). `rank()` puts the best first, from nothing but the date and the games, so a night gives the same endings every time.
 - The answer has no sweater numbers. `man()` finds a man among the fourteen in `nhl.js` by both his names; anybody else goes without a number (`num: ''`, `called()` in `main.js`), with his first letter if there is another one of that name. 75% of the scorers in the tests have one.
 - `goals` holds only what came before the moment. The real end is on the phone too (`end`, `ot`), and only `both()` shows it.
 - The save is `kaukalo.night` (`v: 1`): the teams the person follows, how many endings were played and won, the last 200 results by the number of the game, and `shut`, those begun and given up by following one of the two teams. Apart from it, as they can be done without: the nights (`kaukalo.night.games`) and the ending that was begun (`kaukalo.night.now`), with its game in it, so it can be finished after its night has gone.
 - `M.real` is 2 here: the clock on the strip and over the ice runs down (`shown()` in `reel.js`). The scoring summary counts up, as score sheets do.
 - The line-ups are those of `nhl.js`, December 2026. In the next season they are old, and more scorers go without a number until they are brought up to date.
+
+- A store without room gives up the nights first (`spare()`). If that is not enough, what is known holds as long as the page is open (`loose` for the save, `unkept` for the ending that was begun), and `join()` brings the save together with the store's as soon as there is room.
 
 ## Decided
 

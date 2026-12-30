@@ -38,7 +38,7 @@ function one(g) {
 // A night: { d, prev: the one before it that had games, open: some of it is still to come, odd: a game was left out, which may be right an hour later, games: those that were close, the best first }
 function read(json, d) {
   if (!json || typeof json !== 'object' || json.currentDate !== d || !Array.isArray(json.games)) return null; const A = json.games.filter(g => g && (g.gameType === 2 || g.gameType === 3) && /^(OK|TBD)$/.test(g.gameScheduleState)), ids = new Set();
-  const B = A.filter(over).map(g => { try { return one(g); } catch (e) { return null; } }), odd = B.some(g => !g); if (odd && !B.some(Boolean)) return null; /* not one that can be read: then it is the answer */
+  const B = A.filter(over).map(g => { try { return one(g); } catch (e) { return null; } }), odd = B.some(g => !g);
   const G = B.filter(g => g && !ids.has(g.id) && ids.add(g.id) && Math.abs(g.sc[0] - g.sc[1]) <= CLOSE); for (const g of G) g.d = d; return { d, prev: isDay(json.prevDate) && json.prevDate < d ? json.prevDate : before(d), open: A.some(g => !over(g)), odd, games: rank(G, d) };
 }
 
@@ -54,10 +54,10 @@ const rank = (G, d) => G.slice().sort((a, b) => worth(b, d) - worth(a, d) || a.i
 const seen = (n, mine, S) => n.games.filter(g => !mine.includes(g.h) && !mine.includes(g.w) && !(S && S.shut.includes(g.id))), closed = (n, now) => !n.open || now > Date.parse(n.d) + 39 * HOUR, WAIT = 10 * MIN, SOON = 30 * MIN;
 // lost: there is no line. Then the last night that is known is shown, whatever has come after it
 function look(S, N, now, lost) {
-  let d = last(now), ask = null; const far = iso(Date.parse(d) - (BACK - 1) * DAY);
-  while (d >= far) { const n = N[d]; if (!n) { ask = ask || d; if (!lost) return { night: null, games: [], ask, none: false }; d = before(d); continue; } const done = closed(n, now); if (!done && !ask && (now - n.t > WAIT || now < n.t)) ask = d;
+  let d = last(now), ask = null, odd = false; const far = iso(Date.parse(d) - (BACK - 1) * DAY);
+  while (d >= far) { const n = N[d]; if (!n) { ask = ask || d; if (!lost) return { night: null, games: [], ask, none: false }; d = before(d); continue; } odd = odd || !!n.odd; const done = closed(n, now); if (!done && !ask && (now - n.t > WAIT || now < n.t)) ask = d;
     if (done) { const G = seen(n, S.mine, S); if (!ask && (now - n.t > SOON || now < n.t) && now < Date.parse(d) + 3 * DAY && (n.open || n.odd || G.some(g => !g.recap && S.done[g.id]))) ask = d; /* what was missing comes a little later, a recap too */ if (G.length) return { night: n, games: G, ask, none: false }; } d = n.prev; }
-  return { night: null, games: [], ask, none: !lost };
+  return { night: null, games: [], ask, none: !lost, odd }; // odd: there may have been some, but they could not be read
 }
 // as many as are of any use, and none from days that are still to come: the phone’s date may have been wrong
 const tidy = (N, now) => Object.fromEntries(Object.keys(N).filter(d => isDay(d) && d <= last(now)).sort().slice(-BACK).map(d => [d, N[d]]));
@@ -67,9 +67,11 @@ const tidy = (N, now) => Object.fromEntries(Object.keys(N).filter(d => isDay(d) 
 const known = S => !!S && S.v === V && Array.isArray(S.mine) && S.mine.every(team) && count(S.n, 1e6) && count(S.w, S.n) && Array.isArray(S.shut) && !!S.done && typeof S.done === 'object' && Object.values(S.done).every(r => Array.isArray(r) && r.length === 3 && r.every(v => count(v, 99)) && r[0] !== r[1]);
 const create = mine => ({ v: V, mine, n: 0, w: 0, done: {}, shut: [] }), KEEP = 200;
 function put(S, id, a, b, ot) { S.n++; if (a > b) S.w++; S.done[id] = [a, b, ot]; const old = Object.keys(S.done).map(Number).sort((a, b) => a - b); for (const i of old.slice(0, Math.max(0, old.length - KEEP))) delete S.done[i]; } // the numbers of the games go up with the season
+// Two saves of one phone that have gone apart, as one of them found no room in the store: whatever is only in b goes into a
+function join(a, b) { if (Object.keys(a.done).length < KEEP) for (const i in b.done) if (!a.done[i]) put(a, +i, ...b.done[i]); a.mine = [...new Set([...a.mine, ...b.mine])]; a.shut = [...new Set([...a.shut, ...b.shut])]; return a; }
 
 // ---------- the match ----------
 // Whose rink it is, and the two teams, the person's first
 function sides(g) { const t = us(g), k = [g.h, g.w]; return { home: !t, teams: [Q.def(k[t]), Q.def(k[1 - t], true)], crest: Q.def(g.h), from: [g.sc[t], g.sc[1 - t]] }; }
-root.HockeyNight = { SITE, NIGHT, NHL, FROM, CLOCK, CLOSE, BACK, MIN, DAY, today, last, read, us, lead, worth, look, seen, tidy, known, create, put, sides, man, club: s => C.club(s)[0] };
+root.HockeyNight = { SITE, NIGHT, NHL, FROM, CLOCK, CLOSE, BACK, MIN, DAY, today, last, read, us, lead, worth, look, seen, tidy, known, create, put, join, sides, man, club: s => C.club(s)[0] };
 })(typeof window !== 'undefined' ? window : globalThis);
