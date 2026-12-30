@@ -829,6 +829,7 @@ const AI = {
     for (const m of T.sk) {
       if (m === c || m.stun > 0) continue; const l = X.me(m), [tx, ty] = M.lead(c, m, 65), lx = tx * d, ly = ty * d, L = hyp(tx - pk.x, ty - pk.y), u = M.awkward(c, atan2(ty - pk.y, tx - pk.x)); // behind his back it is soft and goes wide
       if (me.y > 26 && (l.y < 27.5 || ly < 27)) continue; // once in, it stays in
+      if (c.alone && (me.y < 25.3 || ly < me.y - 4)) continue; // alone with the goalie: he skates it in himself, and in there it only goes to somebody who is no further from the net
       if (mid && ly < me.y - 5 && !back) continue; if (L < 7 || L > 105) continue; if (ly > 25 && (T.offs || ((me.y < 25.3 || !T.wasIn) && T.sk.some(p => p !== c && X.me(p).y > 26)))) continue; if (me.y < 0 && ly > 24 && L > 70) continue;
       let P = lane(M, T, pk.x, pk.y, tx, ty, M.pace(L, u)) * (1 - L * 0.0016) * (1 - u * (0.12 + L * 0.006)); let sep = 99; for (const o of O) { const q = X.me(o); sep = Math.min(sep, hyp(q.x + q.vx * 0.3 - lx, q.y + q.vy * 0.3 - ly)); }
       P *= clamp(0.62 + sep * 0.045, 0.6, 1);
