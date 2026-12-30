@@ -284,7 +284,7 @@ const AI = {
   set(X, lead, walk) {
     const { T, py } = X;
     X.book = Plays.BOOKS.even; const book = Plays.step(X, lead, p => this.free(X, p), assign), S = T.set; if (!book) return false;
-    T.cyc = null; for (const r in S.men) { const p = S.men[r]; let z = book[r]; if (p === lead || !z) continue; if (walk && walk.on && r === 'high') z = [18 * S.s, 42, 'last man']; /* the defenceman goes in, and he takes his place */ else if (X.push === 0 && r === 'high') z = [z[0] * 0.7, Math.min(z[1], EVEN.HOME), z[2]]; this.support(X, p, z, 1.2, z[2] === 'net front' ? 3 : EVEN.LOOSE, lead); if (r !== 'point' && r !== 'back' && hyp(p.tx * X.d - X.me(p).x, p.ty * X.d - X.me(p).y) > EVEN.RUN) p.thru = true; if (r === 'low' && S.n === 0 && S.k === 'cycle' && hyp(X.me(p).x - X.px, X.me(p).y - py) < 34) T.cyc = p; }
+    T.cyc = null; for (const r in S.men) { const p = S.men[r]; let z = book[r]; if (p === lead || !z) continue; if (walk && walk.on && r === 'high') z = [18 * S.s, 42, 'last man']; /* the defenceman goes in, and he takes his place */ else if (X.push === 0 && r === 'high') z = [z[0] * 0.7, Math.min(z[1], EVEN.HOME), z[2]]; this.support(X, p, z, 1.2, z[2] === 'net front' || r === 'low' ? 3 : EVEN.LOOSE, lead); if (r !== 'point' && r !== 'back' && hyp(p.tx * X.d - X.me(p).x, p.ty * X.d - X.me(p).y) > EVEN.RUN) p.thru = true; if (r === 'low' && S.n === 0 && S.k === 'cycle' && hyp(X.me(p).x - X.px, X.me(p).y - py) < 34) T.cyc = p; }
     return true;
   },
   // Could he be passed to, and would he have room? 0 to 1
