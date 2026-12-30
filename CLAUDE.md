@@ -94,7 +94,7 @@ After a medium to big feature update, start an independent subagent to review th
 
 - Medium to big means new behaviour in the game, a change to gameplay, the save format or offline storage, or work across several files. Small fixes, tuning a number and text changes do not need it.
 - Independent means a fresh agent, not a fork of the thread that wrote the code. Give it the diff, what the feature should do, and which files in `docs/` to read, but not your own opinion of the code. It reports problems and changes nothing itself.
-- Check each finding, fix the real ones, rerun the tests they touch, and have the result reviewed again. Stop as soon as a round finds nothing worth fixing, and after three rounds at most.
+- Before a review `node test/check.js` has to be clean. Check each finding, fix the real ones and rerun the tests they touch. Have the result reviewed again when the fixes were more than a few lines, or touched the play, a save, `sw.js` or a key in the store, however small, with the fixes as what to look at: second reviews found faults that the first fixes had made, third ones nearly never found anything. What counts is that the last such change has been seen by somebody else. Three rounds at most: whatever still has something serious in it then is not released.
 - Say at the end how many rounds it took, what was fixed, and what was left open and why.
 
 ## Things to know
@@ -130,11 +130,17 @@ Those for everything. Each file in `docs/` has more, for its subject.
 
 ## Tests
 
-Run from the project folder. The slow ones take a first seed, so run them in parts side by side. Before finishing a change to the engine or the AI, run at least `balance`, `stuck`, `line`, `copy` and `same`.
+Run from the project folder, with one command for all that say good or bad:
+
+- `node test/check.js`: the quick ones, 2 to 3 minutes. Before any long measurement and before a review
+- `node test/check.js all`: everything, before a release: 20 to 30 minutes, so in the background. Only what is new counts as a failure: what is known to fail stands in `test/known.txt`, with the reason. Mend it or leave it there, but do not prove again that it fails on `main` too. A new test goes into `test/suite.json`: name, what it is called with, seconds, and `Q` if it belongs to the quick ones
+- `node test/check.js compare [ref|folder] [games]`: has the scoring moved, on Normal and on Hard, against `origin/main`? With the margin of error. Do not write a runner of your own for this
+
+The slow ones that measure something take a first seed, so run them in parts side by side. Before finishing a change to the engine or the AI, run at least `compare`, `stuck` and `line` besides `all`.
 
 Every test is described in the file of its subject in `docs/`; `grep -n "name.js" CLAUDE.md docs/*.md` finds one. Those everybody needs:
 
-- `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions, goals for and against. Use 100 games or more. The numbers to compare with are in `docs/play.md`
+- `test/balance.js <games> <level> <range> <first seed>`: an ordinary player with slow reactions, goals for and against, and how they come about. Whether the scoring has moved says `check.js compare`. The numbers to compare with are in `docs/play.md`
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
 - `test/copy.js <first> <games>`: replays identical to the live game
 - `test/same.js <first seed> <games>`: the same taps give the same game in Chrome's engine (Node), in Safari's (Bun, left out if not installed) and in one whose own maths is a hair off. Run it after every change to the engine or the AI
