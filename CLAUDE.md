@@ -120,7 +120,7 @@ Those for everything. Each file in `docs/` has more, for its subject.
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
 - Skating, stick handling and shots should look like the real thing: snapshots, one-timers from one knee, snow on hard stops.
-- The game brings no club logos or marks along, not in tests or pictures for a report either. Centre ice shows the club's name in a design of our own, or the picture the person has loaded for it, which never leaves the phone (`docs/logos.md`).
+- The game brings no club logos or marks along, not in tests or pictures for a report either. Centre ice shows the club's name in a design of our own, and the sweaters its three letters, or both the picture the person has loaded for it, which never leaves the phone (`docs/logos.md`).
 - Real names and colours for Liiga and the NHL, never logos from the game itself. Companies on the boards are made up.
 - Everybody gets 3D; the classic look is only what a phone falls back to where 3D fails.
 - No vibration: the game is made for iPhones first, where browsers don't offer it.

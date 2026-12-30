@@ -23,13 +23,13 @@ class Front {
   show() { this.guess = null; let on = false; try { on = this.reel.waiting; } catch (e) { setTimeout(() => { throw e; }); } $('lamp').toggleAttribute('hidden', !on); }
 
   quick() {
-    const T = this.match(true).teams; this.theme(T[0]); [...document.querySelector('.duo-b').children].forEach((b, i) => { b.innerHTML = `${Look.sweater(T[i].kit, T[i].short)}<span>${esc(T[i].name)}</span>`; }); this.screen('quick');
+    const T = this.match(true).teams; this.theme(T[0]); [...document.querySelector('.duo-b').children].forEach((b, i) => { b.innerHTML = `${Look.sweater(T[i].kit, T[i])}<span>${esc(T[i].name)}</span>`; }); this.screen('quick');
   }
   // the clubs to choose from, for the person (side 0) or for the others
   pick(side) { this.side = side; this.nhl = Q.club(this.pair[side]).nhl; this.list(); this.screen('pick'); $('pick').scrollTop = 0; }
   list() {
     $('pick').innerHTML = `<header class="plain"><div><h2>${this.side ? 'Opponent' : 'Your club'}</h2></div>${CROSS}</header><main><div class="seg" role="group" aria-label="Which league">${['Liiga', 'NHL'].map((n, i) => `<button data-do="way" data-v="${i}" aria-pressed="${!!i === this.nhl}">${n}</button>`).join('')}</div>
-<div class="clubs">${Q.CLUBS.filter(c => c.nhl === this.nhl).map(c => `<button data-do="club" data-v="${c.k}"${c.k === this.pair[this.side] ? ' class="on"' : ''}>${Look.sweater(c.kit, c.k)}${esc(c.name)}</button>`).join('')}</div></main>`;
+<div class="clubs">${Q.CLUBS.filter(c => c.nhl === this.nhl).map(c => `<button data-do="club" data-v="${c.k}"${c.k === this.pair[this.side] ? ' class="on"' : ''}>${Look.sweater(c.kit, { name: c.name, short: c.k })}${esc(c.name)}</button>`).join('')}</div></main>`;
   }
   // whoever takes the club of the other side changes places with it: nobody meets himself
   take(k) { const P = this.pair.slice(), i = this.side, was = P.join(); if (P[1 - i] === k) P[1 - i] = P[i]; P[i] = k; this.keep(P); if (P.join() !== was) this.anew(); this.quick(); }

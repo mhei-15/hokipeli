@@ -371,7 +371,7 @@ function interval() {
 function onward() { if (mode !== 'rest' || !inter) return; acc = inter.from ? 0 : M.stateT + STEP; inter = null; mode = 'play'; screen(null); last = performance.now(); }
 // at the tap of the button. A tap that was meant for the play must not press it: the first half second does not count
 $('inext').onclick = e => { if (!inter) return; if (performance.now() - inter.at < 500 || e.detail && downT < inter.at + 500) { $('inext').blur(); /* or the space bar of a keyboard would press it next */ return; } sound.play('press', 0.5); onward(); };
-const won = T => { $('shirt').innerHTML = Logos.html(T.def) || HockeyLook.sweater(T.def.kit, T.def.short); $('res').style.setProperty('--fit', (150 / Math.max(3, ...$('res').textContent.split(' ').map(w => w.length))).toFixed(1) + 'vw'); }; // the winner's sweater, beside the result, and a long name of a club in smaller letters
+const won = T => { $('shirt').innerHTML = Logos.html(T.def) || HockeyLook.sweater(T.def.kit, T.def); $('res').style.setProperty('--fit', (150 / Math.max(3, ...$('res').textContent.split(' ').map(w => w.length))).toFixed(1) + 'vw'); }; // the winner's sweater, beside the result, and a long name of a club in smaller letters
 function finish() {
   if (mode !== 'play') return; mode = 'end'; const [a, b] = M.teams, w = a.score > b.score ? a : b; $('res').textContent = w.def.name + ' win ' + Math.max(a.score, b.score) + '–' + Math.min(a.score, b.score) + (M.so ? ' after a shootout' : M.period > 3 ? ' in overtime' : '');
   const pc = (x, y) => y ? Math.round(x / y * 100) + '%' : '0%', tm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -518,7 +518,7 @@ const reel = new HockeyReelSeason($('reel'), { theme, open: () => { sound.start(
   play: m => { game = m; play(0); if (!m.old) { inter = { p: 3, from: true, up: false }; interval(); hold(); return; } const D = reel.shots(m, level()); if (M.state === 'over' || D) shootout(M, null, D); else if (M.solo && !M.solo.over) { M.free ? free({ on: true }) : alone({ on: true }); if (brk) brk.u = 1; /* down there already */ } hold(); pause(); hudClock(); } });
 // Logos of one's own (logos.js, logos-ui.js). They come from their store a moment after the page, and may change while a match runs behind it
 const logos = new HockeyLogoPage($('logos'), { exit: () => home() });
-Logos.changed = () => { if (!M) return; const [a, b] = M.teams.map(T => T.def); view.dress(view.crest, [a, b]); sign('n0', a); sign('n1', b); shown.legs = ''; if (!$('reel').hidden) reel.fresh(); }; Logos.load();
+Logos.changed = () => { if (!M) return; const [a, b] = M.teams.map(T => T.def); view.dress(view.crest, [a, b]); sign('n0', a); sign('n1', b); shown.legs = ''; if (!$('reel').hidden) reel.fresh(); HockeyLook.fresh(); }; Logos.load();
 // The season has left the front page: whoever has one saved is told once where it is
 function tellMoved() { if (office.S && !+store.get('moved', 0) && mode === 'menu' && !$('menu').hidden) { $('mwhat').textContent = `${office.club.name}, season ${+office.S.year}`; screen('moved'); } }
 for (const [id, f] of [['mgo', () => { sound.start(); openOffice(); }], ['mback', () => { store.set('moved', 1); screen('menu'); }]]) $(id).onclick = f;

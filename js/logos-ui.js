@@ -1,4 +1,4 @@
-// The page of the person's own logos (logos.js): picking a folder or pictures, seeing which club each was found for before anything is kept, and one club by itself.
+// The page of the person's own logos (logos.js): picking pictures, seeing which club each was found for before anything is kept, and one club by itself.
 (function (root) {
 'use strict';
 const G = root.HockeyLogos, Look = root.HockeyLook, esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), clubs = nhl => G.CLUBS.filter(c => c.nhl === nhl), club = k => G.CLUBS.find(c => c.k === k), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -9,7 +9,7 @@ class Page {
   constructor(el, hooks) {
     this.el = el; this.hooks = hooks; this.job = 0; this.clean(); this.box = root.document.createElement('div'); this.box.hidden = true; el.after(this.box); // the box holds what one picks with, beside the page, which is written anew
     const pick = (o, f) => { const i = Object.assign(root.document.createElement('input'), { type: 'file' }, o); i.addEventListener('change', () => { const L = [...i.files]; i.value = ''; if (L.length) f(L); }); this.box.append(i); return i; }, KIND = 'image/*,.svg';
-    this.folder = pick({ webkitdirectory: true }, L => this.look(L)); this.files = pick({ multiple: true, accept: KIND }, L => this.look(L)); this.one = pick({ accept: KIND }, L => this.single(L[0])); this.folders = 'webkitdirectory' in root.HTMLInputElement.prototype;
+    this.files = pick({ multiple: true, accept: KIND }, L => this.look(L)); this.one = pick({ accept: KIND }, L => this.single(L[0]));
     el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) this.act(b.dataset.do, b.dataset); });
   }
   // found: what the files turned out to be, before anything is kept: { of: Map of club to item, side: [item], bad: [names], more }. An item is a picture with its name. hand: the one that waits for a club. at: the club that is open by itself
@@ -24,7 +24,7 @@ class Page {
       this.busy = `Opening picture ${++i} of ${all.length}`; this.tell(); let o = null; for (;;) { try { o = Object.assign(await G.ready(await G.make(f)), { name: f.name }); break; } catch (e) { bad.push(f.name); } if (me !== this.job) break; const next = k && S.of.get(k).find(x => waits.includes(x)); if (!next) break; waits.splice(waits.indexOf(f = next), 1); } // damaged: the club's next one, if it has another
       if (me !== this.job) { none([o, ...of.values(), ...side]); return; } if (o) k ? of.set(k, o) : side.push(o); await new Promise(r => setTimeout(r)); if (me !== this.job) { none([...of.values(), ...side]); return; }
     }
-    this.busy = ''; if (!of.size && !side.length) { this.said = !S.pictures ? 'There are no pictures in it.' : `Could not be opened: ${bad.slice(0, 5).join(', ')}`; this.show(); return; }
+    this.busy = ''; if (!of.size && !side.length) { this.said = !S.pictures ? 'There were no pictures among them.' : `Could not be opened: ${bad.slice(0, 5).join(', ')}`; this.show(); return; }
     this.found = { of, side, bad, more: rest.slice(SIDE).filter(f => waits.includes(f)).length }; if (of.size) this.nhl = ![...of.keys()].some(k => !club(k).nhl); this.show(); this.el.scrollTop = 0;
   }
   tell() { const e = this.el.querySelector('#lsaid'); if (e) e.textContent = this.busy; }
@@ -35,7 +35,7 @@ class Page {
 
   async act(k, d) {
     if (k === 'exit') { if (this.found || this.busy || G.have.has(this.at)) { this.clean(); this.show(); return; } this.clean(); return this.hooks.exit(); } if (this.busy) { if (k === 'cancel') { this.clean(); this.show(); } return; } const F = this.found, y = this.el.scrollTop;
-    if (k === 'folder' || k === 'files') { this[k].click(); return; } if (k === 'change') { this.one.click(); return; }
+    if (k === 'files') { this.files.click(); return; } if (k === 'change') { this.one.click(); return; }
     if (k === 'way') { const box = this.el.querySelector('.seg'), was = Look.at(box); this.nhl = !!+d.v; this.show(); this.el.scrollTop = y; Look.slide(this.el.querySelector('.seg'), was); return; }
     if (k === 'cancel') { this.clean(); this.show(); this.el.scrollTop = 0; return; }
     if (k === 'keep') { const L = [...F.of]; if (await this.keep(L)) { this.clean(); this.show(); this.el.scrollTop = 0; } return; }
@@ -57,7 +57,7 @@ class Page {
     let html; if (this.busy && !at) html = `<header class="plain"><div><h2>Club logos</h2></div>${CROSS}</header><main>${said}<button class="ghost" data-do="cancel">Stop</button></main>`;
     else if (F) html = `<header class="plain"><div><h2>${many(F.of.size, 'club')} found</h2></div>${CROSS}</header><main>${said}${F.side.length ? `<h4>Whose are these?</h4><p>Tap a picture, then its club.</p><div class="tray">${F.side.map((o, i) => `<button data-do="side" data-i="${i}" aria-pressed="${o === this.hand}">${img(o)}<span>${esc(o.name)}</span></button>`).join('')}</div>` : ''}${F.more ? `<p>${many(F.more, 'more picture')} left out.</p>` : ''}${F.bad.length ? `<p>Could not be opened: ${esc(F.bad.slice(0, 5).join(', '))}${F.bad.length > 5 ? ` and ${F.bad.length - 5} more` : ''}</p>` : ''}${grid()}<div class="foot">${this.hand ? `<div class="hand">${img(this.hand)}<b>Now tap its club</b>${[...F.of.values()].includes(this.hand) ? '<button data-do="out">Leave it out</button>' : ''}</div>` : `<button class="big" data-do="keep"${F.of.size ? '' : ' disabled'}>Keep ${F.of.size === 1 ? 'it' : F.of.size ? 'all ' + F.of.size : 'them'}</button><div class="row"><button data-do="cancel">Cancel</button></div>`}</div></main>`;
     else if (at) { const o = G.have.get(at.k); html = `<header class="plain"><div><h2 style="--em:${Look.long(at.name)}">${esc(at.name)}</h2></div>${CROSS}</header><main>${said}<div class="card hero"><div class="large">${img(o)}</div><button class="big" data-do="change">Another picture</button>${o.b ? `<button class="ghost" data-do="ground">${o.on ? 'Take the background away' : 'Put the background back'}</button>` : ''}<div class="row"><button data-do="drop">Take it out</button><button data-do="back">All clubs</button></div></div></main>`; }
-    else html = `<header class="plain"><div><h2>Club logos</h2></div>${CROSS}</header><main>${said}<p>Your own pictures, each file named after its club. They stay on this phone.</p>${this.folders ? '<button class="big" data-do="folder">Pick a folder</button><div class="row"><button data-do="files">Pick pictures</button></div>' : '<button class="big" data-do="files">Pick pictures</button>'}${grid()}</main>`;
+    else html = `<header class="plain"><div><h2>Club logos</h2></div>${CROSS}</header><main>${said}<p>Your own pictures, each file named after its club. They stay on this phone.</p><button class="big" data-do="files">Pick pictures</button>${grid()}</main>`;
     this.el.innerHTML = html;
   }
 }
