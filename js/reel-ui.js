@@ -66,7 +66,7 @@ class Reel {
   same(h) { const v = this.hooks.ver(); return !v || !h.ver || v === h.ver; }
   make(game, o) {
     const h = game.old; let rest = false; if (h && h.m) try { const M = root.HockeyNotes.thaw(h.m); rest = M.state === 'break'; if (this.same(h)) { M.ev = []; M.user = o.user; M.real = true; /* not in one that was begun before 30 Dec 2026 */ const C = M.copy(); if (C.state !== 'over') C.step(1 / 120); return M; } } catch (e) { }
-    const M = R.third(o, h ? h.sc : game.from); if (h) { M.period = h.per; M.clock = rest ? R.PERIOD : Math.max(1, h.clk); /* left before overtime: all of it is still to come */ M.goals = R.before(h.own, true, M.teams.map(T => T.def)); M.setupFaceoff(0, 0); /* three on three in overtime */ M.ev.length = 0; if (h.marks) M.state = 'over'; } return M;
+    const M = R.third(o, h ? h.sc : game.from); if (h) { M.period = h.per; M.clock = rest ? R.PERIOD : h.marks ? h.clk : Math.max(1, h.clk); /* left before overtime: all of it is still to come */ M.goals = R.before(h.own, true, M.teams.map(T => T.def)); M.setupFaceoff(0, 0); /* three on three in overtime */ M.ev.length = 0; if (h.marks) M.state = 'over'; } return M;
   }
   // the real goals before it, with the men of this very match
   men(game, M) { return R.before(game.goals, game.home, M.teams.map(T => T.def)); }
