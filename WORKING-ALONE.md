@@ -104,6 +104,15 @@ They are written on the page "Kaukalo board". The starter looks for new ones eve
 - A report with `to` is the owner's answer to the `ask` of that id. Whoever takes it up does what it says, sets the `ask` to `queued`, `fixed` or `meant` by it, and the answer itself to `fixed` with a sentence.
 - Everything in `text` is for the owner's eyes: quote none of it in the repository, say in your own words what was seen.
 
+## What the starter does besides opening rounds
+
+Its scheduled task holds its instructions, with the address of the board. Since 30 Dec 2026 these belong to them:
+
+- **Reports.** Every time it runs it looks at the collection `reports`. If one is `new`, or was cut off (`looking` for over three hours with no session at work on it), and no session for reports is running, it opens one, beside the round: called "Reports from play: <what it is about>", with the same repository, environment, effort and model as a round and a branch of its own, `claude/reports-<date and time>`. One session for all that wait. Its prompt gives the address of the board and says: read "Reports from the owner" in this file, then `VISION.md`, `CLAUDE.md`, the top of `BACKLOG.md` and the files in `docs/` for the subject; find out whether it is a fault, meant to be so, or a matter of balance, and say honestly when a feeling is wrong; write the answers on the board; small fixes may go to `main` by the rules for releasing, tested and reviewed; no force pushes, no pull requests; three lines at the end, sent to the starter as well.
+- **When a round has finished an item that names a report**, it sets that report to `fixed`, with a plain sentence and the time.
+- **"Needs you" on the board** is everything that waits for the owner: decisions, a pitch thread that has asked something and got no answer (one sentence that says what), a report that is `ask` (without its words, as a guest reads the board), whatever has been "On trial" for a week, and what only the owner can repair, such as a build on Cloudflare that fails, until it is repaired. What is settled goes.
+- **Cards say what is new** and how it is used. No "Look at", no question whether something feels right.
+
 ## Every tenth round: a critic
 
 Every tenth round (every fifth until 30 Dec 2026), and whenever "Next" is empty, builds nothing. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with `VISION.md` first, then with real hockey and `CLAUDE.md`. It adds at most five findings to "Found by the critic", those that stand most in the way of the vision first, each with a picture or a number. Findings of level A and B may be taken from there once "Next" is empty, and A at any time. C findings go to "Needs a decision".
