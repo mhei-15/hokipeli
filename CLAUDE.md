@@ -21,6 +21,7 @@ This file is loaded into every session, so only what everybody needs stands here
 | Screens, strip, result, notes, sounds, adverts, the app and its updates (`index.html`, `front.js`, `quick.js`, `look.js`, `notes.js`, `audio.js`, `app.js`, `sw.js`) | `docs/screens.md` |
 | The career (`climb.js`, `climb-ui.js`, `goods.js`, `nhl.js`) | `docs/career.md`, and `docs/screens.md` for a new screen |
 | ReelSeason, the real season of a club (`reel.js`, `reel-ui.js`) | `docs/reelseason.md`, and `docs/screens.md` |
+| Last night's NHL, the endings of real games (`night.js`, `night-ui.js`), and `taken.js`, which it shares with ReelSeason | `docs/lastnight.md`, and `docs/screens.md` |
 | Logos of one's own and crests (`logos.js`, `logos-ui.js`, `crests.js`), and whatever draws a club's name, letters or centre ice | `docs/logos.md` |
 | The season of one's own, its save, awards and records (`league.js`, `office.js`) | `docs/season.md` |
 | Two people on two phones (`net.js`, `turn.js`, `friend.js`, `relay/`) | `docs/friend.md` |
@@ -65,7 +66,10 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/quick.js` | `HockeyQuick`: the clubs of a quick game, all of the Liiga and the NHL, equally strong on average. Runs in Node |
 | `js/front.js` | `HockeyFront`: the front page with the lamp of ReelSeason, the page of the quick game, and the clubs to pick from |
 | `js/reel.js` | `HockeyReel`: ReelSeason without its page: reading the answers of liiga.fi, which game waits, the table, the match that begins after two periods. Runs in Node |
-| `js/reel-ui.js` | `HockeyReelSeason`: its page, asking liiga.fi, keeping a third period that was begun |
+| `js/reel-ui.js` | `HockeyReelSeason`: its page, asking liiga.fi |
+| `js/taken.js` | `HockeyTaken`: a real game that is taken over, for ReelSeason and last night: its match, and keeping one that was begun |
+| `js/night.js` | `HockeyNight`: last night's NHL without its page: reading a night, its endings and their order, which night, the save. Runs in Node |
+| `js/night-ui.js` | `HockeyLastNight`: its page, the teams one follows, asking for the night |
 | `js/logos.js` | `HockeyLogos`: pictures the person has loaded for clubs: which file is whose, taking away a plain ground, keeping them on the phone, handing them to whoever draws a club. Names and cutting run in Node |
 | `js/logos-ui.js` | `HockeyLogoPage`: their page |
 | `js/crests.js` | `HockeyCrests`: crests of our own, drawn: one for each team of beer league and six for the person's own of the career. `logos.js` hands them out, once there is a logo |
@@ -93,7 +97,9 @@ Several Claude threads may be open on this project at once.
 After a medium to big feature update, start an independent subagent to review the code, before merging into `main`.
 
 - Medium to big means new behaviour in the game, a change to gameplay, the save format or offline storage, or work across several files. Small fixes, tuning a number and text changes do not need it.
-- Independent means a fresh agent, not a fork of the thread that wrote the code. Give it the diff, what the feature should do, and which files in `docs/` to read, but not your own opinion of the code. It reports problems and changes nothing itself.
+- Independent means a fresh agent, not a fork of the thread that wrote the code. Give it the diff, what the feature should do, its "done when" if it has one, and which files in `docs/` to read, but not your own opinion of the code, nor whether you think the "done when" is met. It reports problems and changes nothing itself.
+- The reviewer judges the "done when", part by part, not whoever wrote the code: it runs the short tests the item names, reads what the long measurements printed, looks at the pictures, and says of each part "met", "not met" or "could not be checked". A part that is not met is a finding like any other.
+- It names every change under `test/` that the feature is not about, and every new line in `test/known.txt`, and says of each whether it hides a failure the change itself has made.
 - Before a review `node test/check.js` has to be clean. Check each finding, fix the real ones and rerun the tests they touch. Have the result reviewed again when the fixes were more than a few lines, or touched the play, a save, `sw.js` or a key in the store, however small, with the fixes as what to look at: second reviews found faults that the first fixes had made, third ones nearly never found anything. What counts is that the last such change has been seen by somebody else. Three rounds at most: whatever still has something serious in it then is not released.
 - Say at the end how many rounds it took, what was fixed, and what was left open and why.
 
@@ -145,7 +151,7 @@ Every test is described in the file of its subject in `docs/`; `grep -n "name.js
 - `test/copy.js <first> <games>`: replays identical to the live game
 - `test/same.js <first seed> <games>`: the same taps give the same game in Chrome's engine (Node), in Safari's (Bun, left out if not installed) and in one whose own maths is a hair off. Run it after every change to the engine or the AI
 - `test/two.js <games> <first seed> <pace 0> <pace 1>`: two people against each other: both phones work out the same game
-- `test/screens.js [folder] [WxH ...]` (Playwright): every screen on three phones. Run it after any change to a screen. `ONLY=menus`, `reel`, `season`, `career` or `play` for a part
+- `test/screens.js [folder] [WxH ...]` (Playwright): every screen on three phones. Run it after any change to a screen. `ONLY=menus`, `reel`, `night`, `season`, `career` or `play` for a part
 - `test/update.js <folder of an older copy>` (Playwright): a phone with an older version gets this one. Run it before releasing anything that touches saving, `sw.js` or a key in the store
 
 With Playwright (pictures go to `test/`, ignored by git). Of these, those without "3D" in their description are in the classic look, by `test/classic.js`.

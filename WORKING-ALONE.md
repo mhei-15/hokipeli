@@ -27,6 +27,8 @@ It uses what the plan includes and nothing beyond: at the start of each round it
 
 Commit and push unfinished work often, to the session's own branch: a usage limit can stop a round anywhere, and the container is gone afterwards. A round that was cut off is finished before a new one starts.
 
+A group, an item that changes the play, and any item that turns out to be large gets a plan before it is built: half a page under the item in `BACKLOG.md`, on the round's own branch. In it: the parts in order, what each is tried with, and what is not known yet. With every push it is brought up to date: what is done, what was tried and dropped and why, what came as a surprise. A round that takes over a cut-off one reads it first. When the item is finished the plan goes with it; whatever of it the next one to touch this should know goes into the file of its subject in `docs/`.
+
 Leave an item, release nothing of it and go on to the next one when a test fails and two tries have not fixed it, or when it turns out to need a decision. Say so in the report and in the backlog.
 
 When "Next" is empty, the critic (below) looks for more. If two critic rounds running find nothing worth doing, switch the scheduled task off and say so. Never make up work to fill the time.
@@ -115,6 +117,10 @@ Its scheduled task holds its instructions, with the address of the board. Since 
 ## Every tenth round: a critic
 
 Every tenth round (every fifth until 30 Dec 2026), and whenever "Next" is empty, builds nothing. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with `VISION.md` first, then with real hockey and `CLAUDE.md`. It adds at most five findings to "Found by the critic", those that stand most in the way of the vision first, each with a picture or a number. Findings of level A and B may be taken from there once "Next" is empty, and A at any time. C findings go to "Needs a decision".
+
+## When the rounds move to a new model
+
+Many rules here stand because of what an earlier model got wrong, and may no longer be needed. When the owner says that the rounds run on a new model, the next critic's round reads this file as well and names one rule, at most, that could go: what it guards against, and how it would show if it were missed. That is a question under "Needs a decision": no rule here is dropped or loosened without the owner. One that is agreed goes alone, and the critic's round after it says whether anything got worse.
 
 ## What a session cannot judge
 

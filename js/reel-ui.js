@@ -2,17 +2,17 @@
 (function (root) {
 'use strict';
 const R = root.HockeyReel, L = root.HockeyLeague, Look = root.HockeyLook, KEY = 'kaukalo.reel', HALF = KEY + '.now', LAST = KEY + '.games', esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, drop = k => { try { localStorage.removeItem(k); } catch (e) { } };
+const { get, put, drop } = root.HockeyTaken;
 const ord = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'), dash = r => `${r[0]}\u2013${r[1]}${r[2] ? ' OT' : ''}`, nm = i => esc(L.CLUBS[i].name), mark = (i, more) => root.HockeyLogos.html(L.CLUBS[i], more), shirt = i => Look.sweater(L.CLUBS[i].kit, L.CLUBS[i]);
 // A moment, in the time of the phone
 const day = d => new Date(d).setHours(0, 0, 0, 0), time = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), date = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const when = (t, now) => { const n = Math.round((day(t) - day(now)) / R.HOUR / 24); return `${n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'short' }) + ' ' + date(t)}${Math.abs(n) > 1 ? ',' : ' at'} ${time(t)}`; };
 const CROSS = '<button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>';
 
-class Reel {
+class Reel extends root.HockeyTaken {
   // hooks: play(game), theme(club), open() shows this page, exit(), help(part), season() opens the season of one's own, own() what is saved of it, here() somebody looks at the front page or at this one, changed() something new has come from liiga.fi, ver() which version of the game this is, 0 as long as that is not known, look() finds out
   constructor(el, hooks) {
-    this.el = el; this.hooks = hooks; this.err = ''; this.fails = 0; this.wait = 0; this.sure = false; this.load();
+    super(HALF); this.el = el; this.hooks = hooks; this.err = ''; this.fails = 0; this.wait = 0; this.sure = false; this.load();
     const a = get(LAST); this.G = null; this.t = 0; this.two = null; // what liiga.fi said last, when, and the person's own game after two periods: { t, o }
     try { if (a && a.v === 1 && a.year === R.SEASON) { const G = R.full(a.g); R.table(null, G); if (G.length && G.every(g => g.at > 0)) { this.G = G; this.t = +a.t || 0; if (a.two && a.two.o && Array.isArray(a.two.o.goals)) this.two = a.two; } } } catch (e) { }
     el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) this.act(b.dataset.do, b.dataset); });
@@ -23,6 +23,7 @@ class Reel {
   // Read again before a game is begun: the game may be open twice on this phone, and nobody gets a second try in the other one
   load() { const S = get(KEY), h = get(HALF); this.S = R.known(S) ? S : S === null && this.S || null; /* a browser that keeps nothing: as long as the page is open */ this.half = this.S && h && h.id && h.sc && !this.S.done[h.id] ? h : null; }
   save() { return put(KEY, this.S); }
+  spare() { drop(LAST); }
   store() { put(LAST, { v: 1, year: R.SEASON, t: this.t, g: R.slim(this.G), two: this.two }); }
 
   fresh() { this.late = this.down; if (!this.down && !this.el.hidden) this.show(); }
@@ -62,21 +63,11 @@ class Reel {
     const v = this.at; if (!v || !v.waits) { this.hooks.open(); return; } const g = v.g, m = this.sides(g), h = v.what === 'half' ? this.half : null, o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; if (!h && !o) { this.hooks.open(); this.tick(true); return; }
     this.who = Math.random(); this.take = true; const sc = h ? h.from : m.home ? o.sc : [o.sc[1], o.sc[0]]; this.hooks.play(Object.assign(m, { reel: g.id, g, from: sc, period: R.PERIOD, goals: h ? h.goals : o.goals, old: h }));
   }
-  // The match for main.js: a new third period, or the one that was begun, as it was at that moment. A newer version of the game cannot go on in the middle of an older one's match: then with its score and its clock, from centre ice
-  same(h) { const v = this.hooks.ver(); return !v || !h.ver || v === h.ver; }
-  make(game, o) {
-    const h = game.old; let rest = false; if (h && h.m) try { const M = root.HockeyNotes.thaw(h.m); rest = M.state === 'break'; if (this.same(h)) { M.ev = []; M.user = o.user; M.real = true; /* not in one that was begun before 30 Dec 2026 */ const C = M.copy(); if (C.state !== 'over') C.step(1 / 120); return M; } } catch (e) { }
-    const M = R.third(o, h ? h.sc : game.from); if (h) { M.period = h.per; M.clock = rest ? R.PERIOD : h.marks ? h.clk : Math.max(1, h.clk); /* left before overtime: all of it is still to come */ M.goals = R.before(h.own, true, M.teams.map(T => T.def)); M.setupFaceoff(0, 0); /* three on three in overtime */ M.ev.length = 0; if (h.marks) M.state = 'over'; } return M;
-  }
-  // the real goals before it, with the men of this very match
-  men(game, M) { return R.before(game.goals, game.home, M.teams.map(T => T.def)); }
-  shots(game, level) { const h = game.old; if (!h || !h.marks) return null; if (h.d && this.same(h)) try { const D = root.HockeyNotes.thaw(h.d); D.ev = []; return D; } catch (e) { } return R.shots({ teams: game.teams, level }, h.marks); }
   // How it stands, at every whistle and whenever the page may be gone in a moment: whoever comes back goes on from there, and has no second try. M: the match, D: its shootout
   // who: the window it is played in. The last one that began has it, and what others still play counts for nothing
   mine(id) { const S = get(KEY), h = get(HALF); return !!this.S && !this.S.done[id] && !(R.known(S) && (S.my !== this.S.my || S.done[id])) && !(h && h.id === id && h.who && h.who !== this.who); }
   keep(game, M, D) {
-    if (this.take && this.S && !((get(KEY) || {}).done || {})[game.reel]) { this.take = false; drop(HALF); } if (!this.mine(game.reel)) return; const F = root.HockeyNotes.freeze, h = { id: game.reel, who: this.who, h: game.g.h, w: game.g.w, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, clk: M.state === 'break' ? R.PERIOD : M.clock }; this.half = h;
-    if (!put(HALF, Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h))) put(HALF, h); /* no room: at least the score and the clock */ else { this.half = Object.assign({ m: true }, h); }
+    if (this.take && this.S && !((get(KEY) || {}).done || {})[game.reel]) { this.take = false; drop(HALF); } if (this.mine(game.reel)) this.hold(game, M, D, { h: game.g.h, w: game.g.w });
   }
   // It is decided. us, them: the goals, ot: after the third period
   over(game, us, them, ot) {
