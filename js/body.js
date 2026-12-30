@@ -209,16 +209,18 @@ function pose(v, p, M, dt) {
   if (ck > 0) { tb = mixed(tb, Q(2.1, hs * 1.5), ck); rate = 18; top = 18; z = 0.35 * ck; }
   if (sg > 0 && !mine) { tb = mixed(tb, Q(1.9, hs * 2.1), sg); rate = 16; top = 18; z = 0.75 * sg; }
   if (yay > 0.05) { tb = mixed(tb, Q(0.7 + 0.2 * Math.sin(M.t * 6 + p.seed), hs * -1.4), yay); z = lerp(z, 1.42, yay); }
-  let bl; if (mine && !wind) { // on the puck: whatever is missing when he gets it is made up within a tenth of a second. It sits behind it, and hops over when the direction changes
-    const l = puck[1], dl = (l - (q.lat === undefined ? l : q.lat)) * S / Math.max(D, 0.008); q.lat = l; q.dl = E('dl', clamp(dl, -30, 30), 16); const g = [puck[0] - 0.1, puck[1] - clamp(q.dl * 0.05, -1, 1) * 0.3], h = q.sp.bl ? q.sp.bl[0] : g, miss = hyp(h[0] - g[0], h[1] - g[1]), e = Math.max(Math.exp(-D * 20), 1 - 24 * D / (miss || 1)); bl = [g[0] + (h[0] - g[0]) * e, g[1] + (h[1] - g[1]) * e]; q.sp.bl = [bl, [0, 0]]; if (Math.abs(q.dl) < 5 && p.rush < 0.4) z = 0.1;
-  } else { q.lat = undefined; bl = G('bl', yay > 0.05 || fo ? tb : natural(tb, act ? 4.1 : 3.5), rate, top); }
+  let bl; if (mine && !wind) { // on the puck: whatever is missing when he gets it is made up within a tenth of a second. The puck lies against the blade, on the side it is pushed to (q.face: which of the two, + where the forehand
+    // cups it, where it stays when nothing moves), and when it goes the other way the blade hops over it. dl: how fast it goes across the blade
+    const hd = q.hand ? rot(-F, q.hand[0], q.hand[1]) : [H[0], H[1]], along = unit([puck[0] - hd[0], puck[1] - hd[1], 0]), over = [along[1] * hs, -along[0] * hs], old = q.lat || puck, dl = ((puck[0] - old[0]) * over[0] + (puck[1] - old[1]) * over[1]) * S / Math.max(D, 0.008); q.lat = puck; q.dl = E('dl', clamp(dl, -30, 30), 16);
+    if (Math.abs(q.dl) > 2.5 || q.face === undefined) q.to = q.dl < -2.5 ? -1 : 1; q.face = E('face', q.to, 26); const o = -FACE * q.face, g = [puck[0] - 0.05 * along[0] + over[0] * o, puck[1] - 0.05 * along[1] + over[1] * o], h = q.sp.bl ? q.sp.bl[0] : g, miss = hyp(h[0] - g[0], h[1] - g[1]), e = Math.max(Math.exp(-D * 20), 1 - 24 * D / (miss || 1)); bl = [g[0] + (h[0] - g[0]) * e, g[1] + (h[1] - g[1]) * e]; q.sp.bl = [bl, [0, 0]]; z = 0.24 * (1 - Math.min(1, q.face * q.face));
+  } else { q.lat = q.face = undefined; delete q.sp.face; bl = G('bl', yay > 0.05 || fo ? tb : natural(tb, act ? 4.1 : 3.5), rate, top); }
   if (K) { // A shot. While the puck is drawn back the blade stays on it, as it finds its own way to where the shot begins; through the shot itself, and without the puck, the blade goes by the clip. Whatever is missing at the start is made up smoothly.
     // Into a backswing it goes round him on his forehand side: round() is where a point is from his hips, how far round and how far out, counted from behind his back on the other side
     const load = mine && wind && c.k !== 'slap', clip = aim(at3('blade', 0), at3('blade', 1)), V = load ? mixed(add2(puck, aim(-0.22, 0)), clip, smooth((ct + 0.1) / 0.08)) : clip, round = v => { const x = v[0] - H[0], y = (v[1] - H[1]) * hs, a = Math.atan2(y, x); return [a < -1.6 ? a + TAU : a, hyp(x, y)]; };
     if (q.clipT === M.t) { q.swing = !load && !!held && ct < -0.1; const a = q.swing && round(held), b = q.swing && round(V); q.b0 = q.swing ? [a[0] - b[0], a[1] - b[1]] : held ? [held[0] - V[0], held[1] - V[1]] : [0, 0]; q.bt = M.t; q.bd = load ? clamp(hyp(q.b0[0], q.b0[1]) / 26, 0.06, 0.13) : clamp(-ct * 0.85, 0.08, 0.28); }
     const off = 1 - smooth((M.t - q.bt) / q.bd); let at = V; if (off > 0) { if (q.swing) { const b = round(V), a = b[0] + q.b0[0] * off, r = b[1] + q.b0[1] * off; at = [H[0] + Math.cos(a) * r, H[1] + Math.sin(a) * r * hs]; } else at = [V[0] + q.b0[0] * off, V[1] + q.b0[1] * off]; }
     bl = mixed(bl, at, smooth((C.post - ct) / 0.3)); q.sp.bl = [bl, [0, 0]]; z = lerp(z, at3('blade', 2), w); }
-  { const v = out(bl); q.bx = v[0] * S; q.by = v[1] * S; } q.z = E('z', z, K ? 40 : 18); { const f = K ? w * at3('shaft', 1) : act ? wp * 0.2 * Math.exp(-(((at - 0.09) / 0.06) ** 2)) : 0, a = act ? act.a : A; q.fx = [Math.cos(a) * f, Math.sin(a) * f]; } // the shaft bows towards the target as he leans on it
+  { const v = out(bl); q.bx = v[0] * S; q.by = v[1] * S; } q.z = E('z', z, K ? 40 : mine ? 34 : 18); { const f = K ? w * at3('shaft', 1) : act ? wp * 0.2 * Math.exp(-(((at - 0.09) / 0.06) ** 2)) : 0, a = act ? act.a : A; q.fx = [Math.cos(a) * f, Math.sin(a) * f]; } // the shaft bows towards the target as he leans on it
 
   // ---- hands, from the chest and in the frame of the shoulders. The lower one is on the stick or off it, never in between for long: off only for a hard race or going backwards, but not while he waits for a pass (p.open)
   const want = !ref && (race || hb > (q.solo ? 0.15 : 0.45) || p.bk && sp > 5 && !p.open && !(pk.c && dp < 9)) && !act && !K && !mine && !due ? 1 : 0; if (want !== q.solo) { q.soloT += D; if (q.soloT > (want ? hb > 0.15 ? 0.03 : 0.35 : 0.08)) { q.solo = want; q.soloT = 0; } } else q.soloT = 0; const pt = ref ? clamp(E('pt', p.point ? 1 : 0, 9), 0, 1) : 0; /* a referee's arm, straight out at what he points to */ q.one = clamp(E('one', Math.max(q.solo, yay, pt, lets), 9), 0, 1);
@@ -247,6 +249,15 @@ function pose(v, p, M, dt) {
 }
 const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]], mixed = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], blend = mix, u0 = (u, F) => rot(-F, u[0], u[1]);
 
+// The stick's lower end, for hand and blade as solve() has them. A real blade lies in the plane of its shaft and is one piece with it, so it points away from him the way the shaft does, only turned a
+// little to cup the puck (TOE), flat on the ice whatever the shaft's angle is; in the air it keeps the angle it is made with. heel: where the middle of the shaft meets it, HEEL.up over its lower edge and HEEL.back
+// behind the place the puck is at. FACE: from the blade to the middle of a puck that lies against it. x: from heel to toe, z: up its face. js/3d/model.js sculpts it to these measures
+const HEEL = { up: 0.11, back: 0.36 }, TOE = 0.1, FACE = 0.21;
+function crook(q, hand, bl) {
+  const d = unit(add(bl, hand, -1)), flat = unit([d[0], d[1], 0]), air = clamp((q.z - 0.12) / 0.3, 0, 1), up = unit(add([0, 0, 1], d, -d[2])), o = unit(add(flat, unit([0, 1, 2].map(i => d[i] * 0.72 + up[i] * 0.69)), air * 3)), p = unit(cross([0, 0, 1], o)), z = cross(o, p), c = Math.cos(TOE), n = -q.hs * Math.sin(TOE), x = [0, 1, 2].map(i => o[i] * c + p[i] * n);
+  return { x, y: cross(z, x), z, heel: add(add(add(bl, x, -HEEL.back), z, HEEL.up), [0, 0, 1], -0.05 * (1 - air)) };
+}
+
 // The joints for a camera that draws him cs times life size, so that both hands hold the stick and the blade is at the puck. An arm that is too short for its
 // place on the shaft slides up it instead of letting go. Elbows point back when the arm hangs, down when it
 // reaches forward, forward when it is overhead, out to the side when it reaches back or straight down to the hip (never up beside the head; not further out where the hand is already out, or it would only go up) or across him, and always a little out: a rule with an answer for every place a hand can be
@@ -254,13 +265,13 @@ function solve(q, cs, loose) {
   const { hip, u, s, hs, T } = q, R = UPPER + FORE - 0.04, sho = sd => add(add(hip, u, 1.27), s, sd * 0.63), reach = (a, h) => { const d = away(a, h); return d > R ? mix(a, h, R / d) : h; }, at = [q.bx / cs, q.by / cs, 0.05 + Math.max(0, q.z) ** 2 * 3.5]; let bl = at;
   let hand = reach(sho(-hs), q.hand); if (!loose && q.yay < 0.3) { // the stick has its length: on the ice the hand gives way, in the air the blade, as nothing ties it to a place there
     const air = clamp((q.z - 0.1) / 0.3, 0, 1), d = away(hand, at), far = Math.max(d, 3.5); bl = mix(at, mix(hand, at, far / d), air); const e = away(hand, bl), m = clamp(e, lerp(2.85, 0, air), 4.75); if (e !== m) hand = reach(sho(-hs), mix(bl, hand, m / e)); }
-  let l = away(hand, bl), near; const a = sho(hs), on = t => mix(hand, bl, t / l), foot = () => near = dot(add(a, hand, -1), add(bl, hand, -1)) / l; foot();
-  if (!loose && q.one < 0.02 && near < l * 0.95) { const o = on(near), g = away(a, o) - R; if (g > 0) { hand = reach(sho(-hs), add(hand, unit(add(a, o, -1)), g * l / (l - near) * 1.05)); l = away(hand, bl); foot(); } } // the lower arm does not get to the shaft anywhere: the top hand brings it closer
+  let foot = loose ? null : crook(q, hand, bl), end = loose ? bl : foot.heel, l = away(hand, end), near; const a = sho(hs), on = t => mix(hand, end, t / l), closest = () => near = dot(add(a, hand, -1), add(end, hand, -1)) / l; closest();
+  if (!loose && q.one < 0.02 && near < l * 0.95) { const o = on(near), g = away(a, o) - R; if (g > 0) { hand = reach(sho(-hs), add(hand, unit(add(a, o, -1)), g * l / (l - near) * 1.05)); foot = crook(q, hand, bl); end = foot.heel; l = away(hand, end); closest(); } } // the lower arm does not get to the shaft anywhere: the top hand brings it closer
   const w2 = R * R - away(a, on(near)) ** 2, w = w2 > 0 ? Math.sqrt(w2) - 0.005 : 0, t = Math.max(0.32, clamp(Math.min(q.grip, l * 0.6), near - w, near + w)); /* the stretch of the shaft that arm reaches */ const O = q.hold, free = O ? mix(q.free, [O.x / cs + 0.3, O.y / cs, O.z + 0.06], O.w) : q.free, low = reach(a, mix(on(t), free, q.one));
   const hang = (sd, h) => { const a = sho(sd), d = unit([h[0] - a[0], h[1] - a[1], h[2] - a[2]]), c = Math.cos(T), n = Math.sin(T), on = d[0] * c + d[1] * n, under = loose ? 0 : clamp(0.5 - on * 3.3, 0, 1.5), o = loose ? 0 : sd * (under * clamp(1 - 2.2 * sd * (c * d[1] - n * d[0]), 0, 1) + 0.8 * Math.max(0, -sd * dot(d, s))); return add([c * d[2] - n * o, n * d[2] + c * o, Math.min(-on - 0.25, 0.05) - 0.8 * Math.min(1, under)], s, sd * 0.35); }, elbow = (sd, h) => bend(sho(sd), h, UPPER, FORE, q.poles ? q.poles[sd === hs ? 1 : 0] : hang(sd, h)), wide = rot(q.py, 0, 1), legs = [0, 1].map(i => {
     const sd = i ? -1 : 1, F = q.ft[i], n = Math.cos(F[2]), o = Math.sin(F[2]), an = [F[5] - n * 0.14 - n * Math.sin(F[4]) * 0.32, F[6] - o * 0.14 - o * Math.sin(F[4]) * 0.32, F[3] + ANKLE + 0.12 + Math.sin(F[4]) * 0.3], h = [hip[0] + wide[0] * 0.31 * sd, hip[1] + wide[1] * 0.31 * sd, hip[2] - 0.02], w = rot(q.py + clamp(angDiff(F[2], q.py), -0.8, 0.8) * 0.45, 1, sd * 0.16);
     let kn = bend(h, an, THIGH, SHIN, q.lie ? mix([w[0], w[1], 0.12], [q.f[0] + Math.cos(q.py) * 0.35, q.f[1] + Math.sin(q.py) * 0.35, q.f[2]], q.lie) : [w[0], w[1], 0.12]); if (q.lie) kn = [kn[0], kn[1], Math.max(kn[2], 0.3 * q.lie)]; if (q.kn > 0 && sd === hs) kn = mix(kn, [q.kx[0] / S, q.kx[1] / S, 0.26], q.kn); return { sd, h, kn, an, F }; });
-  return { bl, hand, low, t, sho, hang, top: elbow(-hs, hand), under: elbow(hs, low), legs, on: away(low, on(t)) < 0.05 };
+  return { bl, foot, hand, low, t, sho, hang, top: elbow(-hs, hand), under: elbow(hs, low), legs, on: away(low, on(t)) < 0.05 };
 }
 
 // ---------- drawing ----------
@@ -344,12 +355,13 @@ class Painter {
   }
 
   // a bent shaft, tape at the knob, and the blade with its curve
-  stick(q, hand, blade) {
-    if (this.K.zebra) return; const g = this.g, G = this.c.gear(this.p), P = this.c.P, hs = q.hs, d = unit([blade[0] - hand[0], blade[1] - hand[1], blade[2] - hand[2]]), heel = add(add(blade, d, -0.22), [0, 0, 0.04]), butt = add(hand, d, -0.42), z = blade[2];
+  stick(q, hand, blade, foot) {
+    if (this.K.zebra) return; const g = this.g, G = this.c.gear(this.p), P = this.c.P, hs = q.hs, heel = foot.heel, d = unit(add(heel, hand, -1)), butt = add(hand, d, -0.42);
     const bow = t => { const o = mix(butt, heel, t), b = 4 * t * (1 - t) * 0.62; return [o[0] + q.fx[0] * b, o[1] + q.fx[1] * b, o[2]]; }, run = (a, b, w, c) => { g.beginPath(); let s = 0; for (let i = 0; i <= 6; i++) { const o = P(...bow(lerp(a, b, i / 6))); s += o[2] / 7; g.lineTo(o[0], o[1]); } g.strokeStyle = c; g.lineWidth = w * s; g.stroke(); };
-    g.lineCap = 'butt'; g.lineJoin = 'round'; run(0, 1, 0.115, 'rgba(8,10,14,.55)'); run(0, 1, 0.076, G.shaft); run(0.5, 0.86, 0.042, G.brand); run(0, 1, 0.017, 'rgba(255,255,255,.4)'); run(0, 0.09, 0.115, '#f1f4f5'); g.lineCap = 'round';
-    const a = Math.atan2(d[1], d[0]), b = a - hs * 0.42, B = (t, h) => { const c = b - hs * t * 0.38, w = 0.98 * t; return [heel[0] + Math.cos(a) * 0.16 + Math.cos(c) * w, heel[1] + Math.sin(a) * 0.16 + Math.sin(c) * w, z + h]; };
-    this.poly([[heel[0], heel[1], z], B(0.3, 0), B(0.65, 0), B(0.92, 0.02), B(1, 0.12), B(0.93, 0.24), B(0.6, 0.25), B(0.25, 0.27), [heel[0], heel[1], z + 0.34]], G.tape, ['rgba(8,10,14,.75)', 0.085]); // and how it is taped: see HockeyView.gear
+    g.lineCap = 'butt'; g.lineJoin = 'round'; run(0, 1, 0.125, 'rgba(8,10,14,.55)'); run(0, 1, 0.088, G.shaft); run(0.5, 0.86, 0.048, G.brand); run(0, 1, 0.019, 'rgba(255,255,255,.4)'); run(0, 0.09, 0.115, '#f1f4f5'); g.lineCap = 'round';
+    // the blade, from the heel (0) to the toe (1) and h over its lower edge, curved for his hand; where it leaves the shaft its two edges run into those of the shaft
+    const B = (t, h) => { const o = add(add(heel, foot.x, 0.98 * t), foot.z, h - 0.11), c = -hs * 0.08 * t * t; return add(o, foot.y, c); }, up = add(foot.z, d, -dot(foot.z, d)), N = (k, w) => add(add(heel, d, -k), up, w);
+    this.poly([N(0.3, -0.05), N(0.02, -0.06), B(0.16, 0.005), B(0.35, 0), B(0.65, 0.005), B(0.92, 0.025), B(1, 0.12), B(0.93, 0.23), B(0.6, 0.245), B(0.3, 0.21), B(0.14, 0.19), N(0.08, 0.06), N(0.3, 0.05)], G.tape, ['rgba(8,10,14,.75)', 0.07]); // and how it is taped: see HockeyView.gear
     { const j = G.job, W = '#f1f3f4', toe = (t0, col) => this.poly([B(t0, 0), B((t0 + 0.92) / 2, 0), B(0.92, 0.02), B(1, 0.12), B(0.93, 0.24), B((t0 + 0.93) / 2, 0.25), B(t0, 0.26)], col), strip = (a, b) => this.poly([B(a, 0.085), B((a + b) / 2, 0.08), B(b, 0.085), B(b, 0.175), B((a + b) / 2, 0.175), B(a, 0.18)], W), turns = (t0, n, col) => { for (let i = 0; i < n; i++) { const t = t0 + (0.9 - t0) * (i + 0.5) / n; this.line(B(t, 0.02), B(t + 0.035, 0.24), 0.024, col); } }, near = this.c.s <= 1.5, DK = 'rgba(20,28,38,.5)', LT = 'rgba(255,255,255,.3)';
       if (j === 1) strip(0.14, 0.9); else if (j === 2) { toe(0.52, W); turns(0.52, near ? 5 : 2, DK); } else if (j === 5) { toe(0.6, W); turns(0.6, near ? 4 : 2, DK); strip(0.12, 0.56); } else if (j === 4) { turns(0.36, near ? 5 : 3, 'rgba(255,255,255,.7)'); if (near) this.line(B(0.5, 0.02), B(0.72, 0.24), 0.024, 'rgba(255,255,255,.7)'); } else if (j === 3) { turns(0.1, near ? 7 : 3, DK); if (near) for (const [a, b, h] of [[0.2, 0.34, 0.1], [0.42, 0.6, 0.17], [0.55, 0.8, 0.08], [0.7, 0.85, 0.2]]) this.line(B(a, h), B(b, h + 0.03), 0.045, 'rgba(20,22,26,.6)'); } else turns(0.1, near ? 7 : 3, j === 6 ? DK : LT); }
   }
@@ -374,7 +386,7 @@ class Painter {
       put(mix(a, e, 0.4), () => { this.limb(a, e, 0.335, 0.26, K.body, K.zebra ? [[0.25, 0.1, '#1a1d22'], [0.55, 0.1, '#1a1d22'], [0.85, 0.1, '#1a1d22']].concat(K.arm ? [[0.68, 0.26, K.arm]] : []) : null); }, -0.12);
       put(mix(e, h, 0.6), () => { this.limb(e, w, 0.26, 0.205, K.body, K.zebra ? [[0.3, 0.1, '#1a1d22'], [0.7, 0.1, '#1a1d22']] : bands(Q.arm, 0.3, 0.7)); if (K.zebra) { this.limb(w, ex, 0.12, 0.13, K.glove); return; } this.limb(mix(e, h, 0.7), ex, 0.232, 0.185, K.glove, [[0.1, 0.09, K.trim], [0.6, 0.03, '#0c0e11'], [0.8, 0.03, '#0c0e11']]); }, -0.2);
     };
-    arm(-hs, hand, J.top); arm(hs, low, J.under); put(mix(hand, bl, 0.35), () => this.stick(q, hand, bl), Math.max(0, Math.max(this.far(hand), this.far(low)) - this.far(mix(hand, bl, 0.35))) - 0.15);
+    arm(-hs, hand, J.top); arm(hs, low, J.under); put(mix(hand, bl, 0.35), () => this.stick(q, hand, bl, J.foot), Math.max(0, Math.max(this.far(hand), this.far(low)) - this.far(mix(hand, bl, 0.35))) - 0.15);
     for (const [, fn] of L.sort((a, b) => b[0] - a[0])) fn();
   }
 }
