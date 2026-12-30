@@ -22,7 +22,7 @@ const { chromium } = require('./classic'), path = require('path');
     for (const e of [1, -1]) { await p.evaluate(r => { __k.opts.rep = r; }, e > 0 ? 1 : 0); await p.evaluate(e => { __k.M.goal(e); }, e); g[e > 0 ? 0 : 1]++; await p.waitForTimeout(100); await next('goal ' + (e > 0 ? 'for' : 'against')); }
     ok(id + 'all the faceoffs were won', /^[1-9]\d*-0$/.test(await won()), await won());
     // out of it and into a normal game
-    await p.tap('#pause'); await p.tap('#quit'); await p.waitForTimeout(200); await p.tap('#play'); await p.waitForTimeout(400); s = await is(); ok(id + 'a quick game is a normal game', s.n.join() === '5,5' && s.y === 0 && /^0 0 1st \d:\d\d$/.test(s.bug) && await p.evaluate(() => __k.M.foulRate > 0 && __k.M.wins < 0), s); ok(id + 'no errors', !errs.length, errs); await c.close();
+    await p.tap('#pause'); await p.tap('#quit'); await p.waitForTimeout(200); await p.tap('#quick-b'); await p.tap('#play'); await p.waitForTimeout(400); s = await is(); ok(id + 'a quick game is a normal game', s.n.join() === '5,5' && s.y === 0 && /^0 0 1st \d:\d\d$/.test(s.bug) && await p.evaluate(() => __k.M.foulRate > 0 && __k.M.wins < 0), s); ok(id + 'no errors', !errs.length, errs); await c.close();
   }));
   await b.close(); if (bad) { console.log(bad + ' BAD'); process.exit(1); }
 })();

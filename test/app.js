@@ -15,7 +15,7 @@ srv.listen(0, async () => {
   const put = (f, s) => fs.writeFileSync(path.join(site, f), s), main = fs.readFileSync(path.join(site, 'js/main.js'), 'utf8'), ask = p => p.evaluate(async () => (await navigator.serviceWorker.ready).active.postMessage({}));
   const a = await open(); await a.waitForTimeout(1500);
 
-  down = true; await a.reload(); await a.waitForTimeout(500); ok('opens with no connection', await a.isVisible('#menu')); await a.tap('#play'); await a.waitForTimeout(600); ok('and plays', await a.evaluate(() => __k.mode === 'play')); down = false;
+  down = true; await a.reload(); await a.waitForTimeout(500); ok('opens with no connection', await a.isVisible('#menu')); await a.tap('#quick-b'); await a.tap('#play'); await a.waitForTimeout(600); ok('and plays', await a.evaluate(() => __k.mode === 'play')); down = false;
   put('js/main.js', main + '\nwindow.TESTV = 1;'); await ask(a); await a.waitForTimeout(1500); ok('an update does not cut into a game', await ver(a) === 0 && await a.evaluate(() => __k.mode === 'play'));
   await a.tap('#pause'); await Promise.all([a.waitForEvent('load'), a.tap('#quit')]); ok('it comes in at the menu', await ver(a) === 1);
   put('js/main.js', main + '\nwindow.TESTV = 2;'); await Promise.all([a.waitForEvent('load'), ask(a)]); ok('at once when already there', await ver(a) === 2);
@@ -36,6 +36,6 @@ srv.listen(0, async () => {
 
   // the insets of an iPhone, upright and on its side
   for (const [n, w, h, i] of [['upright', 390, 760, { top: 0, bottom: 34, left: 0, right: 0 }], ['sideways', 844, 390, { top: 0, bottom: 21, left: 59, right: 59 }]]) { const p = await open(); await p.setViewportSize({ width: w, height: h }); const s = await p.context().newCDPSession(p); try { await s.send('Emulation.setSafeAreaInsetsOverride', { insets: i }); } catch (e) { console.log('no insets in this browser:', e.message); }
-    await p.screenshot({ path: `test/app_menu_${n}.png` }); await p.tap('#play'); await p.waitForTimeout(2500); const box = await p.locator('#shoot').boundingBox(); ok(`${n}: Shoot clear of the edges`, box.y + box.height <= h - i.bottom + 1 && box.x + box.width <= w - i.right + 1); await p.screenshot({ path: `test/app_play_${n}.png` }); }
+    await p.screenshot({ path: `test/app_menu_${n}.png` }); await p.tap('#quick-b'); await p.tap('#play'); await p.waitForTimeout(2500); const box = await p.locator('#shoot').boundingBox(); ok(`${n}: Shoot clear of the edges`, box.y + box.height <= h - i.bottom + 1 && box.x + box.width <= w - i.right + 1); await p.screenshot({ path: `test/app_play_${n}.png` }); }
   ok('no errors ' + errs, !errs.length); await b.close(); srv.close(); fs.rmSync(tmp, { recursive: true }); process.exit(bad ? 1 : 0);
 });
