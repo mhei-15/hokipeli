@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Round 90: "They stand like hockey players from the front too", on `claude/round-90`, since 30 Dec 2026, 11:38 UTC.
+Nobody. Last round: 90.
 
 The critic's last round was 82, the next is 92, then every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
 
