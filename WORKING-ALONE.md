@@ -77,9 +77,9 @@ Short enough to read on a phone in a minute:
 - questions only for level C, three at most, each with a recommendation. They are in the backlog too, under "Needs a decision", and no round waits for them
 - what could not be checked
 
-## Every fifth round: a critic
+## Every tenth round: a critic
 
-Every fifth round, and whenever "Next" is empty, builds nothing. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with `VISION.md` first, then with real hockey and `CLAUDE.md`. It adds at most five findings to "Found by the critic", those that stand most in the way of the vision first, each with a picture or a number. Findings of level A and B may be taken from there once "Next" is empty, and A at any time. C findings go to "Needs a decision".
+Every tenth round (every fifth until 30 Dec 2026), and whenever "Next" is empty, builds nothing. It watches games in 3D, looks at strips of real play, runs the slower measurements, and compares it all with `VISION.md` first, then with real hockey and `CLAUDE.md`. It adds at most five findings to "Found by the critic", those that stand most in the way of the vision first, each with a picture or a number. Findings of level A and B may be taken from there once "Next" is empty, and A at any time. C findings go to "Needs a decision".
 
 ## What a session cannot judge
 
