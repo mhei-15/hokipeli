@@ -5,3 +5,5 @@ gfx | FAIL back to the season | its clock is made up, and the guard against taps
 gfx | FAIL and a whole game in it | its bot does not press the button between periods (before round 71)
 climb | BAD  builder: in 30 to 60 games | by chance: he takes 60 on average (docs/career.md)
 climb | BAD  borrowing wisely | by chance with 200 careers (docs/career.md)
+turn | BAD  all of it was seen | by chance of the seed: since 30 Dec 2026 the game of seed 8 has no delayed icing. So it is with about one seed in seven, before that day too (BACKLOG.md, "To be checked")
+pan 14 50 | BAD: more than one pass in thirty to somebody unseen: middle | by chance: it lies at the very edge, 3.3% before and 3.5% after 30 Dec 2026 (294 games each, give or take 0.35), and which side of it depends on the seeds (BACKLOG.md, "To be checked")
