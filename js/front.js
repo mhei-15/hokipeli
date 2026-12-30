@@ -1,44 +1,38 @@
-// The front page: what to play next. A puck in a groove chooses between ReelSeason, the career and a quick game, and under it is the next game of that, ready to
-// start with one tap. What there is to show and what the button does ReelSeason and the career say themselves (front() in reel-ui.js and climb-ui.js); here is only
-// which of them is up, and the settings, which lie in the same place so that nothing moves.
+// The front page, a list of the ways to play, and the page of a quick game: the two clubs, how hard and how long. What the clubs are is in quick.js.
 (function (root) {
 'use strict';
-const $ = id => document.getElementById(id), Look = root.HockeyLook, CALM = 450; // ms in which a career's button does nothing yet after it has changed: a tap that was meant for what was there before must not pay for a trip
+const $ = id => document.getElementById(id), Look = root.HockeyLook, Q = root.HockeyQuick, esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const CROSS = '<button data-do="exit" class="x" aria-label="Back"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>';
 
 class Front {
-  // o: store, office, climber, reel, quick() starts a quick game, club() puts the person's club on, team() the career's, fit() after the page has changed its height
+  // o: store, reel, mine() the three letters of the person's own club, theme(club), screen(id), play() starts a quick game, anew() two others play behind the page
   constructor(o) {
-    Object.assign(this, o, { way: '', set: false, touched: false, turned: -1e9 }); for (const k of ['pointerdown', 'click']) $('menu').addEventListener(k, () => { this.touched = true; });
-    $('way').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== this.way) this.turn(b.dataset.v); });
-    $('next').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) this.climber.act('ask', { t: b.dataset.t }); });
-    $('play').onclick = () => { if (this.now.go && !(performance.now() - (this.dear ? this.at : this.turned) < CALM)) this.now.go(); };
-    $('set-b').onclick = () => this.settings();
+    Object.assign(this, o, { side: 0, nhl: false }); const kept = o.store.get('quick', '').split(' '); this.kept = kept.length === 2 && kept[0] !== kept[1] && kept.every(Q.club) ? kept : null;
+    $('quick-b').onclick = () => this.quick(); $('play').onclick = () => { this.keep(this.pair); this.play(); };
+    document.querySelector('.duo-b').onclick = e => { const b = e.target.closest('button'); if (b) this.pick(+b.dataset.side); };
+    $('pick').onclick = e => { const b = e.target.closest('[data-do]'); if (!b) return; const { do: k, v } = b.dataset; if (k === 'club') this.take(v); if (k === 'exit') this.quick(); if (k === 'way') { const was = Look.at($('pick').querySelector('.seg')); this.nhl = !!+v; this.list(); Look.slide($('pick').querySelector('.seg'), was); } };
   }
-  settings() { this.set = !this.set; this.show(); }
-  turn(way) { const was = Look.at($('way')); this.way = way; this.set = false; if (way !== 'quick') this.store.set('front', way); this.show(); Look.slide($('way'), was); }
-  // A save that is damaged must not keep the whole game from opening
-  ask(o) { try { return o.front(); } catch (e) { setTimeout(() => { throw e; }); return { say: 'Something is wrong with this save.', html: '', label: 'Open it', go: () => o.hooks.open() }; } }
-  match() { try { return this.way === 'reel' && this.reel.S ? this.reel.match() : null; } catch (e) { return null; } } // who plays behind the page
-  // What it opens on: ReelSeason when a game waits there, else that or the career, whichever was up last. A quick game stays up while the page is open, and is what somebody finds who has begun neither.
-  // Whoever has only a season of his own finds ReelSeason, which has taken its place; so the word that was kept for it still counts
-  pick() {
-    if (this.way === 'quick') return; const has = { reel: this.reel.S || this.office.S, career: this.climber.S }, was = this.store.get('front', ''), last = this.way || (was === 'season' ? 'reel' : was); // one that was chosen but not begun stays up too
-    this.way = this.way || (this.reel.waiting ? 'reel' : has[last] ? last : has.reel ? 'reel' : has.career ? 'career' : 'quick');
+  // the clubs of a quick game, the person's first: those of last time, or his own against any other of the Liiga
+  // Until some are kept, whose they are is asked again only at the front page: a save may arrive while the page of the quick game shows them
+  get pair() { if (this.kept) return this.kept; if (this.guess) return this.guess; const a = this.mine(), L = Q.CLUBS.filter(c => !c.nhl && c.k !== a); this.dice = this.dice === undefined ? Math.floor(Math.random() * L.length) : this.dice; return this.guess = [a, L[this.dice].k]; }
+  keep(P) { this.kept = P; this.store.set('quick', P.join(' ')); }
+  // the two teams, and whose rink it is: of a quick game, or behind the front page of the third period that waits in ReelSeason
+  match(quick) { let m = null; if (!quick && $('quick').hidden && $('pick').hidden) try { m = this.reel.match(); } catch (e) { /* a save that is damaged must not keep the whole game from opening */ } if (m) return m; const [a, b] = this.pair, home = Q.def(a); return { teams: [home, Q.def(b, true)], crest: home }; }
+
+  // the front page: a red lamp when a third period waits, or was begun
+  show() { this.guess = null; let on = false; try { on = this.reel.waiting; } catch (e) { setTimeout(() => { throw e; }); } $('lamp').toggleAttribute('hidden', !on); }
+
+  quick() {
+    const T = this.match(true).teams; this.theme(T[0]); [...document.querySelector('.duo-b').children].forEach((b, i) => { b.innerHTML = `${Look.sweater(T[i].kit, T[i].short)}<span>${esc(T[i].name)}</span>`; }); this.screen('quick');
   }
-  open() { this.set = false; this.pick(); this.show(); }
-  // The saves come from the artifact's store a moment after the page: whoever has not touched anything by then finds his season or career up
-  arrived() { if (this.way === 'quick' && !this.touched) this.way = ''; this.pick(); this.show(); }
-  // something new from liiga.fi: a game that waits comes up by itself, unless somebody has begun to choose
-  news() { if (this.way !== 'reel' && this.reel.waiting && !this.touched) { this.way = 'reel'; this.turned = performance.now(); /* a tap that was meant for what was there before does nothing */ } if (this.way === 'reel' && !this.set) this.show(); }
-  show() {
-    const w = this.way, quick = w === 'quick', set = quick || this.set; // a career has none: its leagues say how long a game is, and who comes how hard
-    for (const b of $('way').children) b.setAttribute('aria-pressed', b.dataset.v === w);
-    w === 'career' && this.climber.S ? this.team() : this.club();
-    this.dear = w === 'career' && !!this.climber.S; this.at = performance.now(); const n = this.now = quick ? { say: '<b>Tap a teammate</b> to pass, <b>the net</b> to shoot.', label: 'Play', go: this.quick } : this.ask(w === 'reel' ? this.reel : this.climber);
-    $('say').innerHTML = n.say; $('next').innerHTML = set ? '' : n.html; $('next').hidden = set; $('set').hidden = !set;
-    $('play').textContent = n.label; $('play').hidden = !n.go;
-    $('len').parentElement.hidden = w === 'reel'; /* its third period is always as long */ $('season').hidden = w !== 'reel'; $('climb').hidden = w !== 'career' || !this.climber.S; $('watch').hidden = !quick; $('set-b').hidden = w !== 'reel'; $('set-b').setAttribute('aria-expanded', this.set); this.fit();
+  // the clubs to choose from, for the person (side 0) or for the others
+  pick(side) { this.side = side; this.nhl = Q.club(this.pair[side]).nhl; this.list(); this.screen('pick'); $('pick').scrollTop = 0; }
+  list() {
+    $('pick').innerHTML = `<header class="plain"><div><h2>${this.side ? 'Opponent' : 'Your club'}</h2></div>${CROSS}</header><main><div class="seg" role="group" aria-label="Which league">${['Liiga', 'NHL'].map((n, i) => `<button data-do="way" data-v="${i}" aria-pressed="${!!i === this.nhl}">${n}</button>`).join('')}</div>
+<div class="clubs">${Q.CLUBS.filter(c => c.nhl === this.nhl).map(c => `<button data-do="club" data-v="${c.k}"${c.k === this.pair[this.side] ? ' class="on"' : ''}>${Look.sweater(c.kit, c.k)}${esc(c.name)}</button>`).join('')}</div></main>`;
   }
+  // whoever takes the club of the other side changes places with it: nobody meets himself
+  take(k) { const P = this.pair.slice(), i = this.side, was = P.join(); if (P[1 - i] === k) P[1 - i] = P[i]; P[i] = k; this.keep(P); if (P.join() !== was) this.anew(); this.quick(); }
 }
 root.HockeyFront = Front;
 })(window);

@@ -18,7 +18,7 @@ This file is loaded into every session, so only what everybody needs stands here
 | Breakaways, penalty shots, the shootout (`solo.js`, `shootout.js`, `shotcam.js`) | `docs/duel.md` |
 | How skaters and goalies move and stand (`body.js`, goalies in `render.js`, `CLIPS`) | `docs/bodies.md` |
 | Whatever is drawn on the ice, 3D and classic, sweaters, faces, cameras, replays, speed (`js/3d/`, `render.js`, `side.js`) | `docs/3d.md` |
-| Screens, strip, result, notes, sounds, adverts, the app and its updates (`index.html`, `front.js`, `look.js`, `notes.js`, `audio.js`, `app.js`, `sw.js`) | `docs/screens.md` |
+| Screens, strip, result, notes, sounds, adverts, the app and its updates (`index.html`, `front.js`, `quick.js`, `look.js`, `notes.js`, `audio.js`, `app.js`, `sw.js`) | `docs/screens.md` |
 | The career (`climb.js`, `climb-ui.js`, `goods.js`, `nhl.js`) | `docs/career.md`, and `docs/screens.md` for a new screen |
 | ReelSeason, the real season of a club (`reel.js`, `reel-ui.js`) | `docs/reelseason.md`, and `docs/screens.md` |
 | Logos of one's own (`logos.js`, `logos-ui.js`), and whatever draws a club's name, letters or centre ice | `docs/logos.md` |
@@ -62,7 +62,8 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/climb.js` | `HockeyClimb`: the career, from beer league to beating the All-Stars of a decade: its tables (`TIERS`, `GEAR`, `STARS`, `DEBT`, `TASKS`, `LOAN`), the 24 other teams, who asks for a game, tasks, practice before a game, money, the loan shark, crowd, ladder, stars and their wages. Runs in Node |
 | `js/climb-ui.js` | `HockeyClimber`: the screens of the career, the clock of those who wait, saving |
 | `js/goods.js` | `HockeyGoods`: the pictures of the career's shop, six steps of each kind, drawn as SVG: `picture(kind, step, kit)` |
-| `js/front.js` | `HockeyFront`: the front page. What is chosen in its groove (ReelSeason, career, quick game), and the settings. What to show of ReelSeason or a career, and what its button does, they say themselves: `front()` in `reel-ui.js` and `climb-ui.js` |
+| `js/quick.js` | `HockeyQuick`: the clubs of a quick game, all of the Liiga and the NHL, equally strong on average. Runs in Node |
+| `js/front.js` | `HockeyFront`: the front page with the lamp of ReelSeason, the page of the quick game, and the clubs to pick from |
 | `js/reel.js` | `HockeyReel`: ReelSeason without its page: reading the answers of liiga.fi, which game waits, the table, the match that begins after two periods. Runs in Node |
 | `js/reel-ui.js` | `HockeyReelSeason`: its page, asking liiga.fi, keeping a third period that was begun |
 | `js/logos.js` | `HockeyLogos`: pictures the person has loaded for clubs: which file is whose, taking away a plain ground, keeping them on the phone, handing them to whoever draws a club. Names and cutting run in Node |
