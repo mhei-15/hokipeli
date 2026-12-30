@@ -518,7 +518,7 @@ const reel = new HockeyReelSeason($('reel'), { theme, open: () => { sound.start(
   play: m => { game = m; play(0); if (!m.old) { inter = { p: 3, from: true, up: false }; interval(); hold(); return; } const D = reel.shots(m, level()); if (M.state === 'over' || D) shootout(M, null, D); else if (M.solo && !M.solo.over) { M.free ? free({ on: true }) : alone({ on: true }); if (brk) brk.u = 1; /* down there already */ } hold(); pause(); hudClock(); } });
 // Logos of one's own (logos.js, logos-ui.js). They come from their store a moment after the page, and may change while a match runs behind it
 const logos = new HockeyLogoPage($('logos'), { exit: () => home() });
-Logos.changed = () => { if (!M) return; const [a, b] = M.teams.map(T => T.def); view.dress(view.crest, [a, b]); sign('n0', a); sign('n1', b); shown.legs = ''; if (!$('reel').hidden) reel.fresh(); HockeyLook.fresh(); }; Logos.load();
+Logos.changed = () => { if (!M) return; const [a, b] = M.teams.map(T => T.def); view.dress(view.crest, [a, b]); sign('n0', a); sign('n1', b); shown.legs = ''; if (!$('reel').hidden) reel.fresh(); climber.recrest(); HockeyLook.fresh(); }; Logos.load();
 // The season has left the front page: whoever has one saved is told once where it is
 function tellMoved() { if (office.S && !+store.get('moved', 0) && mode === 'menu' && !$('menu').hidden) { $('mwhat').textContent = `${office.club.name}, season ${+office.S.year}`; screen('moved'); } }
 for (const [id, f] of [['mgo', () => { sound.start(); openOffice(); }], ['mback', () => { store.set('moved', 1); screen('menu'); }]]) $(id).onclick = f;

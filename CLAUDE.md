@@ -21,7 +21,7 @@ This file is loaded into every session, so only what everybody needs stands here
 | Screens, strip, result, notes, sounds, adverts, the app and its updates (`index.html`, `front.js`, `quick.js`, `look.js`, `notes.js`, `audio.js`, `app.js`, `sw.js`) | `docs/screens.md` |
 | The career (`climb.js`, `climb-ui.js`, `goods.js`, `nhl.js`) | `docs/career.md`, and `docs/screens.md` for a new screen |
 | ReelSeason, the real season of a club (`reel.js`, `reel-ui.js`) | `docs/reelseason.md`, and `docs/screens.md` |
-| Logos of one's own (`logos.js`, `logos-ui.js`), and whatever draws a club's name, letters or centre ice | `docs/logos.md` |
+| Logos of one's own and crests (`logos.js`, `logos-ui.js`, `crests.js`), and whatever draws a club's name, letters or centre ice | `docs/logos.md` |
 | The season of one's own, its save, awards and records (`league.js`, `office.js`) | `docs/season.md` |
 | Two people on two phones (`net.js`, `turn.js`, `friend.js`, `relay/`) | `docs/friend.md` |
 
@@ -68,6 +68,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/reel-ui.js` | `HockeyReelSeason`: its page, asking liiga.fi, keeping a third period that was begun |
 | `js/logos.js` | `HockeyLogos`: pictures the person has loaded for clubs: which file is whose, taking away a plain ground, keeping them on the phone, handing them to whoever draws a club. Names and cutting run in Node |
 | `js/logos-ui.js` | `HockeyLogoPage`: their page |
+| `js/crests.js` | `HockeyCrests`: crests of our own, drawn: one for each team of beer league and six for the person's own of the career. `logos.js` hands them out, once there is a logo |
 | `js/look.js` | `HockeyLook`: what the look of the screens needs beyond the styles in `index.html`: a club's sweater, the badge for a rating in the career (`BADGES`), a club's colours for words, the puck that slides to what is chosen |
 | `js/office.js` | Season and manager screens, saving |
 | `js/main.js` | Game loop, input, score strip, goal replays, power play practice |
@@ -120,7 +121,7 @@ Those for everything. Each file in `docs/` has more, for its subject.
 - No slow motion in live play. Goal replays do slow the scoring shot down.
 - Defence is played live, not skipped or simulated.
 - Skating, stick handling and shots should look like the real thing: snapshots, one-timers from one knee, snow on hard stops.
-- The game brings no club logos or marks along, not in tests or pictures for a report either. Centre ice shows the club's name in a design of our own, and the sweaters its three letters, or both the picture the person has loaded for it, which never leaves the phone (`docs/logos.md`).
+- The game brings no club logos or marks along, not in tests or pictures for a report either. Centre ice shows the club's name in a design of our own, and the sweaters its three letters, or both the picture the person has loaded for it, which never leaves the phone. Once there is such a picture, the teams of beer league and the person's own of the career have crests drawn for the game, after no club or company (`docs/logos.md`).
 - Real names and colours for Liiga and the NHL, never logos from the game itself. Companies on the boards are made up.
 - Everybody gets 3D; the classic look is only what a phone falls back to where 3D fails.
 - No vibration: the game is made for iPhones first, where browsers don't offer it.
