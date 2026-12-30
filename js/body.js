@@ -213,7 +213,7 @@ function pose(v, p, M, dt) {
     bl = mixed(bl, at, smooth((C.post - ct) / 0.3)); q.sp.bl = [bl, [0, 0]]; z = lerp(z, at3('blade', 2), w); }
   { const v = out(bl); q.bx = v[0] * S; q.by = v[1] * S; } q.z = E('z', z, K ? 40 : 18); { const f = K ? w * at3('shaft', 1) : act ? wp * 0.2 * Math.exp(-(((at - 0.09) / 0.06) ** 2)) : 0, a = act ? act.a : A; q.fx = [Math.cos(a) * f, Math.sin(a) * f]; } // the shaft bows towards the target as he leans on it
 
-  // ---- hands, from the chest and in the frame of the shoulders. The lower one is on the stick or off it, never in between for long: off only for a hard race or going backwards
+  // ---- hands, from the chest and in the frame of the shoulders. The lower one is on the stick or off it, never in between for long: off only for a hard race or going backwards, but not while he waits for a pass (p.open)
   const want = !ref && (race || hb > (q.solo ? 0.15 : 0.45) || p.bk && sp > 5 && !p.open && !(pk.c && dp < 9)) && !act && !K && !mine && !due ? 1 : 0; if (want !== q.solo) { q.soloT += D; if (q.soloT > (want ? hb > 0.15 ? 0.03 : 0.35 : 0.08)) { q.solo = want; q.soloT = 0; } } else q.soloT = 0; const pt = ref ? clamp(E('pt', p.point ? 1 : 0, 9), 0, 1) : 0; /* a referee's arm, straight out at what he points to */ q.one = clamp(E('one', Math.max(q.solo, yay, pt, lets), 9), 0, 1);
   const inT = v => { const o = rot(-tw, v[0] - H[0] - u0(u, F)[0] * 0.8, v[1] - H[1] - u0(u, F)[1] * 0.8); return o; }, off = inT(bl)[1];
   let th = ref ? [0.42, -hs * 0.5, 0.3] : [0.92 - Math.abs(off) * 0.08, -hs * 0.4 + clamp(off, -2.4, 2.4) * 0.14, 0.2];

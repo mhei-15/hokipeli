@@ -162,7 +162,7 @@ const TIED = { ONE: 0.9, SHOT: 0.6, DOOR: 16, MILD: 0.35 };
 // GUARD: a checker this near, in feet, makes him take the puck to the other side of him: later than elsewhere, as he keeps it on his forehand for the pass. SIDE: how far out on that side, in feet
 const OPEN = { KEEP: 0.7, CHEST: 1.35, SLOW: 0.8, FAST: 0.45, GUARD: 5.5, SIDE: 1 };
 // Ready for the pass. In their zone whoever could be passed to for a shot waits half turned, between the net and the puck (p.open, from ready() in ai.js), and skates to his place sideways or backwards, see wait(). HALF: how much of the way from the net to the puck he turns, FORE, BACK: at most so far on his forehand side and on the other one,
-// in radians, TOP, FAR: over this speed, in ft/s, or with further than this to go, in feet, he only skates forwards, as that is quicker, STAY: how much less he has to turn for it, in radians, before he changes from forwards to backwards. Whether he gets round for a one-timer, see round(): HIT: how far round from the net his hips are to be, in radians, LEAST: how far off that they may be with the puck already there, WIND, RATE: how much further for every second he winds up, and for every second before that.
+// in radians, TOP: over this speed, in ft/s, he skates as everybody does, FAR: with further than this to go, in feet, he skates there forwards, hips half open, STAY: how much less he has to turn for it, in radians, before he changes from forwards to backwards. Whether he gets round for a one-timer, see round(): HIT: how far round from the net his hips are to be, in radians, LEAST: how far off that they may be with the puck already there, WIND, RATE: how much further for every second he winds up, and for every second before that.
 // Whoever does not stops the puck and turns first (p.about), and so does whoever gets a pass and is to shoot at once (SOON, seconds) with his hips more than OFF from where the shot has them (AIM). DONE: near enough to shoot, MOST: and so long after he has got it he shoots anyway, or whoever presses later would shoot sooner, SLOW: how fast he may still skate meanwhile, as a share, SPIN: how fast he turns, in radians a second, LAG: and how long the picture is behind that, in seconds
 const TURN = { HALF: 0.5, FORE: 1, BACK: 0.35, TOP: 16, FAR: 12, STAY: 0.4, HIT: 0.8, LEAST: 0.95, WIND: 3, RATE: 5, SOON: 0.5, OFF: 1.05, AIM: 0.3, DONE: 0.5, MOST: 0.6, SLOW: 0.5, SPIN: 6.5, LAG: 0.12 };
 const TURNED = { ACROSS: [1.75, 1.2], OUT: [1.15, 1.3], BACKHAND: 0.15, SOFT: 0.37, WIDE: 0.1 };
@@ -469,11 +469,11 @@ class Match {
     for (const p of this.players) {
       if (p.fell) { this.down(p, dt); continue; }
       if (W && p.team === W.id && p.pos !== 'G') {
-        const x = p === star ? sgn(p.x || 1) * 31 : star.x, y = p === star ? 68 * W.dir : star.y, dx = x - p.x, dy = y - p.y, d = hyp(dx, dy) || 1, top = p === star ? Math.min(13, d) : d < 5 ? 0 : Math.min(22, 6 + d * 0.8), ac = 22 * dt, ux = clamp(dx / d * top - p.vx, -ac, ac), uy = clamp(dy / d * top - p.vy, -ac, ac), s = hyp(p.vx, p.vy); p.vx += ux; p.vy += uy; p.x += p.vx * dt; p.y += p.vy * dt; p.wind = 0; p.one = p.about = null; p.bk = false; p.brake = Math.max(0, p.brake - dt * 4); p.kneel = Math.max(0, p.kneel - dt); if (p.clip && this.t - p.clip.t0 > 1) p.clip = null;
+        const x = p === star ? sgn(p.x || 1) * 31 : star.x, y = p === star ? 68 * W.dir : star.y, dx = x - p.x, dy = y - p.y, d = hyp(dx, dy) || 1, top = p === star ? Math.min(13, d) : d < 5 ? 0 : Math.min(22, 6 + d * 0.8), ac = 22 * dt, ux = clamp(dx / d * top - p.vx, -ac, ac), uy = clamp(dy / d * top - p.vy, -ac, ac), s = hyp(p.vx, p.vy); p.vx += ux; p.vy += uy; p.x += p.vx * dt; p.y += p.vy * dt; p.wind = 0; p.one = p.about = null; p.open = false; p.bk = false; p.brake = Math.max(0, p.brake - dt * 4); p.kneel = Math.max(0, p.kneel - dt); if (p.clip && this.t - p.clip.t0 > 1) p.clip = null;
         p.pushing += ((top > 5 && s > 2 ? 0.7 : 0) - p.pushing) * Math.min(1, dt * 6); p.stride += dt * 8 * Math.min(1, p.pushing * 2); const k = Math.min(1, dt * 8), wf = s > 3 ? atan2(p.vy, p.vx) : p === star ? p.face : atan2(dy, dx); p.ax += (ux / dt - p.ax) * k; p.ay += (uy / dt - p.ay) * k; if (!p.clip || this.t - p.clip.t0 > 0.35) { p.hip += clamp(angDiff(wf, p.hip), -6 * dt, 6 * dt); p.face += clamp(angDiff(wf, p.face), -6 * dt, 6 * dt); }
         const b = board(p.x, p.y); if (b.d < 1.6) { p.x += b.nx * (1.6 - b.d); p.y += b.ny * (1.6 - b.d); } this.netPush(p); continue;
       }
-      const f = exp(-1.1 * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.brake = Math.max(0, p.brake - dt * 4); p.wind = 0; p.one = p.about = null; p.pushing *= exp(-dt * 5); p.ax *= exp(-dt * 6); p.ay *= exp(-dt * 6); p.wx = p.vx; p.wy = p.vy; p.kneel = Math.max(0, p.kneel - dt);
+      const f = exp(-1.1 * dt); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.brake = Math.max(0, p.brake - dt * 4); p.wind = 0; p.one = p.about = null; p.open = false; p.pushing *= exp(-dt * 5); p.ax *= exp(-dt * 6); p.ay *= exp(-dt * 6); p.wx = p.vx; p.wy = p.vy; p.kneel = Math.max(0, p.kneel - dt);
       p.down = Math.max(0, p.down - dt); if (p.pos === 'G') p.stride += hyp(p.vx, p.vy) * dt * 0.1;
       const b = board(p.x, p.y); if (b.d < 1.6) { p.x += b.nx * (1.6 - b.d); p.y += b.ny * (1.6 - b.d); }
       this.netPush(p);
@@ -531,7 +531,7 @@ class Match {
     let wf, open = null; const C = p.clip && CLIPS[p.clip.k];
     if (mine && p.eyes) { const la = atan2(p.eyes[1] - p.y, p.eyes[0] - p.x), far = b => Math.abs(angDiff(la, va + b)) + OPEN.KEEP * Math.abs(angDiff(p.hip, va + b)); if (s > 2) p.bk = far(Math.PI) < far(0); const on = s > 2 ? va + (p.bk ? Math.PI : 0) : la, r = angDiff(la, on); open = [on + clamp(r, -OPEN.CHEST, OPEN.CHEST), on + clamp(r, -1, 1) * lerp(OPEN.SLOW, OPEN.FAST, clamp((s - 4) / 9, 0, 1))]; }
     else if (mine) p.bk = false;
-    else if (p.open) open = this.wait(p, s, va);
+    else if (p.open && s < TURN.TOP) open = this.wait(p, s, va);
     if (p.about) open = [this.sight(p, 0.45), this.sight(p, TURN.AIM)]; else if (p.one && !this.pucks) open = [this.sight(p, 1.1), this.sight(p, TURN.HIT)]; // he turns to the net, for the shot
     if (C && ct > -C.pre) wf = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn];
     else if (open) wf = open[0];
@@ -561,10 +561,10 @@ class Match {
   sight(p, r) { return atan2(89 * p.T.dir - p.y, -p.x) + (p.a.left ? r : -r); }
   // How far is his body from where a shot has it? By where his hips are seen: in a fast turn that is a moment behind (pose() in body.js)
   off(p) { return Math.abs(angDiff(this.sight(p, TURN.AIM), p.hip - p.hv * TURN.LAG)); }
-  // How somebody waits for a pass he could shoot: [chest, hips]. Between the net and the puck, and with the puck behind him sideways, on his forehand. He skates to his place forwards or backwards, whichever turns him less, with his hips half open, so that the skates still go the way he does
+  // How somebody waits for a pass he could shoot: [chest, hips]. Between the net and the puck, and with the puck behind him sideways, on his forehand. He skates to his place forwards or backwards, whichever turns him less, but forwards when it is far, with his hips half open, so that the skates still go the way he does
   wait(p, s, va) {
     const pk = this.puck, hs = p.a.left ? 1 : -1, n = this.sight(p, 0), k = angDiff(atan2(pk.y - p.y, pk.x - p.x), n) * hs, la = n + hs * (k > 2 || k < -2 ? TURN.FORE : clamp(k * TURN.HALF, -TURN.BACK, TURN.FORE)); if (s < 2) return [la, la];
-    const far = b => Math.abs(angDiff(la, va + b)) + OPEN.KEEP * Math.abs(angDiff(p.hip, va + b)); if (s > TURN.TOP || hyp(p.tx - p.x, p.ty - p.y) > TURN.FAR) p.bk = false; else if (far(p.bk ? 0 : Math.PI) < far(p.bk ? Math.PI : 0) - TURN.STAY) p.bk = !p.bk; const on = va + (p.bk ? Math.PI : 0), r = angDiff(la, on); return [on + clamp(r, -OPEN.CHEST, OPEN.CHEST), on + clamp(r, -1, 1) * lerp(OPEN.SLOW, OPEN.FAST, clamp((s - 4) / 9, 0, 1))];
+    const far = b => Math.abs(angDiff(la, va + b)) + OPEN.KEEP * Math.abs(angDiff(p.hip, va + b)); if (hyp(p.tx - p.x, p.ty - p.y) > TURN.FAR) p.bk = false; else if (far(p.bk ? 0 : Math.PI) < far(p.bk ? Math.PI : 0) - TURN.STAY) p.bk = !p.bk; const on = va + (p.bk ? Math.PI : 0), r = angDiff(la, on); return [on + clamp(r, -OPEN.CHEST, OPEN.CHEST), on + clamp(r, -1, 1) * lerp(OPEN.SLOW, OPEN.FAST, clamp((s - 4) / 9, 0, 1))];
   }
   // Does he get round to a one-timer, with the puck there in eta seconds? Target practice and breakaways know nothing of it
   round(p, eta) { return !!this.pucks || !!this.solo || Math.abs(angDiff(this.sight(p, TURN.HIT), p.hip)) <= TURN.LEAST + TURN.WIND * Math.min(eta, CLIPS.one.pre) + TURN.RATE * Math.max(0, eta - CLIPS.one.pre); }
