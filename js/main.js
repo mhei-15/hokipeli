@@ -528,7 +528,7 @@ function home() { own(); screen('menu'); const now = T => T.map(d => d.short).jo
 // Two quick taps on one spot, of which the first has opened another page: the second was not meant for what has come up there. (The career has its own rule, for what costs something)
 let tapped = null; document.addEventListener('click', e => {
   if (!e.detail) return; const at = e.target.closest('section'), was = tapped; tapped = { t: e.timeStamp, x: e.clientX, y: e.clientY, at };
-  if (was && at && was.at !== at && /^(menu|quick|practice|friend)$/.test(at.id) && e.timeStamp - was.t < 400 && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 45) { e.stopPropagation(); e.preventDefault(); }
+  if (was && at && was.at !== at && /^(menu|quick|pick|practice|friend|reel|office|logos)$/.test(at.id) && e.timeStamp - was.t < 400 && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 45) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 const back = () => game.career ? openCareer() : game.reel ? openReel() : openOffice(); // from a game to where it was chosen
 function own() { const { S, my } = ours(); theme(HockeyLeague.def(S.clubs[my])); }
