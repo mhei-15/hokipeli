@@ -432,7 +432,7 @@ $('rink').addEventListener('pointerdown', e => {
   if (up > -5 && ly > 85 && ly < 98 && Math.abs(x) < 9.5 && !onMate) { const a = x > 1.5 ? 1 : x < -1.5 ? -1 : 0, h = ly > 91 ? 1 : ly < 88.4 ? -1 : 0; shoot(a, h, false, e.pointerId); view.fx.push({ x: a * 2.4, y: 89 * T.dir, z: h > 0 ? 3.3 : h < 0 ? 0.4 : 1.9, t: 0 }); return; }
   // the same man again while the puck is on its way: he shoots first time
   const still = lastTap && M.t - lastTap.t < 1.6 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30, two = second(x, y, still ? lastTap.to : null);
-  const c = M.puck.c, his = still && (two ? two.to === lastTap.to : c === lastTap.to && M.t - c.gotT < 0.5), near = !his && beside(e); // his: tapped twice on the same spot, it means him, wherever he has skated to by then, and not the button beside him
+  const c = M.puck.c, his = still && (two ? two.to === lastTap.to : c === lastTap.to && (M.t - c.gotT < 0.5 || c.about)), near = !his && beside(e); // his: tapped twice on the same spot, it means him, wherever he has skated to by then, and not the button beside him
   if (two && (two.on || !near)) { if (two.on) { shoot(0, 0, two.then, e.pointerId); view.fx.push({ p: two.to, t: 0 }); } return; }
   if (near) { button(e.pointerId, e); return; }
   const r = tap('tapPass', x, y); lastTap = r && r.k === 'pass' ? { x: e.clientX, y: e.clientY, t: M.t, to: r.to } : null; if (r) view.fx.push(r.k === 'space' ? { x: r.pt[0], y: r.pt[1], t: 0 } : { p: r.to, t: 0 });
