@@ -64,7 +64,7 @@ const solo = {
   watch(dt) {
     const pk = this.puck, c = pk.c; let s = this.solo; if (c && !this.duo && this.clear(c) && this.chased(c, dt)) return;
     if (!s) {
-      if (!c || c.pos === 'G' || c.wind > 0 || c.stun > 0 || !c.alone || c.T.offs || this.teams[1 - c.team].out || this.teams[1 - c.team].g.away) { this.freeT = 0; return; }
+      if (!c || c.pos === 'G' || c.wind > 0 || c.about /* that shot is on its way as well */ || c.stun > 0 || !c.alone || c.T.offs || this.teams[1 - c.team].out || this.teams[1 - c.team].g.away) { this.freeT = 0; return; }
       const D = 89 - c.y * c.T.dir; if (D < (c.T.person ? 38 : 44) || D > 74 || Math.abs(c.x) > 30 || this.t - c.gotT < 0.12 || this.teams[1 - c.team].sk.some(o => hyp(o.x - c.x, o.y - c.y) < 7)) { this.freeT = 0; return; }
       if ((this.freeT = (this.freeT || 0) + dt) < 0.2) return; s = this.alone(c); this.emit('solo', { on: true, me: s.me });
     }
