@@ -38,7 +38,7 @@ const easing = s => { let at = 0, k = 0; return dt => { if (dt !== at) { at = dt
 const EASE_ONE = easing(0.04), EASE_AT = easing(0.08), EASE_SPOT = easing(0.22), EASE_LEAN = easing(0.1), EASE_PUSH = easing(0.12), EASE_GLIDE = easing(0.2); // in move()
 const lerp = (a, b, t) => a + (b - a) * t;
 const sgn = v => v < 0 ? -1 : 1;
-const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+const angDiff = (a, b) => { let d = a - b; if (d >= Math.PI * 2 || d <= -Math.PI * 2) d %= Math.PI * 2; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
 // Distance to the boards (positive inside) and the inward normal there.
 function board(x, y) {
@@ -283,10 +283,10 @@ class Match {
       p.tx = -40; p.ty = spot(p); p.urg = 1; p.thru = D > 9; p.rest = false; p.slot = null; p.role = 'line change';
     }
     if (T.subs && !short) { [false, true].forEach((D, k) => { if (T.subs[k] && T.sk.every(p => isD(p) !== D || (D ? T.def.pairs[(T.pair + 1) % T.def.pairs.length] : T.def.lines[(T.line + 1) % T.def.lines.length]).includes(p.a))) { if (D) T.pair++; else T.line++; T.subs[k] = 0; } }); if (!T.subs[0] && !T.subs[1]) T.subs = null; }
-    if (!may) return; const off = T.sk.filter(p => p.sub), ours = T.has && pk.c, deep = (py > SHIFT.DEEP || py > 0 && pk.vy * d > -12) && !ours && !(pk.pass && pk.pass.to && !theirs); if ((theirs || short) && !deep || off.length > (deep && !short ? 2 : 1)) return;
+    const most = SHIFT.LONG + 10 * T.slack; /* without a coach everybody thinks he can stay a little longer */ if (!may || !T.sk.some(p => p.shT >= most && !p.sub && !p.fell)) return; // nobody who could go: the usual case
+    const off = T.sk.filter(p => p.sub), ours = T.has && pk.c, deep = (py > SHIFT.DEEP || py > 0 && pk.vy * d > -12) && !ours && !(pk.pass && pk.pass.to && !theirs); if ((theirs || short) && !deep || off.length > (deep && !short ? 2 : 1)) return;
     const room = ours ? Math.min(...O.sk.map(o => hyp(o.x - pk.x, o.y - pk.y))) : 0, worn = T.sk.some(p => p.shT > SHIFT.WORN) ? 5 : 0, regroup = ours && py < -20 && room > SHIFT.FREE + 6 - worn, up = ours && py >= -20 && py < 25 && room > SHIFT.FREE - worn; if (!deep && !regroup && !up) return;
-    let pick = null, best = SHIFT.LONG + 10 * T.slack; /* without a coach everybody thinks he can stay a little longer */ if (!T.sk.some(p => p.shT >= best && !p.sub && !p.fell)) return; // nobody who could go: the usual case
-    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.flatMap(p => [p.a, p.sub]));
+    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.flatMap(p => [p.a, p.sub])); let pick = null, best = most;
     for (const p of T.sk) {
       const a = this.nextUp(T, p), D = far(p); if (p === near || deep && (p === T.press || p === T.chaser) || p.sub || p.fell || !a || on.has(a) || !this.fresher(T, a, p.shT) || p.shT < best || this.t < (p.subT || 0)) continue;
       if (deep ? D > Math.min(SHIFT.FAR, safe - (p.shT > SHIFT.WORN ? 2 : 8)) : up ? D > SHIFT.QUICK + clamp((p.shT - 30) * 1.2, 0, 24) || p.y * d > py + (p.shT > SHIFT.WORN ? 4 : -4) : D > 72) continue; // on the way up the ice only somebody behind the play who is at the bench in a moment
@@ -313,7 +313,8 @@ class Match {
 
   // how tired somebody still is who comes on now. T.rest: everybody who has played in this period, how tired he was when he was last out, and when that was
   fresher(T, a, than) { return this.unrested(T, a) <= than - TIRED.FRESH; }
-  unrested(T, a) { const r = T.rest.find(r => r.a === a); return r ? Math.max(0, r.w - (this.t - r.t) * TIRED.REST) : 0; }
+  rested(T, a) { for (const r of T.rest) if (r.a === a) return r; return null; }
+  unrested(T, a) { const r = this.rested(T, a); return r ? Math.max(0, r.w - (this.t - r.t) * TIRED.REST) : 0; }
 
   // someone joins a live game: from the box, or over the boards as the extra attacker
   join(T, x, y, a) {
@@ -459,9 +460,9 @@ class Match {
       else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = T.pair = 0; T.subs = null; T.pin = 0; T.rest = []; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); if (this.delayed) this.book(); /* a foul still waiting for the whistle is called at the horn: the next period begins a man short */ }
       this.delayed = null; return;
     }
-    for (const T of this.teams) { T.lineT = 0; T.pin = pk.y * T.dir < -25 ? T.pin + dt : 0; const stuck = T.pin && !T.has && this.wears(T) ? TIRED.STUCK * Math.min(1, T.pin / TIRED.SOON) : 0; for (const p of T.sk) { p.shT += dt * ((T.hunt ? 1.7 : 1) /* pressing wears a line out */ + stuck); if (this.period > 3) p.shT = Math.min(p.shT, TIRED.HEAVY[0]); T.lineT += p.shT / T.sk.length; const r = T.rest.find(r => r.a === p.a); if (r) { r.w = p.shT; r.t = this.t; } else T.rest.push({ a: p.a, w: p.shT, t: this.t }); } T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
+    for (const T of this.teams) { T.lineT = 0; T.pin = pk.y * T.dir < -25 ? T.pin + dt : 0; const stuck = T.pin && !T.has && this.wears(T) ? TIRED.STUCK * Math.min(1, T.pin / TIRED.SOON) : 0; for (const p of T.sk) { p.shT += dt * ((T.hunt ? 1.7 : 1) /* pressing wears a line out */ + stuck); if (this.period > 3) p.shT = Math.min(p.shT, TIRED.HEAVY[0]); T.lineT += p.shT / T.sk.length; const r = this.rested(T, p.a); if (r) { r.w = p.shT; r.t = this.t; } else T.rest.push({ a: p.a, w: p.shT, t: this.t }); } T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
-    for (const T of this.teams) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3) this.join(T, 40, 7 * T.dir, b.a); if (!this.teams.some(q => q.box.length)) for (const q of this.teams) this.turns(q); } }
+    for (const T of this.teams) if (T.box.length) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3) this.join(T, 40, 7 * T.dir, b.a); if (!this.teams.some(q => q.box.length)) for (const q of this.teams) this.turns(q); } }
     root.HockeyAI.update(this, dt); if (this.solos) this.watch(dt);
     for (const T of this.teams) this.change(T);
     this.arm();
@@ -632,11 +633,11 @@ class Match {
   fetch(g, P = root.HockeyAI.path(this.puck)) {
     const T = g.T, d = T.dir, AI = root.HockeyAI, out = g.away, spare = out ? 0.7 : 1.1;
     const skate = (x, y) => { let l = hyp(x - g.x, y - g.y); if (segBox(g.x, -g.y * d, x, -y * d, 4.4, 87.2, 94)) l = 1e9; for (const cx of l > 1e8 ? [-6, 6] : []) for (const cy of [-86.4, -95.2]) { const q = hyp(cx - g.x, cy * d - g.y) + hyp(x - cx, y - cy * d) + (segBox(cx, -cy, x, -y * d, 4.4, 87.2, 94) ? 9 : 0) + (segBox(g.x, -g.y * d, cx, -cy, 4.4, 87.2, 94) ? 9 : 0); if (q < l) l = q; } return (out ? 0.1 : 0.3) + Math.max(0, l - 2.5) / 18; };
-    let foe = 9, own = 9; for (const o of this.teams[1 - T.id].sk) foe = Math.min(foe, AI.reach(o, P)[0]); for (const o of T.sk) own = Math.min(own, AI.reach(o, P)[0]);
+    const first = S => { let t = 9; for (const o of S.sk) t = Math.min(t, AI.reach(o, P)[0]); return t; }; // how soon one of them has it
     for (let i = 0; i < P.length; i++) {
       const [x, y, v] = P[i], t = i * 0.1, ly = y * d; if (v > 48 || ly > -62 || Math.abs(x) > (ly < -89 ? 15 : 20)) continue; // the corners are not his
       const s = skate(x, y); if (s > t + (v < 4 ? 9 : 0)) continue; const at = Math.max(s, t);
-      return foe > at + spare && (out || own > at + 0.35) ? [x, y] : null;
+      return first(this.teams[1 - T.id]) > at + spare && (out || first(T) > at + 0.35) ? [x, y] : null;
     }
     return null;
   }
@@ -732,8 +733,8 @@ class Match {
   collide(dt) {
     const P = this.players, pk = this.puck;
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
-      const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, R = a.pos === 'G' || b.pos === 'G' ? 3.7 : 2.7, d2 = dx * dx + dy * dy;
-      if (d2 >= R * R || d2 === 0) continue;
+      const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy; if (d2 >= 3.7 * 3.7) continue; // nearly all of them
+      const R = a.pos === 'G' || b.pos === 'G' ? 3.7 : 2.7; if (d2 >= R * R || d2 === 0) continue;
       const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = R - d, wa = a.pos === 'G' ? 0.1 : b.pos === 'G' ? 0.9 : 0.5;
       a.x -= nx * ov * wa; a.y -= ny * ov * wa; b.x += nx * ov * (1 - wa); b.y += ny * ov * (1 - wa);
       const rv = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
