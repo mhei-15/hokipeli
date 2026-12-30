@@ -19,7 +19,7 @@ It uses what the plan includes and nothing beyond: at the start of each round it
 ## One round
 
 1. Read this file, `VISION.md`, `CLAUDE.md`, and of `BACKLOG.md` "Being worked on" and "Next" down to the item you take, the rest only where that item points to it. Then read the files in `docs/` that `CLAUDE.md` names for your item, whole, before anything is changed. (The critic reads all of the backlog, and `docs/play.md`.) Rounds that change gameplay may follow one another directly, without a wait (since 26 Dec 2026). Look at the branches all the same: if another thread, not an earlier round, is at work on the engine or the AI right now (commits from the last hour that are not on `main`), leave gameplay alone this round. Then look for what is new from the owner: notes from play, in the collection `notes` of the trial page, and issues ("Issues on GitHub"). What they point out goes into the backlog, broken things to the top.
-2. Take the top item of "Next" that may be started. One item a round. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
+2. Take the top item of "Next" that may be started. One item a round; a group that the backlog names is one item. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
 3. Measure or photograph how it is now, before changing anything.
 4. Build it, run the tests it touches, and look at the pictures.
 5. Have it reviewed, as `CLAUDE.md` says.
@@ -59,6 +59,7 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 
 - Merge the latest `main` into the round's branch, run the tests on the result, then merge the branch into `main` as one merge, so that it can be taken out again without the others.
 - Only one item that changes gameplay (`engine.js`, `ai.js`) in a round, measured before and after, so that it is known which one moved the scoring.
+- A group is built part by part, each in commits of its own and tried with its own short test. The long measurements (`balance`, `tricks`, the career) and the review come once, for all parts together. Only if goals for or against have moved by more than 0.2 are the parts measured apart, to find out which one did it. A part that does not meet its "done when" is taken out and goes back into the backlog; the others are released without it.
 - "Take it out": revert that merge on `main`, and write the reason into the file it belongs to in `docs/`, as a design rule, so that it is not tried again.
 - An item that fails its tests or its "done when" is not released, however little is missing.
 
