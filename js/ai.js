@@ -20,7 +20,7 @@ const WORTH = 0.42, FADE = 0.4, LONG = 9, CHANCE = 0.15, AGAIN = 0.25, SHIFT = 0
 const ICE = { FROM: 12, HELD: 10, TOP: 63, DOT: [15, 69], HIGH: 40, BESIDE: 14, LAST: 45, URG: 0.85, MET: 0.8, OUT: 18 }; // a man more and set: whoever has the puck at the point takes the ice in front of him, see walk(). FROM: with nobody so near in front of him he sets off, in feet, HELD: and stops with somebody nearer than this. TOP: how far up he goes, where a shot is worth something. DOT: and where a man on the side goes, with two of theirs in the box. HIGH: where the last man waits meanwhile, BESIDE: and how far to the side of him, in feet, LAST: and with nobody of his further back than this he goes no further himself. URG: how hard he skates. MET: how much less it is worth to the computer to hold on to it once somebody comes at him. OUT: from how far off the men short go right at somebody who has set off, in feet, instead of waiting for him in the lane
 const SHY = [12.5, 7, 2.1, 0.4]; // the same man with a checker near: from this far off he begins to turn his body between that man and the puck, and so near he has, in feet, how far round from him, in radians, and how much further he turns for it to have the puck on his forehand
 const FORE = 0.25; // a man more and set: how far to his forehand side of the middle of his mates he turns his chest, in radians. A pass across his body is a good one, one further out on the side of the puck is not, see TURNED in the engine
-const EVEN = { FROM: 2.3, HOME: 44 }; // set up at even strength, see set(). FROM: so long after the puck came in, in seconds: before that it is a rush. HOME: with a lead to protect the third forward stays this far back
+const EVEN = { FROM: 1.2, HOME: 44 }; // set up at even strength, see set(). FROM: so long after the puck came in, in seconds: before that it is a rush. HOME: with a lead to protect the third forward stays this far back
 const SETTLED = 1.6; // so long after the puck came in, in seconds, the men without it wait for a pass, see ready()
 const WORN = [24, 10, 0.9]; // dump it in and change: from how long the five have been out on average it begins, in seconds, over how many more it grows, and how often at most
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22, LEAD = 20; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit. LEAD: how far ahead he looks, in tenths of a second, for whether whoever is behind him gets to him, see bend()
@@ -145,7 +145,7 @@ const AI = {
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
     T.leadP = lead; T.hunt = false; T.lane = T.also = null;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; if (!pk.shot) p.jump = false; /* while a shot is on its way whoever was coming at the shooter is still that: shotPath() asks when the puck gets to him */ p.look = [pk.x, pk.y]; }
-    if (T.set && !(T.has && py > 25.3 && T.entryT > 1.6)) Plays.over(T.ctx, 'lost'); if (!T.has) T.walk = null;
+    if (T.set && !(T.has && py > 25.3 && T.entryT > EVEN.FROM)) Plays.over(T.ctx, 'lost'); if (!T.has) T.walk = null;
     if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead); if (pk.pass && pk.pass.firm && pk.pass.by.team !== T.id || pk.c && pk.c.team !== T.id && pk.c.wind > 0 && pk.c.fling && pk.c.fling.out) this.retreat(T.ctx);
     this.ready(T.ctx, lead); this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
@@ -280,7 +280,7 @@ const AI = {
 
   // Five on five and set up in there: the plays for even strength (plays.js). True: one is on, and everybody has his place by it
   set(X, lead) {
-    const { M, T, py } = X; if (!(T.sk.length === 5 && X.O.sk.length === 5 && X.up === 0 && py > 30 && T.entryT > EVEN.FROM && lead.pos !== 'G' && !lead.alone && !M.solo)) { if (T.set) Plays.over(X, 'not set up'); return false; }
+    const { M, T, py } = X; if (!(T.sk.length === 5 && X.O.sk.length === 5 && X.up === 0 && py > 28 && T.entryT > EVEN.FROM && lead.pos !== 'G' && !M.solo)) { if (T.set) Plays.over(X, 'not set up'); return false; }
     X.book = Plays.BOOKS.even; const book = Plays.step(X, lead, p => this.free(X, p), assign), S = T.set; if (!book) return false;
     T.cyc = null; for (const r in S.men) { const p = S.men[r]; let z = book[r]; if (p === lead || !z) continue; if (X.push === 0 && r === 'high') z = [z[0] * 0.5, Math.min(z[1], EVEN.HOME), z[2]]; this.support(X, p, z, 1.2, z[2] === 'net front' ? 3 : 2, lead); if (r === 'low' && S.n === 0 && S.k === 'cycle' && hyp(X.me(p).x - X.px, X.me(p).y - py) < 34) T.cyc = p; }
     return true;
