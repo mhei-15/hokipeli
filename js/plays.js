@@ -39,14 +39,14 @@ const PLAYS = {
 // point (the defenceman on the side of the puck), back (the other one), wall (whoever is at the boards on the side of the puck), low (down there beside the net or behind it), high (the third forward).
 // Two always stay above it, so that a lost puck is no rush the other way: when the back goes, the high man takes his place in the same moment. The old cycle, somebody low behind the man on the wall, is the first of them.
 // A place may be a function of where the puck is (below), and with the puck at the boards the low man is below it in every play, also when somebody has skated there with it. risk: not with a lead to protect
-const below = (x, y) => [17, clamp(y + 22, 81, 85)];
+const below = (x, y) => [clamp(x - 5, 17, 29), clamp(y + 21, 79, 84)], above = (x, y) => [clamp(x + 12, 26, 36), clamp(y - 15, 60, 70)], beside = (x, y) => [clamp(x - 16, -4, 16), clamp(y + 2, 54, 70)], outside = (x, y) => [clamp(x + 17, 18, 33), clamp(y + 3, 56, 72)];
 const EVEN = {
   // The cycle: somebody comes in low behind him and gets it back down the wall, he himself loops into the slot, and the third waits on the empty side for the pass across
   cycle: { on: ['point wall', 'back wall', 'high wall', 'low wall', 'hold wall'], late: ['wall low'], ends: ['wall', 'high'], for: free => clamp((free(30, 80) - 3) / 9, 0, 1),
     at: [{ low: below, high: [-20, 63], point: [20, 33], back: [-11, 34], then: { low: 1 } }, { wall: [8, 66], high: [-15, 79], point: [33, 54], back: [2, 36] }] },
   // He turns back up the wall, and one comes close for the bump into the middle
   cut: { on: ['low wall', 'point wall', 'hold wall', 'high wall'], ends: ['high'], for: free => clamp((free(9, 63) - 3) / 9, 0, 1),
-    at: [{ high: [9, 63], low: below, point: [22, 36], back: [-14, 38] }] },
+    at: [{ high: beside, low: below, point: [22, 36], back: [-14, 38] }] },
   // Low, high, low: up to the defenceman, one goes to the net, one stays at the boards for the pass straight back down, and one is on the empty side
   up: { on: ['wall point', 'low point', 'high point', 'back point', 'hold point'], ends: ['high', 'low'], for: () => 0.6,
     at: [{ low: [5, 82, 'net front'], wall: [34, 54], high: [-20, 62], back: [-13, 33] }] },
@@ -58,10 +58,10 @@ const EVEN = {
     at: [{ back: [-14, 76], high: [-7, 40], low: below, wall: [32, 67], point: [18, 35] }] },
   // Round behind the net: one up the wall and one at the far post, so that somebody is open on whichever side he comes out
   round: { on: ['wall low', 'point low', 'high low', 'hold low'], ends: ['high'], for: free => clamp((free(-14, 80) - 3) / 9, 0, 1),
-    at: [{ wall: [17, 67], high: [-14, 80], point: [33, 53], back: [-4, 36] }] },
+    at: [{ wall: above, high: [-12, 83.5], point: [33, 53], back: [-4, 36] }] },
   // Into the middle, and they come at him: that leaves both sides
   wide: { on: ['point high', 'wall high', 'low high', 'back high', 'hold high'], ends: ['low'], for: () => 0.6,
-    at: [{ low: [-16, 78], wall: [27, 70], point: [18, 36], back: [-14, 38] }] }
+    at: [{ low: [18, 83], wall: outside, point: [18, 36], back: [-14, 38] }] }
 };
 const ROLES = ['point', 'near', 'far', 'slot', 'net'], NAME = { point: 'point', slot: 'bumper', net: 'net front' }; // NAME: what the same place is called in umbrella() in ai.js
 
