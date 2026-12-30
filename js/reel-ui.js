@@ -1,4 +1,4 @@
-// ReelSeason on the page: asking liiga.fi, what the front page says, the page of the club, and keeping a third period that was begun. What it goes by is in reel.js.
+// ReelSeason on the page: asking liiga.fi, the page of the club, and keeping a third period that was begun. What it goes by is in reel.js.
 (function (root) {
 'use strict';
 const R = root.HockeyReel, L = root.HockeyLeague, Look = root.HockeyLook, KEY = 'kaukalo.reel', HALF = KEY + '.now', LAST = KEY + '.games', esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -10,7 +10,7 @@ const when = (t, now) => { const n = Math.round((day(t) - day(now)) / R.HOUR / 2
 const CROSS = '<button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>';
 
 class Reel {
-  // hooks: play(game), logos() opens the page of one's own logos, theme(club), open() shows this page, exit(), help(part), season() opens the season of one's own, own() what is saved of it, here() somebody looks at the front page or at this one, changed() something new has come from liiga.fi, ver() which version of the game this is, 0 as long as that is not known, look() finds out
+  // hooks: play(game), theme(club), open() shows this page, exit(), help(part), season() opens the season of one's own, own() what is saved of it, here() somebody looks at the front page or at this one, changed() something new has come from liiga.fi, ver() which version of the game this is, 0 as long as that is not known, look() finds out
   constructor(el, hooks) {
     this.el = el; this.hooks = hooks; this.err = ''; this.fails = 0; this.wait = 0; this.sure = false; this.load();
     const a = get(LAST); this.G = null; this.t = 0; this.two = null; // what liiga.fi said last, when, and the person's own game after two periods: { t, o }
@@ -55,8 +55,8 @@ class Reel {
   get clubs() { return this.list = this.list || L.create(6, 1).clubs; } // the real line-ups, nobody's own
   get club() { return this.S && this.clubs[this.S.my]; }
   sides(g) { const home = g.h === this.S.my, op = home ? g.w : g.h; return { home, teams: [L.def(this.club), L.def(this.clubs[op], true)], crest: L.def(this.clubs[g.h]) }; }
-  // who plays behind the front page
-  match() { const v = this.at, g = v && (v.waits || !v.next ? v.g : v.next); return g ? this.sides(g) : null; }
+  // whoever plays the third that waits: they are behind the front page
+  match() { const v = this.at; return v && v.waits ? this.sides(v.g) : null; }
   async play() {
     if (this.going) return; this.hooks.sound(); /* only a tap may start it */ this.load(); if (this.half && !this.hooks.ver()) { this.going = true; const from = this.el.hidden; try { await this.hooks.look(); } finally { this.going = false; } if (!this.hooks.here() || this.el.hidden !== from) return; this.load(); } // is it still the same version of the game?
     const v = this.at; if (!v || !v.waits) { this.hooks.open(); return; } const g = v.g, m = this.sides(g), h = v.what === 'half' ? this.half : null, o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; if (!h && !o) { this.hooks.open(); this.tick(true); return; }
@@ -83,7 +83,7 @@ class Reel {
     const id = game.reel, g = game.g; if (!this.mine(id)) return; this.sync(); this.S.done[id] = g.h === this.S.my ? [us, them, ot, g.h, g.w] : [them, us, ot, g.h, g.w]; if (!this.save()) { drop(LAST); this.save(); } /* the list can be asked for again */ this.half = null; drop(HALF);
   }
 
-  // ---------- on the front page (front.js) ----------
+  // ---------- the games in words ----------
   vs(g) { return g.h === this.S.my ? `v ${nm(g.w)}` : `at ${nm(g.h)}`; }
   soon(g) { return g ? `Next: ${this.vs(g)}, ${when(g.at, this.now)}` : R.mine(this.S, this.G).every(g => g.end) ? 'The regular season is over.' : 'The next game has no date yet.'; }
   meet(g, more) { const home = g.h === this.S.my; return `<div class="meet">${shirt(this.S.my)}${shirt(home ? g.w : g.h)}${more || ''}</div>`; }
@@ -92,20 +92,12 @@ class Reel {
   own(g) { return g.h === this.S.my ? [g.gh, g.gw, g.ot] : [g.gw, g.gh, g.ot]; }
   stood(h) { const s = R.real({ periodLen: R.PERIOD }, h.clk, 3); return h.per > 3 ? `${dash(h.sc)} in overtime` : `${dash(h.sc)} after ${40 + Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   after(g) { const o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; return o ? g.h === this.S.my ? o.sc : [o.sc[1], o.sc[0]] : null; } // the score after two periods, the person's club first
-  front() {
-    const open = () => this.hooks.open(); if (!this.S) return { say: 'Your club\u2019s real games: the third period is yours.', html: `<div class="rack">${[16, 1, 2, 6, 9].map(shirt).join('')}</div>`, label: 'Pick your club', go: open };
-    const v = this.at; if (!v) return { say: this.trouble || 'Asking liiga.fi for the games', html: `<div class="meet cup">${shirt(this.S.my)}</div>`, label: this.trouble ? 'Try again' : 'See the table', go: this.trouble ? () => this.tick(true) : open };
-    const { g, next, what } = v; if (what === 'half') return { say: `Not finished: ${this.stood(this.half)}, ${this.vs(g)}`, html: this.meet(g), label: 'Go on', go: () => this.play() };
-    if (what === 'ready') { const s = this.after(g); return s ? { say: `${dash(s)} after two periods, ${this.vs(g)}`, html: this.meet(g), label: 'Play the third', go: () => this.play() } : { say: this.trouble || `Two periods are over, ${this.vs(g)}`, html: this.meet(g), label: this.trouble ? 'Try again' : 'See the table', go: this.trouble ? () => this.tick(true) : open }; }
-    if (what === 'on') return { say: 'On now. The third is yours after two periods.', html: this.meet(g), label: 'See the table', go: open }; const T = R.table(this.S, this.G), k = T.findIndex(r => r.i === this.S.my);
-    return { say: `${ord(k + 1)} place. ${this.soon(next)}`, html: g ? this.both(g, what === 'done' ? R.played(this.S, [g])[0].me : null, g.end ? this.own(g) : null) : this.meet(next), label: 'See the table', go: open };
-  }
 
   // ---------- the page ----------
   // the same club again changes nothing, and with another one there is no second go at a game either
   start(i) { this.load(); if (this.S && this.S.my === i) { this.other = this.sure = false; this.show(); this.el.scrollTop = 0; return; } const was = this.S, shut = was ? [...new Set([...was.shut, ...Object.keys(was.done).map(Number), ...(this.half ? [this.half.id] : [])])] : []; this.S = R.create(i, this.G, shut); this.half = null; drop(HALF); this.sure = this.other = false; this.save(); this.hooks.theme(L.def(this.club)); this.show(); this.el.scrollTop = 0; this.tick(); }
   act(k, d) {
-    if (k === 'exit') { this.sure = this.other = false; return this.hooks.exit(); } if (k === 'help') return this.hooks.help('season'); if (k === 'season') return this.hooks.season(); if (k === 'logos') return this.hooks.logos(); if (k === 'start') { if (this.G) this.start(+d.i); return; } if (k === 'play') return this.play();
+    if (k === 'exit') { this.sure = this.other = false; return this.hooks.exit(); } if (k === 'help') return this.hooks.help('season'); if (k === 'season') return this.hooks.season(); if (k === 'start') { if (this.G) this.start(+d.i); return; } if (k === 'play') return this.play();
     if (k === 'again') { this.tick(true); return; } if (k === 'other') this.sure = true; if (k === 'keep') this.sure = false; if (k === 'pick') { this.sure = false; this.other = true; } const y = this.el.scrollTop; this.show(); this.el.scrollTop = k === 'pick' ? 0 : y;
   }
   show() {
@@ -116,7 +108,7 @@ class Reel {
   }
   said() { const t = this.trouble; return t ? `<div class="card" role="status"><p>${t}${this.G ? ` This is how it stood ${when(this.t, this.now)}.` : ''}</p><button class="ghost" data-do="again">Try again</button></div>` : ''; }
   // the season as it was before ReelSeason took its place on the front page
-  season() { const n = this.hooks.own(); return `<button class="ghost" data-do="logos">Club logos</button><h4>A season of your own</h4><p>Line-ups, transfers and playoffs, from the first game on.</p><button class="ghost" data-do="season">${n ? esc(n) : 'Start one'}</button>`; }
+  season() { const n = this.hooks.own(); return `<h4>A season of your own</h4><p>Line-ups, transfers and playoffs, from the first game on.</p><button class="ghost" data-do="season">${n ? esc(n) : 'Start one'}</button>`; }
   game() {
     const { g, next, what } = this.at, line = `<p>${this.soon(next)}</p>`; if (what === 'none') return `<div class="card hero">${next ? this.meet(next) : ''}${line}</div>`; const op = g.h === this.S.my ? g.w : g.h, head = `<p>${date(g.at)}, ${g.h === this.S.my ? 'at home' : 'away'}</p>`;
     if (what === 'done' || what === 'real') return `<div class="card hero">${head}${this.both(g, what === 'done' ? R.played(this.S, [g])[0].me : null, g.end ? this.own(g) : null)}<h3>${mark(op)}${nm(op)}</h3>${line}</div>`;

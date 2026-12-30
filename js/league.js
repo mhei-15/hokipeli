@@ -135,8 +135,9 @@ function white(K) {
 }
 
 // What the match engine needs. Players are copies that remember who they are; chemistry rides along, their history stays behind: goal replays copy the whole match every second.
-function def(club, away) {
-  const slim = p => { const { log, rs, ...q } = p; return q; }, cp = (id, ch) => Object.assign(slim(by(club, id)), { chem: ch / 4 }), K = CLUBS[club.kit].kit;
+// K: what it wears, for a club that is not one of the Liiga (quick.js)
+function def(club, away, K = CLUBS[club.kit].kit) {
+  const slim = p => { const { log, rs, ...q } = p; return q; }, cp = (id, ch) => Object.assign(slim(by(club, id)), { chem: ch / 4 });
   return { name: club.name, short: club.short, tac: club.tac === undefined ? 1 : club.tac, kit: away ? white(K) : K, color: K.ui, dark: K.deep, trim: K.accent || K.trim, lines: club.lines.map(l => { const c = chem(club, l).v; return l.map(i => cp(i, c)); }), pairs: club.pairs.map(l => { const c = chem(club, l).v; return l.map(i => cp(i, c)); }), goalie: slim(goalie(club)) };
 }
 

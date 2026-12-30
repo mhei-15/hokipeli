@@ -5,7 +5,7 @@ const G = root.HockeyLogos, Look = root.HockeyLook, esc = s => String(s).replace
 const CROSS = '<button data-do="exit" class="x" aria-label="Back"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>', SIDE = 40, SHUT = 'Pictures cannot be kept here. Open the game in Safari, or from the home screen.'; // SIDE: so many pictures that fit no club are opened, should somebody pick all his photos
 
 class Page {
-  // hooks: exit() goes back to where one came from
+  // hooks: exit() goes back to the front page
   constructor(el, hooks) {
     this.el = el; this.hooks = hooks; this.job = 0; this.clean(); this.box = root.document.createElement('div'); this.box.hidden = true; el.after(this.box); // the box holds what one picks with, beside the page, which is written anew
     const pick = (o, f) => { const i = Object.assign(root.document.createElement('input'), { type: 'file' }, o); i.addEventListener('change', () => { const L = [...i.files]; i.value = ''; if (L.length) f(L); }); this.box.append(i); return i; }, KIND = 'image/*,.svg';

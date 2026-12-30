@@ -1,6 +1,6 @@
 # Logos of one's own
 
-The game brings no club logos along. Whoever wants them loads pictures of their own, one for each of the 17 clubs of the Liiga and the 32 of the NHL. `logos.js` (which file is whose, cutting, keeping, handing out), `logos-ui.js` (their page, behind "Club logos" on the page of ReelSeason and on the Team page of the career).
+The game brings no club logos along. Whoever wants them loads pictures of their own, one for each of the 17 clubs of the Liiga and the 32 of the NHL. `logos.js` (which file is whose, cutting, keeping, handing out), `logos-ui.js` (their page, behind "Club logos" on the front page).
 
 ## How the code works
 
@@ -14,6 +14,7 @@ The game brings no club logos along. Whoever wants them loads pictures of their 
 
 ## Decided
 
+- The way to their page is on the front page, and nowhere else, so that somebody new finds out that there is such a thing.
 - They stay on the phone, and are never sent anywhere. No real logo in the repository, in tests or in a picture for a report. Those that liiga.fi links to are not fetched or offered.
 - They show beside the clubs and in the table of ReelSeason, on the scoreboard in place of the three letters (over the ice, between periods, and on the screens of the arena), on the result, and at centre ice in place of our own design. Wherever the club plays, in the career too. Not on sweaters. Without one everything is as it was, to the pixel.
 - Each gets a white edge with a thin dark line round it, as on a sticker, so that it can be told from any ground.
