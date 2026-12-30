@@ -36,6 +36,6 @@ The name is written ReelSeason, the real season and a highlight reel in one word
 ## Tests
 
 - `reelseason.js rules` (Node): reading, broken answers, the table against the one of liiga.fi, which game waits, moved and skipped games, how often is asked, the match. The answers are in `test/liiga.json`, so no test needs the net
-- `reelseason.js page [flow|clock|before|closed|shootout|skipped|line|old|once|windows|update|solo|odd|quiet]` (Playwright): from choosing a club to both results in the table, closed at any moment, no second go, two windows, an update in the middle, no line, a season from before. A part takes half a minute at most; run them three or four at a time
+- `reelseason.js page [flow|clock|before|closed|shootout|skipped|line|old|once|windows|update|solo|odd|quiet]` (Playwright): from choosing a club to both results in the table, closed at any moment, no second go, two windows, an update in the middle, no line, a season from before. A part takes half a minute at most; three or four at a time, with a comma between them, as `check.js all` does
 - `reelseason.js now`: asks the real liiga.fi whether it still answers as expected. Run it when something about it seems wrong, not as a habit
 - `screens.js` with `ONLY=reel`: every state of its page on three phones; the lamp on the front page is in `ONLY=menus`
