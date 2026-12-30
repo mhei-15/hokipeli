@@ -490,7 +490,7 @@ class Match {
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' || p.clip.k === 'rim' ? 0.62 : 0.34)) p.clip = null;
     if (p.clip && p.clip.k === 'rim' && p.rim !== pk.sentT && (pk.c || !pk.dump)) p.clip = null; // somebody else has it: up and on
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
-    let max = G.vmax * p.a.speed * (1 - weary(p)) * (mine ? G.carry : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt ? 1.07 : 1);
+    let max = G.vmax * p.a.speed * (1 - weary(p)) * (mine ? (p.driving || p.alone ? 0.92 : G.carry) : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt && !(pk.c && pk.c.team !== p.team && p.y * dir > pk.c.y * dir) ? 1.07 : 1);
     if (p.bk && !p.open) max *= 0.82; /* not on the few feet to where he waits for a pass: he would be late, and somebody was at the back door a tenth less often */ if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.clip && p.clip.k === 'rim') max *= 0.45; if (mine && (p.jam > 0 || p.lean > 0)) max *= 1 - Math.max(JAM.SLOW * clamp(p.jam / 0.8, 0, 1), p.lean || 0); if (p.one) max *= 0.6; if (p.about) max *= TURN.SLOW;
 
     // where to: a settled player drifts in his spot instead of chasing every small change of it
