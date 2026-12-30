@@ -34,12 +34,12 @@ class Night extends root.HockeyTaken {
   // Asked for only while this page is looked at, and a night that is over only once
   tick(force) {
     if (this.asking || document.hidden || !this.hooks.here() || !this.S || this.pick) return; if (!force && this.now < this.wait && this.wait - this.now < 11 * N.MIN) return;
-    const d = this.at.ask; if (d) this.ask(d); else if (!this.asking && this.drawn !== N.last(this.now)) this.fresh(); // a new day, with the page open
+    const d = this.at.ask; if (d) this.ask(d); else if (this.err) { this.err = ''; this.fresh(); } /* nothing is missing any more */ else if (!this.asking && this.drawn !== N.last(this.now)) this.fresh(); // a new day, with the page open
   }
   async ask(d) {
     this.asking = true; const stop = typeof AbortController === 'function' ? new AbortController() : null, t = stop && setTimeout(() => stop.abort(), 15000); let err = '';
     try {
-      const r = await fetch(N.NIGHT(d), stop ? { signal: stop.signal, credentials: 'omit' } : { credentials: 'omit' }); if (!r.ok) throw 0; let j; try { j = await r.json(); } catch (e) { if (stop && stop.signal.aborted) throw e; j = null; } const n = N.read(j, d);
+      const r = await fetch(N.NIGHT(d), stop ? { signal: stop.signal, credentials: 'omit' } : { credentials: 'omit' }); if (!r.ok) throw 0; let j; try { j = await r.json(); } catch (e) { if (stop && stop.signal.aborted) throw e; j = null; } let n = N.read(j, d); const was = this.N[d]; if (n && n.odd && was && was.games.length > n.games.length) n = Object.assign(was, { odd: true }); // what could be read before is not given up
       if (!n) err = 'odd'; else { this.N[d] = Object.assign(n, { t: this.now }); this.N = N.tidy(this.N, this.now); put(LAST, { v: 1, n: this.N }); }
     } catch (e) { err = 'line'; }
     clearTimeout(t); this.asking = false; this.err = err; this.fails = err ? this.fails + 1 : 0; this.wait = err ? this.now + Math.min(10 * N.MIN, 15000 * 2 ** this.fails) : 0; if (!this.hooks.here()) return; if (!err && this.at.ask !== d) this.tick(); /* never the same one again at once, whatever came */ this.fresh();
