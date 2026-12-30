@@ -58,7 +58,7 @@ class Shelf {
 }
 
 class Climber {
-  // hooks: play(game), noise(sound, how loud, how fast), theme(team), open() shows these screens, exit(), playing(), changed() when another save has come from the store
+  // hooks: play(game), noise(sound, how loud, how fast), theme(team), exit(), playing(), changed() when another save has come from the store
   // taps: the last two, wherever they were: the first may have been on the front page. By when the finger came, not when its turn came: on a slow phone the second one waits while the page is made
   constructor(el, hooks) {
     this.el = el; this.taps = [{ t: -1e9 }, { t: -1e9 }]; root.document.addEventListener('click', e => { this.taps = [this.taps[1], { t: e.timeStamp, x: e.clientX, y: e.clientY }]; }, true); this.hooks = hooks; this.S = null; this.n = 0; /* its place */ this.shelf = new Shelf(); this.docs = null; this.out = new Map(); this.fresh = [0, 0, 0]; this.wait = [0, 0, 0]; this.stay = []; this.clean(); this.kit = 0; this.called = ''; this.lot = Date.now() % 1e9; // lot: which clubs a new career would draw
@@ -324,7 +324,7 @@ class Climber {
     [[12, 30, 380], [86, 22, 520], [27, 62, 660], [73, 55, 760], [8, 74, 900], [92, 70, 980], [40, 16, 1090], [62, 34, 1180]].forEach(([x, y, at]) => { const e = root.document.createElement('i'); e.className = 'flash'; e.style.cssText = `left:${x}%;top:${y}%`; e.setAttribute('aria-hidden', 'true'); box.append(e); e.animate([{ transform: 'scale(.2) rotate(0)', opacity: 0 }, { transform: 'scale(1) rotate(12deg)', opacity: 1, offset: 0.2 }, { transform: 'scale(.6) rotate(20deg)', opacity: 0 }], { duration: 230, delay: at, fill: 'both' }).onfinish = () => e.remove(); });
     for (const at of [380, 660, 980, 1180]) setTimeout(() => { if (box.isConnected && !this.el.hidden) this.hooks.noise('press', 0.25, 2.2); }, at); // the shutters
   }
-  // both sweaters. how: with the word for how hard they are; rated: each with its badge
+  // both sweaters, each with its badge, and how hard they are
   // there: at their place, where the person's team is the one in white
   meet(i, t = C.tier(i), there) { const S = this.S, o = C.foe(S, i); return `<div class="meet">${Look.sweater(C.team(S, t, there).kit, S.short)}${Look.sweater(o.kit, o.short)}<i class="pin">${ours(C.mine(S, t))}</i><i class="pin">${badge(C.theirs(i, S))}</i>${this.level(i, t)}</div>`; }
   level(i, t) { const k = C.hard(this.S, i, t); return `<em class="lv lv${k}">${C.STEPS[k][0]}</em>`; } // how hard team i is for the person's as it is now, in league t

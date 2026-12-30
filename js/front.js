@@ -13,13 +13,14 @@ class Front {
     $('pick').onclick = e => { const b = e.target.closest('[data-do]'); if (!b) return; const { do: k, v } = b.dataset; if (k === 'club') this.take(v); if (k === 'exit') this.quick(); if (k === 'way') { const was = Look.at($('pick').querySelector('.seg')); this.nhl = !!+v; this.list(); Look.slide($('pick').querySelector('.seg'), was); } };
   }
   // the clubs of a quick game, the person's first: those of last time, or his own against any other of the Liiga
-  get pair() { if (this.kept) return this.kept; const a = this.mine(), L = Q.CLUBS.filter(c => !c.nhl && c.k !== a); this.dice = this.dice === undefined ? Math.floor(Math.random() * L.length) : this.dice; return [a, L[this.dice].k]; }
+  // Until some are kept, whose they are is asked again only at the front page: a save may arrive while the page of the quick game shows them
+  get pair() { if (this.kept) return this.kept; if (this.guess) return this.guess; const a = this.mine(), L = Q.CLUBS.filter(c => !c.nhl && c.k !== a); this.dice = this.dice === undefined ? Math.floor(Math.random() * L.length) : this.dice; return this.guess = [a, L[this.dice].k]; }
   keep(P) { this.kept = P; this.store.set('quick', P.join(' ')); }
   // the two teams, and whose rink it is: of a quick game, or behind the front page of the third period that waits in ReelSeason
   match(quick) { let m = null; if (!quick && $('quick').hidden && $('pick').hidden) try { m = this.reel.match(); } catch (e) { /* a save that is damaged must not keep the whole game from opening */ } if (m) return m; const [a, b] = this.pair, home = Q.def(a); return { teams: [home, Q.def(b, true)], crest: home }; }
 
   // the front page: a red lamp when a third period waits, or was begun
-  show() { let on = false; try { on = this.reel.waiting; } catch (e) { setTimeout(() => { throw e; }); } $('lamp').toggleAttribute('hidden', !on); }
+  show() { this.guess = null; let on = false; try { on = this.reel.waiting; } catch (e) { setTimeout(() => { throw e; }); } $('lamp').toggleAttribute('hidden', !on); }
 
   quick() {
     const T = this.match(true).teams; this.theme(T[0]); [...document.querySelector('.duo-b').children].forEach((b, i) => { b.innerHTML = `${Look.sweater(T[i].kit, T[i].short)}<span>${esc(T[i].name)}</span>`; }); this.screen('quick');
