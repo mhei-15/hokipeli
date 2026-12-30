@@ -527,7 +527,7 @@ class Match {
     if (Math.floor(p.stride / Math.PI) !== old && ns > 4 && p.pushing > 0.3) this.emit('stride', { x: p.x, y: p.y, v: ns, p, push: p.pushing });
 
     // shoulders: eyes on the puck, but the chest mostly follows the skates; skate backwards only when defending
-    // Set up with a man more, whoever has the puck keeps his chest to his mates (p.eyes, from carry() in ai.js) whichever way he goes: forwards, backwards, or along the line with his hips half open
+    // Set up in their zone, whoever has the puck keeps his chest to his mates (p.eyes, from carry() in ai.js) whichever way he goes: forwards, backwards, or along the line with his hips half open
     let wf, open = null; const C = p.clip && CLIPS[p.clip.k];
     if (mine && p.eyes) { const la = atan2(p.eyes[1] - p.y, p.eyes[0] - p.x), far = b => Math.abs(angDiff(la, va + b)) + OPEN.KEEP * Math.abs(angDiff(p.hip, va + b)); if (s > 2) p.bk = far(Math.PI) < far(0); const on = s > 2 ? va + (p.bk ? Math.PI : 0) : la, r = angDiff(la, on); open = [on + clamp(r, -OPEN.CHEST, OPEN.CHEST), on + clamp(r, -1, 1) * lerp(OPEN.SLOW, OPEN.FAST, clamp((s - 4) / 9, 0, 1))]; }
     else if (mine) p.bk = false;

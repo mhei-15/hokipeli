@@ -36,7 +36,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 |---|---|
 | `js/engine.js` | `Hockey.Match`: skating, puck, goalies, passes, shots, dump-ins, rules (offside, icing, penalties, overtime), line changes. No drawing, no sound. |
 | `js/spots.js` | Measured average positions for the players off the puck |
-| `js/plays.js` | `HockeyPlays`: the playbook with a man more: what sets a play off, who goes where, what it opens. Loaded before `ai.js` |
+| `js/plays.js` | `HockeyPlays`: the playbook, with a man more and five on five: what sets a play off, who goes where, what it opens. Loaded before `ai.js` |
 | `js/ai.js` | `HockeyAI`: roles and spots for each team, decisions of the computer's puck carrier, `path` / `reach` / `lane` helpers |
 | `js/body.js` | `HockeyBody`: the skaters. `pose()` works out a skeleton in three dimensions once a frame, `Painter` draws it, for both cameras; the goalies borrow its trunk, arms and mask |
 | `js/render.js` | `View`: canvas drawing. `paintIce()` paints rink, boards, benches and crowd once; players are posed every frame |
