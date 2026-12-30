@@ -23,7 +23,7 @@ The worst: a player or a whole team doing something no hockey player would.
 - **Differences show.** A faster man gets past a slower one, a better goalie stops more, for both teams alike.
 - **Fun before realism**, where the two are in each other's way. But what happens has to make sense: a joke or a rule nobody could explain is worse than a dull one.
 - **Players have a brain.** They find things out by playing: explain as little as can be.
-- **Casual.** Held upright, with two thumbs, on the sofa. Depth is welcome where it shows in the play by itself, not where it has to be learned or managed.
+- **Casual.** Held upright, with two thumbs. Depth is welcome where it shows in the play by itself, not where it has to be learned or managed.
 
 ## What makes it hockey
 
@@ -102,4 +102,4 @@ As of 30 Dec 2026, from what the owner has reported while playing. Take a line o
 
 - One-timers: the shooter twists as nobody can, and the puck leaves without touching his stick.
 - Goalies: too perfect at most shots, and then a puck goes straight through one.
-- Defending: when the other team passes around, there is nothing to do but watch. What the person could do there is open, and being talked over.
+- Defending: when the other team passes around, there is nothing to do but watch. Two ideas for it are kept for later (`BACKLOG.md`, "Not now").
