@@ -1,10 +1,10 @@
 // Logos of one's own: pictures the person has loaded, one for each club. The game brings none along. Here is everything but their page (logos-ui.js): which file is whose, taking a plain
 // ground away, keeping them, and handing them to whoever draws a club. They are kept in a database of their own (IndexedDB), so they take no room from the season, the career and the notes, which share
-// the one place of localStorage. They are looked up by club where they are drawn, and never put into a match, a save, a note or anything that is sent: nobody but this phone knows of them.
+// the one place of localStorage. The crests of the game's own (crests.js) come from here too, once there is a logo. They are looked up by club where they are drawn, and never put into a match, a save, a note or anything that is sent: nobody but this phone knows of them.
 // The names and the cutting run in Node (test/logos.js)
 (function (root) {
 'use strict';
-const C = root.HockeyClimb;
+const C = root.HockeyClimb, X = root.HockeyCrests;
 // every club that can have one, by its three letters: the 17 of the Liiga, and the 32 of the NHL, who come up in the career
 const CLUBS = [...root.HockeyLeague.CLUBS.map(c => ({ k: c.short, name: c.name, kit: c.kit, nhl: false })), ...C.POOL[2].map(([name, k, kit]) => ({ k, name, kit, nhl: true })).sort((a, b) => a.name < b.name ? -1 : 1)];
 
@@ -106,8 +106,10 @@ const API = {
   // L: [[club, what make() gave]]. All of them or none: throws when there is no room, and then everything is as it was
   async keep(L) { const R = []; try { for (const [k, o] of L) R.push([k, await ready({ on: o.on, a: o.a, b: o.b })]); await within('readwrite', s => Promise.all(L.map(([k, o]) => ask(s.put({ k, on: o.on, a: o.a, b: o.b }))))); } catch (e) { for (const [, o] of R) gone(o); throw e; } for (const [k, o] of R) { gone(have.get(k)); have.set(k, o); } API.changed(); },
   async drop(k) { await within('readwrite', s => ask(s.delete(k))); gone(have.get(k)); have.delete(k); API.changed(); },
-  // that of a club, or null. d: anything with its name and its three letters, as in a match. A club that has been renamed is somebody else
-  of(d) { const c = d && have.size && CLUBS.find(c => c.k === d.short && c.name === d.name); return c && have.get(c.k) || null; },
+  // that of a club, or null. d: anything with its name and its three letters, as in a match. A club that has been renamed is somebody else. As soon as there is one logo, the teams of beer league and the person's own of a career have their crests (crests.js), and with the last one these go as well:
+  // beer league is never to look better dressed than the NHL. mark: that of the person's own, [which crest, which sweater], or as a career has it, with the number of its sweater in kit
+  of(d) { if (!d || !have.size) return null; if (d.mark !== undefined) return X.own(...Array.isArray(d.mark) ? d.mark : [d.mark, d.kit]); const c = CLUBS.find(c => c.k === d.short && c.name === d.name); if (c) return have.get(c.k) || null; const b = C.POOL[0].find(b => b[1] === d.short && b[0] === d.name); return b ? X.beer(b[1], b[2]) : null; },
+  get crests() { return have.size > 0; },
   stamp(d) { const o = API.of(d); return o ? '#' + o.n : ''; },
   url(d) { const o = API.of(d); return o ? o.url : ''; },
   // for a page: nothing for a club without one
