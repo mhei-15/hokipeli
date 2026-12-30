@@ -92,8 +92,10 @@ function played(S, G) {
 }
 
 // ---------- the match ----------
-// The third period: an ordinary match of three periods that begins with the last one. sc: the score so far, the person's team first
-function third(o, sc) { const M = new root.Hockey.Match(Object.assign({}, o, { period: PERIOD, ends: 1 })); M.period = 3; M.teams.forEach((T, i) => { T.score = sc[i]; }); return M; }
+// How far a period has come, in the seconds of a real game: every period has its twenty minutes there, whatever its length, and an overtime with a shootout after it five. c: what is left on the clock of the match, p: which period
+function real(M, c = M.clock, p = M.period) { const over = p > 3, len = over ? Math.max(120, M.periodLen) : M.periodLen, all = over && M.ends ? 300 : 1200; return Math.min(all, Math.max(0, Math.floor((len - c) / len * all + 1e-6))); }
+// The third period: an ordinary match of three periods that begins with the last one. sc: the score so far, the person's team first. real: whoever shows its clock shows the time of a real game, counting up
+function third(o, sc) { const M = new root.Hockey.Match(Object.assign({}, o, { period: PERIOD, ends: 1 })); M.period = 3; M.real = true; M.teams.forEach((T, i) => { T.score = sc[i]; }); return M; }
 // The real goals of the first two periods as goals of this match, for the scoring summary. The man himself where he is in the line-up, so that a third goal counts as his third
 function before(G, home, teams) {
   const men = teams.map(d => [...d.lines.flat(), ...d.pairs.flat(), d.goalie]), find = (t, n, name) => { const w = plain(name); return men[t].find(p => p.num === n && plain(p.name).endsWith(w)) || men[t].find(p => plain(p.name) === w) || { num: n, name }; };
@@ -103,5 +105,5 @@ function before(G, home, teams) {
 const short = M => M.goals.map(g => ({ t: g.team, p: g.period, c: g.clock, n: g.who.num, who: g.who.name, as: g.as.map(a => [a.num, a.name]), k: ['pp', 'sh', 'en', 'free'].filter(k => g[k]) }));
 // A shootout that goes on after the marks there are
 function shots(o, marks) { const D = new root.HockeyShootout.Shootout(o); marks.forEach((L, t) => L.forEach((v, i) => { D.marks[t].push(v); D.log.push({ team: t, a: D.order[t][i % D.order[t].length], res: v ? 'goal' : 'save' }); })); D.win = root.HockeyShootout.winner(D.marks, D.rounds); if (!D.another()) D.phase = 'after'; D.ev.length = 0; return D; }
-root.HockeyReel = { SEASON, LIST, GAME, PERIOD, MIN, HOUR, read, one, slim, full, known, create, claim, renamed, shut, mine, look, due, table, played, third, before, short, shots };
+root.HockeyReel = { SEASON, LIST, GAME, PERIOD, MIN, HOUR, read, one, slim, full, known, create, claim, renamed, shut, mine, look, due, table, played, real, third, before, short, shots };
 })(typeof window !== 'undefined' ? window : globalThis);

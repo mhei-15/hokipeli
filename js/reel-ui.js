@@ -90,7 +90,7 @@ class Reel {
   // a game that is over: what became of it with the person, and really
   both(g, me, real) { const late = me && me[2] || real && real[2], box = (r, w) => `<div><b>${r ? `${r[0]}\u2013${r[1]}` : '\u2026'}</b><span>${w}</span>${late ? `<span>${r && r[2] ? 'OT' : '\u00a0'}</span>` : '' /* both as high */}</div>`; return `<div class="both">${shirt(this.S.my)}${me ? box(me, 'With you') : ''}${box(real, real ? me ? 'Really' : 'Final' : 'Still on')}${shirt(g.h === this.S.my ? g.w : g.h)}</div>`; }
   own(g) { return g.h === this.S.my ? [g.gh, g.gw, g.ot] : [g.gw, g.gh, g.ot]; }
-  stood(h) { return h.per > 3 ? `${dash(h.sc)} in overtime` : `${dash(h.sc)}, ${Math.floor(h.clk / 60)}:${String(Math.floor(h.clk % 60)).padStart(2, '0')} left`; }
+  stood(h) { const s = R.real({ periodLen: R.PERIOD }, h.clk, 3); return h.per > 3 ? `${dash(h.sc)} in overtime` : `${dash(h.sc)} after ${40 + Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   after(g) { const o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; return o ? g.h === this.S.my ? o.sc : [o.sc[1], o.sc[0]] : null; } // the score after two periods, the person's club first
   front() {
     const open = () => this.hooks.open(); if (!this.S) return { say: 'Your club\u2019s real games: the third period is yours.', html: `<div class="rack">${[16, 1, 2, 6, 9].map(shirt).join('')}</div>`, label: 'Pick your club', go: open };
