@@ -231,7 +231,7 @@ const set = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent
 const cls = (id, c, on) => { if (shown[id + c] !== on) { shown[id + c] = on; $(id).classList.toggle(c, on); } };
 const ORD = ['', '1st', '2nd', '3rd'], periodName = p => p > 4 ? ['2nd', '3rd'][p - 5] ? ['2nd', '3rd'][p - 5] + ' overtime' : p - 3 + 'th overtime' : p > 3 ? 'Overtime' : ORD[p] + ' period';
 // X: the match, or while a goal is watched again from the result the copy that is being played
-const clock = X => { const s = Math.max(0, X.clock); return s < 10 ? s.toFixed(1) : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), clock = X => { const s = Math.max(0, X.clock); return X.real ? mmss(HockeyReel.real(X)) : s < 10 ? s.toFixed(1) : mmss(s); };
 function hudClock(X = M) { const per = X === M && inter && !inter.from ? inter.p - 1 : X.period; /* from the horn until the window between periods has gone it is still the one that ended */ set('s0', String(X.teams[0].score)); set('s1', String(X.teams[1].score)); set('per', X.marks ? 'Round' : per > 3 ? 'OT' : ORD[per]); set('clk', X.marks ? String(round(X)) : clock(X)); }
 function hud() {
   if (aiming()) { set('strip', M.part.name); cls('strip', 'off', M.leg === 'after' || M.leg === 'over'); cls('strip', 'c1', false); cls('strip', 'c2', true); } else strip(); view.hot = game && game.career && !duel ? climber.wanted() : null; // whom the task of the career is about: marked on the ice
@@ -264,7 +264,7 @@ function legs() {
 }
 // power play strip: who is up, and for how long
 function strip() {
-  const [A, B] = M.teams, n = Math.max(1, A.sk.length) + ' on ' + B.sk.length, u = M.up(A), sec = L => { const t = Math.ceil(Math.max(0, L.box[0].t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  const [A, B] = M.teams, n = Math.max(1, A.sk.length) + ' on ' + B.sk.length, u = M.up(A), sec = L => mmss(Math.ceil(Math.max(0, L.box[0].t) * (M.real && M.period < 4 ? 120 / M.minor : 1) - 1e-6)); // beside a clock in the time of a real game a penalty has its two minutes. Overtime runs as fast as it is played
   let t = '', c = 0; if (M.free && !M.phase) { t = M.free.kind + ', ' + M.free.by.num + ' ' + M.free.by.name; c = M.free.team; } else if (M.phase) { t = 'Penalty shot, ' + M.teams[M.side].def.short; c = M.side; } else if (M.ic) { t = 'Delayed icing, ' + M.teams[M.ic.team].def.short; c = 1 - M.ic.team; } else if (wavT > 0) { t = 'Icing waved off'; c = 2; } else if (hitT > 0 && !M.delayed) { t = 'Big hit, ' + hitBy.t; c = hitBy.c; } else if (M.delayed) { t = 'Delayed penalty, ' + M.delayed.T.def.short; c = 1 - M.delayed.T.id; } else if (M.period > 3 && !u) t = '3 on 3'; else if (u) { const T = u > 0 ? A : B, O = u > 0 ? B : A; c = T.id; t = (Math.abs(u) > 1 ? 'Five on three ' : 'Power play ') + (O.box.length ? sec(O) : ''); } else if (A.box.length && (B.box.length || M.state !== 'dead' && M.state !== 'break')) { /* just called, and he is still on the ice: nothing yet */ t = n + ' ' + sec(A); c = 2; }
   if (!M.free && (A.out === 2 || B.out === 2)) { t = (t ? t + ', empty net ' : 'Empty net ') + (A.out === 2 ? A : B).def.short; if (!u) c = A.out === 2 ? 1 : 0; }
   set('strip', t); cls('strip', 'off', !t); cls('strip', 'c1', c === 1); cls('strip', 'c2', c === 2);
@@ -310,7 +310,7 @@ function summary(only) {
   const el = (tag, t, c) => Object.assign(document.createElement(tag), { textContent: t || '', className: c || '' }), name = a => a.num + '\u00a0' + a.name, n = [0, 0], out = []; let per = 0;
   const head = t => { const r = el('tr'), h = el('th', t); h.colSpan = 4; r.append(h); out.push(r); };
   // as if a period had its real twenty minutes, or an overtime with a shootout after it five, so that late is late however long the periods are
-  const when = g => { const over = g.period > 3, len = over ? Math.max(120, M.periodLen) : M.periodLen, all = over && M.ends ? 300 : 1200, s = Math.min(all - 1, Math.max(0, Math.floor((len - g.clock) / len * all + 1e-6))); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const when = g => mmss(Math.min(g.period > 3 && M.ends ? 299 : 1199, HockeyReel.real(M, g.clock, g.period)));
   // the whole line can be tapped; the button in it says so, and is there for a keyboard
   const again = (r, list, say) => { if (only || first || !list.length) return; r.classList.add('film'); const b = el('button'); b.setAttribute('aria-label', say); r.firstChild.append(b); r.onclick = () => watch(list); };
   const NO = { save: 'saved', post: 'off the iron', miss: 'wide', poke: 'poked away' };
