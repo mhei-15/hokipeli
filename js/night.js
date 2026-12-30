@@ -17,8 +17,10 @@ const last = now => before(today(now));
 const plain = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toLowerCase(), team = s => typeof s === 'string' && Object.prototype.hasOwnProperty.call(root.NHLRosters, s), count = (v, max = 60) => Number.isInteger(v) && v >= 0 && v <= max, name = o => o && typeof o.default === 'string' ? o.default.trim().slice(0, 30) : '';
 const over = g => /^(OFF|FINAL)$/.test(g.gameState), STR = { pp: 'pp', sh: 'sh' }, MOD = { 'empty-net': 'en', 'penalty-shot': 'free' };
 // A man by his two names: with his number, and as he is called on the ice, where he is one of the fourteen in nhl.js. Anybody else has no number, as the answer does not say it, and his first letter where there is another one of that name
-function man(short, first, lst) {
-  const l = plain(lst), f = plain(first), A = root.NHLRosters[short].filter(r => plain(r[2].split(' ').pop()) === l || plain(r[2]) === l), r = A.find(r => plain(r[3]) === f) || A.find(r => plain(r[3])[0] === f[0] && A.length === 1); return r ? [r[1], r[2]] : ['', A.length && first ? `${first[0]}. ${lst}` : lst];
+// Two of one team may have the very same names: then the number the NHL knows them by tells which (TWINS, by its number: his sweater)
+const TWINS = { 8480012: 40, 8483678: 25 }; // Elias Pettersson, the centre and the defenceman, Vancouver
+function man(short, first, lst, id) {
+  const l = plain(lst), f = plain(first), A = root.NHLRosters[short].filter(r => plain(r[2].split(' ').pop()) === l || plain(r[2]) === l), r = TWINS[id] && A.find(r => r[1] === TWINS[id]) || A.find(r => plain(r[3]) === f) || A.find(r => plain(r[3])[0] === f[0] && A.length === 1); return r ? [r[1], r[2]] : ['', A.length && first ? `${first[0]}. ${lst}` : lst];
 }
 // One game that is over: { id, po: in the playoffs, h, w: home and away, sc: [home, away] when it is taken over, goals: the ones until then, as R.before() wants them, end: [home, away], ot: 0, 1 overtime, 2 a shootout, late: when the goal that decided it fell, in seconds from the first faceoff, tied: it was level again after the moment, recap }
 function one(g) {
@@ -27,16 +29,17 @@ function one(g) {
   for (const q of g.goals) {
     const m = q && /^(\d\d?):([0-5]\d)$/.exec(q.timeInPeriod), s = m ? m[1] * 60 + +m[2] : -1, t = q && q.teamAbbrev === H.abbrev ? 0 : q && q.teamAbbrev === W.abbrev ? 1 : -1; if (s < 0 || s > 1200 || t < 0 || !count(q.period, 20) || !q.period) return null;
     const when = (q.period - 1) * 1200 + s, so = ot === 2 && q.period > 4; if (when < was || q.period > 3 && !ot) return null; was = when; sc[t]++; if (sc[0] !== q.homeScore || sc[1] !== q.awayScore) return null; if (so) continue; run.push([when, sc.slice()]);
-    if (when > 2400 + FROM) continue; const o = p => p && (name(p.firstName) || name(p.name)) ? man(t ? W.abbrev : H.abbrev, name(p.firstName) || name(p.name), name(p.lastName) || name(p.name).replace(/^\S+\.\s*/, '')) : null, who = o(q); if (!who || !who[1]) return null;
+    if (when > 2400 + FROM) continue; const o = p => p && (name(p.firstName) || name(p.name)) ? man(t ? W.abbrev : H.abbrev, name(p.firstName) || name(p.name), name(p.lastName) || name(p.name).replace(/^\S+\.\s*/, ''), p.playerId) : null, who = o(q); if (!who || !who[1]) return null;
     at = sc.slice(); goals.push({ t, p: q.period, s, n: who[0], who: who[1], as: (Array.isArray(q.assists) ? q.assists : []).map(o).filter(a => a && a[1]).slice(0, 2), k: [STR[q.strength], MOD[q.goalModifier]].filter(Boolean) });
   }
   if (sc[0] !== H.score || sc[1] !== W.score || ot === 2 && Math.abs(sc[0] - sc[1]) !== 1) return null; at = at || [0, 0]; const win = sc[0] > sc[1] ? 0 : 1, low = Math.min(...sc) + 1, x = run.find(r => r[1][win] === low);
   return { id: g.id, po: g.gameType === 3, h: H.abbrev, w: W.abbrev, sc: at, goals, end: sc, ot, late: x ? x[0] : 4000, tied: run.some(r => r[0] > 2400 + FROM && r[1][0] === r[1][1]), recap: typeof g.threeMinRecap === 'string' && /^\/video\/[\w-]{1,200}$/.test(g.threeMinRecap) ? g.threeMinRecap : '' };
 }
-// A night: { d, prev: the one before it that had games, open: some of it is still to come, games: those that were close, the best first }
+// A night: { d, prev: the one before it that had games, open: some of it is still to come, odd: a game was left out, which may be right an hour later, games: those that were close, the best first }
 function read(json, d) {
   if (!json || typeof json !== 'object' || json.currentDate !== d || !Array.isArray(json.games)) return null; const A = json.games.filter(g => g && (g.gameType === 2 || g.gameType === 3) && /^(OK|TBD)$/.test(g.gameScheduleState)), ids = new Set();
-  const G = A.filter(over).map(g => { try { return one(g); } catch (e) { return null; } }).filter(g => g && !ids.has(g.id) && ids.add(g.id) && Math.abs(g.sc[0] - g.sc[1]) <= CLOSE); return { d, prev: isDay(json.prevDate) && json.prevDate < d ? json.prevDate : before(d), open: A.some(g => !over(g)), games: rank(G, d) };
+  const B = A.filter(over).map(g => { try { return one(g); } catch (e) { return null; } }), odd = B.some(g => !g); if (odd && !B.some(Boolean)) return null; /* not one that can be read: then it is the answer */
+  const G = B.filter(g => g && !ids.has(g.id) && ids.add(g.id) && Math.abs(g.sc[0] - g.sc[1]) <= CLOSE); for (const g of G) g.d = d; return { d, prev: isDay(json.prevDate) && json.prevDate < d ? json.prevDate : before(d), open: A.some(g => !over(g)), odd, games: rank(G, d) };
 }
 
 // ---------- the endings of a night ----------
@@ -49,14 +52,15 @@ const rank = (G, d) => G.slice().sort((a, b) => worth(b, d) - worth(a, d) || a.i
 // Which night is shown, and what to ask for. N: the nights that are known, by date, each with t, when it was asked for. mine: the teams the person follows, whose games are nowhere
 // A night with nothing in it, such as at Christmas, leads to the one before. One that is still going on waits until it is over, but for no longer than until ten in the morning over there: a game that was broken off may never end
 const seen = (n, mine, S) => n.games.filter(g => !mine.includes(g.h) && !mine.includes(g.w) && !(S && S.shut.includes(g.id))), closed = (n, now) => !n.open || now > Date.parse(n.d) + 39 * HOUR, WAIT = 10 * MIN, SOON = 30 * MIN;
-function look(S, N, now) {
+// lost: there is no line. Then the last night that is known is shown, whatever has come after it
+function look(S, N, now, lost) {
   let d = last(now), ask = null; const far = iso(Date.parse(d) - (BACK - 1) * DAY);
-  while (d >= far) { const n = N[d]; if (!n) return { night: null, games: [], ask: ask || d, none: false }; const done = closed(n, now); if (!done && !ask && (now - n.t > WAIT || now < n.t)) ask = d;
-    if (done) { const G = seen(n, S.mine, S); if (n.open && now - n.t > 6 * HOUR && !ask || !ask && G.some(g => !g.recap && S.done[g.id]) && (now - n.t > SOON || now < n.t) && now < Date.parse(d) + 3 * DAY) ask = d; /* its recap comes a little later */ if (G.length) return { night: n, games: G, ask, none: false }; } d = n.prev; }
-  return { night: null, games: [], ask, none: true };
+  while (d >= far) { const n = N[d]; if (!n) { ask = ask || d; if (!lost) return { night: null, games: [], ask, none: false }; d = before(d); continue; } const done = closed(n, now); if (!done && !ask && (now - n.t > WAIT || now < n.t)) ask = d;
+    if (done) { const G = seen(n, S.mine, S); if (!ask && (now - n.t > SOON || now < n.t) && now < Date.parse(d) + 3 * DAY && (n.open || n.odd || G.some(g => !g.recap && S.done[g.id]))) ask = d; /* what was missing comes a little later, a recap too */ if (G.length) return { night: n, games: G, ask, none: false }; } d = n.prev; }
+  return { night: null, games: [], ask, none: !lost };
 }
-// as many as are of any use
-const tidy = N => Object.fromEntries(Object.keys(N).filter(isDay).sort().slice(-BACK).map(d => [d, N[d]]));
+// as many as are of any use, and none from days that are still to come: the phone’s date may have been wrong
+const tidy = (N, now) => Object.fromEntries(Object.keys(N).filter(d => isDay(d) && d <= last(now)).sort().slice(-BACK).map(d => [d, N[d]]));
 
 // ---------- the save ----------
 // { v, mine: the teams the person follows, n: how many endings were played, w: how many of them won, done: { id: [us, them, 0, 1 overtime or 2 shootout] }, shut: begun, and then the person began to follow one of the two }. The endings themselves come and go with their night

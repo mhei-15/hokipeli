@@ -23,6 +23,7 @@ class Reel extends root.HockeyTaken {
   // Read again before a game is begun: the game may be open twice on this phone, and nobody gets a second try in the other one
   load() { const S = get(KEY), h = get(HALF); this.S = R.known(S) ? S : S === null && this.S || null; /* a browser that keeps nothing: as long as the page is open */ this.half = this.S && h && h.id && h.sc && !this.S.done[h.id] ? h : null; }
   save() { return put(KEY, this.S); }
+  spare() { drop(LAST); }
   store() { put(LAST, { v: 1, year: R.SEASON, t: this.t, g: R.slim(this.G), two: this.two }); }
 
   fresh() { this.late = this.down; if (!this.down && !this.el.hidden) this.show(); }

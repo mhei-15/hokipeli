@@ -15,10 +15,12 @@ class Taken {
   // the real goals before it, with the men of this very match
   men(game, M) { return R.before(game.goals, game.home, M.teams.map(T => T.def)); }
   shots(game, level) { const h = game.old; if (!h || !h.marks) return null; if (h.d && this.same(h)) try { const D = root.HockeyNotes.thaw(h.d); D.ev = []; return D; } catch (e) { } return R.shots({ teams: game.teams, level }, h.marks); }
+  // makes room by giving up what can be asked for again
+  spare() { }
   // How it stands. M: the match, D: its shootout, more: what else its page wants to know of it. who: the window it is played in; the last one that began has it, and what others still play counts for nothing
   hold(game, M, D, more) {
     const F = root.HockeyNotes.freeze, h = Object.assign({ id: game.reel, who: this.who, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, clk: M.state === 'break' ? R.PERIOD : M.clock }, more); this.half = h;
-    if (!put(this.key, Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h))) put(this.key, h); /* no room: at least the score and the clock */ else { this.half = Object.assign({ m: true }, h); }
+    if (!put(this.key, Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h))) { if (!put(this.key, h)) { this.spare(); put(this.key, h); } /* no room: at least the score and the clock */ } else { this.half = Object.assign({ m: true }, h); }
   }
 }
 root.HockeyTaken = Object.assign(Taken, { get, put, drop });
