@@ -504,7 +504,7 @@ class Match {
     let wx, wy;
     if (p.rest) { const k = Math.max(0, s - 7 * dt * 8) / (s || 1); wx = p.vx * k + dx * 0.25; wy = p.vy * k + dy * 0.25; }
     else { let sp = max * p.urg; if (!thru && !p.thru) sp = Math.min(sp, Math.sqrt(2 * (direct ? 18 : 13) * Math.max(0, d - 0.8))); wx = d > 0.01 ? dx / d * sp : 0; wy = d > 0.01 ? dy / d * sp : 0; }
-    const by = p.one || this.awaits(p); if (by) { const t = Math.max(by.eta, 0.06); wx = p.vx + by.ox / t * 1.15; wy = p.vy + by.oy / t * 1.15; const v = hyp(wx, wy), top = Math.max(p.one ? max / 0.6 : max, hyp(p.vx, p.vy) - 0.1); if (v > top) { wx *= top / v; wy *= top / v; } } // he glides on, and steps to where the pass comes by
+    const by = p.one || this.awaits(p); if (by) { const t = Math.max(by.eta, 0.06); wx = p.vx + by.ox / t * 1.15; wy = p.vy + by.oy / t * 1.15; /* his own top speed, without what p.one takes off it above */ const v = hyp(wx, wy), top = Math.max(p.one ? max / 0.6 : max, hyp(p.vx, p.vy) - 0.1); if (v > top) { wx *= top / v; wy *= top / v; } } // he glides on, and steps to where the pass comes by
     else if (p.gx || p.gy) { wx += p.gx; wy += p.gy; const v = hyp(wx, wy); if (v > max) { wx *= max / v; wy *= max / v; } } // out of a teammate's way, see HockeyAI.apart
     const kf = 1 - exp(-dt / (by ? 0.04 : direct ? 0.08 : 0.22)); p.wx += (wx - p.wx) * kf; p.wy += (wy - p.wy) * kf; wx = p.wx; wy = p.wy;
 
@@ -744,7 +744,7 @@ class Match {
     if (h.vx * dx + h.vy * dy < (go ? 4.5 : 6.5) || h.jump && !go) return; // the hitter has to be the one driving in. Whoever only comes at the puck in his own slot as fast as he can (p.jump) bumps into him: at that speed every one of them would be a hit
     h.hitCool = 2.2; T.st.hits++; T.body = null; const had = c === v, bd = board(v.x, v.y), into = -(bd.nx * dx + bd.ny * dy), slam = bd.d < 7 && into > 0.3, a0 = atan2(dy, dx), rel = Math.abs(angDiff(v.face, a0)); // rel: 0 hit from behind, a half turn from in front
     const power = rv + (h.a.def - v.a.def) * 9 + (slam ? 3 : 0) + (go ? 2 : 0) + this.gauss() * 3, behind = rel < 0.7, big = power > 15 && this.rand() < clamp((power - 13.5) / 17, 0.08, 0.7);
-    const push = big ? 0.85 : 0.6; if (!big && !(v.wind > 0)) { v.clip = { k: 'stagger', t0: this.t, a: a0 }; v.one = null; } // a man who is shooting gets his shot away, if he keeps the puck, but one who is still waiting for it with his stick back does not get to swing
+    const push = big ? 0.85 : 0.6; if (!big && !(v.wind > 0)) { v.clip = { k: 'stagger', t0: this.t, a: a0 }; if (v.one) { v.one = null; if (this.puck.pass && this.puck.pass.to === v) this.puck.pass.slow = true; } } // a man who is shooting gets his shot away, if he keeps the puck, but one who is still waiting for it with his stick back does not get to swing
     v.vx += dx * rv * push; v.vy += dy * rv * push; v.ax += dx * 50; v.ay += dy * 50; h.vx -= dx * rv * 0.25; h.vy -= dy * rv * 0.25; h.noTouch = Math.max(h.noTouch, 0.18); if (!(h.wind > 0)) h.clip = { k: 'check', t0: this.t, a: a0 };
     this.emit('hit', { x: v.x, y: v.y, v: rv, boards: slam, big, by: h, p: v, a: a0 });
     if (this.rand() < (slam && behind ? 0.05 : had ? 0.012 : 0.02) * this.foulRate) { this.foul(h, slam && behind ? 'Boarding' : !had ? 'Interference' : this.rand() < 0.5 ? 'Roughing' : 'Charging', behind && had && v); if (this.state !== 'play') { if (big && !v.fell) this.fall(v, a0, rel, slam, bd); return; } }
