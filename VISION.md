@@ -22,7 +22,7 @@ The worst: a player or a whole team doing something no hockey player would.
 - **Mistakes are human.** The computer's players, the goalies and one's own teammates make mistakes a good passer can use: a stride too far, a moment too late. The better the team, the rarer. Never ridiculous ones, and never none at all.
 - **Differences show.** A faster man gets past a slower one, a better goalie stops more, for both teams alike.
 - **Fun before realism**, where the two are in each other's way. But what happens has to make sense: a joke or a rule nobody could explain is worse than a dull one.
-- **Players have a brain.** They find things out by playing. No explaining.
+- **Players have a brain.** They find things out by playing: explain as little as can be.
 - **Casual.** Held upright, with two thumbs, on the sofa. Depth is welcome where it shows in the play by itself, not where it has to be learned or managed.
 
 ## What makes it hockey

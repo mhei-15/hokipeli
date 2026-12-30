@@ -39,7 +39,7 @@ The first answer is short enough for a phone: about 150 words, counted, plain wo
 
 - **How you understood it**, in one sentence, with the vague word made exact ("further" is how far, "often" is how often), so that a misunderstanding shows now and not after a round has built it
 
-- **A verdict in the first sentence**: build it, build a smaller one, later, or don't. Do not be polite about it: "don't" is a good answer, and praise nobody asked for is a useless one
+- **A verdict right after it**: build it, build a smaller one, later, or don't. Do not be polite about it: "don't" is a good answer, and praise nobody asked for is a useless one
 - what it gives the person who plays, and whether it still does after 50 games or is a chore by then
 - what speaks against it: a clash with the vision or with an earlier decision (say which), what it costs, what waits longer because of it
 - the smallest version that would show whether it is fun
