@@ -15,6 +15,16 @@ The best feeling in it: taking the other team's defence apart with crisp passing
 
 The worst: a player or a whole team doing something no hockey player would.
 
+## What goes for every change
+
+- **Passing comes first.** The eyes belong on the players, and the thumbs where one passes. Whatever draws either away from there is wrong, however good it feels at first: the swipe to shoot was fun, and after 10 to 15 games one was staring at the net instead of looking for the pass, and too slow with the thumb from one place to the other.
+- **A good passing play is rewarded, and never an automatic goal.**
+- **Mistakes are human.** The computer's players, the goalies and one's own teammates make mistakes a good passer can use: a stride too far, a moment too late. The better the team, the rarer. Never ridiculous ones, and never none at all.
+- **Differences show.** A faster man gets past a slower one, a better goalie stops more, for both teams alike.
+- **Fun before realism**, where the two are in each other's way. But what happens has to make sense: a joke or a rule nobody could explain is worse than a dull one.
+- **Players have a brain.** They find things out by playing. No explaining.
+- **Casual.** Held upright, with two thumbs, on the sofa. Depth is welcome where it shows in the play by itself, not where it has to be learned or managed.
+
 ## What makes it hockey
 
 ### Everywhere
@@ -62,6 +72,15 @@ The first game against an NHL team in the career, played by the owner on 26 Dec 
 
 What made it: few goals, every one of them earned, the stronger team pressing and still beatable, the lead never safe, and the best play of the game rewarded. Changes to gameplay should make more games like this one. Whoever makes defending, passing or the computer stronger looks at the career's NHL games too (`test/climb-bot.js`), not only at Normal and Hard: they are about right as they are.
 
+## The career
+
+The model is Death Rally from 1996: begin with nothing, earn money, buy something better, and feel at once that it is better.
+
+- **Every upgrade is seen or felt in the game**, if only a little: faster skaters, harder and more exact shots, more saves, passing plays that come off better, cooler gear, a larger rink. One that nobody can see or feel is useless, and nobody will spend money on it. A number that goes up on a page is not enough.
+- **Choices are real.** Whatever one can choose between has a reason of its own to take it, such as home or away.
+- **Breaking the game** now and then, by finding something that pays better than it should, is some of the best fun there is. Rare and earned, it stays. What beats the computer every time does not.
+- What happens is not to feel scripted.
+
 ## How it looks
 
 In this order:
@@ -79,6 +98,8 @@ What believable means:
 
 ## What feels most wrong today
 
-As of 25 Dec 2026. Take a line out once it has been tried and found right.
+As of 30 Dec 2026, from what the owner has reported while playing. Take a line out once no new report of it has come for some days after the fix.
 
-- Passes leave the stick with a speed and accuracy that do not fit the player's position. Somebody who is not looking where he passes, or whose stick is in an awkward place, cannot pass hard or accurately.
+- One-timers: the shooter twists as nobody can, and the puck leaves without touching his stick.
+- Goalies: too perfect at most shots, and then a puck goes straight through one.
+- Defending: when the other team passes around, there is nothing to do but watch. What the person could do there is open, and being talked over.
