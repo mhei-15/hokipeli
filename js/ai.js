@@ -26,6 +26,7 @@ const EVEN = { FROM: 1.2, HOME: 53, LOOSE: 5, RUN: 9 }; // set up at even streng
 const BOLD = ['drive', 'cut inside', 'walk out']; // on these ways to the net he looks where he goes, not at his mates
 const SETTLED = 1.6; // so long after the puck came in, in seconds, the men without it wait for a pass, see ready()
 const WORN = [24, 10, 0.9]; // dump it in and change: from how long the five have been out on average it begins, in seconds, over how many more it grows, and how often at most
+const GIFT = [66, 4]; // nobody gives a breakaway away: only from this deep may he pass back up the ice, and otherwise to nobody who is so much further back, or further from the net, in feet
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22, LEAD = 20; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit. LEAD: how far ahead he looks, in tenths of a second, for whether whoever is behind him gets to him, see bend()
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -829,7 +830,7 @@ const AI = {
     for (const m of T.sk) {
       if (m === c || m.stun > 0) continue; const l = X.me(m), [tx, ty] = M.lead(c, m, 65), lx = tx * d, ly = ty * d, L = hyp(tx - pk.x, ty - pk.y), u = M.awkward(c, atan2(ty - pk.y, tx - pk.x)); // behind his back it is soft and goes wide
       if (me.y > 26 && (l.y < 27.5 || ly < 27)) continue; // once in, it stays in
-      if (c.alone && (c.y * d < 27.5 || ly < 27.5 || hyp(lx, 89 - ly) > hyp(c.x, 89 - c.y * d) + 1)) continue; // alone with the goalie: he skates it in himself, and in there it only goes to somebody who is no further from the net. Out of the corner to the slot is nearer
+      if (c.alone && (c.y * d < 27.5 || ly < 27.5 || c.y * d < GIFT[0] && ly < c.y * d - GIFT[1] || hyp(lx, 89 - ly) > hyp(c.x, 89 - c.y * d) + GIFT[1])) continue; // alone with the goalie: he skates it in himself, and in there it goes neither back up the ice, but for the one out of the corner to the slot, nor to somebody further from the net
       if (mid && ly < me.y - 5 && !back) continue; if (L < 7 || L > 105) continue; if (ly > 25 && (T.offs || ((me.y < 25.3 || !T.wasIn) && T.sk.some(p => p !== c && X.me(p).y > 26)))) continue; if (me.y < 0 && ly > 24 && L > 70) continue;
       let P = lane(M, T, pk.x, pk.y, tx, ty, M.pace(L, u)) * (1 - L * 0.0016) * (1 - u * (0.12 + L * 0.006)); let sep = 99; for (const o of O) { const q = X.me(o); sep = Math.min(sep, hyp(q.x + q.vx * 0.3 - lx, q.y + q.vy * 0.3 - ly)); }
       P *= clamp(0.62 + sep * 0.045, 0.6, 1);
