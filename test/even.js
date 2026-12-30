@@ -1,0 +1,57 @@
+// Is it still the very same game after work that is only to make it faster, tidier or shorter? And how much faster is it?
+//   node test/even.js [ref|folder] [games] [first seed] [kind ...]   the same games there (default: origin/main) and here, the whole match compared twice a second, and all that happens in every step
+//   node test/even.js time [ref|folder] [games] [rounds] [bun]       the two take turns at the same games, one at a time: seconds of one core for each. bun: in Safari's engine
+// Kinds: easy, normal, hard: an ordinary person, with breakaways, as many games each as were asked for; and a sixth of that of each of the others: two (people), nobody, haul (whoever is chased is brought
+// down: penalties and penalty shots), odd (faceoffs with a flick, slack teams, a man more all the time), tie (to a shootout), practice (target practice), power (power play practice)
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), HOME = path.join(__dirname, '..'), MAIN = ['easy', 'normal', 'hard'], KINDS = [...MAIN, 'two', 'nobody', 'haul', 'odd', 'tie', 'practice', 'power'], STEP = 1 / 120, LOOK = 60;
+
+// ---------- a game ----------
+if (process.env.EVEN) {
+  const [dir, kind, from, n, at] = JSON.parse(process.env.EVEN), quiet = kind === 'time'; for (const f of ['engine', 'spots', 'plays', 'ai', 'teams', 'solo', 'shootout', 'target', 'power']) require(path.join(dir, 'js', f + '.js'));
+  const H = Hockey, AI = HockeyAI, dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, out = [];
+  // Everything in the match in one number, whatever order the fields of an object were made in. A field that is undefined is as good as none
+  const BITS = new Float64Array(1), WORD = new Uint32Array(BITS.buffer), names = new Map(), name = s => { let h = names.get(s); if (h === undefined) { h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995) ^ h >>> 13; names.set(s, h); } return h; };
+  let h = 0; const mix = v => { h = Math.imul(h ^ v, 0x5BD1E995); h = Math.imul(h ^ h >>> 15, 0x1B873593); h ^= h >>> 13; }, num = v => { BITS[0] = v; mix(WORD[0]); mix(WORD[1]); };
+  const flat = v => typeof v === 'number' ? num(v) : typeof v === 'string' ? mix(name(v)) : mix(v === null ? 3 : v === true ? 5 : v === false ? 9 : 11), known = new WeakMap(); // known: clubs and their men never change
+  const whole = M => { const seen = new Map(), walk = v => { if (v === null || typeof v !== 'object') return flat(v); const i = seen.get(v); if (i !== undefined) return mix(i); seen.set(v, seen.size); if (v instanceof Set) v = [...v]; if (Array.isArray(v)) { mix(v.length); for (const x of v) walk(x); return; } for (const k of Object.keys(v).sort()) if (v[k] !== undefined && typeof v[k] !== 'function') { mix(name(k)); walk(v[k]); } }; for (const T of M.teams) seen.set(T.def, seen.size); walk(M); };
+  const plain = M => { const seen = new Map(), lines = {}, walk = (v, p) => { if (v === null || typeof v !== 'object') { lines[p] = String(Object.is(v, -0) ? '-0' : v); return; } if (seen.has(v)) { lines[p] = 'see ' + seen.get(v); return; } seen.set(v, p); if (v instanceof Set) v = [...v]; for (const k of Object.keys(v).sort()) if (v[k] !== undefined && typeof v[k] !== 'function') walk(v[k], p ? p + '.' + k : k); }; for (const T of M.teams) seen.set(T.def, 'def ' + T.id); walk(M, ''); return lines; };
+  let k = 0, step = 0; const after = M => { step++; if (!quiet) { for (const e of M.ev) for (const q in e) if (e[q] !== undefined) { mix(name(q)); if (e[q] === null || typeof e[q] !== 'object') flat(e[q]); else mix(M.players.indexOf(e[q])); } if (step % LOOK === 0) { whole(M); out.push(h >>> 0); } if (at !== undefined && step === at) { fs.writeSync(1, JSON.stringify(plain(M))); process.exit(); } } M.ev.length = 0; };
+  const alone = (M, r, z = M.solo) => { if (r() < 0.03) { const u = r() * 6 - 3, y = r() * 4, t = z.p.team; z.me ? r() < 0.3 ? M.tapShoot(0, 0, true, t) : M.swipe(Math.abs(u) < 1 ? 0 : u < 0 ? -1 : 1, y > 2 && Math.abs(u) >= 1 ? 1 : -1, r() < 0.2, t) : M.stop(u, y); } };
+  // the person of balance.js and tricks.js (ord), who now and then holds the finger down, and stops holding it
+  const person = (M, T, r, S) => {
+    if (M.solo) return alone(M, r); if (T.held && r() < 0.02) M.lift(T.id); if (M.state !== 'play') { S.who = null; return; } const c = M.puck.c; if (!c || c.team !== T.id || c.wind > 0) { if (!c || c.team !== T.id) S.who = null; return; } if (S.who !== c) { S.who = c; S.next = M.t + 0.45 + r() * 0.5; } if (M.t < S.next) return; S.next = M.t + 0.3;
+    const d = T.dir, y = c.y * d, D = Math.sqrt(c.x * c.x + (89 - y) * (89 - y)); let best = null, bv = -9; for (const m of T.sk) if (m !== c) { const v = AI.lane(M, T, M.puck.x, M.puck.y, m.x, m.y, c.pos === 'G' ? 60 : 65) * 1.2 + (m.y * d - y) * 0.022 + r() * 0.5 - (y > 25 && m.y * d < 27 ? 1 : 0); if (v > bv) { bv = v; best = m; } }
+    if (y > 30 && y < 86 && D < 42 && r() < (D < 30 ? 0.65 : 0.3)) M.tapShoot(r() < 0.5 ? 0 : r() < 0.5 ? -1 : 1, 0, r() < 0.3, T.id); else if (y < -25 && r() < 0.1) M.tapShoot(0, 0, false, T.id); else if (r() < 0.6) { M.tapPass(best.x, best.y, T.id); if (best.y * d > 50 && best.y * d < 85 && r() < 0.35) M.tapShoot(0, 0, false, T.id); } };
+  const play = (o, seed, last = 4) => { const M = new H.Match(Object.assign({ teams: seed % 2 ? HockeyTeams : [HockeyTeams[1], HockeyTeams[0]], seed, user: 0, level: 1, solos: true }, o)), r = dice(seed * 7919), S = [{}, {}]; let m = M; while (m.state !== 'over' && m.period < last) { m.step(STEP); after(m); for (const T of m.teams) if (T.person) { person(m, T, r, S[T.id]); if (m.faceoff && r() < 0.01) m.flick(r() * 6 - 3, m.t - r() * 0.1, T.id); } if (!quiet && step % 9000 === 0) { m = m.copy(); S[0].who = S[1].who = null; } } return m; };
+  const slack = f => HockeyTeams.map((d, i) => Object.assign({}, d, { slack: f[i], tac: f[i] * 2 }));
+  for (let g = from; g < from + n; g++) { h = g; k = out.length; HockeySolo.HAUL.often = kind === 'haul' ? 40 : 0.5; let M;
+    if (MAIN.includes(kind) || quiet) M = play({ level: quiet ? g % 2 + 1 : MAIN.indexOf(kind) }, g);
+    else if (kind === 'two') M = play({ people: [0, 1] }, g, 5); else if (kind === 'nobody') M = play({ user: -1, solos: false }, g, 5); else if (kind === 'haul') M = play({ fouls: 4 }, g);
+    else if (kind === 'odd') M = play(g % 2 ? { draws: true, teams: slack([1, 0]), period: 300 } : { teams: slack([0, 0.6]), fouls: 6, solos: false }, g);
+    else if (kind === 'tie') { M = play({ ends: 1, period: 40 }, g, 9); const r = dice(g * 31), Q = new HockeyShootout.Shootout({ teams: HockeyTeams, seed: g, level: g % 3 }); do { while (!Q.res) { alone(Q, r, { me: !Q.side, p: { team: Q.side } }); Q.step(STEP); after(Q); } } while (Q.another()); }
+    else if (kind === 'practice') { const r = dice(g * 31); M = new HockeyTarget.Target({ teams: HockeyTeams, seed: g }); while (M.leg !== 'over') { if (r() < 0.01) { M.tapShoot(0, 0, true); if (r() < 0.7) M.swipe(Math.floor(r() * 3) - 1, r() < 0.5 ? 1 : -1, r() < 0.2); } if (r() < 0.02) M.lift(); M.step(STEP); after(M); } }
+    else if (kind === 'power') { M = new H.Match({ teams: HockeyTeams, seed: g, user: 0, level: g % 3, solos: false, fouls: 0, wins: 0 }); const r = dice(g * 31), S = {}, P = new HockeyPower.Power({ men: 1 + g % 2, of: 12 }); P.begin(M); while (!P.done) { M.step(STEP); for (const e of M.ev.slice()) P.heard(e, M); P.step(M); after(M); person(M, M.teams[0], r, S); } }
+    if (!quiet) { out.push(h >>> 0); console.log(JSON.stringify([g, step, M ? M.teams.map(T => T.score).join('-') : '', out.slice(k)])); } step = 0; }
+  if (quiet) { const c = process.cpuUsage(); console.log(JSON.stringify((c.user + c.system) / 1e6)); } process.exit();
+}
+
+// ---------- both of them ----------
+let made = null; process.on('exit', () => { if (made) fs.rmSync(made, { recursive: true, force: true }); }); process.on('SIGINT', () => process.exit(130)); process.on('SIGTERM', () => process.exit(143));
+const copyOf = what => { if (fs.existsSync(path.join(what, 'js/engine.js'))) return path.resolve(what); made = fs.mkdtempSync(path.join(os.tmpdir(), 'hoki-even-')); const git = cp.spawnSync('git', ['archive', what, 'js'], { cwd: HOME, maxBuffer: 1e9 }); if (git.status || cp.spawnSync('tar', ['-x', '-C', made], { input: git.stdout }).status) { console.log('BAD  there is no ' + what + ' to compare with: ' + git.stderr); process.exit(1); } return made; };
+const run = (what, by = process.execPath) => new Promise((done, no) => cp.execFile(by, [__filename], { env: { ...process.env, EVEN: JSON.stringify(what) }, maxBuffer: 1e9 }, (e, s, err) => e ? no(new Error('a game did not come to its end, ' + what.slice(0, 3).join(' ') + ': ' + err.slice(-600))) : done(s.trim())));
+async function even(what, games, seed, kinds) {
+  const there = copyOf(what), jobs = [], T = {}; let bad = 0; for (const k of kinds) { const n = MAIN.includes(k) ? games : Math.max(1, Math.round(games / 6)); T[k] = { n: 0, looks: 0 }; for (let i = 0; i < n; i += 5) jobs.push([k, seed + i, Math.min(5, n - i)]); }
+  const one = async ([k, s, n]) => { const [a, b] = await Promise.all([run([there, k, s, n]), run([HOME, k, s, n])]).then(L => L.map(s => s.split('\n').map(l => JSON.parse(l))));
+    for (let i = 0; i < n; i++) { const [g, steps, score, x] = a[i], [, , now, y] = b[i], at = x.findIndex((v, j) => v !== y[j]); T[k].n++; T[k].looks += x.length; if (at < 0 && x.length === y.length) continue;
+      if (++bad > 3) continue; const from = Math.min((at < 0 ? y.length : at + 1) * LOOK, steps), [p, q] = (await Promise.all([run([there, k, g, 1, from]), run([HOME, k, g, 1, from])])).map(s => { try { return JSON.parse(s); } catch (e) { return {}; } }), diff = [...new Set([...Object.keys(p), ...Object.keys(q)])].filter(f => p[f] !== q[f]);
+      console.log(`BAD  ${k}, seed ${g}: another game from step ${from} of ${steps} at the latest (${score}, now ${now}). Different there: ${diff.length}`); for (const f of diff.slice(0, 12)) console.log(`       ${f}: ${p[f]} -> ${q[f]}`); } };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length) >> 1) }, async () => { while (jobs.length) await one(jobs.shift()); }));
+  for (const k of kinds) console.log(`     ${k.padEnd(9)} ${T[k].n} games, looked at ${T[k].looks} times`); console.log(bad ? `BAD  ${bad} games are not the same` : `ok   every game is the same as ${what === there ? 'there' : 'on ' + what}, to the last bit`); return bad ? 1 : 0;
+}
+async function time(what, games, rounds, by) {
+  const there = copyOf(what), sec = [[], []]; for (let i = 0; i < rounds; i++) for (const k of i % 2 ? [1, 0] : [0, 1]) sec[k].push(+await run([k ? HOME : there, 'time', 100, games], by) / games);
+  const mid = L => L.slice().sort((a, b) => a - b)[L.length >> 1], say = L => `${mid(L).toFixed(3)} s a game (${L.map(v => v.toFixed(2)).join(' ')})`; console.log(`     before ${say(sec[0])}\n     now    ${say(sec[1])}\n     ${((mid(sec[1]) / mid(sec[0]) - 1) * 100).toFixed(0)}% in ${rounds} rounds of ${games} games${by ? ', in ' + by : ''}`); return 0;
+}
+const A = process.argv.slice(2), num = (v, d) => v === undefined ? d : +v;
+(A[0] === 'time' ? time(A[1] || 'origin/main', num(A[2], 10), num(A[3], 3), A[4]) : even(A[0] || 'origin/main', num(A[1], 6), num(A[2], 1), A.length > 3 ? A.slice(3) : KINDS)).then(c => { process.exitCode = c; }, e => { console.log('BAD  ' + e.message); process.exitCode = 1; });

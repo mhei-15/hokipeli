@@ -33,6 +33,9 @@ const pow = (v, e) => v > 0 ? exp(e * log(v)) : 0; // for v >= 0
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+// Something that follows something else, and has most of the way behind it after s seconds: how much of what is left it makes up in a step of dt. A step is always as long as the last one, so this is worked out once
+const easing = s => { let at = 0, k = 0; return dt => { if (dt !== at) { at = dt; k = 1 - exp(-dt / s); } return k; }; };
+const EASE_ONE = easing(0.04), EASE_AT = easing(0.08), EASE_SPOT = easing(0.22), EASE_LEAN = easing(0.1), EASE_PUSH = easing(0.12), EASE_GLIDE = easing(0.2); // in move()
 const lerp = (a, b, t) => a + (b - a) * t;
 const sgn = v => v < 0 ? -1 : 1;
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -216,6 +219,7 @@ class Match {
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, pair: 0, lineT: 0, /* the lines and the pairs take turns by themselves: see change() */ offs: false, wasIn: false, entryT: 99, side: 1,
       variant: 0, variantT: 0, walk: null, chaser: null, lane: null, also: null, has: false, hasT: 0, sent: false, after: false, // sent: they have dumped it in and nobody has touched it yet, HockeyAI.read(), after: or a tenth of a second ago. hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
       slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
+      second: undefined, ct: undefined, ctx: undefined, leadP: undefined, hunt: undefined, press: undefined, spot: undefined, cyc: undefined, set: undefined, setP: undefined, wasSet: undefined, outlet: undefined, clearT: undefined, offsT: undefined, saw: undefined, back: undefined, likes: undefined, // these come later, see mk()
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, play: 1, mood: 0, nerve: 0.5, /* how they play without the puck: HockeyAI.posture() */ queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much further the goalie reaches (feet). Against each other both people have the same
       ...(two ? DUEL : people.includes(i) ? { bite: 1, stray: 1 - soft * 0.5, reach: soft * 0.25 } : { bite: people.length ? L[1] : 1, stray: 1 + soft * 0.6, reach: -soft }),
@@ -237,9 +241,12 @@ class Match {
   }
 
   mk(T, pos) {
-    return { T, team: T.id, pos, x: 0, y: 0, vx: 0, vy: 0, face: T.dir > 0 ? Math.PI / 2 : -Math.PI / 2, tx: 0, ty: 0, urg: 0.6, look: null, eyes: null,
+    const _ = undefined; return { T, team: T.id, pos, x: 0, y: 0, vx: 0, vy: 0, face: T.dir > 0 ? Math.PI / 2 : -Math.PI / 2, tx: 0, ty: 0, urg: 0.6, look: null, eyes: null,
       stun: 0, cool: 0, hitCool: 0, noTouch: 0, stride: this.rand() * 6, brake: 0, stopCool: 0, side: 1, swing: 0, wind: 0, gotT: 0, thinkT: 0,
-      role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, gx: 0, gy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, open: false, about: null, slipT: -9 /* when a pass last jumped off his stick */, kneel: 0, rush: 0, jam: 0, lean: 0, kept: 0, fling: null, fell: null, deke: 0, dekeCool: 0, seed: this.rand() * 10 };
+      role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, gx: 0, gy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, open: false, about: null, slipT: -9 /* when a pass last jumped off his stick */, kneel: 0, rush: 0, jam: 0, lean: 0, kept: 0, fling: null, fell: null, deke: 0, dekeCool: 0, seed: this.rand() * 10,
+      // What they get only later on. It is named here all the same: a browser finds a field quickly only while everybody has the same ones, in the same order. Before, no two men on the ice did, and a game took NN% longer. A new field of a man belongs here too (test/same.js looks)
+      l: _, rt: _, plan: _, mark: _, hunt: _, thru: _, jump: _, lid: _, slip: _, busy: _, lastC: _, viaPass: _, carryA: _, oneHit: _, driving: _, alone: _, taste: _, dumpT: _, dumpQ: _, backQ: _, spot: _, shotAim: _, shotHigh: _, pick: _, load: _, man: _, dekeDir: _, rim: _, turnT: _,
+      seen: _, sv: _, how: _, slide: _, slideX: _, away: _, post: _, savT: _, reb: _, at: _, heldT: _, why: _, coverT: _, roamT: _, roam: _, ahead: _, sad: _, wrap: _, playT: _ }; // these are the goalie's
   }
 
   // ---------- who is on the ice ----------
@@ -277,7 +284,8 @@ class Match {
     if (T.subs && !short) { [false, true].forEach((D, k) => { if (T.subs[k] && T.sk.every(p => isD(p) !== D || (D ? T.def.pairs[(T.pair + 1) % T.def.pairs.length] : T.def.lines[(T.line + 1) % T.def.lines.length]).includes(p.a))) { if (D) T.pair++; else T.line++; T.subs[k] = 0; } }); if (!T.subs[0] && !T.subs[1]) T.subs = null; }
     if (!may) return; const off = T.sk.filter(p => p.sub), ours = T.has && pk.c, deep = (py > SHIFT.DEEP || py > 0 && pk.vy * d > -12) && !ours && !(pk.pass && pk.pass.to && !theirs); if ((theirs || short) && !deep || off.length > (deep && !short ? 2 : 1)) return;
     const room = ours ? Math.min(...O.sk.map(o => hyp(o.x - pk.x, o.y - pk.y))) : 0, worn = T.sk.some(p => p.shT > SHIFT.WORN) ? 5 : 0, regroup = ours && py < -20 && room > SHIFT.FREE + 6 - worn, up = ours && py >= -20 && py < 25 && room > SHIFT.FREE - worn; if (!deep && !regroup && !up) return;
-    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.flatMap(p => [p.a, p.sub])); let pick = null, best = SHIFT.LONG + 10 * T.slack; // without a coach everybody thinks he can stay a little longer
+    let pick = null, best = SHIFT.LONG + 10 * T.slack; /* without a coach everybody thinks he can stay a little longer */ if (!T.sk.some(p => p.shT >= best && !p.sub && !p.fell)) return; // nobody who could go: the usual case
+    const near = T.sk.reduce((a, b) => hyp(a.x - pk.x, a.y - pk.y) < hyp(b.x - pk.x, b.y - pk.y) ? a : b), on = new Set(T.sk.flatMap(p => [p.a, p.sub]));
     for (const p of T.sk) {
       const a = this.nextUp(T, p), D = far(p); if (p === near || deep && (p === T.press || p === T.chaser) || p.sub || p.fell || !a || on.has(a) || !this.fresher(T, a, p.shT) || p.shT < best || this.t < (p.subT || 0)) continue;
       if (deep ? D > Math.min(SHIFT.FAR, safe - (p.shT > SHIFT.WORN ? 2 : 8)) : up ? D > SHIFT.QUICK + clamp((p.shT - 30) * 1.2, 0, 24) || p.y * d > py + (p.shT > SHIFT.WORN ? 4 : -4) : D > 72) continue; // on the way up the ice only somebody behind the play who is at the bench in a moment
@@ -506,7 +514,7 @@ class Match {
     else { let sp = max * p.urg; if (!thru && !p.thru) sp = Math.min(sp, Math.sqrt(2 * (direct ? 18 : 13) * Math.max(0, d - 0.8))); wx = d > 0.01 ? dx / d * sp : 0; wy = d > 0.01 ? dy / d * sp : 0; }
     const by = p.one || this.awaits(p); if (by) { const t = Math.max(by.eta, 0.06); wx = p.vx + by.ox / t * 1.15; wy = p.vy + by.oy / t * 1.15; /* his own top speed, without what p.one takes off it above */ const v = hyp(wx, wy), top = Math.max(p.one ? max / 0.6 : max, hyp(p.vx, p.vy) - 0.1); if (v > top) { wx *= top / v; wy *= top / v; } } // he glides on, and steps to where the pass comes by
     else if (p.gx || p.gy) { wx += p.gx; wy += p.gy; const v = hyp(wx, wy); if (v > max) { wx *= max / v; wy *= max / v; } } // out of a teammate's way, see HockeyAI.apart
-    const kf = 1 - exp(-dt / (by ? 0.04 : direct ? 0.08 : 0.22)); p.wx += (wx - p.wx) * kf; p.wy += (wy - p.wy) * kf; wx = p.wx; wy = p.wy;
+    const kf = (by ? EASE_ONE : direct ? EASE_AT : EASE_SPOT)(dt); p.wx += (wx - p.wx) * kf; p.wy += (wy - p.wy) * kf; wx = p.wx; wy = p.wy;
 
     // stay onside: never glide over the attacking blue line before the puck
     const ly = p.y * dir;
@@ -523,12 +531,12 @@ class Match {
       p.brake = Math.min(1, p.brake + dt * 7);
     } else p.brake = Math.max(0, p.brake - dt * 4);
     const ox = p.vx, oy = p.vy; p.vx += al * hx - at * hy; p.vy += al * hy + at * hx; p.x += p.vx * dt; p.y += p.vy * dt;
-    const ka = 1 - exp(-dt / 0.1); p.ax += ((p.vx - ox) / dt - p.ax) * ka; p.ay += ((p.vy - oy) / dt - p.ay) * ka;
+    const ka = EASE_LEAN(dt); p.ax += ((p.vx - ox) / dt - p.ax) * ka; p.ay += ((p.vy - oy) / dt - p.ay) * ka;
 
     // strides: push while there is speed to gain, then glide for a moment once up to pace. In his spot he stands, unless he is getting out of somebody's way
     let eff = p.rest && hyp(p.gx, p.gy) < 3 || p.brake > 0.15 || p.kneel > 0 || p.one || p.wind > 0 || p.clip && ct < 0.4 && p.clip.k !== 'poke' || dsp < 4 || dsp < s - 2.5 ? 0 : clamp(0.4 + dsp / max * 0.6, 0, 1);
     if (eff && p.urg < 0.97 && s > dsp - 1.5 && sin(this.t * 1.9 + p.seed) > 0.05 - 0.75 * heavy(p)) eff = 0; // tired, he glides more
-    p.pushing += (eff - p.pushing) * (1 - exp(-dt / (eff > p.pushing ? 0.12 : 0.2)));
+    p.pushing += (eff - p.pushing) * (eff > p.pushing ? EASE_PUSH : EASE_GLIDE)(dt);
     const ns = hyp(p.vx, p.vy), old = Math.floor(p.stride / Math.PI);
     if (p.pushing > 0.05) p.stride += dt * lerp(10.5, 7.4, clamp(ns / 22, 0, 1));
     if (Math.floor(p.stride / Math.PI) !== old && ns > 4 && p.pushing > 0.3) this.emit('stride', { x: p.x, y: p.y, v: ns, p, push: p.pushing });
