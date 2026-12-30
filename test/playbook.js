@@ -48,7 +48,7 @@ function one(M, T, O, k) {
   while (n++ < 120 * 60) {
     M.step(1 / 120); const c = pk.c, P = pk.pass, py = pk.y * d;
     // which play is on
-    const now = T.set || null; if ((now && now.t0) !== (pl && pl.t0)) { if (pl) { add('play ends: ' + pl.k + ': ' + (T.wasSet ? T.wasSet[2] : '?')); put('play lasts: ' + pl.k, M.t - pl.t0); } pl = now && { k: now.k, t0: now.t0 }; if (pl) { add('play: ' + pl.k); add('plays'); if (CURVE) curve(M, T, pl.k); if (SHOW) console.log(M.t.toFixed(1), '  == ' + pl.k, now.s > 0 ? 'right' : 'left'); } }
+    const now = T.set && HockeyPlays.PLAYS[T.set.k] ? T.set : null; /* back at even strength they have another book, see cycle.js */ if ((now && now.t0) !== (pl && pl.t0)) { if (pl) { add('play ends: ' + pl.k + ': ' + (T.wasSet ? T.wasSet[2] : '?')); put('play lasts: ' + pl.k, M.t - pl.t0); } pl = now && { k: now.k, t0: now.t0 }; if (pl) { add('play: ' + pl.k); add('plays'); if (CURVE) curve(M, T, pl.k); if (SHOW) console.log(M.t.toFixed(1), '  == ' + pl.k, now.s > 0 ? 'right' : 'left'); } }
     for (const e of M.ev) {
       if (e.k === 'release') over = M.t;
       if (e.k === 'pass' && e.p.T === T && e.p.pos !== 'G' && P && P.to) { const x = pk.x * d, y = py, v = hyp(pk.vx, pk.vy) || 1, tx = x + pk.vx * d / v * P.len, ty = y + pk.vy * d / v * P.len; if (y > 25 && ty > 25) { const K = kind(x, y, tx, ty); lp = { t: M.t, K, set: pl && pl.k, bd: back(x, tx, ty) }; add('passes in there'); add('pass: ' + K); if (lp.bd) add('passes to the back door'); if (SHOW) console.log(M.t.toFixed(1), e.p.pos, x.toFixed(0), y.toFixed(0), '->', P.to.pos, tx.toFixed(0), ty.toFixed(0), K, lp.bd ? 'BACK DOOR' : ''); } }
@@ -92,7 +92,7 @@ function rules() {
     for (let g = 0; g < 60;) { const M = new H.Match({ teams: HockeyTeams, seed: 77 + g, user: 0, level: 1, solos: false, fouls: 0 }), T = M.teams[up], O = M.teams[1 - up]; for (let k = 0; k < 6; k++, g++) {
       pose(M, T, O, k); let who = null, nx = 0, over = 0, was = null;
       for (let n = 0; n < 120 * 40 && !(over && M.state !== 'play'); n++) {
-        M.step(1 / 120); for (const e of M.ev) if (e.k === 'release' || e.k === 'goal') over = 1; M.ev.length = 0; const c = M.puck.c, S = T.set; if (O.set) off.add('the others play it too');
+        M.step(1 / 120); for (const e of M.ev) if (e.k === 'release' || e.k === 'goal') over = 1; M.ev.length = 0; const c = M.puck.c, S = T.set && P.PLAYS[T.set.k] ? T.set : null; if (O.set && P.PLAYS[O.set.k]) off.add('the others play it too');
         if (S && S !== was) { seen[S.k] = 1; if (new Set(Object.values(S.men)).size !== 5) parts++; if (n % 5 === 0) { copies++; const A = M.copy(), B = M.copy(); for (let i = 0; i < 240; i++) { A.step(1 / 120); B.step(1 / 120); } if (A.sum() !== B.sum() || A.teams[up].set === S) same++; } } if (S && S.end && S.n && M.t - S.at < 0.01 && S.end < M.t + 0.01) cut++; was = S;
         if (S && n % 12 === 0) { if (M.state === 'play' && (!T.has || M.up(T) < 1 || c && c.team !== up) && (T.odd = (T.odd || 0) + 1) > 2) left++; else if (T.has) T.odd = 0; if (T.entryT > 4) { set++; if (!T.sk.some(p => p.y * T.dir < 50)) alone++; } }
         if (c && c.team === 0 && c.wind <= 0) { if (who !== c) { who = c; nx = M.t + .45 + r() * .5; } if (M.t >= nx) { nx = M.t + .3; tap(M, c, up ? 'ord' : g % 2 ? 'ord' : 'eye'); } } else who = null;
@@ -102,7 +102,7 @@ function rules() {
   for (const [what, own, theirs, period, out] of [['five on three', 0, 2, 2], ['four on three', 1, 2, 2], ['four on three in overtime', 0, 1, 4], ['five on five', 0, 0, 2], ['six on five', 0, 0, 2, 1], ['six on four', 0, 1, 2, 1]]) for (const up of [0, 1]) {
     let n = 0, some = 0; for (let g = 0; g < 4; g++) { const M = new H.Match({ teams: HockeyTeams, seed: 300 + g, user: 0, level: 1, solos: false, fouls: 0 }), T = M.teams[up], O = M.teams[1 - up], men = D => [D.def.lines[1][0], D.def.pairs[1][1]]; T.box = men(T).slice(0, own).map(a => ({ a, kind: '', t: 99 })); O.box = men(O).slice(0, theirs).map(a => ({ a, kind: '', t: 99 })); M.period = period; if (out) T.out = 2; M.clock = 1e5; M.setupFaceoff(22, 69 * T.dir); if (out) { T.out = 2; M.refit(T); T.g.l = [{}, {}]; } // as if he had been on the ice before
      
-      let nx = 0; for (let i = 0; i < 120 * 12 && M.state !== 'dead'; i++) { M.step(1 / 120); M.ev.length = 0; if (T.has && M.puck.y * T.dir > 26) some++; if (T.set || O.set) n++; const c = M.puck.c; if (c && c.team === 0 && M.t > nx) { nx = M.t + .8; tap(M, c, 'ord'); } } }
+      let nx = 0; for (let i = 0; i < 120 * 12 && M.state !== 'dead'; i++) { M.step(1 / 120); M.ev.length = 0; if (T.has && M.puck.y * T.dir > 26) some++; for (const S of [T.set, O.set]) if (S && HockeyPlays.PLAYS[S.k]) n++; const c = M.puck.c; if (c && c.team === 0 && M.t > nx) { nx = M.t + .8; tap(M, c, 'ord'); } } }
     const by = what === 'five on three' && !up; ok(`${what}, ${up ? 'the computer' : 'a person'}: ${by ? 'plays' : 'no plays'}`, !!n === by && some > 60, n ? n + ' steps with one' : ''); // a person's men play by the book with two men more as well, the computer's do not (umbrella() in ai.js)
   }
   console.log(bad ? bad + ' wrong' : 'all right');
