@@ -12,7 +12,7 @@
 (function (root) {
 'use strict';
 const { clamp, hyp, sgn } = root.Hockey;
-const LAST = 3, OPEN = 2, DONE = 0.8, HOLD = 1.8, HOME = 30, AGAIN = 0.55, SOON = 10, LUCK = 0.5, LEAST = 0.55; // LAST: how long a step waits for its pass, in seconds. OPEN: and how much longer while one of those it is for is free; so much longer they also wait before they do something without a pass, while a mate is free. DONE: how long after the last pass everybody still goes on. HOLD: so long somebody has the puck before the others do something without a pass. HOME: with all of those it is for further than this from where they are to be, in feet, it does not begin. For the choice: AGAIN: how much worse the play is that they have just had, less than SOON seconds ago, LUCK: how much is chance, LEAST: with nothing as good as this they keep their places, as they do after some passes in real games too
+const LAST = 3, OPEN = 2, MOVED = 0.5, DONE = 0.8, HOLD = 1.8, HOME = 30, AGAIN = 0.55, SOON = 10, LUCK = 0.5, LEAST = 0.55; // LAST: how long a step waits for its pass, in seconds. OPEN: and how much longer while one of those it is for is free; so much longer they also wait before they do something without a pass, while a mate is free. DONE: how long after the last pass everybody still goes on. HOLD: so long somebody has the puck before the others do something without a pass. HOME: with all of those it is for further than this from where they are to be, in feet, it does not begin. For the choice: AGAIN: how much worse the play is that they have just had, less than SOON seconds ago, LUCK: how much is chance, LEAST: with nothing as good as this they keep their places, as they do after some passes in real games too
 
 const PLAYS = {
   // The far flank fades to the back post while the eyes are on the puck. Whoever goes down with him leaves the slot, and the man in there steps into the room
@@ -43,19 +43,22 @@ const below = (x, y) => [22, clamp(y + 20, 79, 85)];
 const EVEN = {
   // The cycle: somebody comes in low behind him and gets it back down the wall, he himself loops into the slot, and the third waits on the empty side for the pass across
   cycle: { on: ['point wall', 'back wall', 'high wall', 'low wall', 'hold wall'], late: ['wall low'], ends: ['wall', 'high'], for: free => clamp((free(30, 80) - 3) / 9, 0, 1),
-    at: [{ low: below, high: [-20, 63], point: [20, 33], back: [-11, 34], then: { low: 1 } }, { wall: [8, 66], high: [-15, 79], point: [26, 38], back: [-7, 40] }] },
+    at: [{ low: below, high: [-20, 63], point: [20, 33], back: [-11, 34], then: { low: 1 } }, { wall: [8, 66], high: [-15, 79], point: [33, 54], back: [2, 36] }] },
   // He turns back up the wall, and one comes close for the bump into the middle
   cut: { on: ['low wall', 'point wall', 'hold wall', 'high wall'], ends: ['high'], for: free => clamp((free(9, 63) - 3) / 9, 0, 1),
     at: [{ high: [9, 63], low: below, point: [22, 36], back: [-14, 38] }] },
   // Low, high, low: up to the defenceman, one goes to the net, one stays at the boards for the pass straight back down, and one is on the empty side
   up: { on: ['wall point', 'low point', 'high point', 'back point', 'hold point'], ends: ['high', 'low'], for: () => 0.6,
-    at: [{ low: [5, 82, 'net front'], wall: [34, 66], high: [-22, 65], back: [-13, 33] }] },
+    at: [{ low: [5, 82, 'net front'], wall: [34, 54], high: [-20, 62], back: [-13, 33] }] },
+  // The same, but the high man takes the net, and the low one stays in the corner under him at the boards
+  down: { on: ['wall point', 'low point', 'high point', 'back point', 'hold point'], ends: ['high'], for: free => 0.9 * clamp((free(24, 79) - 2) / 8, 0, 1),
+    at: [{ high: [0, 81, 'net front'], low: [25, 79], wall: [34, 54], back: [-13, 33] }] },
   // The far defenceman to the back door, behind the back of whoever watches the puck. The high man is back at the line for him
   door: { on: ['point wall', 'high wall', 'wall low', 'point low', 'hold wall', 'hold low'], ends: ['back'], risk: true, for: free => clamp((free(-12, 74) - 4) / 10, 0, 1),
     at: [{ back: [-14, 76], high: [-7, 40], low: below, wall: [30, 62], point: [18, 35] }] },
   // Round behind the net: one up the wall and one at the far post, so that somebody is open on whichever side he comes out
   round: { on: ['wall low', 'point low', 'high low', 'hold low'], ends: ['high'], for: free => clamp((free(-14, 80) - 3) / 9, 0, 1),
-    at: [{ wall: [32, 64], high: [-14, 80], point: [12, 40], back: [-12, 38] }] },
+    at: [{ wall: [33, 61], high: [-14, 80], point: [16, 38], back: [-10, 36] }] },
   // Into the middle, and they come at him: that leaves both sides
   wide: { on: ['point high', 'wall high', 'low high', 'back high', 'hold high'], ends: ['low'], for: () => 0.6,
     at: [{ low: [-16, 78], wall: [27, 70], point: [18, 36], back: [-14, 38] }] }
@@ -70,8 +73,8 @@ const place = (x, y) => y < 48 ? 'point' : y > 75 ? 'net' : Math.abs(x) > 13 ? '
 // The two books: which plays, which parts, where each of them is at home, and which one somebody with the puck has. other: the same place on the other side of the ice is this part. dmen: what a part costs a defenceman and a forward, in feet
 const BOOKS = {
   up: { hold: HOLD, open: OPEN, least: LEAST, again: AGAIN, home: HOME, plays: PLAYS, roles: ROLES, base, place, other: { near: 'far' }, dmen: { point: [-12, 18] } },
-  even: { hold: 0.15, open: 0.4, least: 0.3, again: 0.3, home: 50, plays: EVEN, roles: ['point', 'back', 'wall', 'low', 'high'], base: (r, s) => r === 'point' ? [20 * s, 33] : r === 'back' ? [-11 * s, 33] : r === 'wall' ? [30 * s, 60] : r === 'low' ? [18 * s, 82] : [-8 * s, 63],
-    place: (x, y) => y < 48 ? 'point' : y > 74 ? 'low' : Math.abs(x) > 13 ? 'wall' : 'high', other: { point: 'back', wall: 'high' }, dmen: { point: [-12, 18], back: [-12, 18], wall: [12, 0], low: [16, 0], high: [8, 0] } }
+  even: { hold: 0.1, open: 0, least: 0.3, again: 0.3, home: 50, plays: EVEN, roles: ['point', 'back', 'wall', 'low', 'high'], base: (r, s) => r === 'point' ? [20 * s, 33] : r === 'back' ? [-11 * s, 33] : r === 'wall' ? [30 * s, 60] : r === 'low' ? [18 * s, 82] : [-8 * s, 63],
+    place: (x, y) => y < 48 ? 'point' : y > 74 ? 'low' : Math.abs(x) > 13 ? 'wall' : 'high', moved: (r, x, y) => r === 'point' || r === 'back' ? y > 52 : r === 'wall' ? y > 77 || y < 45 || x < 9 : r === 'low' ? y < 70 : Math.abs(x) > 18 || y > 77 || y < 45, other: { point: 'back', wall: 'high' }, dmen: { point: [-12, 18], back: [-12, 18], wall: [12, 0], low: [16, 0], high: [8, 0] } }
 };
 
 // Who is who, with the puck at a, and b the man it came from: the others by who is nearest to what is left, a defenceman rather at the point
@@ -109,6 +112,7 @@ function step(X, lead, open, assign) {
   }
   if (S && !S.end && M.t - S.at > LAST + (K.plays[S.k].ends.some(r => S.men[r] !== c && open(S.men[r]) > 0.6) ? OPEN : 0)) S = over(X, 'nothing open');
   if (S && S.end && M.t > S.end + DONE) S = over(X, 'to the ' + S.to);
+  if (S && K.moved && c === lead && M.t - Math.max(S.at, c.gotT) > MOVED) { const l = me(c), r = K.roles.find(r => S.men[r] === c); if (r !== K.place(l.x, l.y) && K.moved(r, l.x * S.s, l.y)) S = over(X, 'moved on'); } // he has skated somewhere else with it, and what they do there is another matter
   if (!S && c === lead) { // he has had it for a while: those who are still coming in behind him go straight to where the play wants them. Not while somebody is free for a pass: he would be off just as he is tapped
     const on = M.t - Math.max(c.gotT, T.wasSet ? T.wasSet[1] : 0) - K.hold; if (Math.min(on, T.entryT - 1.6) > K.open || on > 0 && !T.sk.some(p => p !== c && me(p).y > 55 && open(p) > 0.6)) S = begin(X, c, null, assign);
   }
