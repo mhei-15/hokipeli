@@ -286,14 +286,17 @@ class Painter {
     // cloth: hangs from the shoulder blades and bunches over the hips
     g.lineCap = 'round'; const back = dot(f, this.c.E) < 0 ? -1 : 1; for (const [x0, t0, x1, t1, w] of [[-0.42, 1.0, -0.3, 0.3, 0.09], [0.44, 1.05, 0.34, 0.2, 0.09], [-0.2, 0.42, 0.1, 0.12, 0.07]]) { const v = P(...at(t0, x0, back * 0.45)), m = P(...at((t0 + t1) / 2, (x0 + x1) / 2 + 0.05, back * 0.48)), n = P(...at(t1, x1, back * 0.45)); g.lineWidth = w * c[2]; g.strokeStyle = K.white ? 'rgba(70,90,112,.15)' : 'rgba(0,0,0,.15)'; g.beginPath(); g.moveTo(v[0], v[1]); g.quadraticCurveTo(m[0], m[1], n[0], n[1]); g.stroke(); }
     { const s = g.createLinearGradient(...P(...at(-0.4, 0, 0)).slice(0, 2), ...P(...at(1.6, 0, 0)).slice(0, 2)); s.addColorStop(0, 'rgba(6,12,22,.3)'); s.addColorStop(0.35, 'rgba(6,12,22,.05)'); s.addColorStop(0.75, 'rgba(255,255,255,0)'); s.addColorStop(1, 'rgba(255,255,255,.16)'); g.fillStyle = s; g.fillRect(c[0] - 1.8 * c[2], c[1] - 1.8 * c[2], 3.6 * c[2], 3.6 * c[2]); }
+    const fc = dot(f, this.c.E), dn = u.map(x => -x), own = !K.zebra && fc > 0.1 && root.HockeyLogos && root.HockeyLogos.of(p.T.def); if (own) this.decal(at(0.74, 0, 0.46 * this.big), s, dn, g => g.drawImage(this.crest(own), -0.5, -0.5, 1, 1)); // a logo of one's own, no further than the cloth goes
     g.restore(); if (K.zebra) return;
-    const fc = dot(f, this.c.E), dn = u.map(x => -x); if (fc < -0.1) this.decal(at(0.58, 0, -0.48 * this.big), s.map(x => -x), dn, g => g.drawImage(this.back(), -0.8, -0.8, 1.6, 1.6)); else if (fc > 0.22) this.decal(at(0.6, 0, 0.49 * this.big), s, dn, g => g.drawImage(this.front(), -0.6, -0.35, 1.2, 0.7));
+    if (fc < -0.1) this.decal(at(0.58, 0, -0.48 * this.big), s.map(x => -x), dn, g => g.drawImage(this.back(), -0.8, -0.8, 1.6, 1.6)); else if (fc > 0.22 && !own) this.decal(at(0.6, 0, 0.49 * this.big), s, dn, g => g.drawImage(this.front(), -0.6, -0.35, 1.2, 0.7));
   }
   // name and number, and the club's letters: painted once each
   back() {
     const K = this.K, p = this.p; return this.c.part(p.T.def.short + p.a.num + 'back' + p.a.name, 1.6, 1.6, 64, g => { const nm = String(p.a.name || '').split(' ').pop().toUpperCase(); g.textAlign = 'center'; g.textBaseline = 'middle'; const Q = seams(K); g.fillStyle = Q.name; if (nm) { g.font = '800 0.23px ' + FONT; const l = g.measureText(nm).width; g.save(); g.translate(0, -0.47); g.scale(Math.min(1, 1.05 / l), 1); g.fillText(nm, 0, 0); g.restore(); } g.font = '800 0.9px ' + FONT; g.lineWidth = 0.09; g.fillStyle = K.num; g.strokeStyle = Q.edge; g.strokeText(p.a.num, 0, 0.06); g.fillText(p.a.num, 0, 0.06); });
   }
   front() { const K = this.K, T = this.p.T.def; return this.c.part(T.short + 'front', 1.2, 0.7, 64, g => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 0.42px ' + FONT; g.lineWidth = 0.06; g.strokeStyle = K.dark; if (!K.white) g.strokeText(T.short, 0, 0); g.fillStyle = K.white ? K.num : K.trim; g.fillText(T.short, 0, 0); }); }
+
+  crest(o) { return this.c.part(this.p.T.def.short + 'crest' + o.n, 1, 1, 128, g => { g.imageSmoothingQuality = 'high'; root.HockeyLogos.fit(g, o, 0, 0, 0.98, 0.92); }); }
 
   // ---- head: a helmet longer than it is wide, set low between the shoulders, with the face let into the front
   head(q) {
