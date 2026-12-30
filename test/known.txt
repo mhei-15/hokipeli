@@ -5,3 +5,5 @@ gfx | FAIL back to the season | its clock is made up, and the guard against taps
 gfx | FAIL and a whole game in it | its bot does not press the button between periods (before round 71)
 climb | BAD  builder: in 30 to 60 games | by chance: he takes 60 on average (docs/career.md)
 climb | BAD  borrowing wisely | by chance with 200 careers (docs/career.md)
+turn | BAD  all of it was seen | by chance: a game without a delayed icing with seed 8, as with seed 3 before 30 Dec 2026 (BACKLOG.md, "To be checked")
+pan 14 50 | BAD: more than one pass in thirty to somebody unseen: middle | by chance: 3.1% before and 3.5% after a change to who passes on a breakaway (174 games each, give or take 0.45), so it lies at the very edge (BACKLOG.md, "To be checked")
