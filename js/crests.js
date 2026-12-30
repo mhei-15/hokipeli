@@ -92,7 +92,7 @@ const had = new Map(), once = (k, c, K) => { if (!had.has(k)) had.set(k, make(c,
 root.HockeyCrests = {
   BEER, OWN,
   beer: (short, K) => Object.hasOwn(BEER, short) ? once(short, BEER[short], K) : null,
-  // number i of the six, on the sweater number j, K
-  own: (i, j, K) => OWN[i] ? once(i + '.' + j, OWN[i], K) : null
+  // number i of the six, in the colours of sweater number j
+  own: (i, j) => { const K = root.HockeyClimb.KITS[j]; return OWN[i] && K ? once(i + '.' + j, OWN[i], K) : null; }
 };
 })(typeof window !== 'undefined' ? window : globalThis);
