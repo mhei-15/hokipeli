@@ -1,5 +1,6 @@
 // Five on three: do the three who kill it keep their heads? What is ridiculous (never), and what a man gets wrong now and then (T.sk[].slip, SLIPS in ai.js)
 // node test/three.js <power plays> <first seed> [ai|now|hold|walk] [slack]. ai: two computers. now: a person who passes at once, hold: one who keeps the puck for 2 to 6 s; walk: one who only takes the ice at the point and shoots; the computer on Normal kills. slack: how loosely the killers are drilled, 0 for the pros, 0.8 in beer league
+// node test/three.js rules: a copy of such a power play plays on the same, a mistake ends by itself, and four who kill make none
 // Ridiculous, once all five have been in there for 2 s and it is their puck: chased out: one of the three further out than y 48 (the blue line is 25, the top of the circles 54), or beyond y 51 for 0.7 s. Two out high: two of them further out than y 57 for 0.3 s. Nobody at the net: none of them within 20 ft of it for 0.4 s
 // A loose puck he may get to is his: whoever has gone for one is not counted until 1.5 s later, nor is a man who is down. GAME=<folder>: another copy of the game. RAW=1 in front: as JSON, and node test/three.js sum <files> adds up runs made side by side. SHOW=1 lists the ridiculous
 const fs = require('fs'), path = require('path'), W = process.argv, N = +W[2] || 100, S0 = +(W[3] || 1), HOW = W[4] || 'ai', SL = +(W[5] || 0), AI = HOW === 'ai', R = {}, A = {}, hyp = Math.hypot;
@@ -7,6 +8,7 @@ const add = (k, v = 1) => R[k] = (R[k] || 0) + v, put = (k, v) => (A[k] = A[k] |
 if (W[2] === 'sum') { for (const f of W.slice(3)) { const z = JSON.parse(fs.readFileSync(f, 'utf8').trim().split('\n').pop()); for (const k in z.R) add(k, z.R[k]); for (const k in z.A) A[k] = (A[k] || []).concat(z.A[k]); } show(); process.exit(); }
 const D = path.resolve(process.env.GAME || path.join(__dirname, '..'), 'js') + '/'; for (const f of ['engine', 'spots', 'ai', 'teams', 'solo']) require(D + f + '.js'); const H = Hockey;
 let sd = S0 * 7919; const rnd = () => { sd = (sd * 1103515245 + 12345) % 2147483648; return sd / 2147483648; };
+if (W[2] === 'rules') { rules(); process.exit(process.exitCode); }
 for (let g = 0; g < N;) {
   const up = AI ? g / 6 % 2 | 0 : 0, M = new H.Match({ teams: HockeyTeams.map(t => ({ ...t, slack: SL })), seed: S0 * 1000 + g, user: AI ? -1 : 0, level: AI ? undefined : 1, solos: false, fouls: 0, auto: true }); M.teams[up].slack = 0;
   for (let k = 0; k < 6 && g < N; k++, g++) one(M, M.teams[up], M.teams[1 - up], k);
@@ -38,6 +40,12 @@ function one(M, T, O, k) { // as in manup.js, with two in the box
 }
 // how far he gets from where he would have been without it: the same moment played on twice, with it and without, and nobody taps
 function off(M, t, i) { const B = [M.copy(), M.copy()], q = B[1].teams[t].sk[i]; if (q.slip.k === 'late') q.react = 0; q.slip = null; let m = 0; for (const b of B) for (const T of b.teams) for (const p of T.sk) p.thinkT = 1e9; for (let j = 0; j < 144; j++) { for (const b of B) b.step(1 / 120); const [a, b] = B.map(b => b.teams[t].sk[i]); if (!a || !b) break; m = Math.max(m, hyp(a.x - b.x, a.y - b.y)); } return m; }
+function rules() {
+  const ok = (s, v) => { console.log((v ? 'ok   ' : 'FAIL ') + s); if (!v) process.exitCode = 1; }; for (const men of [2, 1]) { let copies = 0, bad = 0, slips = 0, long = 0, lids = 0; const was = new Set();
+    for (let g = 0; g < 60; g++) { const M = new H.Match({ teams: HockeyTeams.map(t => ({ ...t, slack: g % 3 ? 0 : 0.8 })), seed: 700 + g, user: -1, solos: false, fouls: 0, auto: true }), O = M.teams[g % 2], Ls = O.def.lines, Ds = O.def.pairs; O.box = [Ls[Ls.length - 1][0], Ds[Ds.length - 1][1]].slice(0, men).map(a => ({ a, kind: '', t: M.minor })); M.clock = 100; M.period = 2; M.setupFaceoff(22, 69 * M.teams[1 - g % 2].dir); let C = null, on = 0;
+      for (let n = 0; n < 120 * 20; n++) { if (M.state !== 'play') on = M.t; if (n % 240 === 200) C = M.copy(); M.step(1 / 120); if (C) C.step(1 / 120); if (C && n % 240 === 199) { copies++; if (C.sum() !== M.sum()) bad++; } M.ev.length = 0; for (const T of M.teams) for (const p of T.sk) { if (p.lid && T.sk.length !== 3) lids++; if (p.slip) { was.add(g + ' ' + p.slip.t0); if (M.t > Math.max(on, p.slip.till) + 0.11) long++; /* nobody thinks while play is stopped */ } } } } slips = was.size;
+    if (men === 2) { ok(`five on three: ${copies} copies play on the same`, !bad && copies > 400); ok(`mistakes, ${slips} of them, end by themselves`, slips > 10 && !long); } else ok(`five on four: ${copies} copies play on the same, and nobody makes any of these mistakes or is held back`, !bad && !slips && !lids); }
+}
 function show() {
   const n = R['power plays'], pc = (v, m) => m ? (100 * (v || 0) / m).toFixed(1) + '%' : '-'; console.log(`${n} power plays, ${(R.t / 120 / n).toFixed(1)} s set up in each, ${(R.passes / n).toFixed(1)} passes, a goal in ${pc(R.goals, n)}; somebody free in the slot ${pc(R['looks with somebody free in the slot'], R.looks)} of the time, one of the three further out than y 54 ${pc(R['t beyond y 54'], R.t)}`);
   for (const k of ['anything ridiculous', 'chased out', 'two out high', 'nobody at the net']) console.log('  ' + k.padEnd(24) + pc(R[k], n).padStart(7) + ' of them'); for (const k of Object.keys(R).filter(k => k.startsWith('  ')).sort()) console.log('    ' + k.trim().padEnd(50), R[k]);

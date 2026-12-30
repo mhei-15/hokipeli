@@ -592,7 +592,7 @@ const AI = {
     rest.forEach((p, i) => { const o = men[a[i]]; if (o) this.mark(X, p, o, spot(p)); else { const z = spot(p); p.man = null; this.go(X, p, z[0], z[1], 0.85, z[2]); } });
   },
 
-  // A man down: a tight box in front of the net (a triangle with three). Sticks in the lanes, and only the nearest man steps out,
+  // A man down: a tight box in front of the net (three against five: trio()). Sticks in the lanes, and only the nearest man steps out,
   // hard when the puck is loose or stuck on the boards, otherwise just into the shooting lane. At a man who has come in from the point they go from further off (OUT).
   box(X, free, busy) {
     const { M, px, py, s } = X, me = X.me, taken = new Set(), F = free.filter(isF), D = free.filter(p => !isF(p)), low = py < -72, high = py > -48;
