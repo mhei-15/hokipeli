@@ -1,0 +1,7 @@
+# What fails on main, so that no round has to find out again. test (and what it is called with) | how the line begins | why, and since when
+# Mended? Take the line out. A line is only for a fault of the test itself, or for a real one that has an item in BACKLOG.md
+again | FAIL same spot twice | since round 83 he stops the puck first in this scene. Meant, or a double tap that goes missing? In BACKLOG.md, "To be checked"
+gfx | FAIL back to the season | its clock is made up, and the guard against taps from before the result compares it with the real one (before round 64)
+gfx | FAIL and a whole game in it | its bot does not press the button between periods (before round 71)
+climb | BAD  builder: in 30 to 60 games | by chance: he takes 60 on average (docs/career.md)
+climb | BAD  borrowing wisely | by chance with 200 careers (docs/career.md)
