@@ -5,27 +5,28 @@
 //                                               goals of an ordinary person here and there (default: origin/main, 300 games each, Normal and Hard), same seeds, with the margin of error
 // A test has failed when it says BAD or FAIL, ends with an error, crashes, runs too long or says nothing. Whoever fails among the others is tried again alone: "shaky" passed then.
 // What is known to fail on main stands in test/known.txt, a line each: test | how the line begins | why. It is no failure, but anything new in the same test is. A line that no longer
-// comes is named, so that it can go. The words of every test are kept in a folder that is named at the end.
+// comes is named, so that it can go, unless its reason begins with "by chance". The words of every test are kept in a folder that is named at the end.
 'use strict';
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), HOME = path.join(__dirname, '..'), JOBS = +process.env.JOBS || Math.max(1, Math.min(4, os.cpus().length));
-// test, what it is called with, about how many seconds. P: opens pages. Q: part of the quick check
+// test, what it is called with, about how many seconds, Q: part of the quick check, and what else it needs: bun, env: what is set, must: words without which it has failed, for tests that only
+// say what they saw. In what it is called with, @before is a copy of origin/main, @pictures a folder of its own
 const SUITE = require('./suite.json');
 const known = () => fs.readFileSync(path.join(__dirname, 'known.txt'), 'utf8').split('\n').filter(l => l && l[0] !== '#').map(l => l.split('|').map(s => s.trim())).map(([test, line, why]) => ({ test, line, why }));
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'hoki-check-'));
 
-const run = (args, env, limit, file) => new Promise(done => {
-  const t = Date.now(), p = cp.spawn(process.execPath, args, { cwd: HOME, env: { ...process.env, ...env }, detached: true }); let s = '', late = false; const add = d => { s += d; }; p.stdout.on('data', add); p.stderr.on('data', add);
+const run = (args, env, limit, file, by = process.execPath) => new Promise(done => {
+  const t = Date.now(), p = cp.spawn(by, args, { cwd: HOME, env: { ...process.env, ...env }, detached: true }); let s = '', late = false; const add = d => { s += d; }; p.stdout.on('data', add); p.stderr.on('data', add);
   const end = setTimeout(() => { late = true; try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { } }, limit * 1000);
-  p.on('close', code => { clearTimeout(end); if (file) fs.writeFileSync(file, s); done({ s, code, late, sec: (Date.now() - t) / 1000 }); });
+  p.on('error', e => { s += 'Error: ' + e.message; }); p.on('close', code => { clearTimeout(end); if (file) fs.writeFileSync(file, s); done({ s, code, late, sec: (Date.now() - t) / 1000 }); });
 });
 async function pool(list, n, work) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) await work(list[i++]); })); }
 
 // ---------- good or bad ----------
-const name = t => [t.test, ...t.args].join(' ');
+const name = t => [...Object.entries(t.env).filter(([k]) => k === 'ONLY').map(e => e.join('=')), t.test, ...t.args].join(' ');
 function judge(t, r, K) {
-  const lines = r.s.split('\n').map(l => l.trim()).filter(l => /^(BAD|FAIL)\b/.test(l)), mine = K.filter(k => k.test === name(t)), fresh = lines.filter(l => !mine.some(k => l.startsWith(k.line))), gone = mine.filter(k => !lines.some(l => l.startsWith(k.line)) && !(k.line === 'exit' && r.code)), why = [];
+  const lines = r.s.split('\n').map(l => l.trim()).filter(l => /^(BAD|FAIL)\b/.test(l)), mine = K.filter(k => k.test === name(t)), fresh = lines.filter(l => !mine.some(k => l.startsWith(k.line))), gone = mine.filter(k => !/^by chance/.test(k.why) && !lines.some(l => l.startsWith(k.line)) && !(k.line === 'exit' && r.code)), why = [];
   if (r.late) why.push('not done after ' + Math.round(r.sec) + ' s'); why.push(...fresh);
-  const crash = r.s.split('\n').find(l => /^\s*(\w*Error|Uncaught)\b.*:/.test(l)); if (r.code && crash) why.push('crashed: ' + crash.trim()); else if (r.code && !r.late && !mine.length && !fresh.length) why.push('ended with ' + r.code); if (!r.s.trim() && !r.late) why.push('said nothing');
+  const crash = r.s.split('\n').find(l => /^\s*(\w*Error|Uncaught)\b.*:/.test(l)); if (r.code && crash) why.push('crashed: ' + crash.trim()); else if (r.code && !r.late && !mine.length && !fresh.length) why.push('ended with ' + r.code); if (!r.s.trim() && !r.late) why.push('said nothing'); if (t.must && !r.late && !r.s.includes(t.must)) why.push('did not say "' + t.must + '": ' + r.s.trim().split('\n').pop());
   return { why: [...new Set(why)].map(w => w.slice(0, 200)), known: lines.length - fresh.length, gone };
 }
 async function check(list) {
@@ -33,7 +34,7 @@ async function check(list) {
   // the page may not even load: every file is read first
   for (const d of ['js', 'js/3d', 'test']) for (const f of fs.readdirSync(path.join(HOME, d))) if (f.endsWith('.js')) { const r = cp.spawnSync(process.execPath, ['--check', path.join(HOME, d, f)], { encoding: 'utf8' }); if (r.status) { console.log('NEW  ' + d + '/' + f + ' cannot be read: ' + (r.stderr.split('\n').find(l => /Error/.test(l)) || '')); bad.push(f); } }
   if (bad.length) return 1;
-  const one = async (t, times) => judge(t, await run([path.join('test', t.test + '.js'), ...t.args], t.env, Math.max(60, t.sec * times), path.join(out, name(t).replace(/[^\w-]+/g, '-') + '.txt')), K);
+  const one = async (t, times) => judge(t, await run([path.join('test', t.test + '.js'), ...t.args.map(a => a === '@before' ? copyOf('origin/main', true) : a === '@pictures' ? fs.mkdtempSync(path.join(out, 'pictures-')) : a)], t.env, Math.max(60, t.sec * times), path.join(out, [name(t), ...Object.values(t.env)].join(' ').replace(/[^\w-]+/g, '-') + '.txt'), t.bun ? 'bun' : undefined), K);
   const again = [], work = async t => { const j = await one(t, 5); seen += j.known; gone.push(...j.gone); if (j.why.length) again.push([t, j]); if (++tick % 15 === 0) console.log(`     ${tick} of ${list.length}, ${Math.round((Date.now() - t0) / 1000)} s`); };
   await pool(list.slice().sort((a, b) => b.sec - a.sec), JOBS, work);
   for (const [t, first] of again) { const j = await one(t, 5); if (j.why.length) { bad.push(name(t)); console.log('NEW  ' + name(t) + ': ' + j.why.join('\n       ')); } else console.log('shaky ' + name(t) + ': fails beside others, passes alone: ' + first.why[0]); }
@@ -45,9 +46,9 @@ async function check(list) {
 // A game is a throw of the dice: over 100 games each, two copies of the very same game are more than 0.2 goals apart about one time in four. So: at least 300 each, and when
 // something is over the limit then, as many again before it is believed.
 const LIMIT = 0.2, PART = 10;
-function copyOf(what) {
-  if (fs.existsSync(path.join(what, 'js/engine.js'))) return path.resolve(what); const dir = path.join(out, 'before'); fs.mkdirSync(dir);
-  const git = cp.spawnSync('git', ['archive', what, 'js'], { cwd: HOME, maxBuffer: 1e9 }); if (git.status) { console.log('There is no ' + what + ': ' + git.stderr); process.exit(1); } if (cp.spawnSync('tar', ['-x', '-C', dir], { input: git.stdout }).status) { console.log('It could not be unpacked'); process.exit(1); } return dir;
+function copyOf(what, whole) {
+  if (fs.existsSync(path.join(what, 'js/engine.js'))) return path.resolve(what); const dir = path.join(out, 'before'); if (fs.existsSync(dir)) return dir; fs.mkdirSync(dir);
+  const git = cp.spawnSync('git', ['archive', what, ...whole ? [] : ['js']], { cwd: HOME, maxBuffer: 1e9 }); if (git.status) { console.log('There is no ' + what + ': ' + git.stderr); process.exit(1); } if (cp.spawnSync('tar', ['-x', '-C', dir], { input: git.stdout }).status) { console.log('It could not be unpacked'); process.exit(1); } return dir;
 }
 async function compare(what, games, levels) {
   const there = copyOf(what), S = {}, t0 = Date.now(); let over = false; games = Math.ceil(games / PART) * PART;
@@ -63,5 +64,5 @@ async function compare(what, games, levels) {
 (async () => {
   const [mode, ...rest] = process.argv.slice(2);
   if (mode === 'compare') process.exitCode = await compare(rest[0] || 'origin/main', +rest[1] || 300, rest.length > 2 ? rest.slice(2).map(Number) : [1, 2]);
-  else { if (mode && mode !== 'all') { console.log('node test/check.js [all [test ...] | compare [ref|folder] [games] [level ...]]'); process.exitCode = 1; return; } const L = SUITE.map(([test, args, sec, how = '', env = {}]) => ({ test, args: args ? args.split(' ') : [], sec, how, env })), want = L.filter(t => mode ? !rest.length || rest.includes(t.test) : t.how.includes('Q')); if (!want.length) { console.log('No such test in test/suite.json'); process.exitCode = 1; return; } process.exitCode = await check(want); }
+  else { if (mode && mode !== 'all') { console.log('node test/check.js [all [test ...] | compare [ref|folder] [games] [level ...]]'); process.exitCode = 1; return; } const L = SUITE.map(([test, args, sec, how = '', more = {}]) => ({ test, args: args ? args.split(' ') : [], sec, how, env: {}, ...more })), want = L.filter(t => mode ? !rest.length || rest.includes(t.test) : t.how.includes('Q')); if (!want.length) { console.log('No such test in test/suite.json'); process.exitCode = 1; return; } process.exitCode = await check(want); }
 })();
