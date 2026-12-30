@@ -97,7 +97,9 @@ Several Claude threads may be open on this project at once.
 After a medium to big feature update, start an independent subagent to review the code, before merging into `main`.
 
 - Medium to big means new behaviour in the game, a change to gameplay, the save format or offline storage, or work across several files. Small fixes, tuning a number and text changes do not need it.
-- Independent means a fresh agent, not a fork of the thread that wrote the code. Give it the diff, what the feature should do, and which files in `docs/` to read, but not your own opinion of the code. It reports problems and changes nothing itself.
+- Independent means a fresh agent, not a fork of the thread that wrote the code. Give it the diff, what the feature should do, its "done when" if it has one, and which files in `docs/` to read, but not your own opinion of the code, nor whether you think the "done when" is met. It reports problems and changes nothing itself.
+- The reviewer judges the "done when", part by part, not whoever wrote the code: it runs the short tests the item names, reads what the long measurements printed, looks at the pictures, and says of each part "met", "not met" or "could not be checked". A part that is not met is a finding like any other.
+- It names every change under `test/` that the feature is not about, and every new line in `test/known.txt`, and says of each whether it hides a failure the change itself has made.
 - Before a review `node test/check.js` has to be clean. Check each finding, fix the real ones and rerun the tests they touch. Have the result reviewed again when the fixes were more than a few lines, or touched the play, a save, `sw.js` or a key in the store, however small, with the fixes as what to look at: second reviews found faults that the first fixes had made, third ones nearly never found anything. What counts is that the last such change has been seen by somebody else. Three rounds at most: whatever still has something serious in it then is not released.
 - Say at the end how many rounds it took, what was fixed, and what was left open and why.
 
