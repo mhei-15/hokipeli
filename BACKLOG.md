@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-Nobody. Last round: 91.
+Round 92: the critic's round, which builds nothing. Branch `claude/round-92`, since 30 Dec 2026, 14:36 UTC.
 
 The critic's last round was 82, the next is 92, then every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
 
