@@ -92,8 +92,9 @@ function played(S, G) {
 }
 
 // ---------- the match ----------
-// How far a period has come, in the seconds of a real game: every period has its twenty minutes there, whatever its length, and an overtime with a shootout after it five. c: what is left on the clock of the match, p: which period
-function real(M, c = M.clock, p = M.period) { const over = p > 3, len = over ? Math.max(120, M.periodLen) : M.periodLen, all = over && M.ends ? 300 : 1200; return Math.min(all, Math.max(0, Math.floor((len - c) / len * all + 1e-6))); }
+// How far a period has come, in the seconds of a real game: every period has its twenty minutes there, whatever its length, and an overtime with a shootout after it five. c: what is left on the clock of the match, p: which period.
+// From the horn until they line up again the match is in the next period already, with nothing on its clock: that is the end of the one before
+function real(M, c = M.clock, p = M.period - (M.state === 'break' ? 1 : 0)) { const over = p > 3, len = over ? Math.max(120, M.periodLen) : M.periodLen, all = over && M.ends ? 300 : 1200; return Math.min(all, Math.max(0, Math.floor((len - c) / len * all + 1e-6))); }
 // The third period: an ordinary match of three periods that begins with the last one. sc: the score so far, the person's team first. real: whoever shows its clock shows the time of a real game, counting up
 function third(o, sc) { const M = new root.Hockey.Match(Object.assign({}, o, { period: PERIOD, ends: 1 })); M.period = 3; M.real = true; M.teams.forEach((T, i) => { T.score = sc[i]; }); return M; }
 // The real goals of the first two periods as goals of this match, for the scoring summary. The man himself where he is in the line-up, so that a third goal counts as his third

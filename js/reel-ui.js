@@ -65,8 +65,8 @@ class Reel {
   // The match for main.js: a new third period, or the one that was begun, as it was at that moment. A newer version of the game cannot go on in the middle of an older one's match: then with its score and its clock, from centre ice
   same(h) { const v = this.hooks.ver(); return !v || !h.ver || v === h.ver; }
   make(game, o) {
-    const h = game.old; if (h && h.m && this.same(h)) try { const M = root.HockeyNotes.thaw(h.m); M.ev = []; M.user = o.user; const C = M.copy(); if (C.state !== 'over') C.step(1 / 120); return M; } catch (e) { }
-    const M = R.third(o, h ? h.sc : game.from); if (h) { M.period = h.per; M.clock = Math.max(1, h.clk); M.goals = R.before(h.own, true, M.teams.map(T => T.def)); M.setupFaceoff(0, 0); /* three on three in overtime */ M.ev.length = 0; if (h.marks) M.state = 'over'; } return M;
+    const h = game.old; let rest = false; if (h && h.m) try { const M = root.HockeyNotes.thaw(h.m); rest = M.state === 'break'; if (this.same(h)) { M.ev = []; M.user = o.user; M.real = true; /* not in one that was begun before 30 Dec 2026 */ const C = M.copy(); if (C.state !== 'over') C.step(1 / 120); return M; } } catch (e) { }
+    const M = R.third(o, h ? h.sc : game.from); if (h) { M.period = h.per; M.clock = rest ? R.PERIOD : Math.max(1, h.clk); /* left before overtime: all of it is still to come */ M.goals = R.before(h.own, true, M.teams.map(T => T.def)); M.setupFaceoff(0, 0); /* three on three in overtime */ M.ev.length = 0; if (h.marks) M.state = 'over'; } return M;
   }
   // the real goals before it, with the men of this very match
   men(game, M) { return R.before(game.goals, game.home, M.teams.map(T => T.def)); }
@@ -75,7 +75,7 @@ class Reel {
   // who: the window it is played in. The last one that began has it, and what others still play counts for nothing
   mine(id) { const S = get(KEY), h = get(HALF); return !!this.S && !this.S.done[id] && !(R.known(S) && (S.my !== this.S.my || S.done[id])) && !(h && h.id === id && h.who && h.who !== this.who); }
   keep(game, M, D) {
-    if (this.take && this.S && !((get(KEY) || {}).done || {})[game.reel]) { this.take = false; drop(HALF); } if (!this.mine(game.reel)) return; const F = root.HockeyNotes.freeze, h = { id: game.reel, who: this.who, h: game.g.h, w: game.g.w, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, clk: M.clock }; this.half = h;
+    if (this.take && this.S && !((get(KEY) || {}).done || {})[game.reel]) { this.take = false; drop(HALF); } if (!this.mine(game.reel)) return; const F = root.HockeyNotes.freeze, h = { id: game.reel, who: this.who, h: game.g.h, w: game.g.w, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, clk: M.state === 'break' ? R.PERIOD : M.clock }; this.half = h;
     if (!put(HALF, Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h))) put(HALF, h); /* no room: at least the score and the clock */ else { this.half = Object.assign({ m: true }, h); }
   }
   // It is decided. us, them: the goals, ot: after the third period
