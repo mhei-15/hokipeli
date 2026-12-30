@@ -3,7 +3,7 @@
 // about 0.02 s before the puck leaves. A one-timer is hit as the pass arrives, and its blade goes by the clip.
 // The distance in the moment it leaves, or in the pictures just before, is no yardstick: the blade of a wrist shot is a foot ahead of the puck by then, which is still carried, and nobody sees that
 // node test/touch.js <games> <first seed> [level] [ord|eye|one]: the person is one of those of test/tricks.js; one hits every pass in front of the net first time. GAME=<folder>: another copy of the game, of 30 Dec 2026 or later, as it needs the blade solve() lays since then. SHOW=1: the worst one-timers, with game and time
-// RAW=1 in front: as JSON, and node test/touch.js sum <files> adds up runs made side by side
+// RAW=1 in front: as JSON, and node test/touch.js sum <files> adds up runs made side by side, each of an even number of games, as the two teams change ends by their place in a run
 // It only measures. Men are drawn 1.75 times life size and the puck where it is, so a foot here is a foot on the ice as it is seen, the height of the blade too. The blade is followed 60 times a second, and between two of those along straight lines
 'use strict';
 const path = require('path'), fs = require('fs'), W = process.argv, CS = 1.75, N = +W[2] || 20, S0 = +W[3] || 1, LV = +(W[4] || 1), HOW = W[5] || 'one', hyp = Math.hypot;
