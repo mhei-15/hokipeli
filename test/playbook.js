@@ -1,7 +1,7 @@
 // The playbook of the power play (plays.js, docs/playbook.md): does the attack move, is the man at the back door ever open, does every play come up, open a chance and end in something?
 // node test/playbook.js <power plays> <first seed> [level] [ord|eye|one|ai]. ord, eye and one: the persons of tricks.js, ai: the computer has the power play and ord kills it. Each power play as in manup.js: a faceoff in their zone, a man in the box, until he is out and the attack is over
 // Every 0.4 s, with the puck settled in there, each pass that could be made is tried out in a copy of the match, second tap and all: does a shot come of it? LOOKS=0 in front: without that, twenty times as fast
-// GAME=<folder>: another copy of the game. RAW=1 in front: as JSON, and node test/playbook.js sum <files> adds up runs made side by side. SHOW=1: every pass, play and shot in there
+// BOX=2 in front: five on three. GAME=<folder>: another copy of the game. RAW=1 in front: as JSON, and node test/playbook.js sum <files> adds up runs made side by side. SHOW=1: every pass, play and shot in there
 // CURVE=1 in front: each play as it begins is played on in a copy with nobody tapping: how often a pass to each man would give him a shot, by how long ago it began
 // node test/playbook.js rules: the plays as they are written down: every step leads somewhere, nobody stands in anybody or in the crease, one always at the point; and in 60 power plays each of a person and of the computer, up the ice and down it: all of them come up, everybody has his part, none goes on once the puck is lost, and nobody keeps anything of it in a copy
 const fs = require('fs'), path = require('path'), W = process.argv, RULES = W[2] === 'rules', N = +W[2] || 48, S0 = +(W[3] || 1), LV = +(W[4] || 1), HOW = W[5] || 'eye', LOOKS = process.env.LOOKS !== '0', SHOW = !!process.env.SHOW, CURVE = !!process.env.CURVE, R = {}, A = {}, hyp = Math.hypot;
@@ -41,7 +41,7 @@ for (let g = 0; g < N;) { const M = new H.Match({ teams: HockeyTeams, seed: S0 *
 if (process.env.RAW) console.log(JSON.stringify({ R, A })); else show();
 
 function pose(M, T, O, k) { // a man in the box and a faceoff in their zone, as in manup.js
-  M.clock = 1e5; M.period = 2; M.phase = undefined; const Ls = O.def.lines, Ds = O.def.pairs; T.box = []; O.box = [{ a: Ls[Ls.length - 1][0], kind: '', t: M.minor }]; for (const S of M.teams) { S.score = 0; for (const p of S.all) p.shT = 0; } M.why = ''; M.offender = -1; M.ev.length = 0; M.setupFaceoff((k % 2 ? 1 : -1) * 22, 69 * T.dir);
+  M.clock = 1e5; M.period = 2; M.phase = undefined; const Ls = O.def.lines, Ds = O.def.pairs; T.box = []; O.box = [Ls[Ls.length - 1][0], Ds[Ds.length - 1][1]].slice(0, +process.env.BOX || 1).map(a => ({ a, kind: '', t: M.minor })); for (const S of M.teams) { S.score = 0; for (const p of S.all) p.shT = 0; } M.why = ''; M.offender = -1; M.ev.length = 0; M.setupFaceoff((k % 2 ? 1 : -1) * 22, 69 * T.dir);
 }
 function one(M, T, O, k) {
   pose(M, T, O, k); add('power plays'); const pk = M.puck, d = T.dir; let n = 0, over = 0, who = null, nx = 0, dead = false, inT = 0, five = 0, there = null, pl = null, lp = null, ls = null; const trail = [];
