@@ -140,7 +140,7 @@ function pose(v, p, M, dt) {
   // Into a turn he leans like a cyclist: skates outside, hips inside, the shoulders kept nearly level. bank is the tangent of it, + to his left. A turn without a stride is a tight
   // one on both edges, sitting low with the inner skate ahead (tg). In a hard stop the skates go out in front of him and he hangs back behind them (hb, where to)
   const bank = E('bank', ref ? 0 : clamp(alat / 42, -0.72, 0.72) * clamp((sp - 6) / 9, 0, 1) * (1 - br) * (1 - bk * 0.5), 7), ab = Math.abs(bank), tg = E('tg', clamp((Math.abs(alat) - 13) / 9, 0, 1) * clamp((sp - 8) / 6, 0, 1) * (1 - clamp(amp * 2, 0, 1)) * (1 - br) * (1 - bk), 8), va = Math.atan2(p.vy, p.vx), hb = br * clamp((sp - 3) / 7, 0, 1), hv = rot(-F, Math.cos(va) * hb, Math.sin(va) * hb);
-  const ready = clamp(E('ready', Math.max(mine ? 0.75 : 0, p.bk ? 0.8 : 0, clamp(sp / 22, 0, 0.7), due ? 0.7 : 0, p.T.has ? 0.35 : 0.55), 6), 0, 1), wide = ref ? 0.3 : lerp(0.36, 0.58, ready), stg = Math.floor(p.seed) % 2 ? 1 : -1;
+  const ready = clamp(E('ready', Math.max(mine ? 0.75 : 0, p.bk ? 0.8 : 0, clamp(sp / 22, 0, 0.7), due || p.open ? 0.7 : 0, p.T.has ? 0.35 : 0.55), 6), 0, 1), wide = ref ? 0.3 : lerp(0.36, 0.58, ready), stg = Math.floor(p.seed) % 2 ? 1 : -1;
 
   // ---- feet
   for (let i = 0; i < 2; i++) {
@@ -185,7 +185,7 @@ function pose(v, p, M, dt) {
 
   // ---- the blade: in feet of his own from the point under him, in the frame of the hips
   const cr = Math.cos(tw * 0.6), sr = Math.sin(tw * 0.6), Q = (x, y) => [H[0] + 0.5 + x * cr - y * sr, H[1] + x * sr + y * cr], toF = (x, y) => { const v = rot(-F, x, y); return [v[0] / S, v[1] / S]; }, puck = toF(dx, dy), idle = 0.15 * Math.sin(M.t * 1.1 + p.seed); let tb, rate = 9, top = 11, z = 0.0;
-  tb = race && ab < 0.3 ? Q(2.2, hs * 0.55 + 0.75 * side * drive) : ab > 0.12 ? Q(2.45 - tg * 0.2, hs * 0.8 * (1 - ab) + bank * 1.9) : hb > 0.3 ? Q(2.3, hs * 0.2) : bk > 0.5 ? Q(2.6, -hs * 0.2 + idle) : Q(2.35, hs * 0.8 + idle + (mine ? 0 : 0.6) * side * drive);
+  tb = race && ab < 0.3 ? Q(2.2, hs * 0.55 + 0.75 * side * drive) : ab > 0.12 ? Q(2.45 - tg * 0.2, hs * 0.8 * (1 - ab) + bank * 1.9) : hb > 0.3 ? Q(2.3, hs * 0.2) : bk > 0.5 && !p.open ? Q(2.6, -hs * 0.2 + idle) : Q(2.35, hs * 0.8 + idle + (mine ? 0 : 0.6) * side * drive);
   if (fo) { // the blade waits just short of where the puck will land. When it falls both go for it, and whoever wins it sweeps it away
     const go = drop.t > 0.03, on = drop.gone >= 0 ? [fo[0] + pk.vx * 0.05, fo[1] + pk.vy * 0.05] : fo, l = hyp(on[0] - p.x, on[1] - p.y) || 1, m = (l - (go ? 0.2 : 1)) / l, buzz = go && drop.gone < 0 && drop.t > LET ? 0.45 * Math.sin((drop.t - LET) * 34 + p.seed) : 0; tb = toF((on[0] - p.x) * m + buzz, (on[1] - p.y) * m); if (go) { rate = 26; top = 24; } }
   else if (due && dp < 26 && !p.one) { // reached out for the pass, on the line it comes along in front of him, and drawn back with it as it arrives
@@ -214,7 +214,7 @@ function pose(v, p, M, dt) {
   { const v = out(bl); q.bx = v[0] * S; q.by = v[1] * S; } q.z = E('z', z, K ? 40 : 18); { const f = K ? w * at3('shaft', 1) : act ? wp * 0.2 * Math.exp(-(((at - 0.09) / 0.06) ** 2)) : 0, a = act ? act.a : A; q.fx = [Math.cos(a) * f, Math.sin(a) * f]; } // the shaft bows towards the target as he leans on it
 
   // ---- hands, from the chest and in the frame of the shoulders. The lower one is on the stick or off it, never in between for long: off only for a hard race or going backwards
-  const want = !ref && (race || hb > (q.solo ? 0.15 : 0.45) || p.bk && sp > 5 && !(pk.c && dp < 9)) && !act && !K && !mine && !due ? 1 : 0; if (want !== q.solo) { q.soloT += D; if (q.soloT > (want ? hb > 0.15 ? 0.03 : 0.35 : 0.08)) { q.solo = want; q.soloT = 0; } } else q.soloT = 0; const pt = ref ? clamp(E('pt', p.point ? 1 : 0, 9), 0, 1) : 0; /* a referee's arm, straight out at what he points to */ q.one = clamp(E('one', Math.max(q.solo, yay, pt, lets), 9), 0, 1);
+  const want = !ref && (race || hb > (q.solo ? 0.15 : 0.45) || p.bk && sp > 5 && !p.open && !(pk.c && dp < 9)) && !act && !K && !mine && !due ? 1 : 0; if (want !== q.solo) { q.soloT += D; if (q.soloT > (want ? hb > 0.15 ? 0.03 : 0.35 : 0.08)) { q.solo = want; q.soloT = 0; } } else q.soloT = 0; const pt = ref ? clamp(E('pt', p.point ? 1 : 0, 9), 0, 1) : 0; /* a referee's arm, straight out at what he points to */ q.one = clamp(E('one', Math.max(q.solo, yay, pt, lets), 9), 0, 1);
   const inT = v => { const o = rot(-tw, v[0] - H[0] - u0(u, F)[0] * 0.8, v[1] - H[1] - u0(u, F)[1] * 0.8); return o; }, off = inT(bl)[1];
   let th = ref ? [0.42, -hs * 0.5, 0.3] : [0.92 - Math.abs(off) * 0.08, -hs * 0.4 + clamp(off, -2.4, 2.4) * 0.14, 0.2];
   if (!ref && drive > 0 && !mine) { const s = drive * hs * side; th[0] += lerp(0.18, 0.34, q.one) * s; th[1] += hs * 0.12 * s; th[2] += 0.12 * s; } // the top hand swings against the other one
