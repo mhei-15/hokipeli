@@ -34,6 +34,29 @@ const PLAYS = {
   middle: { on: ['near slot', 'point slot', 'net slot', 'hold slot'], ends: ['far', 'near'], for: () => 0.6,
     at: [{ far: [-9, 78], near: [17, 70], net: [3, 82], point: [0, 36] }] }
 };
+
+// Even strength, five against five and set up in there: three forwards in a triangle and two defencemen above them. Another five parts, and the puck on the right again:
+// point (the defenceman on the side of the puck), back (the other one), wall (whoever is at the boards on the side of the puck), low (down there beside the net or behind it), high (the third forward).
+// Two always stay above it, so that a lost puck is no rush the other way: when the back goes, the high man takes his place in the same moment. The old cycle, somebody low behind the man on the wall, is the first of them.
+// A place may be a function of where the puck is. risk: not with a lead to protect
+const below = (x, y) => [y > 72 ? 24 : 34, clamp(y + 18, 70, 90)];
+const EVEN = {
+  // The cycle: somebody comes in low behind him and gets it back down the wall, he himself loops into the slot, and the third waits on the empty side for the pass across
+  cycle: { on: ['point wall', 'back wall', 'high wall', 'low wall', 'hold wall'], late: ['wall low'], ends: ['wall', 'high'], for: free => clamp((free(30, 78) - 3) / 9, 0, 1),
+    at: [{ low: below, high: [-19, 63], point: [20, 33], back: [-11, 34], then: { low: 1 } }, { wall: [8, 66], high: [-17, 72], point: [24, 38], back: [-7, 40] }] },
+  // He turns back up the wall: one comes close for the bump into the middle, and the low man slips through to the far post
+  cut: { on: ['low wall', 'point wall', 'hold wall', 'high wall'], ends: ['high', 'low'], for: free => clamp((free(9, 62) - 3) / 9, 0, 1),
+    at: [{ high: [9, 62], low: [-11, 77], point: [22, 36], back: [-12, 36] }] },
+  // Low, high, low: up to the defenceman, one goes to the net, and whoever was on the wall offers himself lower down as they come out
+  up: { on: ['wall point', 'low point', 'high point', 'back point', 'hold point'], ends: ['wall', 'high', 'low'], for: () => 0.6,
+    at: [{ low: [1, 81, 'net front'], wall: [24, 73], high: [-20, 65], back: [-13, 33] }] },
+  // The far defenceman to the back door, behind the back of whoever watches the puck. The high man is back at the line for him
+  door: { on: ['point wall', 'high wall', 'wall low', 'point low', 'hold wall', 'hold low'], ends: ['back', 'wall'], risk: true, for: free => clamp((free(-12, 74) - 4) / 10, 0, 1),
+    at: [{ back: [-13, 74], high: [-7, 40], low: [19, 83], wall: [16, 64], point: [18, 35] }] },
+  // Round behind the net: one man on each dot, moving, so that somebody is open on whichever side he comes out
+  round: { on: ['wall low', 'point low', 'high low', 'hold low'], ends: ['wall', 'high'], for: free => clamp((free(-17, 70) - 3) / 9, 0, 1),
+    at: [{ wall: [16, 66], high: [-17, 70], point: [12, 40], back: [-12, 38] }] }
+};
 const ROLES = ['point', 'near', 'far', 'slot', 'net'], NAME = { point: 'point', slot: 'bumper', net: 'net front' }; // NAME: what the same place is called in umbrella() in ai.js
 
 const base = (r, s) => r === 'point' ? [0, 35] : r === 'near' ? [29 * s, 61] : r === 'far' ? [-26 * s, 63] : r === 'slot' ? [0, 64] : [0, 82];
@@ -41,21 +64,28 @@ const spot = (r, s) => NAME[r] || ((r === 'near') === s > 0 ? 'right' : 'left') 
 // Which of the five somebody with the puck is: by where he is, whatever his place was a moment ago
 const place = (x, y) => y < 48 ? 'point' : y > 75 ? 'net' : Math.abs(x) > 13 ? 'near' : 'slot';
 
+// The two books: which plays, which parts, where each of them is at home, and which one somebody with the puck has. other: the same place on the other side of the ice is this part. dmen: what a part costs a defenceman and a forward, in feet
+const BOOKS = {
+  up: { hold: HOLD, open: OPEN, plays: PLAYS, roles: ROLES, base, place, other: { near: 'far' }, dmen: { point: [-12, 18] } },
+  even: { hold: 0.6, open: 0.8, plays: EVEN, roles: ['point', 'back', 'wall', 'low', 'high'], base: (r, s) => r === 'point' ? [20 * s, 33] : r === 'back' ? [-11 * s, 33] : r === 'wall' ? [30 * s, 60] : r === 'low' ? [18 * s, 82] : [-8 * s, 63],
+    place: (x, y) => y < 48 ? 'point' : y > 74 ? 'low' : Math.abs(x) > 13 ? 'wall' : 'high', other: { point: 'back', wall: 'high' }, dmen: { point: [-12, 18], back: [-12, 18], wall: [12, 0], low: [16, 0], high: [8, 0] } }
+};
+
 // Who is who, with the puck at a, and b the man it came from: the others by who is nearest to what is left, a defenceman rather at the point
 function cast(X, a, b, s, assign) {
-  const { T, me } = X, men = {}, take = p => { const l = me(p), r = place(l.x, l.y), q = p !== a && r === 'near' && l.x * s < 0 ? 'far' : r; if (!men[q]) men[q] = p; }; take(a); if (b) take(b);
-  const has = Object.values(men), rest = T.sk.filter(p => !has.includes(p)), left = ROLES.filter(r => !men[r]);
-  const at = assign(rest, left, (p, r) => { const l = me(p), z = base(r, s); return hyp(l.x + l.vx * 0.3 - z[0], l.y + l.vy * 0.3 - z[1]) + (r !== 'point' ? 0 : p.pos === 'LD' || p.pos === 'RD' ? -12 : 18); });
+  const { T, me, book: K } = X, men = {}, take = p => { const l = me(p), r = K.place(l.x, l.y), q = p !== a && K.other[r] && l.x * s < 0 ? K.other[r] : r; if (!men[q]) men[q] = p; }; take(a); if (b) take(b);
+  const has = Object.values(men), rest = T.sk.filter(p => !has.includes(p)), left = K.roles.filter(r => !men[r]);
+  const at = assign(rest, left, (p, r) => { const l = me(p), z = K.base(r, s), q = K.dmen[r]; return hyp(l.x + l.vx * 0.3 - z[0], l.y + l.vy * 0.3 - z[1]) + (q ? q[p.pos === 'LD' || p.pos === 'RD' ? 0 : 1] : 0); });
   rest.forEach((p, i) => { men[left[at[i]]] = p; }); return men;
 }
 
 // Which play is it to be? a has the puck, or is getting it from b. Without b he has had it for a while. T.set: { k: which play, s: the side it is for, men: who is who, n: at which step, at: since when, t0: since when the whole play, end: when its last pass gets there, to: and to whom }
 function begin(X, a, b, assign) {
-  const { M, T, me, O } = X, l = me(a), q = me(b || a), s = Math.abs(l.x) > 12 ? sgn(l.x) : Math.abs(q.x) > 12 ? sgn(q.x) : T.side, men = cast(X, a, b, s, assign), who = p => ROLES.find(r => men[r] === p), on = (b ? who(b) : 'hold') + ' ' + who(a);
+  const { M, T, me, O, book: K } = X, l = me(a), q = me(b || a), s = Math.abs(l.x) > 12 ? sgn(l.x) : Math.abs(q.x) > 12 ? sgn(q.x) : T.side, men = cast(X, a, b, s, assign), who = p => K.roles.find(r => men[r] === p), on = (b ? who(b) : 'hold') + ' ' + who(a);
   const free = (x, y) => { let d = 99; for (const o of O.sk) d = Math.min(d, hyp(me(o).x - x * s, me(o).y - y)); return d; }; let best = null, bv = b ? LEAST : -9, n = 0;
-  for (const k in PLAYS) {
-    const L = PLAYS[k], i = L.on.includes(on) ? 0 : L.late && L.late.includes(on) ? L.at.length - 1 : -1; if (i < 0) continue;
-    if (L.ends.every(r => { const z = L.at[i][r], p = men[r]; return p === a || hyp(me(p).x - z[0] * s, me(p).y - z[1]) > HOME; })) continue; // they are not there yet
+  for (const k in K.plays) {
+    const L = K.plays[k], i = L.on.includes(on) ? 0 : L.late && L.late.includes(on) ? L.at.length - 1 : -1; if (i < 0 || L.risk && X.push === 0) continue;
+    if (L.ends.every(r => { const z = put(L.at[i][r], X, s), p = men[r]; return !z || p === a || hyp(me(p).x - z[0] * s, me(p).y - z[1]) > HOME; })) continue; // they are not there yet
     const v = 0.05 + L.for(free) + M.rand() * LUCK - (T.wasSet && T.wasSet[0] === k && M.t - T.wasSet[1] < SOON ? AGAIN : 0); if (v > bv) { bv = v; best = k; n = i; }
   }
   return T.set = best ? { k: best, s, men, n, at: M.t, t0: M.t, end: 0, to: '' } : null;
@@ -63,22 +93,24 @@ function begin(X, a, b, assign) {
 // It is over, and how it went, for the tests
 function over(X, how) { const T = X.T; if (T.set) T.wasSet = [T.set.k, X.M.t, how]; T.set = null; return null; }
 
-// Every tick while they are set up with a man more. lead has the puck or is getting it, open(p) says from 0 to 1 how free somebody is for a pass, assign is the one of ai.js.
+const put = (z, X, s) => typeof z === 'function' ? z(X.px * s, X.py) : z; // a place that goes by where the puck is
+
+// Every tick while they are set up, X.book: by which book. lead has the puck or is getting it, open(p) says from 0 to 1 how free somebody is for a pass, assign is the one of ai.js.
 // Returns where everybody goes, by role, or null for one who keeps his place, or null altogether when there is no play on
 function step(X, lead, open, assign) {
-  const { M, T, me } = X, pk = M.puck, c = pk.c, P = pk.pass && pk.pass.to && pk.pass.by.team === T.id && !pk.pass.fo ? pk.pass : null; let S = T.set;
-  if (pk.shot || !c && !P || lead.pos === 'G') return over(X, 'shot'); if (S && ROLES.some(r => !T.sk.includes(S.men[r]) || S.men[r].fell)) S = over(X, 'broken up');
+  const { M, T, me, book: K } = X, pk = M.puck, c = pk.c, P = pk.pass && pk.pass.to && pk.pass.by.team === T.id && !pk.pass.fo ? pk.pass : null; let S = T.set; if (S && !K.plays[S.k]) S = over(X, 'other men');
+  if (pk.shot || !c && !P || lead.pos === 'G') return over(X, 'shot'); if (S && K.roles.some(r => !T.sk.includes(S.men[r]) || S.men[r].fell)) S = over(X, 'broken up');
   if (P && P.t0 !== T.setP) { // somebody has just passed it: on to the next step, the last pass of the play, or something else altogether
-    T.setP = P.t0; if (S) { const L = PLAYS[S.k], r = ROLES.find(r => S.men[r] === P.to), then = L.at[S.n].then; if (then && then[r]) { S.n = then[r]; S.at = M.t; S.end = 0; S.to = ''; } else if (L.ends.includes(r)) { S.end = M.t + P.dur; S.to = r; } else S = over(X, 'another way'); }
+    T.setP = P.t0; if (S) { const L = K.plays[S.k], r = K.roles.find(r => S.men[r] === P.to), then = L.at[S.n].then; if (then && then[r]) { S.n = then[r]; S.at = M.t; S.end = 0; S.to = ''; } else if (L.ends.includes(r)) { S.end = M.t + P.dur; S.to = r; } else S = over(X, 'another way'); }
     if (!S) S = begin(X, P.to, P.by, assign);
   }
-  if (S && !S.end && M.t - S.at > LAST + (PLAYS[S.k].ends.some(r => S.men[r] !== c && open(S.men[r]) > 0.6) ? OPEN : 0)) S = over(X, 'nothing open');
+  if (S && !S.end && M.t - S.at > LAST + (K.plays[S.k].ends.some(r => S.men[r] !== c && open(S.men[r]) > 0.6) ? OPEN : 0)) S = over(X, 'nothing open');
   if (S && S.end && M.t > S.end + DONE) S = over(X, 'to the ' + S.to);
   if (!S && c === lead) { // he has had it for a while: those who are still coming in behind him go straight to where the play wants them. Not while somebody is free for a pass: he would be off just as he is tapped
-    const on = M.t - Math.max(c.gotT, T.wasSet ? T.wasSet[1] : 0) - HOLD; if (Math.min(on, T.entryT - 1.6) > OPEN || on > 0 && !T.sk.some(p => p !== c && me(p).y > 55 && open(p) > 0.6)) S = begin(X, c, null, assign);
+    const on = M.t - Math.max(c.gotT, T.wasSet ? T.wasSet[1] : 0) - K.hold; if (Math.min(on, T.entryT - 1.6) > K.open || on > 0 && !T.sk.some(p => p !== c && me(p).y > 55 && open(p) > 0.6)) S = begin(X, c, null, assign);
   }
-  if (!S) return null; const A = PLAYS[S.k].at[S.n], W = {}; for (const r of ROLES) { S.men[r].spot = spot(r, S.s); W[r] = A[r] ? [A[r][0] * S.s, A[r][1], S.men[r].spot] : null; } return W;
+  if (!S) return null; const A = K.plays[S.k].at[S.n], W = {}, even = K === BOOKS.even; for (const r of K.roles) { const z = put(A[r], X, S.s); if (!even) S.men[r].spot = spot(r, S.s); W[r] = z ? [z[0] * S.s, z[1], z[2] || (even ? S.k + ' ' + r : S.men[r].spot)] : null; } return W;
 }
 
-root.HockeyPlays = { PLAYS, ROLES, step, begin, cast, over };
+root.HockeyPlays = { PLAYS, EVEN, BOOKS, ROLES, put, step, begin, cast, over };
 })(typeof window !== 'undefined' ? window : globalThis);

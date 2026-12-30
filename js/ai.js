@@ -20,6 +20,7 @@ const WORTH = 0.42, FADE = 0.4, LONG = 9, CHANCE = 0.15, AGAIN = 0.25, SHIFT = 0
 const ICE = { FROM: 12, HELD: 10, TOP: 63, DOT: [15, 69], HIGH: 40, BESIDE: 14, LAST: 45, URG: 0.85, MET: 0.8, OUT: 18 }; // a man more and set: whoever has the puck at the point takes the ice in front of him, see walk(). FROM: with nobody so near in front of him he sets off, in feet, HELD: and stops with somebody nearer than this. TOP: how far up he goes, where a shot is worth something. DOT: and where a man on the side goes, with two of theirs in the box. HIGH: where the last man waits meanwhile, BESIDE: and how far to the side of him, in feet, LAST: and with nobody of his further back than this he goes no further himself. URG: how hard he skates. MET: how much less it is worth to the computer to hold on to it once somebody comes at him. OUT: from how far off the men short go right at somebody who has set off, in feet, instead of waiting for him in the lane
 const SHY = [12.5, 7, 2.1, 0.4]; // the same man with a checker near: from this far off he begins to turn his body between that man and the puck, and so near he has, in feet, how far round from him, in radians, and how much further he turns for it to have the puck on his forehand
 const FORE = 0.25; // a man more and set: how far to his forehand side of the middle of his mates he turns his chest, in radians. A pass across his body is a good one, one further out on the side of the puck is not, see TURNED in the engine
+const EVEN = { FROM: 2.3, HOME: 44 }; // set up at even strength, see set(). FROM: so long after the puck came in, in seconds: before that it is a rush. HOME: with a lead to protect the third forward stays this far back
 const SETTLED = 1.6; // so long after the puck came in, in seconds, the men without it wait for a pass, see ready()
 const WORN = [24, 10, 0.9]; // dump it in and change: from how long the five have been out on average it begins, in seconds, over how many more it grows, and how often at most
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22, LEAD = 20; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit. LEAD: how far ahead he looks, in tenths of a second, for whether whoever is behind him gets to him, see bend()
@@ -144,7 +145,7 @@ const AI = {
     if (T.ctx.up < 0 && !pk.c && lead === T.chaser && py > 5 && !isF(lead)) lead = T.sk.filter(isF).reduce((a, b) => b.rt[0] < a.rt[0] ? b : a); // a man down the defencemen do not go hunting up the ice
     T.leadP = lead; T.hunt = false; T.lane = T.also = null;
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; if (!pk.shot) p.jump = false; /* while a shot is on its way whoever was coming at the shooter is still that: shotPath() asks when the puck gets to him */ p.look = [pk.x, pk.y]; }
-    if (T.set && !(T.has && T.ctx.pp && py > 25.3 && T.entryT > 1.6)) Plays.over(T.ctx, 'lost'); if (!T.has) T.walk = null;
+    if (T.set && !(T.has && py > 25.3 && T.entryT > 1.6)) Plays.over(T.ctx, 'lost'); if (!T.has) T.walk = null;
     if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead); if (pk.pass && pk.pass.firm && pk.pass.by.team !== T.id || pk.c && pk.c.team !== T.id && pk.c.wind > 0 && pk.c.fling && pk.c.fling.out) this.retreat(T.ctx);
     this.ready(T.ctx, lead); this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
@@ -264,6 +265,7 @@ const AI = {
     if (X.up < 0 && py > -24) { // a man down: one forward goes along, everybody else stays behind the play
       T.cyc = cy = null; loose = 4; const back = clamp(py - 36, -34, 6); fs = [py > 25.3 ? [-s * 11, clamp(py + 8, 52, 76), 'back door'] : [-s * 17, py + 5, 'wide lane'], [0, back + 8, 'stay back']]; ds = lf ? [[-13, back, 'D safety'], [13, back, 'D stays']] : [[-s * 6, back, 'D safety']];
     }
+    if (this.set(X, lead, fs, ds)) return;
     const cost = (p, z) => { const l = X.me(p); let c = hyp(l.x + l.vx * 0.4 - z[0], l.y + l.vy * 0.4 - z[1]); if (p.slot === z[2]) c -= z[2] === 'net front' ? 15 : 7; const sd = side(p); if (sd && Math.abs(z[0]) > 10 && sgn(z[0]) !== sd) c += 9; if (!sd && isF(p) && Math.abs(z[0]) > 24) c += 6; return c; };
     fs = fs.slice(); ds = ds.slice(); while (fs.length < F.length) fs.push([-s * 20, py < 25.3 ? Math.min(py + 6, 20) : 58, 'extra']); while (ds.length < D.length) ds.push([-s * 12, py - 14, 'extra']);
     // A defenceman has it in there: one forward goes to the net at once, into the goalie's eyes, for the tip and the rebound. Whoever is there first takes it and keeps it: off a faceoff that is won back
@@ -276,17 +278,27 @@ const AI = {
     F.forEach((p, i) => { const z = fs[af[i]]; if (z === cy) { this.go(X, p, z[0], z[1], 0.95, z[2]); if (hyp(X.me(p).x - px, X.me(p).y - py) < 34) T.cyc = p; } else this.support(X, p, z, urg, loose, lead); }); D.forEach((p, i) => this.support(X, p, ds[ad[i]], urg, loose * 0.6, lead));
   },
 
+  // Five on five and set up in there: the plays for even strength (plays.js). True: one is on, and everybody has his place by it
+  set(X, lead) {
+    const { M, T, py } = X; if (!(T.sk.length === 5 && X.O.sk.length === 5 && X.up === 0 && py > 30 && T.entryT > EVEN.FROM && lead.pos !== 'G' && !lead.alone && !M.solo)) { if (T.set) Plays.over(X, 'not set up'); return false; }
+    X.book = Plays.BOOKS.even; const book = Plays.step(X, lead, p => this.free(X, p), assign), S = T.set; if (!book) return false;
+    T.cyc = null; for (const r in S.men) { const p = S.men[r]; let z = book[r]; if (p === lead || !z) continue; if (X.push === 0 && r === 'high') z = [z[0] * 0.5, Math.min(z[1], EVEN.HOME), z[2]]; this.support(X, p, z, 1.2, z[2] === 'net front' ? 3 : 2, lead); if (r === 'low' && S.n === 0 && S.k === 'cycle' && hyp(X.me(p).x - X.px, X.me(p).y - py) < 34) T.cyc = p; }
+    return true;
+  },
+  // Could he be passed to, and would he have room? 0 to 1
+  free(X, p) { const l = X.me(p), pk = X.M.puck; let v = lane(X.M, X.T, pk.x, pk.y, p.x, p.y, 65); for (const o of X.O.sk) v *= clamp(hyp(X.me(o).x - l.x, X.me(o).y - l.y) / 7, 0, 1); return v; },
+
   // Man up and set: point, two flanks, a bumper in the middle and one at the net front (a diamond with four, two at the net with six).
   // Whoever has the puck works from the spot he is in; the others hold theirs and slide to be open.
   // Five on four they play by the book on top of that (plays.js): while a play is on it says who goes where. A person's men five on three as well. The computer's do not then: it knows by itself what to do with that much room, and scored less by the book
   umbrella(X, lead) {
-    const { T, s, M } = X, n = T.sk.length, few = X.two, plays = n === 5 && X.O.sk.length < 5 && !X.O.out && !(few && !T.person), Z = n >= 5 ? [[0, 34, 'point'], [-29, 61, 'left flank'], [29, 61, 'right flank'], [0, 64, 'bumper'], [0, 82, 'net front']] : n === 4 ? [[0, 34, 'point'], [-26, 61, 'left flank'], [26, 61, 'right flank'], [0, 80, 'net front']] : [[0, 38, 'point'], [-20, 66, 'left flank'], [20, 66, 'right flank']];
+    const { T, s, M } = X, n = T.sk.length, few = X.two, plays = (X.book = Plays.BOOKS.up, n === 5) && X.O.sk.length < 5 && !X.O.out && !(few && !T.person), Z = n >= 5 ? [[0, 34, 'point'], [-29, 61, 'left flank'], [29, 61, 'right flank'], [0, 64, 'bumper'], [0, 82, 'net front']] : n === 4 ? [[0, 34, 'point'], [-26, 61, 'left flank'], [26, 61, 'right flank'], [0, 80, 'net front']] : [[0, 38, 'point'], [-20, 66, 'left flank'], [20, 66, 'right flank']];
     if (n > 5) Z.push([s * 12, 76, 'back door']);
     // The computer's point man goes along with the puck, and the man on the far side waits further in, to hit it first time. A person's far man goes only half the way (NEARER), and the rest of his men stay where they have more room: he mostly has somebody else in mind
     for (const z of Z) if (z[2] === 'point' && n > 4 && !T.person) { z[0] = clamp(X.px * 0.3, -9, 9); z[1] = 36; } else if (z[2].includes('flank') && n > 3 && (plays || !T.person) && z[0] * X.px < 0 && (few || Math.abs(X.px) > 12)) { const w = T.person ? NEARER : few ? CLOSER : DOT; z[0] = sgn(z[0]) * w[0]; z[1] = w[1]; }
     { const z = Z.find(z => z[2] === 'net front'), { px, py } = X, l = hyp(px, 89 - py) || 1; if (z && py > 26) { if (Math.abs(px) > 16) { z[0] = -sgn(px) * (plays ? 9 : 5.5); z[1] = plays ? 79 : 83; } else { z[0] = px / l * 7.6; z[1] = 89 - (89 - py) / l * 7.6; } } } // puck on the side: at the far post, for the pass across. In the middle: between puck and goalie
     const cost = (p, z) => { const l = X.me(p); let c = hyp(l.x + l.vx * 0.3 - z[0], l.y + l.vy * 0.3 - z[1]); if (p.slot === z[2] || p.spot === z[2]) c -= 14; const b = z[2], inner = b === 'bumper' || b === 'net front' || b === 'back door'; if (p === lead && (plays || !T.person)) return hyp(l.x - z[0], l.y - z[1]) - (p.spot === b ? 5 : 0) + (inner && !(Math.abs(l.x) < 13 && l.y > 52) ? 60 : 0); /* the puck stays outside unless it is in the slot already: he takes the spot he is at, and the others the rest */ if (!isF(p)) c += b === 'point' ? -12 : b.includes('flank') ? 6 : 26; else if (b === 'point') c += 18; if (side(p) && b.includes('flank') && sgn(z[0]) !== side(p)) c += 5; return c; };
-    const open = p => { const l = X.me(p); let v = lane(M, T, M.puck.x, M.puck.y, p.x, p.y, 65); for (const o of X.O.sk) v *= clamp(hyp(X.me(o).x - l.x, X.me(o).y - l.y) / 7, 0, 1); return v; }, book = plays ? Plays.step(X, lead, open, assign) : Plays.over(X, 'other men'); // open: could he be passed to, and would he have room?
+    const book = plays ? Plays.step(X, lead, p => this.free(X, p), assign) : Plays.over(X, 'other men');
     const walk = this.walk(X, lead), last = walk && walk.on && !walk.side && this.last(X, lead, walk); // the man at the point goes in, and somebody else is the last man meanwhile
     if (book) {
       for (const r in T.set.men) {
