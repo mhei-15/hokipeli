@@ -508,7 +508,16 @@ const AI = {
     else if (X.up < 0) this.wait(X, fF, fD, first.busy ? first : null);
     else if (py > 27 && !(O.sk.some(p => p === c && X.me(p).vy < -17) && py < 45)) this.forecheck(X, fF, fD, first.busy ? first : null);
     else this.neutral(X, fF, fD, first.busy ? first : null);
-    if (carried) this.second(X, c);
+    if (carried) { this.second(X, c); this.only(X, c); }
+  },
+  // Trial: one man left between the carrier and the net: he stays in the carrier's way, a little to the side of the mate who could get the pass
+  only(X, c) {
+    const { M, T, O } = X, me = X.me, l = me(c); if (c.pos === 'G' || X.up < 0 || M.solo || l.vy > -8 || l.y > 30) return; const dn = hyp(l.x, l.y + 89);
+    const L = T.sk.filter(p => !p.fell && hyp(me(p).x, me(p).y + 89) < dn - 1); if (L.length !== 1) return; const p = L[0], q = me(p); if (p.role === 'step up' || p.sub) return;
+    const mate = O.sk.filter(o => o !== c && !o.fell && me(o).y < l.y + 15).sort((a, b) => me(a).y - me(b).y)[0], gx = -l.x, gl = dn || 1, gap = clamp((gl - 26) * 0.32, 2, 14), go = 0.4 + hyp(l.vx, l.vy) / 52;
+    if (hyp(q.x - l.x, q.y - l.y) < 6 || gl < 34) { this.pressure(X, p, true, 'last man'); return; }
+    const lean = mate ? clamp((me(mate).x - l.x) * 0.2, -4, 4) : 0, x = l.x + l.vx * 0.3 + gx / gl * gap + lean, y = Math.max(-80, l.y + l.vy * go + (-89 - l.y) / gl * gap);
+    p.react = 0; this.go(X, p, x, Math.min(y, q.y + 2), Math.abs(q.x - x) > 6 ? 1 : 0.98, 'last man'); p.mark = true; p.look = [c.x, c.y];
   },
 
   // He has had the puck for a while and nobody has got it off him: now a second man leaves his own and comes too. The nearest one goes right at him, the second gets in front of him, where he is about
