@@ -112,6 +112,7 @@ After a medium to big feature update, start an independent subagent to review th
 - All randomness in the engine goes through `M.rand()`, which keeps its state in the match. Never use `Math.random()` in `engine.js`, `ai.js` or `plays.js`: goal replays re-run a copy of the match and must come out identical (`test/copy.js`).
 - Browsers differ in the last digit of `Math.sin`, `cos`, `atan2`, `exp`, `log`, `pow`, `hypot` and `**`: with those, Safari and Chrome were playing different games within ten seconds of the same taps. The engine has its own (`Hockey.maths` in `engine.js`), made of + - * / and `Math.sqrt` only. Use them in `engine.js`, `ai.js`, `plays.js`, `solo.js`, `shootout.js` and `target.js`; drawing and sound may use `Math`. `test/same.js` checks.
 - Keep functions out of the match state, or `copy()` breaks (it uses `structuredClone`).
+- A field that a man, a team, the puck or the match gets only later on is named where they are made all the same (`mk()` and the constructor in `engine.js`), as `undefined`. When each man had fields of his own, every step was slow in every browser: a game took 40% longer. `test/same.js` says when one is missing.
 - During a penalty shot `M.state` is `play` as well: whatever asks for that and means play has to ask for `!M.phase` too (`docs/duel.md`).
 - `main.js` keeps the match turned half round on the phone of team 1. A new field of the match with a place, a direction or a team number in it that a view reads has to be added to `on()` in `turn.js` (`docs/friend.md`).
 - A save is somebody's season or career of months. Changing its format means raising `v` and handling old saves (`docs/season.md`, `docs/career.md`).
@@ -150,6 +151,7 @@ Every test is described in the file of its subject in `docs/`; `grep -n "name.js
 - `test/line.js`: zone entries and passes back out. `test/stuck.js`: carriers standing still
 - `test/copy.js <first> <games>`: replays identical to the live game
 - `test/same.js <first seed> <games>`: the same taps give the same game in Chrome's engine (Node), in Safari's (Bun, left out if not installed) and in one whose own maths is a hair off. Run it after every change to the engine or the AI
+- `test/even.js [ref|folder] [games] [first seed]`: after work that is not to change the play: is every game still the same as on `origin/main`, to the last bit of the whole match? If so, the scoring cannot have moved either. `even.js time`: how long a game takes, there and here
 - `test/two.js <games> <first seed> <pace 0> <pace 1>`: two people against each other: both phones work out the same game
 - `test/screens.js [folder] [WxH ...]` (Playwright): every screen on three phones. Run it after any change to a screen. `ONLY=menus`, `reel`, `night`, `season`, `career` or `play` for a part
 - `test/update.js <folder of an older copy>` (Playwright): a phone with an older version gets this one. Run it before releasing anything that touches saving, `sw.js` or a key in the store
