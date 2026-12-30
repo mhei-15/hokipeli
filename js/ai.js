@@ -20,6 +20,7 @@ const WORTH = 0.42, FADE = 0.4, LONG = 9, CHANCE = 0.15, AGAIN = 0.25, SHIFT = 0
 const ICE = { FROM: 12, HELD: 10, TOP: 63, DOT: [15, 69], HIGH: 40, BESIDE: 14, LAST: 45, URG: 0.85, MET: 0.8, OUT: 18 }; // a man more and set: whoever has the puck at the point takes the ice in front of him, see walk(). FROM: with nobody so near in front of him he sets off, in feet, HELD: and stops with somebody nearer than this. TOP: how far up he goes, where a shot is worth something. DOT: and where a man on the side goes, with two of theirs in the box. HIGH: where the last man waits meanwhile, BESIDE: and how far to the side of him, in feet, LAST: and with nobody of his further back than this he goes no further himself. URG: how hard he skates. MET: how much less it is worth to the computer to hold on to it once somebody comes at him. OUT: from how far off the men short go right at somebody who has set off, in feet, instead of waiting for him in the lane
 const SHY = [12.5, 7, 2.1, 0.4]; // the same man with a checker near: from this far off he begins to turn his body between that man and the puck, and so near he has, in feet, how far round from him, in radians, and how much further he turns for it to have the puck on his forehand
 const FORE = 0.25; // a man more and set: how far to his forehand side of the middle of his mates he turns his chest, in radians. A pass across his body is a good one, one further out on the side of the puck is not, see TURNED in the engine
+const SETTLED = 1.6; // so long after the puck came in, in seconds, the men without it wait for a pass, see ready()
 const WORN = [24, 10, 0.9]; // dump it in and change: from how long the five have been out on average it begins, in seconds, over how many more it grows, and how often at most
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22, LEAD = 20; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit. LEAD: how far ahead he looks, in tenths of a second, for whether whoever is behind him gets to him, see bend()
 
@@ -97,7 +98,7 @@ const AI = {
     M.aiT = (M.aiT || 0) - dt;
     if (M.aiT <= 0) { M.aiT += TICK; this.read(M); for (const T of M.teams) this.team(M, T); }
     const c = M.puck.c;
-    if (c && !c.T.person && M.t >= c.thinkT && c.wind <= 0 && !(M.solo && M.solo.p === c)) { c.thinkT = M.t + 0.12 + M.rand() * 0.06; this.decide(M, c); }
+    if (c && !c.T.person && M.t >= c.thinkT && c.wind <= 0 && !c.about && !(M.solo && M.solo.p === c)) { c.thinkT = M.t + 0.12 + M.rand() * 0.06; this.decide(M, c); }
   },
 
   // Who is in control, and who is first to a loose puck
@@ -145,7 +146,13 @@ const AI = {
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; if (!pk.shot) p.jump = false; /* while a shot is on its way whoever was coming at the shooter is still that: shotPath() asks when the puck gets to him */ p.look = [pk.x, pk.y]; }
     if (T.set && !(T.has && T.ctx.pp && py > 25.3 && T.entryT > 1.6)) Plays.over(T.ctx, 'lost'); if (!T.has) T.walk = null;
     if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead); if (pk.pass && pk.pass.firm && pk.pass.by.team !== T.id || pk.c && pk.c.team !== T.id && pk.c.wind > 0 && pk.c.fling && pk.c.fling.out) this.retreat(T.ctx);
-    this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
+    this.ready(T.ctx, lead); this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
+  },
+
+  // Set up in their zone: whoever could be passed to for a shot (as arm() in the engine sees it) waits for it half turned to the net, see wait() there
+  ready(X, lead) {
+    const { M, T, py } = X, pk = M.puck, set = T.has && !T.sent && !pk.shot && py > 26 && T.wasIn && !T.offs && T.entryT > SETTLED && lead.pos !== 'G' && (pk.c || pk.pass && pk.pass.to);
+    for (const p of T.sk) { const l = X.me(p); p.open = !!set && p !== pk.c && !p.sub && !p.fell && l.y > 29 && l.y < 86 && hyp(l.x, 89 - l.y) < 62; }
   },
 
   // Teammates keep out of each other's way. Spots that lie too close together move apart, and whoever is about to skate into one of his own gives way in time: p.gx, p.gy is how
@@ -734,7 +741,7 @@ const AI = {
       for (const o of O) { // stricter than lane(): a man in a box stands still, faces the puck and has his stick down
         const q = X.me(o), [k, e] = segNear(pk.x, pk.y, tx, ty, o.x + o.vx * 0.12, o.y + o.vy * 0.12); sep = Math.min(sep, hyp(q.x + q.vx * 0.3 - lx, q.y + q.vy * 0.3 - ly)); P *= 1 - 0.7 * clamp((STICKS + Math.max(0, k * L / v0 - 0.15) * 12 - e) / 2.2, 0, 1) * (k < 0.05 ? 0.4 : 1);
       }
-      const over = lx * me.x < 0 && Math.abs(lx - me.x) > 24, g = ly > 48 && ly < 86 ? shot(lx, ly, lx, ly, sep, (over ? ACROSS : FIRST) + (two ? BOTH : 0)) : 0, one = g > CHANCE, v = P * Math.max(W, g + W * AGAIN) + noise() + (over ? SHIFT : 0) - (pk.lastPasser === m && held < 1 ? RETURN : 0);
+      const over = lx * me.x < 0 && Math.abs(lx - me.x) > 24, round = M.round(m, L / v0) /* or he has to stop it and turn first */, g = ly > 48 && ly < 86 ? shot(lx, ly, lx, ly, sep, round ? (over ? ACROSS : FIRST) + (two ? BOTH : 0) : 0) : 0, one = round && g > CHANCE, v = P * Math.max(W, g + W * AGAIN) + noise() + (over ? SHIFT : 0) - (pk.lastPasser === m && held < 1 ? RETURN : 0);
       if (v > best.v) best = { k: 'pass', v, m, one };
     }
     if (best.k === 'shoot') M.shoot(c, 0); else if (best.k === 'pass') { pk.lastPasser = c; M.pass(c, best.m); if (pk.pass) pk.pass.one = best.one; }
