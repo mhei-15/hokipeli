@@ -21,6 +21,7 @@ const ICE = { FROM: 12, HELD: 10, TOP: 63, DOT: [15, 69], HIGH: 40, BESIDE: 14, 
 const SHY = [12.5, 7, 2.1, 0.4]; // the same man with a checker near: from this far off he begins to turn his body between that man and the puck, and so near he has, in feet, how far round from him, in radians, and how much further he turns for it to have the puck on his forehand
 const FORE = 0.25; // a man more and set: how far to his forehand side of the middle of his mates he turns his chest, in radians. A pass across his body is a good one, one further out on the side of the puck is not, see TURNED in the engine
 const EVEN = { FROM: 1.2, HOME: 44 }; // set up at even strength, see set(). FROM: so long after the puck came in, in seconds: before that it is a rush. HOME: with a lead to protect the third forward stays this far back
+const BOLD = ['drive', 'cut inside', 'walk out']; // on these ways to the net he looks where he goes, not at his mates
 const SETTLED = 1.6; // so long after the puck came in, in seconds, the men without it wait for a pass, see ready()
 const WORN = [24, 10, 0.9]; // dump it in and change: from how long the five have been out on average it begins, in seconds, over how many more it grows, and how often at most
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22, LEAD = 20; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit. LEAD: how far ahead he looks, in tenths of a second, for whether whoever is behind him gets to him, see bend()
@@ -214,7 +215,7 @@ const AI = {
   // ================= with the puck =================
   attack(X, lead) {
     const { M, T, px, py, s } = X, pk = M.puck;
-    if (X.pp && py > 25.3 && T.entryT > 1.6) { this.umbrella(X, lead); return; } if (T.spot && !T.person) for (const p of T.sk) p.spot = null; T.spot = T.walk = null; // the next attack begins anew, or whoever brings the puck in is still the man at the net
+    if (X.pp && py > 25.3 && T.entryT > 1.6) { this.umbrella(X, lead); return; } if (T.spot && !T.person) for (const p of T.sk) p.spot = null; T.spot = null; const E = this.settled(X, lead), walk = E && pk.c === lead ? this.walk(X, lead) : null; if (walk) T.spot = walk.to; else if (pk.c || !E) T.walk = null; // the next attack begins anew, or whoever brings the puck in is still the man at the net
     const G = lead.pos === 'G'; if (G) { } else if (pk.c === lead) this.carry(X, lead); else this.chase(X, lead);
     const F = T.sk.filter(p => isF(p) && p !== lead), D = T.sk.filter(p => !isF(p) && p !== lead), lf = isF(lead);
     let fs, ds, urg = 0.85, loose = 0;
@@ -265,7 +266,7 @@ const AI = {
     if (X.up < 0 && py > -24) { // a man down: one forward goes along, everybody else stays behind the play
       T.cyc = cy = null; loose = 4; const back = clamp(py - 36, -34, 6); fs = [py > 25.3 ? [-s * 11, clamp(py + 8, 52, 76), 'back door'] : [-s * 17, py + 5, 'wide lane'], [0, back + 8, 'stay back']]; ds = lf ? [[-13, back, 'D safety'], [13, back, 'D stays']] : [[-s * 6, back, 'D safety']];
     }
-    if (this.set(X, lead, fs, ds)) return;
+    if (E) { if (this.set(X, lead, walk)) return; } else if (T.set) Plays.over(X, 'not set up');
     const cost = (p, z) => { const l = X.me(p); let c = hyp(l.x + l.vx * 0.4 - z[0], l.y + l.vy * 0.4 - z[1]); if (p.slot === z[2]) c -= z[2] === 'net front' ? 15 : 7; const sd = side(p); if (sd && Math.abs(z[0]) > 10 && sgn(z[0]) !== sd) c += 9; if (!sd && isF(p) && Math.abs(z[0]) > 24) c += 6; return c; };
     fs = fs.slice(); ds = ds.slice(); while (fs.length < F.length) fs.push([-s * 20, py < 25.3 ? Math.min(py + 6, 20) : 58, 'extra']); while (ds.length < D.length) ds.push([-s * 12, py - 14, 'extra']);
     // A defenceman has it in there: one forward goes to the net at once, into the goalie's eyes, for the tip and the rebound. Whoever is there first takes it and keeps it: off a faceoff that is won back
@@ -279,10 +280,11 @@ const AI = {
   },
 
   // Five on five and set up in there: the plays for even strength (plays.js). True: one is on, and everybody has his place by it
-  set(X, lead) {
-    const { M, T, py } = X; if (!(T.sk.length === 5 && X.O.sk.length === 5 && X.up === 0 && py > 28 && T.entryT > EVEN.FROM && lead.pos !== 'G' && !M.solo)) { if (T.set) Plays.over(X, 'not set up'); return false; }
+  settled(X, lead) { return X.T.sk.length === 5 && X.O.sk.length === 5 && X.up === 0 && X.py > 28 && X.T.entryT > EVEN.FROM && lead.pos !== 'G' && !X.M.solo; },
+  set(X, lead, walk) {
+    const { T, py } = X;
     X.book = Plays.BOOKS.even; const book = Plays.step(X, lead, p => this.free(X, p), assign), S = T.set; if (!book) return false;
-    T.cyc = null; for (const r in S.men) { const p = S.men[r]; let z = book[r]; if (p === lead || !z) continue; if (X.push === 0 && r === 'high') z = [z[0] * 0.5, Math.min(z[1], EVEN.HOME), z[2]]; this.support(X, p, z, 1.2, z[2] === 'net front' ? 3 : 2, lead); if (r === 'low' && S.n === 0 && S.k === 'cycle' && hyp(X.me(p).x - X.px, X.me(p).y - py) < 34) T.cyc = p; }
+    T.cyc = null; for (const r in S.men) { const p = S.men[r]; let z = book[r]; if (p === lead || !z) continue; if (walk && walk.on && r === 'high') z = [18 * S.s, 42, 'last man']; /* the defenceman goes in, and he takes his place */ else if (X.push === 0 && r === 'high') z = [z[0] * 0.5, Math.min(z[1], EVEN.HOME), z[2]]; this.support(X, p, z, 1.2, z[2] === 'net front' ? 3 : 2, lead); if (r === 'low' && S.n === 0 && S.k === 'cycle' && hyp(X.me(p).x - X.px, X.me(p).y - py) < 34) T.cyc = p; }
     return true;
   },
   // Could he be passed to, and would he have room? 0 to 1
@@ -451,16 +453,16 @@ const AI = {
       else goals = [[ox * 33, 78, 0], [ox * 5, 74, -4], [ox * 31, 56, -2]];
       urg = T.entryT < 2.2 && me.y < 58 && sp > 18 ? 0.98 : 0.9; // whoever comes in with speed keeps it as far as the circles
     } else { goals = me.y > 48 ? [[ox * 10, 70, 0], [ox * 20, 32, -6]] : [[-ox * 5, 37, 0], [ox * 25, 33, -2], [ox * 14, 52, -3]]; urg = near > 14 ? 0.55 : 0.75; }
-    const work = X.pp && T.spot && me.y > 26; if (work) { // man up: work the spot, drifting up and down it, no rushing
+    const work = T.spot && me.y > 26 && (X.pp || !!T.walk); if (work) { // man up: work the spot, drifting up and down it, no rushing
       const z = T.spot, w = sin(M.t * 1.3 + c.seed); goals = z[3] ? [[z[0], z[1], 0]] : z[2].includes('flank') ? [[z[0] * (0.9 + 0.1 * w), 60 + 9 * w, 0]] : z[2] === 'point' ? [[14 * w, 35, 0]] : [[z[0], z[1], 0]]; urg = T.walk && T.walk.go ? ICE.URG : near < 8 ? 0.8 : 0.45; }
-    c.eyes = null; if (work && !M.solo) { let x = 0, y = 0; const L = T.sk.filter(p => p !== c); for (const p of L) { x += me.x - X.me(p).x; y += me.y - X.me(p).y; } let a = atan2(-y, -x) + FORE * (c.a.left ? 1 : -1), q = 99, k = 0; for (const o of O) { if (o.fell) continue; const l = X.me(o), e = hyp(l.x + l.vx * 0.2 - me.x, l.y + l.vy * 0.2 - me.y); if (e < q) { q = e; k = atan2(l.y - me.y, l.x - me.x); } } const w = SHY[2] * clamp((SHY[0] - q) / (SHY[0] - SHY[1]), 0, 1), r = angDiff(a, k), hs = c.a.left ? 1 : -1; if (Math.abs(r) < w) a = k + (w - r * hs < w + r * hs + SHY[3] ? hs : -hs) * w; c.eyes = [(me.x + cos(a) * 30) * d, (me.y + sin(a) * 30) * d]; } // his chest to his mates, see move() in the engine. With a checker near, only as far as his body is still between that man and the puck
+    const calm = !work && this.settled(X, c) && !(c.plan && BOLD.includes(c.plan.k)); c.eyes = null; if ((work || calm) && !M.solo) { let x = 0, y = 0; const L = T.sk.filter(p => p !== c); for (const p of L) { x += me.x - X.me(p).x; y += me.y - X.me(p).y; } let a = atan2(-y, -x) + FORE * (c.a.left ? 1 : -1), q = 99, k = 0; for (const o of O) { if (o.fell) continue; const l = X.me(o), e = hyp(l.x + l.vx * 0.2 - me.x, l.y + l.vy * 0.2 - me.y); if (e < q) { q = e; k = atan2(l.y - me.y, l.x - me.x); } } const w = SHY[2] * clamp((SHY[0] - q) / (SHY[0] - SHY[1]), 0, 1), r = angDiff(a, k), hs = c.a.left ? 1 : -1; if (Math.abs(r) < w) a = k + (w - r * hs < w + r * hs + SHY[3] ? hs : -hs) * w; c.eyes = [(me.x + cos(a) * 30) * d, (me.y + sin(a) * 30) * d]; } // his chest to his mates, see move() in the engine. With a checker near, only as far as his body is still between that man and the puck
     // Clear path: nobody can get between him and the net any more. Then there is only one place to go. With open ice in front of him
     // but somebody still back, he takes that ice, straight up the middle or, with somebody behind him, on his side (bend()), and only decides what to do when he meets the man.
     const legal = me.y > -30 && me.y < 80 && !T.offs && !(waiting && out), room = legal ? this.room(X, c) : 0, open = room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
     c.alone = open;
     if (open) { c.eyes = null; // straighten out towards the slot, then cut across the goalie to the forehand
       const hand = c.a.left ? -1 : 1, near2 = me.y > 62; goals = [[near2 ? hand * -4 : this.bend(X, c, 74, 0.25), near2 ? 82 : 74, 0]]; urg = me.y > 58 ? 0.86 : 1;
-    } else if (drive) { const y = Math.min(80, me.y + 40); goals = [[this.bend(X, c, y, 0.2), y, 0]]; urg = 1; }
+    } else if (drive) { const y = Math.min(80, me.y + 40); goals = [[this.bend(X, c, y, 0.2), y, 0]]; urg = 1; if (calm) c.eyes = null; }
     // No clear path: do what real carriers do with that ice. Each way out is tried in his head first, against where they can get to, and
     // the best one is taken: see plan(). With nobody in front of him he never turns back, unless a teammate has to get onside first.
     let back = false; const ahead = legal && !waiting && this.clear(X, c);

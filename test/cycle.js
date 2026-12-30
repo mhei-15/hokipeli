@@ -1,6 +1,7 @@
 // The settled attack at even strength (plays.js, docs/playbook.md): is anybody on the empty side, down low and high, does a pass get there, and what does it come to?
 // node test/cycle.js <games> <first seed> [level|ai] [ord|eye|one]. With a level a person of tricks.js is team 0 and only his team is counted; ai: two computers at full strength, both counted
 // Settled: five on five, and his team has had the puck in there for over 2.3 s. Every 0.4 s each pass that could be made is tried out in a copy of the match: does it get there? LOOKS=0 in front: without that, much faster
+// node test/cycle.js rules: the plays as they are written down, and in games of a person and of the computer, up the ice and down it: all of them come up, everybody has his part, two stay above the puck, none goes on once the puck is lost or with other men than five on five, and a copy plays on alike
 // GAME=<folder>: another copy of the game. RAW=1 in front: as JSON, and node test/cycle.js sum <files> adds up runs made side by side. SHOW=1: every play, pass and shot in there
 const fs = require('fs'), path = require('path'), W = process.argv, N = +W[2] || 8, S0 = +(W[3] || 1), L = W[4] || '1', TWO = L === 'ai', HOW = W[5] || 'ord', LOOKS = process.env.LOOKS !== '0', SHOW = !!process.env.SHOW, R = {}, A = {}, hyp = Math.hypot;
 const add = (k, v = 1) => R[k] = (R[k] || 0) + v, put = (k, v) => (A[k] = A[k] || []).push(Math.round(v * 10) / 10);
@@ -11,6 +12,7 @@ const dice = s => () => (s = (s * 16807) % 2147483647) / 2147483647, isD = p => 
 const zone = (x, y) => y < 48 ? 'point' : y > 87 ? 'behind the net' : hyp(x + 22, y - 69) < 15 ? 'far circle' : Math.abs(x) < 9 && y > 74 ? 'net' : x > 0 && y > 74 ? 'low' : x > 18 ? 'wall' : x < -9 ? 'far side' : 'slot';
 // does a pass to him get there? In a copy
 function gets(M, T, m) { const B = M.copy(), t = B.teams[T.id], q = t.sk[T.sk.indexOf(m)], c = B.puck.c; if (t.person) B.tapPass(q.x, q.y); else B.pass(c, q); for (let i = 0; i < 200; i++) { B.step(1 / 120); B.ev.length = 0; const c = B.puck.c; if (c === q) return true; if (B.state !== 'play' || c && i > 5) return false; } return false; }
+if (W[2] === 'rules') { rules(); process.exit(process.exitCode); }
 for (let g = 0; g < N; g++) {
   const r = dice((S0 + g) * 7919), M = new H.Match({ teams: g % 2 ? HockeyTeams : [HockeyTeams[1], HockeyTeams[0]], seed: S0 + g, user: TWO ? -1 : 0, level: TWO ? undefined : +L, auto: true, solos: false }), J = [{ inT: 0 }, { inT: 0 }]; let who = null, nx = 0, n = 0; add('games', TWO ? 2 : 1);
   while (M.state !== 'over' && M.period < 4) {
@@ -51,4 +53,21 @@ function show() {
   for (const k of Object.keys(A).filter(k => !k.startsWith('play')).sort()) console.log('  ' + k.padEnd(46), `quarter ${q(A[k], .25)}, half ${q(A[k], .5)}, nine tenths ${q(A[k], .9)} (${A[k].length})`);
   console.log('attacks end: ' + keys('attack ends: ').map(k => k.slice(13) + ' ' + pc(R[k], R['settled attacks'])).join(', ')); console.log('passes: ' + keys('pass: ').slice(0, 12).map(k => k.slice(6) + ' ' + pc(R[k], R.passes)).join(', ')); console.log('goals: ' + keys('goal: ').slice(0, 10).map(k => k.slice(6) + ' ' + R[k]).join(', '));
   if (R.plays) { console.log(`plays, ${per('plays')} a game, one is on ${pc(R['tenths with a play on'], t)} of the time`); for (const k of keys('play: ')) { const w = k.slice(6), l = A['play lasts: ' + w] || [0]; console.log(`  ${w.padEnd(10)} ${pc(R[k], R.plays).padStart(6)} (${R[k]}), shot ${pc(R['shot off a play: ' + w], R[k])}, goal ${pc(R['goal off a play: ' + w], R[k])}, typically ${q(l, .5)} s | ` + keys('play ends: ' + w + ': ').map(e => e.slice(13 + w.length) + ' ' + pc(R[e], R[k])).join(', ')); } }
+}
+function rules() {
+  let bad = 0; const ok = (what, yes, more = '') => { if (!yes) { bad++; process.exitCode = 1; } console.log(yes ? 'ok ' : 'BAD', what, more); }, P = HockeyPlays, K = P.BOOKS.even, all = Object.entries(K.plays), one = K.roles.join('|'), pass = new RegExp(`^(${one}|hold) (${one})$`), wrong = [];
+  for (const [k, L] of all) L.at.forEach((A, i) => { // with the puck where it may be then: a place may go by it
+    const say = w => wrong.push(`${k} ${i}: ${w}`); if (![...L.on, ...L.late || []].every(o => pass.test(o)) || !L.ends.every(r => K.roles.includes(r)) || P.PLAYS[k]) say('names'); if (A.then && !Object.entries(A.then).every(([r, n]) => K.roles.includes(r) && L.at[n])) say('leads nowhere'); if (i && !L.at.some(B => B.then && Object.values(B.then).includes(i))) say('never reached');
+    for (const [px, py] of [[32, 50], [32, 72], [28, 82]]) { const at = Object.keys(A).filter(r => r !== 'then').map(r => [r, ...P.put(A[r], { px, py }, 1)]); for (const [r, x, y] of at) { if (hyp(x, 89 - y) < 6.8 || y > 88 || y < 27 || H.board(x, y).d < 2) say(r + ' cannot stand there'); for (const [q, u, v] of at) if (q < r && hyp(x - u, y - v) < 6.5) say(q + ' and ' + r + ' stand in each other'); } if (at.filter(z => z[2] < 48).length < 2 && at.filter(z => z[2] < 48).length + L.on.every(o => / point$/.test(o)) < 2) say('fewer than two back'); }
+  }); ok(all.length + ' plays, written down as they should be', !wrong.length, wrong.join(', '));
+  for (const up of [0, 1]) {
+    const seen = {}; let left = 0, parts = 0, same = 0, copies = 0, men = 0, set = 0, back = 0, n = 0, shut = 0; const r = dice(4711);
+    for (let g = 0; g < 6; g++) { const M = new H.Match({ teams: HockeyTeams, seed: 900 + g, user: 0, level: 1, auto: true, solos: false }), T = M.teams[up]; let who = null, nx = 0, was = null, odd = 0;
+      while (M.state !== 'over' && M.period < 4) { M.step(1 / 120); M.ev.length = 0; n++; const c = M.puck.c, S = T.set && K.plays[T.set.k] ? T.set : null;
+        if (S && S !== was) { seen[S.k] = 1; if (new Set(Object.values(S.men)).size !== 5) parts++; if (n % 6 === 0) { copies++; const A = M.copy(), B = M.copy(); for (let i = 0; i < 240; i++) { A.step(1 / 120); B.step(1 / 120); } if (A.sum() !== B.sum() || A.teams[up].set === S) same++; } } was = S;
+        if (S && n % 12 === 0 && M.state === 'play') { if (!T.has || c && c.team !== up) { if (++odd > 2) left++; } else odd = 0; if (T.sk.length !== 5 || M.teams[1 - up].sk.length !== 5 || M.up(T)) { if (++shut > 2) men++; } else shut = 0; if (T.has && M.t - S.t0 > 1) { set++; if (T.sk.filter(p => p.y * T.dir < 56).length < 2) back++; } }
+        if (c && !c.team && c.wind <= 0 && M.state === 'play') { if (who !== c) { who = c; nx = M.t + .45 + r() * .5; } if (M.t >= nx) { nx = M.t + .3; tap(M, c, r); } } else who = null; } }
+    const w = up ? 'the computer, down the ice: ' : 'a person, up the ice: '; ok(w + 'every play comes up', all.every(([k]) => seen[k]), Object.keys(seen).join(' ')); ok(w + 'five men, five parts', !parts, parts); ok(w + 'over when the puck is lost', !left, left); ok(w + 'only five on five', !men, men); ok(w + 'two stay high', back < set * 0.12, `not in ${back} of ${set} tenths`); ok(w + 'a copy plays on alike', !same && copies > 5, `${copies} tried`);
+  }
+  console.log(bad ? bad + ' wrong' : 'all right');
 }
