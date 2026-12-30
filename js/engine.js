@@ -895,8 +895,8 @@ class Match {
   arm() {
     const pk = this.puck, P = pk.pass, m = P && !P.fo ? P.to : null;
     for (const T of this.teams) for (const p of T.sk) if (p.one && p !== m) { p.one = null; if (p.clip && p.clip.k === 'one' && p.clip.t0 > this.t) p.clip = null; }
-    if (!m || m.stun > 0) return; const want = m.T.person ? m.T.queue && m.T.queue.k === 'shoot' : P.one;
-    if (!want || !this.ripe(m)) { if (m.one) { m.one = null; if (m.clip && m.clip.k === 'one') m.clip = null; } return; }
+    if (!m) return; const want = m.T.person ? m.T.queue && m.T.queue.k === 'shoot' : P.one;
+    if (!want || m.stun > 0 /* somebody has run into him: that is the end of the swing */ || !this.ripe(m)) { if (m.one) { m.one = null; if (m.clip && m.clip.k === 'one') m.clip = null; } return; }
     if (P.slow) return; const W = m.clip && m.clip.k === 'one', o = m.one || {}, near = this.meets(m, W ? m.clip.a : this.goalward(m)), a = W ? m.clip.a : atan2(89 * m.T.dir - m.y - m.vy * Math.max(0, near.eta), -m.x - m.vx * Math.max(0, near.eta)), S = this.meets(m, a), eta = Math.max(0, S.eta);
     // he does not get round in time, or not to where it comes by: he stops it, turns, and then he shoots
     if (S.eta < (m.one ? -0.02 : ONE.LATE) || S.off > ONE.REACH + (W ? ONE.SPARE : 0) + steps(eta) || !W && !this.round(m, eta)) { P.slow = true; m.one = null; if (W) m.clip = null; return; }
@@ -1063,6 +1063,7 @@ class Match {
 
   touch(p) { const L = this.touches = this.touches || []; if (L[L.length - 1] !== p) L.push(p); if (L.length > 4) L.shift(); }
 
+  // how: 'quiet' it is not heard, 'hit' he hits it first time, with his stick at the puck: nobody who gets it any other way does
   gain(p, how) {
     const pk = this.puck, T = p.T, O = this.teams[1 - p.team];
     if (this.delayed && this.delayed.T === T && this.state === 'play') { pk.last = p; this.penalise(); return; }
@@ -1071,11 +1072,11 @@ class Match {
     if (from && from.by.team === p.team && from.by !== p && !from.fo) T.st.passOk++;
     if (from && from.by.team !== p.team) { T.st.take++; this.emit('steal', { p }); }
     if (this.touches && this.touches.length && this.touches[this.touches.length - 1].team !== p.team) this.touches = [];
-    pk.c = p; pk.pass = pk.shot = null; pk.dump = false; pk.z = pk.vz = pk.wob = 0; pk.last = p; pk.from = [pk.x, pk.y, p.team]; p.gotT = this.t; p.thinkT = this.t + 0.12 + this.rand() * 0.3 + (T.person ? 0 : this.lag); p.viaPass = !!from; p.carryA = null; p.plan = null; p.oneHit = !!p.one; p.one = null; if (!p.oneHit) p.clip = null; p.wind = 0; p.rush = 0; p.jam = p.lean = p.kept = 0; p.deke = 0; p.fling = null;
+    pk.c = p; pk.pass = pk.shot = null; pk.dump = false; pk.z = pk.vz = pk.wob = 0; pk.last = p; pk.from = [pk.x, pk.y, p.team]; p.gotT = this.t; p.thinkT = this.t + 0.12 + this.rand() * 0.3 + (T.person ? 0 : this.lag); p.viaPass = !!from; p.carryA = null; p.plan = null; p.oneHit = how === 'hit'; p.one = null; if (!p.oneHit) p.clip = null; p.wind = 0; p.rush = 0; p.jam = p.lean = p.kept = 0; p.deke = 0; p.fling = null;
     const hs = -(pk.x - p.x) * sin(p.face) + (pk.y - p.y) * cos(p.face); p.side = clamp(hs, -2, 2); p.dribble = 0; p.about = null;
     this.touch(p);
     for (const o of O.sk) o.cool = Math.max(o.cool, 0.28);
-    if (how !== 'quiet') this.emit('catch', { v: hyp(pk.vx, pk.vy), p });
+    if (how !== 'quiet' && how !== 'hit') this.emit('catch', { v: hyp(pk.vx, pk.vy), p });
   }
 
   // At the boards nobody is air for a puck that was dumped in or cleared. Whoever is there gets down with his body, a skate and his stick against them (clip 'rim'), and it dies at his feet, the more often
@@ -1125,7 +1126,7 @@ class Match {
       if (p.pos === 'G' || p.noTouch > 0 || p.stun > 0.25 || caged(p.x, p.y, pk.x, pk.y)) continue;
       const bx = p.x + cos(p.face) * 3, by = p.y + sin(p.face) * 3, one = P && P.to === p && p.one; let d = Math.min(hyp(bx - pk.x, by - pk.y), hyp(p.x - pk.x, p.y - pk.y) + 0.5); if (P && P.to === p && p.open) { const S = this.meets(p, this.goalward(p)); d = Math.min(d, hyp(S.cx - pk.x, S.cy - pk.y)); } // and out to his stick, where passes go in there
       if (one) { // it leaves when the blade is there, at the place it has come to
-        const S = this.meets(p, p.one.a); if (S.eta > dt / 2) continue; if (S.off < ONE.REACH + ONE.SPARE) { if (this.tied(p, true)) return; this.gain(p, 'quiet'); if (!p.T.person && pk.c === p) this.shoot(p, 0, true); return; } P.slow = true; p.one = p.clip = null; }
+        const S = this.meets(p, p.one.a); if (S.eta > dt / 2) continue; if (S.eta > -2 * dt && S.off < ONE.REACH + ONE.SPARE) { if (this.tied(p, true)) return; this.gain(p, 'hit'); if (!p.T.person && pk.c === p) this.shoot(p, 0, true); return; } P.slow = true; p.one = p.clip = null; }
       if (P && P.firm) { // a clear: his own men let it go by until it is out. Whoever of theirs stands in its way stops it with his body, or gets a stick on it if it is low
         if (p.team === P.by.team) { if (pk.y * p.T.dir < -23 && v > 24) continue; }
         else if (v > 40 && pk.z < 6.5) {
