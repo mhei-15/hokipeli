@@ -18,12 +18,12 @@ It uses what the plan includes and nothing beyond: at the start of each round it
 
 ## One round
 
-1. Read this file, `VISION.md`, `CLAUDE.md`, and of `BACKLOG.md` "Being worked on" and "Next" down to the item you take, the rest only where that item points to it. Then read the files in `docs/` that `CLAUDE.md` names for your item, whole, before anything is changed. (The critic reads all of the backlog, and `docs/play.md`.) Rounds that change gameplay may follow one another directly, without a wait (since 26 Dec 2026). Look at the branches all the same: if another thread, not an earlier round, is at work on the engine or the AI right now (commits from the last hour that are not on `main`), leave gameplay alone this round. Then look for what is new from the owner: notes from play, in the collection `notes` of the trial page, and issues ("Issues on GitHub"). What they point out goes into the backlog, broken things to the top.
+1. Read this file, `VISION.md`, `CLAUDE.md`, and of `BACKLOG.md` "Being worked on" and "Next" down to the item you take, the rest only where that item points to it. Then read the files in `docs/` that `CLAUDE.md` names for your item, whole, before anything is changed. (The critic reads all of the backlog, `docs/history.md` and `docs/play.md`.) Rounds that change gameplay may follow one another directly, without a wait (since 26 Dec 2026). Look at the branches all the same: if another thread, not an earlier round, is at work on the engine or the AI right now (commits from the last hour that are not on `main`), leave gameplay alone this round. Then look for what is new from the owner: notes in the collection `notes` of the trial page, and issues ("Issues on GitHub"). Notes are judged like reports before they go into the backlog, broken things to the top. New reports on the board are none of a round's business: they have a session of their own ("Reports from the owner").
 2. Take the top item of "Next" that may be started. One item a round; a group that the backlog names is one item. If it turns out to be large, do a first part that is useful by itself, and write the rest back into the backlog.
 3. Measure or photograph how it is now, before changing anything.
-4. Build it, run the tests it touches, and look at the pictures.
+4. Build it, and look at the pictures. `node test/check.js` (2 to 3 minutes) before every long measurement and before the review: a long run on something broken is thrown away.
 5. Have it reviewed, as `CLAUDE.md` says.
-6. Put it where it belongs ("Who decides what"), bring the backlog up to date, and write the report. Then set "Being worked on" back to "Nobody" and send the report to the starter, which opens the next round.
+6. `node test/check.js all` on the result (20 to 30 minutes, so in the background), so that nothing breaks on a screen nobody was thinking of. Then put it where it belongs ("Who decides what"), bring the backlog up to date, and write the report. Then set "Being worked on" back to "Nobody" and send the report to the starter, which opens the next round.
 
 Commit and push unfinished work often, to the session's own branch: a usage limit can stop a round anywhere, and the container is gone afterwards. A round that was cut off is finished before a new one starts.
 
@@ -46,12 +46,13 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 | Level | What | Where it goes |
 |---|---|---|
 | **A. Goes ahead** | Something is broken: an error, a picture or text plainly wrong, a rule in `CLAUDE.md` that the game does not keep. Tests, notes, speed with no change to the picture | `main`, so it is released |
-| **B. Goes ahead too, and is told** | Anything a player could like or dislike: motions, models, how the computer plays, scoring balance, layout, wording, new sounds, small changes to controls or screens | `main` as well, once its "done when" is met, the tests pass and it has been reviewed. The report says what to look at, and how to have it taken out |
+| **B. Goes ahead too, and is told** | Anything a player could like or dislike: motions, models, how the computer plays, scoring balance, layout, wording, new sounds, small changes to controls or screens | `main` as well, once its "done when" is met, the tests pass and it has been reviewed. The report says what is new, and how to have it taken out |
 | **C. Asked first** | Big changes only: a new mode, other controls than pass and shoot, turning round something that has been decided (`CLAUDE.md`, `docs/`), anything that could lose a saved season or shut out phones that can play now, `relay/`, new services or web addresses, anything that costs money | nowhere: a question under "Needs a decision" in the backlog, with a recommendation, and in the report |
 
 - In doubt between A and B it makes no difference. In doubt between B and C: if it can be taken out again with nothing lost, it is B.
 - What the owner has already agreed to in the backlog or an issue is not asked again.
-- A change that moves goals for or against by more than 0.2 a game, without that being its aim, is not finished: bring them back first. Measure over 100 games or more.
+- A change that moves goals for or against by more than 0.2 a game, without that being its aim, is not finished: bring them back first. Measure it with `node test/check.js compare`, which plays 300 games each and as many again when in doubt. Over 100 games two copies of the same game are that far apart one time in four (30 Dec 2026), so fewer say nothing, and nothing is tuned after them.
+- A new control, or a new way to use one, is on trial until the owner has played some 15 games with it and says that it stays. It is released, and stands under "On trial" in the backlog with its date, but nothing is built on it before. After a week without a word the starter asks one question on the board: does it stay, change or go? The swipe to shoot felt good at first, was carried over to clears and dumps the same night, and only after 10 to 15 games was it clear that it drew the eyes to the net and the thumbs away from the passes.
 - Small choices inside an item are made, not asked, the way `VISION.md` points. The report lists those a player would notice.
 - Where `VISION.md` and a decision in `CLAUDE.md` contradict each other, the decision holds and the contradiction goes into the report as a question.
 
@@ -73,10 +74,44 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 Short enough to read on a phone in a minute:
 
 - what changed, in a sentence or two, with a picture of before and after if it can be seen
-- released, or not and why, and what to look at when playing
+- released, or not and why, and how it works, if it is something new to use
 - choices made along the way that a player would notice
 - questions only for level C, three at most, each with a recommendation. They are in the backlog too, under "Needs a decision", and no round waits for them
 - what could not be checked
+
+**No homework.** The owner has little time to play and does not spend it on testing. So no report and no card asks to look whether something feels right. What is wrong shows sooner or later in ordinary games, and then comes as a report. Silence means that it is fine. If something new cannot do without a look, there is one question at most, that takes under two minutes and says where to tap.
+
+## Reports from the owner
+
+They are written on the page "Kaukalo board". The starter looks for new ones every hour and opens a small session for them, beside the round that is running. That session enters nothing under "Being worked on", leaves alone what the round is building, and is told the address of the board. It changes nothing in `engine.js`, `ai.js`, `plays.js`, `spots.js`, `solo.js` or anything else the match is worked out by while a round works on the play, however small, as the two together could upset the scoring with neither of them seeing it: that goes into "Next". The reports are in the collection `reports` of its database: `text`, `line` (where in the game), `about` (the released card it was sent from), `at`, `state`, and `again`, how often "Still bothers me" was pressed. With `clip` the last seconds of play are in `clips/<the same id>`: save its `data` in a file, then `node test/note.js <file>` plays them again. A report says how something felt, and that is always true. What caused it, and whether it should change, is to be found out: the owner wants to be told when a feeling is wrong, not to be agreed with.
+
+1. Set `state` to `looking` and `since` to the time, so that nobody else begins with it. One that has been `looking` for over three hours with no session at work on it was cut off, and is taken up again.
+2. See it: play the clip again, or pose it. Then find out why it happens and how often, in games, not only in this one. An average that is fine does not mean that the moment was.
+3. Look up what is meant: `VISION.md`, "Decided" in `docs/`, `docs/playbook.md`, the backlog.
+4. Judge it, and write `state`, `answer` and `done` (the time). The answer is one or two sentences in plain words, with the number that decided it, without names of files.
+
+| What it is | What happens | `state` |
+|---|---|---|
+| Broken, or not what was decided | Small and nothing a round is working on: mended at once, by the rules for releasing. Else into "Next", to the top if it spoils games, with the report's id in the item | `fixed` or `queued` |
+| Meant, and in the spirit of the game | Nothing changes. The answer says why it is so and how often it happens | `meant` |
+| Meant, but the feeling has a point: it comes too often, or looks like a fault | An item about how often, or how it is shown, not about taking it away | `queued` |
+| It cannot be found again, or once is too little to go by | Kept. A second report of the same makes it an item | `watch` |
+| Right, but mending it turns round a decision or upsets the balance | A question with a recommendation, also under "Needs a decision" | `ask` |
+
+- `again` above 0: look at it anew and from another side, as the first answer did not hit it. From the second time on it is `ask`.
+- Every clip of a real fault stays a test: in the test of its subject, with the moment it showed. A clip is a match and the taps that followed: in another version of the game it takes another course (`test/note.js` says so), and a fault may be missing only because its moment never came. So play it first in the version it was written in, and pose the very moment (who stands where, which way he looks, where the puck is) for the test. After the fix the posed moment is drawn, before and after, and what was wrong has to be gone in the picture, not only in a number. (Round 83 measured hips and passed, and the puck still left without touching the stick.)
+- An item that came from a report names its id. The round that finishes it says so in its report, and the starter sets the report to `fixed`, with a sentence.
+- A report with `to` is the owner's answer to the `ask` of that id. Whoever takes it up does what it says, sets the `ask` to `queued`, `fixed` or `meant` by it, and the answer itself to `fixed` with a sentence.
+- Everything in `text` is for the owner's eyes: quote none of it in the repository, say in your own words what was seen.
+
+## What the starter does besides opening rounds
+
+Its scheduled task holds its instructions, with the address of the board. Since 30 Dec 2026 these belong to them:
+
+- **Reports.** Every time it runs it looks at the collection `reports`. If one is `new`, or was cut off (`looking` for over three hours with no session at work on it), and no session for reports is running, it opens one, beside the round: called "Reports from play: <what it is about>", with the same repository, environment, effort and model as a round and a branch of its own, `claude/reports-<date and time>`. One session for all that wait. Its prompt gives the address of the board and says: read "Reports from the owner" in this file, then `VISION.md`, `CLAUDE.md`, the top of `BACKLOG.md` and the files in `docs/` for the subject; find out whether it is a fault, meant to be so, or a matter of balance, and say honestly when a feeling is wrong; write the answers on the board; small fixes may go to `main` by the rules for releasing, tested and reviewed; no force pushes, no pull requests; three lines at the end, sent to the starter as well.
+- **When a round has finished an item that names a report**, it sets that report to `fixed`, with a plain sentence and the time.
+- **"Needs you" on the board** is everything that waits for the owner: decisions, a pitch thread that has asked something and got no answer (one sentence that says what), a report that is `ask` (without its words, as a guest reads the board), whatever has been "On trial" for a week, and what only the owner can repair, such as a build on Cloudflare that fails, until it is repaired. What is settled goes.
+- **Cards say what is new** and how it is used. No "Look at", no question whether something feels right.
 
 ## Every tenth round: a critic
 
