@@ -164,12 +164,12 @@ const OPEN = { KEEP: 0.7, CHEST: 1.35, SLOW: 0.8, FAST: 0.45, GUARD: 5.5, SIDE: 
 // Ready for the pass. In their zone whoever could be passed to for a shot waits half turned, between the net and the puck (p.open, from ready() in ai.js), and skates to his place sideways or backwards, see wait(). HALF: how much of the way from the net to the puck he turns, FORE, BACK: at most so far on his forehand side and on the other one,
 // in radians, TOP, FAR: over this speed, in ft/s, or with further than this to go, in feet, he skates there forwards, hips half open, CHEST: and his chest turns less and less from the way he goes, in the end only so far, in radians, STAY: how much less he has to turn for it, in radians, before he changes from forwards to backwards. Whether he gets round for a one-timer, see round(): HIT: how far round from the net his hips are to be, in radians, LEAST: how far off that they may be with the puck already there, WIND, RATE: how much further for every second he winds up, and for every second before that.
 // Whoever does not stops the puck and turns first (p.about), and so does whoever gets a pass and is to shoot at once (SOON, seconds) with his hips more than OFF from where the shot has them (AIM). DONE: near enough to shoot, MOST: and so long after he has got it he shoots anyway, or whoever presses later would shoot sooner, SLOW: how fast he may still skate meanwhile, as a share, SPIN: how fast he turns, in radians a second, LAG: and how long the picture is behind that, in seconds
-const TURN = { HALF: 0.5, FORE: 1, BACK: 0.35, TOP: 16, FAR: 12, CHEST: 0.6, STAY: 0.4, HIT: 0.8, LEAST: 0.95, WIND: 3, RATE: 5, SOON: 0.5, OFF: 1.05, AIM: 0.3, DONE: 0.5, MOST: 0.6, SLOW: 0.5, SPIN: 6.5, LAG: 0.12 };
+const TURN = { HALF: 0.5, FORE: 1, BACK: 0.35, TOP: 16, FAR: 12, CHEST: 0.6, STAY: 0.4, HIT: 0.8, LEAST: 0.8, WIND: 3, RATE: 5, SOON: 0.5, OFF: 1.05, AIM: 0.3, DONE: 0.5, MOST: 0.6, SLOW: 0.5, SPIN: 6.5, LAG: 0.12 };
 // A one-timer: the puck leaves where the blade meets it, and nowhere else, see arm(). X, Y: where he hits it best, ahead of him towards the net and out on his forehand, in feet. REACH: how far from there his stick still gets to it, IN: but nearer to him he only has to pull his hands in, so there it counts for so much of it, PUSH: how hard he steps to where it
 // comes by, in ft/s², LAG: seconds until he does. What is too far for that he stops first. SPARE: how much further off it may turn out once the stick is on its way. LATE: with less time than that left there is no swing.
-// EASY: so near to that place, in feet, he comes before anybody has asked for a shot, but not closer to the net than NEAR.
-// LEAD: how much of the way from him to that place a pass is aimed, ROUND: how far his chest may turn back for the swing, in radians, SHORT: but whoever stands with it the other way still winds up at least so much of the whole (wide)
-const ONE = { X: 0.55 * BODY, Y: 2.65 * BODY, REACH: 1.4, PUSH: 25, LAG: 0.05, SPARE: 0.25, LATE: 0.08, EASY: 1, NEAR: 24, IN: 0.65, LEAD: 0.8, ROUND: 1.1, SHORT: 0.5 }, steps = t => { t = Math.max(0, t - ONE.LAG); return ONE.PUSH / 2 * t * t; }; // steps(): how far he gets to one side in t seconds
+// EASY: so near to that place, in feet, he comes before anybody has asked for a shot, but only with nobody of theirs as near to him as NEAR.
+// LEAD: how much of the way from him to that place a pass is aimed, FREER: unless the way to his front is so much freer, ROUND: how far his chest may turn back for the swing, in radians, SHORT: but whoever stands with it the other way still winds up at least so much of the whole (wide)
+const ONE = { X: 0.55 * BODY, Y: 2.65 * BODY, REACH: 1.4, PUSH: 25, LAG: 0.05, SPARE: 0.25, LATE: 0.08, EASY: 1, NEAR: 12, IN: 0.65, LEAD: 0.8, FREER: 0.05, ROUND: 1.1, SHORT: 0.5 }, steps = t => { t = Math.max(0, t - ONE.LAG); return ONE.PUSH / 2 * t * t; }; // steps(): how far he gets to one side in t seconds
 const TURNED = { ACROSS: [1.75, 1.2], OUT: [1.15, 1.3], BACKHAND: 0.15, SOFT: 0.37, WIDE: 0.1 };
 const rushed = (p, c) => p.jump ? lerp(1, RUSHED, clamp((((p.vx - c.vx) * (c.x - p.x) + (p.vy - c.vy) * (c.y - p.y)) / (hyp(c.x - p.x, c.y - p.y) || 1) - 6) / 8, 0, 1)) : 1; // c: the man he comes at, and how fast the two get nearer is what counts. Skating along with him, or once he is there, he is as good as set
 const JUMP = 1.5, RUSHED = 0.4; // Whoever goes at the man with the puck in the slot (p.jump, from pressure() in ai.js). JUMP: how much quicker he is off the mark, in turning and in stopping: about 31 ft/s² from a standing start, a good skater's first strides. RUSHED: how much of the usual his stick, his body in the way of a shot and his check on a shooter are worth while he comes at him like that, the two getting nearer by 14 ft/s or more (rushed(); all of it again from 6 ft/s down, as a man who stands there or skates along with him): he is there sooner, to be in the way, but is not set, and takes the puck no more often than before. Nor does he run the man over: running into him is no hit, unless he is the one who meant to hit (contact())
@@ -903,9 +903,9 @@ class Match {
     m.one = { a, eta, cx: S.cx, cy: S.cy, ox: S.ox, oy: S.oy, wide: o.wide || clamp((angDiff(m.face - m.fv * TURN.LAG, a) * (m.a.left ? 1 : -1) + ONE.ROUND) / 1.55, ONE.SHORT, 1) };
     if (eta < 0.44) { if (!W) m.clip = { k: 'one', t0: this.t + eta, a, wide: m.one.wide }; const k = Math.min(1, ONE.REACH / (S.off || 1)), n = cos(a), q = sin(a); m.clip.t0 = lerp(m.clip.t0, this.t + eta, 0.25); m.clip.at = [(S.ox * n + S.oy * q) * k, (S.oy * n - S.ox * q) * k * (m.a.left ? 1 : -1)]; } // at: how far from there, towards the net and out on his forehand, for the picture
   }
-  // A pass is on its way to somebody who waits for it in there, and nobody has asked for a shot yet: he steps to it all the same, but only so near that he could still hit it. Then he can shoot or stop it, however late he is asked. What he could not get to he fetches like any other, and so does the computer, who knows as the pass leaves whether it is to be a shot: going to meet it gets more of them than waiting. That goes for everybody in front of the net (NEAR), where their sticks are close
+  // A pass is on its way to somebody who waits for it in there, and nobody has asked for a shot yet: he steps to it all the same, but only so near that he could still hit it. Then he can shoot or stop it, however late he is asked. What he could not get to he fetches like any other, and so does the computer, who knows as the pass leaves whether it is to be a shot: going to meet it gets more of them than waiting. So does anybody with one of theirs within NEAR of him, whose stick would be there first
   awaits(p) {
-    const P = this.puck.pass; if (!P || P.to !== p || P.fo || P.slow || !(p.open && p.T.person && hyp(p.x, 89 - p.y * p.T.dir) > ONE.NEAR || this.pucks) || p.stun > 0 || !this.ripe(p)) return null; const S = this.meets(p, this.goalward(p)); if (S.eta < 0.02 || S.off > ONE.REACH + steps(S.eta)) return null;
+    const P = this.puck.pass; if (!P || P.to !== p || P.fo || P.slow || !(p.open && p.T.person && !this.crowded(p, ONE.NEAR) || this.pucks) || p.stun > 0 || !this.ripe(p)) return null; const S = this.meets(p, this.goalward(p)); if (S.eta < 0.02 || S.off > ONE.REACH + steps(S.eta)) return null;
     const k = Math.max(0, 1 - ONE.EASY / (S.off || 1)); return { eta: S.eta, ox: S.ox * k, oy: S.oy * k };
   }
   goalward(p) { return atan2(89 * p.T.dir - p.y, -p.x); } // which way the net is
@@ -933,7 +933,7 @@ class Match {
     // top corner, bottom corner, or through his legs, more so when he is on the move
     const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < 0.13 + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
     if (legs) side = clamp((pk.x + (g.x - pk.x) * clamp((gy - pk.y) / ((g.y - pk.y) || 1), 0, 3)) / 2.45, -0.9, 0.9);
-    const tx = side * 2.45, tz = legs ? 0 : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.014 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1);
+    const tx = side * 2.45, tz = legs ? 0 : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.004 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1);
     const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
     pk.c = null; pk.pass = null; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
     pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: 0, delay: 0, counted: false };
@@ -1024,11 +1024,14 @@ class Match {
 
   // ---------- passing ----------
   lead(c, m, v) {
-    let tx = m.x, ty = m.y, t = 0; const pk = this.puck; let fx = cos(m.face) * 2.2, fy = sin(m.face) * 2.2;
-    if (m.open && this.ripe(m)) { const a = this.goalward(m), n = cos(a), q = sin(a), Y = m.a.left ? ONE.Y : -ONE.Y; fx = lerp(fx, n * ONE.X - q * Y, ONE.LEAD); fy = lerp(fy, q * ONE.X + n * Y, ONE.LEAD); } // out to his stick, where he could shoot it, not at his skates. On the rush he wants it in front of him
-    for (let i = 0; i < 4; i++) { t = hyp(tx - pk.x, ty - pk.y) / v; const k = Math.min(t, 1) * 0.9; tx = m.x + fx + m.vx * k; ty = m.y + fy + m.vy * k; }
-    const b = board(tx, ty); if (b.d < 2) { tx += b.nx * (2 - b.d); ty += b.ny * (2 - b.d); }
-    return [tx, ty, t];
+    const pk = this.puck, to = (fx, fy) => {
+      let tx = m.x, ty = m.y, t = 0; for (let i = 0; i < 4; i++) { t = hyp(tx - pk.x, ty - pk.y) / v; const k = Math.min(t, 1) * 0.9; tx = m.x + fx + m.vx * k; ty = m.y + fy + m.vy * k; }
+      const b = board(tx, ty); if (b.d < 2) { tx += b.nx * (2 - b.d); ty += b.ny * (2 - b.d); }
+      return [tx, ty, t];
+    }, x = cos(m.face) * 2.2, y = sin(m.face) * 2.2, front = to(x, y); if (!m.open || !this.ripe(m)) return front; // on the rush he wants it in front of him
+    // set up in there it goes out to his stick, where he could shoot it, not at his skates, unless the way to his front is freer
+    const a = this.goalward(m), n = cos(a), q = sin(a), Y = m.a.left ? ONE.Y : -ONE.Y, out = to(lerp(x, n * ONE.X - q * Y, ONE.LEAD), lerp(y, q * ONE.X + n * Y, ONE.LEAD)), free = p => root.HockeyAI.lane(this, m.T, pk.x, pk.y, p[0], p[1], v);
+    return free(out) < free(front) - ONE.FREER ? front : out;
   }
 
   // How awkward is a pass that way for him, 0 to 1? Straight ahead and across his body it is not, out to the side the puck is on a little, behind his back it is
