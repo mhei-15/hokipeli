@@ -241,7 +241,7 @@ function hud() {
     const T = M.teams[M.user], c = M.puck.c, up = M.puck.y * T.dir, r = M.puck.pass && M.puck.pass.by.team === T.id ? M.puck.pass.to : null, p = c && c.team === T.id ? c : r;
     const O = M.teams[1 - M.user], gk = c === T.g, home = gk && M.crease(c), solo = M.solo && M.solo.me && M.solo.p.team === M.user, live = M.phase ? alive() : M.state === 'play' && !(brk && !brk.s.me) && !(M.pucks && (M.leg === 'after' || M.leg === 'over')); // there without the puck too: a press waits a moment for whoever wins it
     cls('shoot', 'off', !live); if (live) set('shoot', home ? 'Cover' : solo || up > 25 || (O.out && up > -8) ? 'Shoot' : up > -25 ? 'Dump' : 'Clear'); // a word for each zone
-    cls('shoot', 'lit', !!M.ahead || !!(M.queue && (M.queue.k === 'shoot' || M.queue.then)) || !!duo() && duo().pace.waiting().some(t => t[0] === 's' || t[0] === 't') || !!(c && c.team === M.user && c.wind > 0) || home && c.how === 'cover'); // the press counted: lit until the shot goes, the whistle blows, or the press runs out
+    cls('shoot', 'lit', !!M.ahead || !!(M.queue && (M.queue.k === 'shoot' || M.queue.then)) || !!duo() && duo().pace.waiting().some(t => t[0] === 's' || t[0] === 't') || !!(c && c.team === M.user && (c.wind > 0 || c.about)) || home && c.how === 'cover'); // the press counted: lit until the shot goes, the whistle blows, or the press runs out
     // late and behind: offer the extra attacker
     const dn = O.score - T.score, late = M.period === 3 && M.clock < M.periodLen * 0.3 && (M.state === 'play' || M.state === 'faceoff'); cls('pull', 'off', !!M.phase || !(late && dn > 0 && dn < 4) && !(T.out && late)); set('pull', T.out ? 'Goalie back' : 'Pull goalie'); 
     // who has the puck, or gets the pass, theirs too, in their colours. It lies over a corner of the ice: gone while the person's team is down there, and for theirs whenever the puck comes near it
@@ -432,7 +432,7 @@ $('rink').addEventListener('pointerdown', e => {
   if (up > -5 && ly > 85 && ly < 98 && Math.abs(x) < 9.5 && !onMate) { const a = x > 1.5 ? 1 : x < -1.5 ? -1 : 0, h = ly > 91 ? 1 : ly < 88.4 ? -1 : 0; shoot(a, h, false, e.pointerId); view.fx.push({ x: a * 2.4, y: 89 * T.dir, z: h > 0 ? 3.3 : h < 0 ? 0.4 : 1.9, t: 0 }); return; }
   // the same man again while the puck is on its way: he shoots first time
   const still = lastTap && M.t - lastTap.t < 1.6 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30, two = second(x, y, still ? lastTap.to : null);
-  const c = M.puck.c, his = still && (two ? two.to === lastTap.to : c === lastTap.to && M.t - c.gotT < 0.5), near = !his && beside(e); // his: tapped twice on the same spot, it means him, wherever he has skated to by then, and not the button beside him
+  const c = M.puck.c, his = still && (two ? two.to === lastTap.to : c === lastTap.to && (M.t - c.gotT < 0.5 || c.about)), near = !his && beside(e); // his: tapped twice on the same spot, it means him, wherever he has skated to by then, and not the button beside him
   if (two && (two.on || !near)) { if (two.on) { shoot(0, 0, two.then, e.pointerId); view.fx.push({ p: two.to, t: 0 }); } return; }
   if (near) { button(e.pointerId, e); return; }
   const r = tap('tapPass', x, y); lastTap = r && r.k === 'pass' ? { x: e.clientX, y: e.clientY, t: M.t, to: r.to } : null; if (r) view.fx.push(r.k === 'space' ? { x: r.pt[0], y: r.pt[1], t: 0 } : { p: r.to, t: 0 });
