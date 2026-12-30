@@ -16,7 +16,7 @@ function step(M, Z, w) {
 }
 function show(name, Z, who = ['you', 'they']) {
   const s = k => (Z[k] || 0) / 120, pc = (a, b) => (100 * (Z[a] || 0) / (Z[b] || 1)).toFixed(0) + '%', n = Z.n || 1;
-  console.log(`${name}: ${n} games, ${(s('t') / n).toFixed(0)} s of play each. The puck is between the blue lines ${pc('t middle', 't')} of it, in the end ${who[0]} attack ${pc('t end 0', 't')}, in the other ${pc('t end 1', 't')}`);
+  console.log(`${name}: ${n} games, ${(s('t') / n).toFixed(0)} s of play each. The puck is between the blue lines ${pc('t middle', 't')} of it, in the end ${who[0]} attack${who[0] === 'you' ? '' : 's'} ${pc('t end 0', 't')}, in the other ${pc('t end 1', 't')}`);
   for (const e of [0, 1]) { const k = 'e' + e + ' ', v = Z[k + 'visits'] || 0; let h = 0, med = 0; for (let i = 0; i <= 40; i++) { h += Z[k + 'len ' + i] || 0; if (h >= v / 2) { med = i; break; } }
     console.log(`  ${who[e].padEnd(5)} ${(v / n).toFixed(1)} visits a game, ${((Z[k + 'sum'] || 0) / (v || 1)).toFixed(1)} s on average, half of them under ${med + 1} s, 10 s or longer ${pc(k + 'ten seconds', k + 'visits')}; the attackers have it ${(100 * (Z['has it there ' + e] || 0) / (Z['t end ' + e] || 1)).toFixed(0)}% of that time; ${((Z[k + 'passes'] || 0) / (v || 1)).toFixed(1)} passes a visit, three or more in ${pc(k + 'three passes', k + 'visits')}; no shot in ${pc(k + 'no shot', k + 'visits')}; begun by a faceoff ${pc(k + 'off a faceoff', k + 'visits')}`);
     console.log('        ends: ' + Object.keys(Z).filter(q => q.startsWith(k + 'ends: ')).sort((a, b) => Z[b] - Z[a]).map(q => q.slice(k.length + 6) + ' ' + pc(q, k + 'visits')).join(', ')); }
