@@ -20,7 +20,7 @@ How skaters and goalies move and look: `body.js`, `guard()` and `ready()` in `re
 ## Decided
 
 - Everyone tapes his stick his own way, after pictures of real jobs: `HockeyView.gear()` has the seven kinds.
-- After a goal the scorer peels off with his arms up and the others skate to him. A high goal knocks the water bottle off the net.
+- After a goal the scorer peels off with his arms up and the others skate to him. He turns round to them and glides on backwards, so that one sees his face: only drawn (`away` in `pose()`), for the match he goes on as before. A high goal knocks the water bottle off the net.
 - Shots are keyed from slow-motion video, and new ones should be too. `test/shots.js` puts the game's beside it from the same side:
   - wrist shot: puck dragged behind the hip, weight on the stick-side leg, other skate tucked up behind, stick wrapped round the far side. For shots on the move from the middle and the off side, and all breakaways
   - wrist shot from the strong side: puck far out on the forehand, a long push off the stick-side leg until it trails straight behind on its toe, stick out at the target
