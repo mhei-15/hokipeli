@@ -1,6 +1,7 @@
 // One man left between the carrier and the net, as a rule in overtime, three on three: does he get in his way, or go with a teammate and let him walk in?
 // node test/lone.js posed [tries]: after a note from play: three on three, the carrier up the middle at centre ice, their only defenceman ahead of him, a winger wide and a little behind the puck, two of theirs coming back.
 // node test/lone.js <times> <first seed> <level|ai> [five]: overtimes, or with five whole games at even strength: everybody who comes over the red line at 12 ft/s or more, within 20 ft of the middle, with exactly one of theirs ahead of him.
+//   Also how many of the first overtimes, of two minutes, end with a goal.
 //   In his way: between him and the net, within 7 ft of the line from one to the other, at any time from the blue line to the middle of the circles. Alone: he gets there with the puck without that. ai: two computers. With a level the ordinary person of balance.js is team 0
 // GAME=<folder> in front: another copy of the game. RAW=1 and lone.js sum <files> add up runs made side by side
 const path = require('path'), G = process.env.GAME ? path.resolve(process.env.GAME) : path.join(__dirname, '..'), A = process.argv.slice(2), hyp = Math.hypot, LINE = 25, DEEP = 62, NEAR = 7;
@@ -22,14 +23,14 @@ function posed(i, team) {
 if (A[0] === 'posed') {
   const n = +A[1] || 200; let bad = 0; for (const team of [0, 1]) { const R = []; for (let i = 0; i < n; i++) R.push(posed(i, team)); const g = R.filter(r => r.best < NEAR).length, W = {}; for (const r of R) W[r.why] = (W[r.why] || 0) + 1; const fine = g >= n * .8; if (!fine) bad++; console.log(`${fine ? 'ok  ' : 'BAD '} against team ${team}: the last man gets in the way of the carrier ${pc(g, n)} | ${JSON.stringify(W)}`); } process.exit(bad ? 1 : 0);
 }
-const o = { n: 0, R: [] };
-if (A[0] === 'sum') { for (const f of A.slice(1)) { const z = JSON.parse(require('fs').readFileSync(f, 'utf8').trim().split('\n').pop()); o.n += z.n; o.R.push(...z.R); } show(); process.exit(); }
+const o = { n: 0, one: 0, R: [] };
+if (A[0] === 'sum') { for (const f of A.slice(1)) { const z = JSON.parse(require('fs').readFileSync(f, 'utf8').trim().split('\n').pop()); o.n += z.n; o.one += z.one; o.R.push(...z.R); } show(); process.exit(); }
 const N = +A[0] || 10, S0 = +A[1] || 1, AI = (A[2] || 'ai') === 'ai', FIVE = A[3] === 'five'; o.n = N;
 for (let g = 0; g < N; g++) {
   const u = AI ? -1 : 0, lv = AI ? undefined : +A[2], M = FIVE ? new H.Match({ teams: HockeyTeams, seed: S0 + g, user: u, level: lv }) : three(S0 + g, u, lv); let sd = (S0 + g) * 7919, who = null, nx = 0, r = null, last = null, tail = null; const rnd = () => { sd = (sd * 1103515245 + 12345) % 2147483648; return sd / 2147483648; };
   const end = why => { r.why = why; tail = { r, t: M.t }; o.R.push(r); r = null; };
   while (M.state !== 'over' && (FIVE ? M.period < 4 : M.period < 6)) {
-    M.step(1 / 120); const pk = M.puck, c = pk.c; for (const e of M.ev) if (e.k === 'goal') { const z = r || tail && M.t - tail.t < 2 && tail.r; if (z && e.team === z.team) z.goal = 1; } M.ev.length = 0;
+    M.step(1 / 120); const pk = M.puck, c = pk.c; for (const e of M.ev) if (e.k === 'goal') { if (!FIVE && M.period === 4) o.one++; const z = r || tail && M.t - tail.t < 2 && tail.r; if (z && e.team === z.team) z.goal = 1; } M.ev.length = 0;
     if (r && (M.state !== 'play' || c !== r.c && c)) end(M.state !== 'play' ? 'whistle' : c.team === r.team ? 'passed' : 'lost'); else if (r && !c) end(pk.shot ? 'shot' : pk.pass ? 'passed' : 'loose');
     if (M.state !== 'play') { last = who = null; continue; }
     if (!AI && c && c.team === 0 && c.wind <= 0) { const T = M.teams[0]; if (who !== c) { who = c; nx = M.t + .45 + rnd() * .5; } if (M.t >= nx) { nx = M.t + .3; const l = hyp(c.x, 89 - c.y); let best = null, bv = -9; for (const m of T.sk) if (m !== c) { const v = HockeyAI.lane(M, T, pk.x, pk.y, m.x, m.y, 65) * 1.2 + (m.y - c.y) * .022 + rnd() * .5 - (c.y > 25 && m.y < 27 ? 1 : 0); if (v > bv) { bv = v; best = m; } } if (c.y > 30 && c.y < 86 && l < 42 && rnd() < (l < 30 ? .65 : .3)) M.tapShoot(rnd() < .5 ? 0 : rnd() < .5 ? -1 : 1); else if (rnd() < .6) M.tapPass(best.x, best.y); } } else if (!c || c.team !== 0) who = null;
@@ -42,6 +43,6 @@ for (let g = 0; g < N; g++) {
 o.R.forEach(r => { r.pers = !AI && r.team === 0; delete r.c; });
 if (process.env.RAW) console.log(JSON.stringify(o)); else show();
 function show() {
-  console.log(o.n + ' times'); for (const [k, name] of [[true, "the person's team comes, against the computer's last man"], [false, 'the computer comes']]) { const R = o.R.filter(r => r.pers === k); if (!R.length) continue; const L = R.filter(r => r.y > LINE + 10), deep = R.filter(r => r.in), free = L.filter(r => r.best >= NEAR), a = deep.filter(r => r.best >= NEAR), W = {}; for (const r of R) W[r.why] = (W[r.why] || 0) + 1; const with1 = R.filter(r => r.mates);
+  console.log(o.n + ' times' + (o.one ? ', ' + pc(o.one, o.n) + ' of the first overtimes end with a goal' : '')); for (const [k, name] of [[true, "the person's team comes, against the computer's last man"], [false, 'the computer comes']]) { const R = o.R.filter(r => r.pers === k); if (!R.length) continue; const L = R.filter(r => r.y > LINE + 10), deep = R.filter(r => r.in), free = L.filter(r => r.best >= NEAR), a = deep.filter(r => r.best >= NEAR), W = {}; for (const r of R) W[r.why] = (W[r.why] || 0) + 1; const with1 = R.filter(r => r.mates);
     console.log(`${name}: ${R.length}, ${(R.length / o.n).toFixed(2)} a time, a mate along in ${pc(with1.length, R.length)} | carried 10 ft past the line ${L.length}, nobody ever in his way ${pc(free.length, L.length)} | to the middle of the circles ${deep.length} (${(deep.length / o.n).toFixed(2)} a time), alone ${a.length} = ${pc(a.length, deep.length)}, ${(a.length / o.n).toFixed(2)} a time | goals ${pc(R.filter(r => r.goal).length, R.length)}, of those who got in alone ${pc(a.filter(r => r.goal).length, a.length)}, of the others who got in ${pc(deep.filter(r => r.best < NEAR && r.goal).length, deep.length - a.length)} | ${JSON.stringify(W)}`); }
 }
