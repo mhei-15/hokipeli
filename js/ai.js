@@ -58,10 +58,9 @@ function path(pk, len = 32) { // len: how far ahead, in tenths of a second
   return out;
 }
 function reach(p, path) {
-  const s = hyp(p.vx, p.vy);
   for (let i = 0; i < path.length; i++) {
-    const [x, y, v] = path[i], dx = x - p.x, dy = y - p.y, d = Math.max(0, hyp(dx, dy) - 2.2), t = i * 0.1;
-    const to = d > 0 ? (p.vx * dx + p.vy * dy) / (hyp(dx, dy) || 1) : 0, v0 = clamp(to, -8, 28), top = 25 * p.a.speed;
+    const q = path[i], x = q[0], y = q[1], v = q[2], dx = x - p.x, dy = y - p.y, l = hyp(dx, dy), d = Math.max(0, l - 2.2), t = i * 0.1;
+    const to = d > 0 ? (p.vx * dx + p.vy * dy) / l : 0, v0 = clamp(to, -8, 28), top = 25 * p.a.speed;
     // accelerate from the current closing speed up to top speed
     const ta = Math.max(0, (top - v0) / 13), dist = t < ta ? v0 * t + 6.5 * t * t : v0 * ta + 6.5 * ta * ta + top * (t - ta);
     if (dist >= d && v < 75) return [t + p.stun + Math.max(0, p.noTouch) * 0.5 + (caged(p.x, p.y, x, y) ? 0.6 : 0), x, y]; // round the net, not through it
@@ -98,6 +97,9 @@ const pad = (z, n, s, py) => { z = z.slice(0, Math.max(n, 0)); while (z.length <
 const offNet = (x, y) => Math.abs(x) >= 4.4 ? y : y > 87.5 && y < 94 ? (y < 90.5 ? 87.2 : 94.6) : y < -86.5 && y > -94 ? (y > -90.5 ? -85.8 : -94.6) : y; // a spot in a net goes in front of it or behind it, as seen by the team
 const isF = p => p.pos === 'LW' || p.pos === 'C' || p.pos === 'RW' || p.pos === 'XF';
 const side = p => p.pos === 'LW' || p.pos === 'LD' ? -1 : p.pos === 'RW' || p.pos === 'RD' ? 1 : 0;
+
+// Places all round something, and the ways out for the man with the puck: their directions are always the same
+const RING = Array.from({ length: 13 }, (_, i) => { const a = i * Math.PI / 3 + (i > 6 ? 0.5 : 0); return { cos: cos(a), sin: sin(a), out: i === 0 ? 0 : i > 6 ? 1.7 : 1 }; }), WAYS = Array.from({ length: 18 }, (_, i) => { const a = i * Math.PI / 9; return { a, cos: cos(a), sin: sin(a) }; });
 
 const AI = {
   update(M, dt) {
@@ -342,8 +344,8 @@ const AI = {
     const { M, T, d } = X, pk = M.puck, me = X.me(p); let [x, y, role] = z;
     if (loose) {
       const net = role === 'net front', r = (net ? 3 : loose) * (1 - 0.4 * X.slack), ax = pk.x, ay = pk.y; let best = -1e9, bx = x, by = y;
-      for (let i = 0; i < 13; i++) {
-        const a = i * Math.PI / 3 + (i > 6 ? 0.5 : 0), q = i === 0 ? 0 : i > 6 ? r * 1.7 : r, cx = x + cos(a) * q, cy = y + sin(a) * q;
+      for (const D of RING) {
+        const q = r * D.out, cx = x + D.cos * q, cy = y + D.sin * q;
         if (board(cx, cy).d < 2.5) continue; if (X.py > 25.3 && y > 26 && cy < 27.5) continue; if (hyp(cx, 89 - cy) < CREASE) continue;
         let sep = 99; for (const o of X.O.sk) { const l = X.me(o); sep = Math.min(sep, hyp(l.x + l.vx * 0.3 - cx, l.y + l.vy * 0.3 - cy)); }
         let v = lane(M, T, ax, ay, cx * d, cy * d, 65) * 1.1 + Math.min(sep, 13) * 0.055 - q * 0.028 - hyp(cx - me.x, cy - me.y) * 0.006;
@@ -381,9 +383,9 @@ const AI = {
     return true;
   },
 
-  // Going that way at that speed, does somebody run into him? 0: no. 1: a big hit, right now. Everybody near is taken to come straight at him.
-  bump(X, c, foes, a, v) {
-    const me = X.me(c), wx = cos(a) * v, wy = sin(a) * v; let worst = 0;
+  // Going that way at that speed (wx, wy), does somebody run into him? 0: no. 1: a big hit, right now. Everybody near is taken to come straight at him.
+  bump(X, c, foes, wx, wy) {
+    const me = X.me(c); let worst = 0;
     for (const o of foes) {
       const l = X.me(o); let x = me.x, y = me.y, vx = me.vx, vy = me.vy, ox = l.x, oy = l.y, ux = l.vx, uy = l.vy;
       for (let i = 1; i <= 9; i++) {
@@ -480,16 +482,17 @@ const AI = {
     const stiff = c.plan && c.plan.g ? 0.35 : 1; // on a decided route he is willing to turn hard
     const wary = HURT * (T.person ? 1 : T.bite * T.bite); // the computer's carriers see a hit coming less well on the easier levels
     let best = -1e9, ba = null; const foes = O.filter(o => { const l = X.me(o); return o.stun <= 0 && hyp(l.x - me.x, l.y - me.y) < 26; });
-    for (let i = 0; i < 18; i++) {
-      const a = i * Math.PI / 9, look = 0.75, v = 24 * urg, nx = me.x + me.vx * 0.3 + cos(a) * v * (look - 0.25), ny = me.y + me.vy * 0.3 + sin(a) * v * (look - 0.25);
+    const v = 24 * urg, look = 0.75, on = sp > 6 ? atan2(me.vy, me.vx) : 0; // on: the way he is going
+    for (const W of WAYS) {
+      const a = W.a, wx = W.cos * v, wy = W.sin * v, nx = me.x + me.vx * 0.3 + wx * (look - 0.25), ny = me.y + me.vy * 0.3 + wy * (look - 0.25);
       const b = board(nx, ny).d; if (b < 0.5) continue; if (Math.abs(nx) < 5 && ny > 85 && ny < 95) continue; if (Math.abs(nx) < 6 && ny < -84 && ny > -95) continue;
       let q = -1e9; for (const g of goals) q = Math.max(q, g[2] - hyp(nx - g[0], ny - g[1]) * 0.42);
       for (const o of O) { const l = X.me(o), ex = l.x + l.vx * 0.4, ey = l.y + l.vy * 0.4, dd = hyp(ex - nx, ey - ny), path = segNear(me.x, me.y, nx, ny, ex, ey)[1]; if (dd < 14 && !(c.driving && l.y < me.y - 1)) q -= ((14 - dd) / 14) * ((14 - dd) / 14) * 13; if (path < 5) q -= (5 - path) * 1.5; }
       if (b < 5) q -= (5 - b) * 0.7;
-      if (foes.length) q -= this.bump(X, c, foes, a, v) * wary;
+      if (foes.length) q -= this.bump(X, c, foes, wx, wy) * wary;
       if (!out && me.y > 25.5 && ny < 31) q -= 6 + (31 - ny) * 1.6 + (ny < 26.5 ? 12 : 0); if (out && (T.offs || waiting) && ny > 23) q -= 14;
       if (me.y > -25 && ny < me.y - 4 && me.y < 25 && !back) q -= 2;
-      if (sp > 6) q -= Math.abs(angDiff(a, atan2(me.vy, me.vx))) * 1.5 * stiff; if (c.carryA !== null && c.carryA !== undefined) q -= Math.abs(angDiff(a, c.carryA)) * 0.7 * stiff;
+      if (sp > 6) q -= Math.abs(angDiff(a, on)) * 1.5 * stiff; if (c.carryA !== null && c.carryA !== undefined) q -= Math.abs(angDiff(a, c.carryA)) * 0.7 * stiff;
       if (q > best) { best = q; ba = a; }
     }
     if (ba === null) ba = atan2(-me.y, -me.x);
