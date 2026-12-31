@@ -324,15 +324,10 @@ class View {
     const q = this.rigs.get(p); if (q) new root.HockeyBody.Painter(this.lens(p.x + p.vx * fr, p.y + p.vy * fr, ...this.tilt(p.x, p.y)), p).player(q);
   }
 
-  // what the goalie is doing, for both views: how far into a save, how low, which pad, how far he reaches
+  // what the goalie is doing, for both views: how far into a save, how low, which pad, how far he reaches. guarding() in engine.js works it out, as it decides what stops the puck
   guard(p, M) {
-    const v = p.sv, age = v ? M.t - v.t0 : 9, keep = v && (v.held ? 3.2 : v.keep || 0.5), r = ready(p, M), sad = r.sad; // sad: 0 to 1, on his knees with his head down after a goal against him
-    // how far into the save he is: out fast, held, then back to his stance
-    const ex = age < 0 || age > keep + 0.35 ? 0 : age < 0.13 ? 1 - (1 - age / 0.13) ** 2 : age < keep ? 1 : 1 - (age - keep) / 0.35, k = ex > 0 ? v.k : '', low = k === 'pad' || k === 'stick' || k === 'cover';
-    const post = p.post ? sgn(-p.post * Math.sin(p.face)) || 1 : 0; p.pz = lerp(p.pz || 0, post, 0.2);
-    const dn = p.dn = lerp(p.dn || 0, p.down > 0.05 || p.slide > 0 || sad > 0.3 || (ex > 0 && low) ? 1 : ex > 0 ? 0.62 : Math.abs(p.pz) * 0.55, 0.3), sh = Math.sin(p.stride * 2.2) * clamp(hyp(p.vx, p.vy) / 9, 0, 1) * 0.13 * (1 - dn), kick = k === 'pad' ? sgn(v.off) * ex : p.slide > 0 ? -p.slideX * sgn(Math.sin(p.face) || 1) * -0.75 : 0, reach = v ? clamp(Math.abs(v.off) / S, 0.9, 2.5) : 1;
-    const lean = ex > 0 && v ? clamp(v.off / S, -1, 1) * ex * (k === 'chest' || k === 'cover' ? 0.2 : 0.75) : 0;
-    return { v, ex, k, dn, sh, kick, reach, lean, sad, r };
+    const S = root.Hockey.guarding(p, M.t), r = ready(p, M), sad = r.sad; // sad: 0 to 1, on his knees with his head down after a goal against him
+    S.dn = Math.max(S.dn, sad > 0.3 ? smooth(clamp((sad - 0.3) / 0.4, 0, 1)) : 0); return Object.assign(S, { reach: S.v ? clamp(Math.abs(S.v.off) / BODY, 0.9, 2.5) : 1, sad, r });
   }
   // outline round a cloud of points, added to the path
   hull(L) {

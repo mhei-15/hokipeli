@@ -73,8 +73,8 @@ class Scene {
     if (!this.ready) return; try { this.portrait(M, p, e, cv); } catch (x) { setTimeout(() => { throw x; }); } // then the net stays empty, and the game goes on
   }
   portrait(M, p, e, cv) {
-    const A = PORTRAIT, k = Math.min(3, Math.max(1, root.devicePixelRatio || 1)) * A.scale, w = Math.round(A.w * k), h = Math.round(A.h * k), was = [p.dn, p.pz], b = new Float32Array(BONES * 16), c = Math.cos(A.tilt), z = (126 - A.y - A.h / 2) / A.foot, L = this.set(p) ? this.set(p).masks : this.masks;
-    skin(keeper(p, M, this.view.guard(p, M), A.size, 1), p.x, p.y, A.size, b); [p.dn, p.pz] = was; // he does not move on by being looked at
+    const A = PORTRAIT, k = Math.min(3, Math.max(1, root.devicePixelRatio || 1)) * A.scale, w = Math.round(A.w * k), h = Math.round(A.h * k), b = new Float32Array(BONES * 16), c = Math.cos(A.tilt), z = (126 - A.y - A.h / 2) / A.foot, L = this.set(p) ? this.set(p).masks : this.masks;
+    skin(keeper(p, M, this.view.guard(p, M), A.size, 1), p.x, p.y, A.size, b);
     const men = [{ mesh: this.pick(L, 2), lite: null, bones: b, look: this.look(p), tag: this.tag(p), logo: this.logo(p), high: HIGH, hand: p.a.left ? 0.4 : -0.4, turned: !p.a.left }];
     this.alone({ men, eye: [0, (89 - A.far * c) * e, z + A.far * Math.sin(A.tilt)], at: [0, 89 * e, z], up: [0, 0, 1], fov: 2 * Math.atan(A.h / A.foot / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: this.S.roof, sun: this.stage.sun.map((v, i) => i < 2 ? v * e : v) /* the light always from the same side, whichever net it is */ }, w, h, cv, o => {
       // a thin line round him in the colour of the net and the words, as white pads are lost on a white banner and a yellow sweater on a yellow one
