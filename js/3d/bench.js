@@ -58,9 +58,9 @@ class Bench {
   constructor(scene) { this.scene = scene; this.games = new WeakMap(); this.pool = new WeakMap(); this.staff = new Map(); }
   // everything anew: who is not on the ice sits down where he belongs. The next ones on sit nearest to where they will go over the boards
   seat(M, G) {
-    G.on.clear(); G.hop.clear(); const phase = !!M.phase, plays = new Set(M.players); // for a penalty shot and in the shootout there is one skater on the ice
+    G.on.clear(); G.hop.clear(); const phase = !!M.phase; // a penalty shot, or a turn of the shootout: each team has one skater in T.sk then, and the one who only stands by is in the picture of a replay as well
     for (const T of M.teams) {
-      const S = G.of.get(T) || { gate: 0 }; G.of.set(T, S); S.off = []; S.up = new Map(); S.out = T.out; S.box = new Map(); S.gate = 0; S.last = -9; S.stood = null; S.stand = 0; const on = new Set(); for (const p of T.sk) if (plays.has(p) && !(phase && p !== T.all[1] && p.pos !== 'C') && !(phase && M.solo && p !== M.solo.p)) { on.add(p.a); G.on.set(p, p.a); }
+      const S = G.of.get(T) || { gate: 0 }; G.of.set(T, S); S.off = []; S.up = new Map(); S.out = T.out; S.box = new Map(); S.gate = 0; S.last = -9; S.stood = null; S.stand = 0; const on = new Set(); for (const p of T.sk) { on.add(p.a); G.on.set(p, p.a); }
       T.box.forEach(b => { if (!on.has(b.a)) S.box.set(b.a, S.box.size); });
       const rows = [], L = T.def.lines, D = T.def.pairs, sit = []; if (!M.pucks) for (let r = 1; r <= Math.max(L.length, D.length); r++) for (const [R, at, o] of [[L, T.line, 0], [D, T.pair, 3]]) if (r <= R.length) R[(at + r) % R.length].forEach((a, i) => rows.push([a, o + i])); for (const [a, i] of rows) if (a && !on.has(a) && !S.box.has(a) && !sit.some(q => q[0] === a)) sit.push([a, i]);
       if (T.out === 2 && !phase && T.g && T.g.a) { sit.push([T.g.a, 2]); } S.goalie = T.g && T.g.a;
@@ -74,13 +74,13 @@ class Bench {
 
   // Once a frame, before anybody is drawn
   look(M, view) {
-    this.sx = view.turned ? 1 : -1; let G = this.games.get(M); const t = M.t; if (!G) { this.games.set(M, G = { t, on: new Map(), of: new Map(), hop: new Map(), last: new Map(), state: '' }); this.seat(M, G); } this.G = G;
-    const dt = t - G.t, cut = M.state === 'faceoff' && (G.state !== 'faceoff' || G.fo !== M.fo) || dt < -0.05 || dt > 2 || M.phase !== G.phase; G.t = t; let anew = cut; const live = M.state !== 'faceoff' && !M.phase;
+    this.sx = view.turned ? 1 : -1; let G = this.games.get(M); const t = M.t; if (!G) { this.games.set(M, G = { t, on: new Map(), of: new Map(), hop: new Map(), last: new Map(), state: '', fo: [0, 0] }); this.seat(M, G); } this.G = G;
+    const dt = t - G.t, cut = M.state === 'faceoff' && (G.state !== 'faceoff' || !M.fo || G.fo[0] !== M.fo[0] || G.fo[1] !== M.fo[1]) || dt < -0.05 || dt > 2 || M.phase !== G.phase; G.t = t; let anew = cut; const live = M.state !== 'faceoff' && !M.phase;
     if (!anew) for (const T of M.teams) { const S = G.of.get(T); if (!S) { anew = true; break; }
       if (!live) { if (T.sk.some(p => G.on.has(p) && G.on.get(p) !== p.a)) anew = true; continue; }
       for (const p of T.sk) { const was = G.on.get(p); if (was === p.a) continue; if (was) this.change(M, G, S, T, p, was, view); else this.join(M, G, S, T, p, view); G.on.set(p, p.a); }
       if (T.out === 2 && S.out === 1) { S.seats.set(T.g.a, this.free(S, T, T.g.y)); S.off.push(this.goes(T, T.g, T.g.a, view)); } S.out = T.out; for (const p of G.on.keys()) if (p.T === T && !T.sk.includes(p)) G.on.delete(p); }
-    if (anew) this.seat(M, G); G.state = M.state; G.fo = M.fo; G.phase = M.phase; for (const T of M.teams) for (const p of T.sk) { let l = G.last.get(p); if (!l) G.last.set(p, l = {}); l.x = p.x; l.y = p.y; l.vx = p.vx; l.vy = p.vy; } if (!(dt > 0)) return; const d = Math.min(dt, 0.1);
+    if (anew) this.seat(M, G); G.state = M.state; G.fo = M.fo ? [M.fo[0], M.fo[1]] : [0, 0]; G.phase = M.phase; for (const T of M.teams) for (const p of T.sk) { let l = G.last.get(p); if (!l) G.last.set(p, l = {}); l.x = p.x; l.y = p.y; l.vx = p.vx; l.vy = p.vy; } if (!(dt > 0)) return; const d = Math.min(dt, 0.1);
     for (const T of M.teams) this.ready(M, G, G.of.get(T), T, d, view); for (const [p, h] of G.hop) { const k = M.puck.c === p ? 2 : 1; /* with the puck already: his stick has to get to it */ h.u = Math.min(1, h.u + d * k / h.T); h.w = Math.min(1, h.w + d * k / (h.T + TIME.turn)); if (h.w >= 1) G.hop.delete(p); }
   }
   // p has gone off, where was stood, and somebody else is he from now on
@@ -152,8 +152,8 @@ class Bench {
     if (!M.phase || !M.wins) for (const i of [0, 1]) this.suited(null, i, POSE.clock, OUT.clock, i ? 1.7 : -1.7, SEAT - 1.43 * k, inn + Math.PI, scene, put, show, seen, looks, k, t); return L;
   }
   suited(T, i, pose, o, y, z, h, scene, put, show, seen, looks, k, t) { const x = (T ? 1 : -1) * this.sx * (RINK.W + o); if (!show(x) || !seen(x, y)) return; const who = T ? 'coach ' + T.def.name : 'clock ' + i, sway = 0.06 * Math.sin(t * 0.7 + i * 2 + (T ? T.dir : 0)); put(null, x, y, bones(pose(1, 0.3 + i * 0.4, looks(x, y, h) + sway, 0.1), x, y, z, h, k, this.buf(who), true), { suit: scene.dressed(who, T) }); }
-  // the doors of the penalty boxes, for gl.js
-  doors(M) { const D = this.scene.arena.doors; if (!D || !D.length) return []; return D.flatMap(d => { const T = M.teams.find(T => T.dir === d.e), S = T && this.G.of.get(T), a = (S ? smooth(S.gate) : 0) * 1.6 * -d.e * d.sx, c = Math.cos(a), n = Math.sin(a), [x, y] = d.hinge, m = d.m || (d.m = new Float32Array(16)); m.set([c, n, 0, 0, -n, c, 0, 0, 0, 0, 1, 0, x - c * x + n * y, y - n * x - c * y, 0, 1]); return (a ? [d.mesh, d.back] : [d.mesh]).map(mesh => ({ mesh, at: m })); }); }
+  // The doors of the penalty boxes, for gl.js. One on the side of a TV camera (near: false) stays shut, as nothing behind it is drawn either
+  doors(M, near) { const D = this.scene.arena.doors; if (!D || !D.length) return []; return D.flatMap(d => { const T = M.teams.find(T => T.dir === d.e), S = T && this.G.of.get(T), a = (S && (near || d.sx < 0) ? smooth(S.gate) : 0) * 1.6 * -d.e * d.sx, c = Math.cos(a), n = Math.sin(a), [x, y] = d.hinge, m = d.m || (d.m = new Float32Array(16)); m.set([c, n, 0, 0, -n, c, 0, 0, 0, 0, 1, 0, x - c * x + n * y, y - n * x - c * y, 0, 1]); return (a ? [d.mesh, d.back] : [d.mesh]).map(mesh => ({ mesh, at: m })); }); }
 }
 // what is his own in how he sits, from his name: 0 to 1
 const kept = new WeakMap(), own = a => { let h = kept.get(a); if (h === undefined) { let n = 7 + (a.num || 0) * 13; for (const c of String(a.name || '')) n = n * 31 + c.charCodeAt(0) & 0xffffff; kept.set(a, h = n % 101 / 100); } return h; };
