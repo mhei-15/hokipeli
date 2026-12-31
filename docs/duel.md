@@ -17,7 +17,7 @@ Breakaways, penalty shots and the shootout: `solo.js`, `shootout.js`, `shotcam.j
 - `HAUL` in `solo.js` is how often: 0.5 times a second with a man within 6 ft behind him, which on 29 Dec 2026 was one penalty shot in 4.5 games for both teams together (720 games, Normal and Hard, `test/penalty.js count`; a third went in).
 - The shootout is `duel` in `main.js`; `M` is the `Shootout` while it lasts. After a tied game `duel.base` is that game, and its winner gets one more goal there.
 - Practice with three shots each is the same `Shootout` with `rounds: 3, all: true`: `over` asks whether everybody has shot, not whether it is decided, and `win` stays -1 when it is level (`shotsOver()` in `main.js`).
-- Saves one against one are geometry, not dice: `cover()` says what of the goalie is where the puck passes him, and its measures are those of the drawn goalie. Change one and the other has to follow. The dice are only in how exactly people aim and when they react (`LV`, by level).
+- Saves one against one are geometry, not dice: `cover()` says what of the goalie is where the puck passes him, and its measures are those of the drawn goalie. Change one and the other has to follow. The dice are only in how exactly people aim and when they react (`LV`, by level). In play it is geometry too, but with the finer measures of `parts()` in `engine.js` (`play.md`): both say what the same drawn goalie covers.
 
 ## Decided
 
