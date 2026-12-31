@@ -19,7 +19,7 @@ The worst: a player or a whole team doing something no hockey player would.
 
 - **Passing comes first.** The eyes belong on the players, and the thumbs where one passes.
 - **A good passing play is rewarded, and never an automatic goal.**
-- **Mistakes are human.** The computer's players, the goalies and one's own teammates make mistakes a good passer can use: a stride too far, a moment too late. The better the team, the rarer. Never ridiculous ones, but for beer league, where that is half the fun (see "What each league feels like"), and never none at all.
+- **Mistakes are human.** The computer's players, the goalies and one's own teammates make mistakes a good passer can use: a stride too far, a moment too late. The better the team, the rarer. Never ridiculous ones, and never none at all.
 - **Differences show.** A faster man gets past a slower one, a better goalie stops more, for both teams alike.
 - **Losing is part of it**, on Normal too, as in old games: one is disappointed now and then, knows why, and wants the next game. Nobody wins them all, not even somebody good. But the game never cheats, and no opponent gets better because one wins.
 - **Fun before realism**, where the two are in each other's way. But what happens has to make sense: a joke or a rule nobody could explain is worse than a dull one.
@@ -113,7 +113,6 @@ From beer league to the Liiga it is about skill. From the Liiga to the NHL it is
 
 **Beer league** is where it begins. The players are slow, know little about tactics, and their shots are now good, now bad.
 
-- Now and then somebody does something silly: falls down all of a sudden, whiffs on a shot, or fires a sure goal into the outside of the net. It is always the body that fails and never the head: nobody decides something stupid. Opponents do it freely, the person's own men rarely, and less with every upgrade, until it is gone.
 - Scores can swing wildly, because one team is far better, or because the other could only get six men together for a late game. Most games end like real ones, 3-2 or 4-1.
 - Ringers play here now and then, far beyond everybody else in skating, stickhandling, shooting and reading the game: a friend of a friend, who happens to have played in the NHL, fills in on Friday at 23:00 because nobody else could make it.
 
