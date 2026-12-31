@@ -1,8 +1,8 @@
 // The game in 3D (Graphics set to 3D) on an upright phone: does a finger get what it points at, do shots, replays, pause and the camera button work, and does a tied
-// game get through its shootout. Pictures in test/play3d-*.png. A part: node test/play3d.js taps|flow
-const { chromium } = require('playwright'), path = require('path'), part = process.argv[2] || 'all';
+// game get through its shootout. Pictures in test/play3d-*.png. A part: node test/play3d.js taps|flow. taps size=844x390: on another screen, a phone held sideways too
+const { chromium } = require('playwright'), path = require('path'), part = process.argv[2] || 'all', [W, H] = ((process.argv.find(a => a.startsWith('size=')) || 'size=402x758').slice(5)).split('x').map(Number);
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 402, height: 758 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })).newPage(), bad = []; let n = 0;
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })).newPage(), bad = []; let n = 0;
   const ok = (s, v) => { n++; console.log((v ? 'ok   ' : 'FAIL ') + s); if (!v) bad.push(s); }, pic = s => p.screenshot({ path: `${__dirname}/play3d-${s}.png` }); p.on('pageerror', e => bad.push(e.stack.slice(0, 300))); p.on('console', m => { if (/GL_INVALID|WebGL: INVALID/.test(m.text())) bad.push(m.text().slice(0, 200)); });
   await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => window.__k && __k.view.scene && __k.view.scene.whole, null, { timeout: 60000, polling: 200 });
   if (part !== 'flow') {
@@ -18,7 +18,7 @@ const { chromium } = require('playwright'), path = require('path'), part = proce
         return res; };
       out.a = {}; for (const a of [32, 40, 60, 80]) for (let k = 1; k < (a === 40 ? 33 : 9); k++) out.a[a] = sit(a, out.a[a], k); return out; });
     ok('a spot on the ice comes back from the screen', r.round < 0.01); ok('taps and picture use the same camera', r.proj < 0.01);
-    for (const [a, q] of Object.entries(r.a)) { const pc = (x, y) => Math.round(x / y * 100); console.log(`     ${a} degrees: teammates on the screen ${pc(q.seen, q.mate)}%, a tap on one finds him ${pc(q.right, q.seen)}%, aim at the net understood ${pc(q.aim, q.net)}%`); ok(a + ' degrees', q.right / q.seen > 0.94 && q.seen / q.mate > (+a === 40 ? 0.96 : 0.9) && q.aim / q.net > (a < 35 ? 0.7 : 0.88)); }
+    for (const [a, q] of Object.entries(r.a)) { const pc = (x, y) => Math.round(x / y * 100); console.log(`     ${a} degrees: teammates on the screen ${pc(q.seen, q.mate)}%, a tap on one finds him ${pc(q.right, q.seen)}%, aim at the net understood ${pc(q.aim, q.net)}%`); ok(a + ' degrees', q.right / q.seen > 0.94 && q.seen / q.mate > (W > H ? 0.9 : +a === 40 ? 0.96 : 0.9) && q.aim / q.net > (a < 35 ? 0.7 : 0.88)); }
   }
   if (part !== 'taps') {
     if (part === 'all') { await p.reload(); await p.waitForFunction(() => window.__k && __k.view.scene && __k.view.scene.whole, null, { timeout: 60000, polling: 200 }); }

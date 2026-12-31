@@ -20,8 +20,8 @@ const parts = ['play', 'brk', 'duel'].filter(k => args.includes(k)), PARTS = par
       return { on, banner: (R.bottom - R.top) / innerHeight, star, mates: L.filter(q => q.whole).length, of: L.length, read: Q.left >= 0 && Q.right <= innerWidth && Q.top >= R.top && Q.bottom <= R.bottom && R.bottom <= innerHeight + 1 };
     };
   });
-  // twice as tall as before round 103: then 5.2% of the height upright and 7.6% sideways
-  const TALL = 2 * (W < H ? 5.2 : 7.6), rows = [];
+  // twice as tall as before round 103: then, upright, 9.6% of the width of the screen, and sideways 7.6% of its height
+  const TALL = 2 * (W < H ? 9.6 * W / H : 7.6), rows = [];
   for (const part of PARTS) for (const s of part === 'play' ? seeds : part === 'brk' ? seeds.slice(0, 2) : seeds.slice(0, 1)) {
     if (!await p.evaluate(([k, s]) => { window.pics = false; still(true); return ({ play: score, brk: alone, duel: shots })[k](s); }, [part, s])) { ok(`${part} ${s}: a goal`, false); continue; }
     await p.evaluate(v => { window.pics = v; still(true); }, PICS); const row = [], L = []; for (let i = 1; i < 240; i++) { const pic = PICS && [30, 60, 90, 120, 165].includes(i) || PICS && part === 'duel' && i === 105; const q = await p.evaluate(pic => { if (pic) still(false); tick(); const r = __k.mode === 'replay' || !document.getElementById('goal').classList.contains('on') ? null : look(); if (pic) still(true); return r; }, pic); if (!q) break; if (pic) row.push((await p.screenshot({ type: 'jpeg', quality: 85 })).toString('base64')); L.push(q); }
