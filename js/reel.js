@@ -51,7 +51,7 @@ function sums(json, o) {
       const some = P.periodPlayerStats.filter(p => !p || !p.period || p.period.blockedShots !== null); /* whoever hardly played has no blocks, not even a nought */ if (!some.length) return null;
       goals += P.goals; n.shots += all(net, 'saves') + P.goals; n.ppG += P.powerPlayGoals; n.blocks += all(some, 'blockedShots'); n.fo += P.faceOffWins; for (const w of P.powerPlayInstances) power.add(w);
     }
-    n.pp = power.size; if (goals !== o.sc[t] || n.ppG > n.pp || o.goals.length && o.goals.filter(g => g.t === t && g.k.includes('pp')).length !== n.ppG) return null; out.push(n);
+    n.pp = power.size; if (goals !== o.sc[t] || n.ppG > n.pp || n.ppG > goals || o.goals.length && o.goals.filter(g => g.t === t && g.k.includes('pp')).length !== n.ppG) return null; out.push(n);
   }
   return fit(out);
 }

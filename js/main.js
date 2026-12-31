@@ -369,7 +369,7 @@ function interval() {
   const [a, b] = M.teams, from = !!inter.from, over = inter.p - 1; $('ishots').hidden = from; inter.up = true; inter.at = performance.now(); $('call').classList.remove('on'); callT = 0; later = ''; goalT = 0; $('goal').classList.remove('on');
   $('ihead').textContent = 'End of ' + periodName(over).toLowerCase(); sign('in0', a.def); sign('in1', b.def); $('is0').textContent = a.score; $('is1').textContent = b.score; $('isum').replaceChildren(...summary(from ? 0 : over)); if (!from)
   $('ishots').innerHTML = [['Shots this period', inter.shots], ['Shots in the game', [0, 1].map(t => HockeyReel.onGoal(M, t))]].map(([n, v]) => `<tr><td>${v[0]}</td><td>${n}</td><td>${v[1]}</td></tr>`).join('');
-  $('inext').textContent = inter.p > 3 ? 'Overtime' : ORD[inter.p] + ' period'; $('inext').hidden = friends(); if (!friends()) mode = 'rest'; hudClock(); screen(null); $('inext').blur(); $('itale').scrollTop = 0; more($('itale'));
+  $('inext').textContent = inter.p > 3 ? 'Overtime' : ORD[inter.p] + ' period'; $('inext').hidden = friends(); if (!friends()) mode = 'rest'; hudClock(); sog(); screen(null); $('inext').blur(); $('itale').scrollTop = 0; more($('itale'));
 }
 // the next period: what is left of the break is played through at once, so that they line up without more waiting
 function onward() { if (mode !== 'rest' || !inter) return; acc = inter.from ? 0 : M.stateT + STEP; inter = null; mode = 'play'; screen(null); last = performance.now(); }
@@ -521,7 +521,7 @@ const came = () => { if (mode === 'menu' && !$('menu').hidden) { own(); front.sh
 // ReelSeason: the third period of the real games of one club (reel.js, reel-ui.js)
 function openReel() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('reel'); reel.show(); reel.tick(); }
 const reel = new HockeyReelSeason($('reel'), { theme, open: () => { sound.start(); openReel(); }, exit: () => menu(), help: howto, here: () => mode === 'menu' && !($('menu').hidden && $('reel').hidden), sound: () => sound.start(), look: version, season: () => { sound.start(); openOffice(); }, own: () => office.S ? `${office.club.name}, season ${+office.S.year}` : '', ver: () => friend.ver || 0, changed: () => { if (mode === 'menu' && !$('menu').hidden) front.show(); },
-  counted: id => { if (!game || game.reel !== id || !inter || !inter.from || game.sums) return; game.sums = reel.numbers(game.g); past.set(M, 'prior', game.sums.map(s => s.shots)); hold(); } /* they have come while the window before the third stands there */,
+  counted: id => { if (!game || game.reel !== id || !inter || !inter.from || game.sums) return; game.sums = reel.numbers(game.g); past.set(M, 'prior', game.sums.map(s => s.shots)); sog(); hold(); } /* they have come while the window before the third stands there */,
   play: m => { game = m; play(0); if (!m.old) { inter = { p: 3, from: true, up: false }; interval(); hold(); } else goOn(m); } });
 // One that was begun goes on, in the pause screen
 function goOn(m) { const D = host().shots(m, level()); if (M.state === 'over' || D) shootout(M, null, D); else if (M.solo && !M.solo.over) { M.free ? free({ on: true }) : alone({ on: true }); if (brk) brk.u = 1; /* down there already */ } hold(); pause(); hudClock(); if (!duel) sog(); }

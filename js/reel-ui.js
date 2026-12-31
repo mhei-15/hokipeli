@@ -24,7 +24,9 @@ class Reel extends root.HockeyTaken {
   load() { const S = get(KEY), h = get(HALF); this.S = R.known(S) ? S : S === null && this.S || null; /* a browser that keeps nothing: as long as the page is open */ this.half = this.S && h && h.id && h.sc && !this.S.done[h.id] ? h : null; }
   save() { return put(KEY, this.S); }
   spare() { drop(LAST); }
-  store() { put(LAST, { v: 1, year: R.SEASON, t: this.t, g: R.slim(this.G), two: this.two }); }
+  // the club's game or its numbers may have come in another window meanwhile: they are not written over, and nobody asks for them twice
+  share() { const a = get(LAST), k = a && a.year === R.SEASON && a.two, two = this.two; if (!k || !k.o || !Array.isArray(k.o.goals)) return; if (k.n !== undefined) k.n = R.fit(k.n) || 0; if (!two || k.o.id !== two.o.id && k.t > two.t) this.two = k; else if (k.o.id === two.o.id && !two.n && k.n !== undefined) two.n = k.n; }
+  store() { this.share(); put(LAST, { v: 1, year: R.SEASON, t: this.t, g: R.slim(this.G), two: this.two }); }
 
   fresh() { this.late = this.down; if (!this.down && !this.el.hidden) this.show(); }
 
@@ -35,7 +37,7 @@ class Reel extends root.HockeyTaken {
   // Only while somebody is there to read it: never in a game, nor behind a page that is not looked at. Whoever has no club is asked for nothing until he opens the page
   tick(force) {
     if (this.asking || document.hidden || !this.hooks.here() || !this.S && this.el.hidden) return; this.close(); if (!force && this.now < this.wait && this.wait - this.now < 11 * R.MIN) return;
-    const all = R.due(this.S, this.G, this.now, this.t, this.two, this.half && this.half.id), what = all.find(w => w !== this.failed) || all[0]; if (typeof what === 'string' && what !== 'list') this.count(+what.slice(1)); else if (what) this.ask(what);
+    const all = R.due(this.S, this.G, this.now, this.t, this.two, this.half && this.half.id), what = all.find(w => w !== this.failed) || all[0]; if (typeof what === 'string' && what !== 'list') this.count(+what.slice(1)).then(() => { if (force) this.tick(true); }); /* whoever has asked by hand wants the rest as well */ else if (what) this.ask(what);
   }
   // The next game has begun: whatever was not played to its end is over, and the real result stands
   close() { if (!this.S || !this.G) return; if (R.shut(this.S, this.G)) { this.sync(); R.shut(this.S, this.G); this.save(); } const g = this.half && this.G.find(g => g.id === this.half.id); if (g && g.at <= this.S.past) { this.half = null; drop(HALF); } }
@@ -48,10 +50,10 @@ class Reel extends root.HockeyTaken {
   }
   // The numbers of the two periods that are over: asked for once, and without a word if they do not come or are odd. Nothing waits for them, but a third that has not been begun behind its first window yet gets them still
   async count(id) {
-    this.asking = true; const two = this.two; two.n = 0; this.store(); try { two.n = R.sums(await this.get(R.SUMS(id)), two.o) || 0; } catch (e) { } this.asking = false; if (!two.n) return; if (this.two === two) this.store(); this.hooks.counted(id);
+    this.share(); const two = this.two; if (two.o.id !== id || two.n !== undefined) return; this.asking = true; two.n = 0; this.store(); try { two.n = R.sums(await this.get(R.SUMS(id)), two.o) || 0; } catch (e) { } this.asking = false; if (!two.n) return; if (this.two === two) this.store(); this.hooks.counted(id);
   }
   // the person's club first
-  numbers(g) { const n = this.two && this.two.o.id === g.id && this.two.n; return n ? g.h === this.S.my ? n : [n[1], n[0]] : null; }
+  numbers(g) { this.share(); const n = this.two && this.two.o.id === g.id && this.two.n; return n ? g.h === this.S.my ? n : [n[1], n[0]] : null; }
   async ask(what) {
     this.asking = true; const list = what === 'list'; let err = '';
     try {
