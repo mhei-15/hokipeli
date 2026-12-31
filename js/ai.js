@@ -466,7 +466,7 @@ const AI = {
     // Clear path: nobody can get between him and the net any more. Then there is only one place to go. With open ice in front of him
     // but somebody still back, he takes that ice, straight up the middle or, with somebody behind him, on his side (bend()), and only decides what to do when he meets the man.
     const may = !T.offs && !(waiting && out), legal = may && me.y > -30 && me.y < 80, room = may && me.y > -50 && me.y < 80 ? this.room(X, c) : 0, open = legal && room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
-    c.alone = open; c.ice = open || drive || me.y <= -12 && room > (c.ice ? 12 : 17); // open ice before him, from his own zone on: then the puck slows him less, see laden() in the engine
+    c.alone = open; c.ice = (me.y < 25 || T.entryT < 2.2 && me.y < 58) && (open || drive || me.y <= -12 && room > (c.ice ? 12 : 17)); // open ice before him on a rush, from his own zone to their circles: then the puck slows him less, see laden() in the engine
     if (open) { c.eyes = null; // straighten out towards the slot, then cut across the goalie to the forehand
       const hand = c.a.left ? -1 : 1, near2 = me.y > 62; goals = [[near2 ? hand * -4 : this.bend(X, c, 74, 0.25), near2 ? 82 : 74, 0]]; urg = me.y > 58 ? 0.86 : 1;
     } else if (drive) { const y = Math.min(80, me.y + 40); goals = [[this.bend(X, c, y, 0.2), y, 0]]; urg = 1; if (calm) c.eyes = null; }
