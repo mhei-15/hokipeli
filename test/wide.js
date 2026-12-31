@@ -2,7 +2,8 @@
 // boards, and nobody along the way can stop it; a rebound or a blocked shot can go the same way. How often does it leave the zone, and how often does it slide on into the shooters' own end,
 // the length of the rink?
 // node test/wide.js <games> <first seed> [level|ai]. ai: two computers, both counted. With a level an ordinary person's bot (the one of test/balance.js) is team 0, and the two teams are counted apart.
-// Missed: no save, goal, block or tip follows the shot. Saved and blocked: the first of those that does; a puck the goalie holds is his, and counts as that. Shots at an empty net are left out.
+// Missed: no save, goal, block, tip or deflection follows the shot within 1.5 s. Saved and blocked: the first of those that does (a deflection counts as blocked); a puck the goalie holds is his,
+// and counts as that. Goals, tipped shots and shots at an empty net are left out.
 // "Out": over the blue line of the zone it was shot in before anybody has it.
 // RAW=1 in front and node test/wide.js sum <files> add up runs made side by side. SHOW=1: each one that went into the shooters' own end, with seed and time. GAME=<folder>: another copy of the game. It only measures
 'use strict';
