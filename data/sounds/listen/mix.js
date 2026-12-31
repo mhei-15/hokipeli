@@ -5,7 +5,7 @@
 'use strict';
 const SR = 44100, Game = root.HockeySound, S = Game.synth, SETS = root.HockeySets, KINDS = Object.keys(SETS), R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // what belongs to another kind than its name says, because of what has happened
-const BY = { hit: { bang: 'hit' }, net: { thud: 'rest' } };
+const BY = { hit: { bang: 'hit' } };
 // From where it is heard, as TV in js/audio.js says it. ice: everything near, the crowd above and dull
 const VIEWS = {
   now: { name: 'As now', ...Game.TV },
@@ -20,7 +20,7 @@ class Mix extends Game {
   constructor(clips) { super(); this.clips = clips; this.way = {}; this.alone = null; this.view = 'now'; this.old = false; this.long = []; for (const k of KINDS) this.way[k] = 0; this.why = ''; this.own = {}; this.dice = 1 + Math.floor(Date.now() % 1e9); }
   at(k) { return this.old ? null : SETS[k] && SETS[k].ways[this.way[k] - 1] || null; } // null: today's
   start() { const first = !this.ctx; super.start(); if (!first || !this.ctx) return; this.cut(); this.flip(); }
-  record() { super.record(); this.cut(); }
+  record() { super.record(); if (this.crowd) this.cut(); } // not from within start(), whose dice are to fall as in the game
   // the clips of every way at the level of today's, as audio buffers
   cut() {
     const c = this.ctx, buf = a => { if (a.getChannelData) return a; const b = c.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); return b; };
@@ -47,7 +47,7 @@ class Mix extends Game {
   kind(k) { const b = BY[this.why]; return b && b[k] || Game.OF[k] || 'rest'; }
   play(k, vol, x, rate, wet, delay, far) {
     if (!this.line) return; const kind = this.kind(k), w = this.at(kind), own = w && this.own[kind + '.' + w.id], L = own && own.hits;
-    if (!L || k === 'swish' || k === 'drag' || k === 'stop' && !own.stop) return this.put(kind, this.b[k] || this.b[Game.LIKE[k]], k, vol, x, rate, wet, delay, far);
+    if (!L || this.why === 'net' /* the puck in the net is no body */ || k === 'swish' || k === 'drag' || k === 'stop' && !own.stop) return this.put(kind, this.b[k] || this.b[Game.LIKE[k]], k, vol, x, rate, wet, delay, far);
     if (kind === 'skate') return this.put('skate', own.stop, k, vol, x, rate, wet, delay, far);
     if (kind === 'hit') { if (k === 'clash' || k === 'bang' || this.did) return; this.did = true; const e = this.e, soft = !e.boards; return this.put('hit', L, 'hit', Math.min(1.3, soft ? vol * 0.75 : vol), x, (rate || 1) * (soft ? 1.15 : 1), wet, delay, soft ? 12 : far); }
     if (kind === 'shot') return this.put('shot', L, 'shot', vol, x, k === 'slap' ? (rate || 1) * 0.94 : (rate || 1) * 1.05, wet, delay, far);

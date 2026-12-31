@@ -139,7 +139,7 @@ const synth = {
   }
 };
 
-const clamp01 = v => Math.max(0, Math.min(1, v)), R = Math.random;
+const clamp01 = v => Math.max(0, Math.min(1, v)), R = () => Math.random();
 // Which kind a sound is, by its name. Each kind has a line of its own to the speaker. What is not here is 'rest': whistle, horn, net, saves
 const OF = { tap: 'stick', knock: 'stick', stride: 'skate', stop: 'skate', pass: 'pass', catch: 'pass', wrist: 'shot', slap: 'shot', swish: 'shot', drag: 'shot', post: 'post', boards: 'boards', bang: 'boards', body: 'hit', thud: 'hit', clash: 'hit', fall: 'hit', voice: 'crowd', clap: 'crowd', press: 'page', ding: 'page', dud: 'page' }, KINDS = ['crowd', 'stick', 'skate', 'pass', 'shot', 'post', 'boards', 'hit', 'rest', 'page'];
 // The game is heard as on TV: the crowd is large and the ice further away, but shots, boards and iron carry, as the microphones of a broadcast hang there.
@@ -235,7 +235,7 @@ class Sound {
   }
   cry(o, F, to, gain, dice) {
     const c = this.ctx, L = F[o.what], n = L.length, k = o.what + (F.id || ''), t = c.currentTime + o.at; if (o.vol * gain < 0.004) return; let i = Math.floor(dice() * n); if (n > 1 && i === this.was[k]) i = (i + 1) % n; this.was[k] = i;
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; g.gain.value = 0; g.gain.setTargetAtTime(o.vol * gain, t, 0.09); if (o.for) { g.gain.setTargetAtTime(0, t + o.for, 0.6); s.stop(t + o.for + 4); } s.connect(g); g.connect(to); s.start(t, o.what === 'roar' ? 0.3 : 0.5); this.calls = this.calls.slice(-12); this.calls.push({ s, g }); return s;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; g.gain.value = 0; g.gain.setTargetAtTime(o.vol * gain, t, 0.09); s.connect(g); g.connect(to); s.start(t, o.what === 'roar' ? 0.3 : 0.5); if (o.for) { g.gain.setTargetAtTime(0, t + o.for, 0.6); s.stop(t + o.for + 4); } this.calls = this.calls.slice(-12); this.calls.push({ s, g }); return s;
   }
   stir(e, M) { if (!this.fans || !this.on) return; const o = this.stirs(e, M); if (o) this.cry(o, this.fans, this.shout, LEVEL, R); return o; }
   // whether the house is glad about a goal: whose it has to be is the other way round in an away game
