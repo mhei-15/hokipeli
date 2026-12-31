@@ -47,7 +47,7 @@ function sums(json, o) {
   for (let t = 0; t < 2; t++) {
     const n = { shots: 0, pp: 0, ppG: 0, blocks: 0, fo: 0 }, power = new Set(); let goals = 0; // power: each has a letter of its own, and stands in both periods if it goes on after the break
     for (const q of [1, 2]) {
-      const [me, them] = [t, 1 - t].map(i => sides[i].filter(p => p && p.period === q)), [P] = me, net = them[0] && them[0].goaliePeriodStats; if (me.length !== 1 || them.length !== 1 || ![net, P.periodPlayerStats, P.powerPlayInstances].every(Array.isArray) || !(all(net, 'timeofice') >= FULL)) return null;
+      const [me, them] = [t, 1 - t].map(i => sides[i].filter(p => p && p.period === q)), [P] = me, net = them[0] && them[0].goaliePeriodStats; if (me.length !== 1 || them.length !== 1 || ![net, P.periodPlayerStats, P.powerPlayInstances].every(Array.isArray) || ![P.goals, P.powerPlayGoals, P.faceOffWins].every(v => count(v)) || !(all(net, 'timeofice') >= FULL)) return null;
       const some = P.periodPlayerStats.filter(p => !p || !p.period || p.period.blockedShots !== null); /* whoever hardly played has no blocks, not even a nought */ if (!some.length) return null;
       goals += P.goals; n.shots += all(net, 'saves') + P.goals; n.ppG += P.powerPlayGoals; n.blocks += all(some, 'blockedShots'); n.fo += P.faceOffWins; for (const w of P.powerPlayInstances) power.add(w);
     }
