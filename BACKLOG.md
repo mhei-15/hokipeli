@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-- On the play: Nobody. Last round: 102.
+- On the play: Round 104: "The last minute in real time", on `claude/round-104`, since 31 Dec 2026, 08:52 UTC. Last round: 102.
 - Beside it: Round 103: "What the camera shows" (4, 17 and the black part of a replay), on `claude/round-103`, since 31 Dec 2026, 07:40 UTC. Last round: 101.
 
 The critic's last round was 102, the next is 112, then every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
