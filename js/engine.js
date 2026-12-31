@@ -65,6 +65,8 @@ const SHIFT = { LONG: 20, WHISTLE: 20, WORN: 35, DEEP: 30, NEAR: 20, ROOM: 3, SO
 // been in there for SOON seconds (T.pin), but not while it has the puck itself. On the bench REST of them go away every second (T.rest), so nobody is fresh after a short rest, and in play nobody comes on for a man unless he is FRESH seconds less tired than that one (at a whistle nobody who is clearly more tired: dress()). FROM, PER, MOST: from when on he skates slower, one part in PER for
 // every second more, and how much at most, KILL: a man short. HEAVY: between these two he gets dull as well: he sees later that the puck has changed hands (LATE), is slower to follow the play (LAG), and his stick (STICK) and his body (BODY) find the puck less often. NET: and how many feet less far their goalie gets by then, SET: against so much further while they are rested, so that there are no more goals in all. BAR: between these two the bar on the scoreboard runs out. Nobody decides anything worse for it
 const TIRED = { STUCK: 3, SOON: 4, REST: 2.5, FRESH: 15, FROM: 24, PER: 260, MOST: 0.16, KILL: 0.09, HEAVY: [30, 60], LATE: 1, LAG: 0.65, STICK: 0.45, BODY: 0.45, NET: 0.5, SET: 0.17, BAR: [16, 66] };
+// A team that has only five skaters (T.thin: one line and one pair, in the career now and then in beer league) has nobody to change with. They know it and save their legs: they tire only PACE times as fast as anybody else, and rest as slowly, but neither a break nor overtime makes them fresh again. So they begin as ever and have nothing left in the third
+const THIN = { PACE: 0.45 };
 const LADEN = [0.07, 0.55], laden = p => p.ice ? 1 - clamp(LADEN[0] + LADEN[1] * (p.a.speed - 1), LADEN[0], 1 - G.carry) : G.carry; // his top speed with the puck, as a share of without it. With open ice before him (p.ice, carry() in ai.js) it costs an ordinary man 7%, and more the faster he is, as it has to be kept up with, but never more than with somebody in his way
 const weary = p => clamp((p.shT - TIRED.FROM) / TIRED.PER, 0, p.T.box.length ? TIRED.KILL : TIRED.MOST), dull = t => clamp((t - TIRED.HEAVY[0]) / (TIRED.HEAVY[1] - TIRED.HEAVY[0]), 0, 1), heavy = p => p.T.box.length ? 0 : dull(p.shT); // how much of his speed is gone, and how dull he is, 0 to 1. A man short only the speed counts, and less of it: power plays score often enough
 const POS = ['LW', 'C', 'RW', 'LD', 'RD'], ALL = [...POS, 'XF']; // XF: the extra attacker when the goalie is pulled
@@ -225,7 +227,7 @@ class Match {
     this.teams = opts.teams.map((d, i) => ({
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, pair: 0, lineT: 0, /* the lines and the pairs take turns by themselves: see change() */ offs: false, wasIn: false, entryT: 99, side: 1,
       variant: 0, variantT: 0, walk: null, chaser: null, lane: null, also: null, has: false, hasT: 0, sent: false, after: false, // sent: they have dumped it in and nobody has touched it yet, HockeyAI.read(), after: or a tenth of a second ago. hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
-      slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
+      thin: d.lines.length < 2 && d.pairs.length < 2 || undefined, /* nobody on the bench: see THIN */ slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
       second: undefined, ct: undefined, ctx: undefined, leadP: undefined, hunt: undefined, press: undefined, spot: undefined, cyc: undefined, set: undefined, setP: undefined, wasSet: undefined, outlet: undefined, clearT: undefined, offsT: undefined, saw: undefined, back: undefined, likes: undefined, // these come later, see mk()
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, play: 1, mood: 0, nerve: 0.5, /* how they play without the puck: HockeyAI.posture() */ queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much further the goalie reaches (feet). Against each other both people have the same
@@ -260,7 +262,7 @@ class Match {
   // T.out: 0 goalie in net, 1 on his way to the bench, 2 off for an extra attacker
   // Overtime of a real game: whose penalty is over comes back at once (this.freed: how many have), so it is four on four until the next whistle, and then three on three again. In any other game he waits for the whistle, and they are a man short until then
   refit(T) {
-    const O = this.teams[1 - T.id], n = this.period > 3 ? Math.min(5, 3 + Math.min(2, O.box.length) + (this.freed || 0)) : 5 - Math.min(2, T.box.length);
+    const O = this.teams[1 - T.id], n = this.period > 3 ? Math.min(T.thin ? 5 - T.box.length : 5 /* no more than there are */, 3 + Math.min(2, O.box.length) + (this.freed || 0)) : 5 - Math.min(2, T.box.length);
     const want = n === 5 ? POS : n === 4 ? this.freed && T.sk.some(p => p.pos === 'RW') ? ['C', 'RW', 'LD', 'RD'] /* one more beside the three who are out */ : ['LW', 'C', 'LD', 'RD'] : this.period > 3 ? ['C', 'RW', 'LD'] : ['C', 'LD', 'RD'];
     T.sk = T.all.filter(p => want.includes(p.pos) || (p.pos === 'XF' && T.out === 2)); this.roll();
   }
@@ -303,10 +305,15 @@ class Match {
     if (pick) { pick.sub = this.nextUp(T, pick); pick.subT = this.t; }
   }
 
+  // Three on three a team without a bench has two men to spare after all: whoever of a line is least tired plays, the centre in the middle if he is one of them. n: how many of them are wanted
+  freshest(T, row, n) {
+    const A = row.filter(a => !T.box.some(b => b.a === a)); const L = A.map(a => [a, this.unrested(T, a)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]), at = row.map(a => L.includes(a) ? a : null);
+    if (row.length === 3 && !at[1]) { const k = at[0] ? 0 : 2; at[1] = at[k]; at[k] = null; } if (row.length === 3 && !at[0] && T.sk.some(p => p.pos === 'LW')) { at[0] = at[2]; at[2] = null; } /* four of them: the one wing there is plays on the left, or the centre would */ return at;
+  }
   dress(T) {
-    const d = T.def, up = this.period > 3 ? 0 : this.up(T), fit = (L, i, e) => { for (const j of [i, i + e]) if (L[j] && !T.sk.some(p => L[j].includes(p.a) && p.shT > SHIFT.WHISTLE) && !L[j].some(a => this.unrested(T, a) > SHIFT.WORN)) return j; return i; }, // a man more or less: the best ones, or the killers, unless they have only just been out for long
+    const few = T.thin && this.period > 3, on = D => T.sk.filter(p => (p.pos[1] === 'D') === D).length, d = few ? { lines: [this.freshest(T, T.def.lines[0], on(false))], pairs: [this.freshest(T, T.def.pairs[0], on(true))], goalie: T.def.goalie } : T.def, up = this.period > 3 ? 0 : this.up(T), fit = (L, i, e) => { for (const j of [i, i + e]) if (L[j] && !T.sk.some(p => L[j].includes(p.a) && p.shT > SHIFT.WHISTLE) && !L[j].some(a => this.unrested(T, a) > SHIFT.WORN)) return j; return i; }, // a man more or less: the best ones, or the killers, unless they have only just been out for long
       f = up > 0 ? fit(d.lines, 0, 1) : up < 0 ? fit(d.lines, d.lines.length - 1, -1) : T.line % d.lines.length, q = up ? fit(d.pairs, 0, 1) : T.pair % d.pairs.length;
-    const used = new Set(T.box.map(b => b.a)), take = (rows, i, col) => { for (let k = 0; k < rows.length; k++) for (const c of [col, 0, 1, 2]) { const a = rows[(i + k) % rows.length][c]; if (a && !used.has(a)) { used.add(a); return a; } } return rows[i][col]; };
+    const used = new Set(T.box.map(b => b.a)), take = (rows, i, col) => { for (let k = 0; k < rows.length; k++) for (const c of [col, 0, 1, 2]) { const a = rows[(i + k) % rows.length][c]; if (a && !used.has(a)) { used.add(a); return a; } } const b = T.thin && [...T.def.lines[0], ...T.def.pairs[0]].find(a => !used.has(a)); if (b) { used.add(b); return b; } /* nobody left of his kind: a forward helps out at the back */ return rows[i][col]; };
     const old = []; for (const p of T.all) { const i = ALL.indexOf(p.pos); if (!T.sk.includes(p)) continue; const was = p.a; p.a = i < 3 ? take(d.lines, f, i) : i < 5 ? take(d.pairs, q, i - 3) : take(d.lines, 0, 1); p.shT = p.a === was && p.shT || 0; if (p.a !== was) old.push([p, was]); }
     if (!up && T.sk.length === 5) for (const [p, was] of old) if (was && !T.box.some(b => b.a === was) && !T.sk.some(q => q.a === was) && this.unrested(T, p.a) > this.unrested(T, was) + 5) p.a = was; // whoever is more tired than the man he comes on for stays on the bench
     for (const p of T.sk) p.shT = p.shT || this.unrested(T, p.a);
@@ -321,7 +328,7 @@ class Match {
   // how tired somebody still is who comes on now. T.rest: everybody who has played in this period, how tired he was when he was last out, and when that was
   fresher(T, a, than) { return this.unrested(T, a) <= than - TIRED.FRESH; }
   rested(T, a) { for (const r of T.rest) if (r.a === a) return r; return null; }
-  unrested(T, a) { const r = this.rested(T, a); return r ? Math.max(0, r.w - (this.t - r.t) * TIRED.REST) : 0; }
+  unrested(T, a) { const r = this.rested(T, a); return r ? Math.max(0, r.w - (this.t - r.t) * TIRED.REST * (T.thin ? THIN.PACE : 1)) : 0; }
 
   // someone joins a live game: from the box, or over the boards as the extra attacker
   join(T, x, y, a) {
@@ -364,7 +371,7 @@ class Match {
 
   // ---------- pulling the goalie ----------
   pullUser(on, u = this.user) { this.pull(this.teams[u], on); }
-  pull(T, on) { if (on && T.out === 0 && (this.state === 'play' || this.state === 'faceoff') && !this.phase) T.out = 1; else if (!on && T.out === 1) T.out = 0; else if (!on && T.out) T.back = true; }
+  pull(T, on) { if (on && T.out === 0 && !T.thin /* there is nobody to come on for him */ && (this.state === 'play' || this.state === 'faceoff') && !this.phase) T.out = 1; else if (!on && T.out === 1) T.out = 0; else if (!on && T.out) T.back = true; }
 
   rand() { this.rs = (this.rs + 0x6D2B79F5) | 0; const a = this.rs; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   // A full copy of this moment. Stepping the copy with the same taps gives the same play again, which is what the goal replays are.
@@ -408,7 +415,7 @@ class Match {
       if (T.back || T.out === 1) { T.out = 0; T.back = false; }
     }
     for (const T of this.teams) { T.subs = null; T.pin = 0; for (const p of T.all) { p.sub = null; p.jump = false; } }
-    if (this.freed) this.freed = 0; for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && T.sk.length === 5 && !T.box.length && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out
+    if (this.freed) this.freed = 0; const were = this.teams.map(T => T.sk); for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && (T.thin && this.period > 3 ? T.sk.length === were[T.id].length && T.sk.every(p => were[T.id].includes(p)) : T.sk.length === 5 && !T.box.length) && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out, and in overtime those of a team without a bench, unless there are to be more or fewer of them now
     for (const T of this.teams) {
       T.body = null; T.offs = false; T.wasIn = fy * T.dir > 25; T.entryT = 99; T.chaser = T.lane = null;
       const x = fx * T.dir, y = fy * T.dir, s = sgn(x), z = y > 30 ? 1 : y < -30 ? -1 : 0;
@@ -478,10 +485,10 @@ class Match {
     if (this.clock <= 0) {
       this.clock = 0; this.emit('buzzer', {}); this.hush();
       if (this.solo) this.leave('time'); if (this.period >= 3 && this.teams[0].score !== this.teams[1].score) this.finish(); else if (this.period > 3 && this.ends) { this.state = 'over'; this.emit('level', {}); }
-      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = T.pair = 0; T.subs = null; T.pin = 0; T.rest = []; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); if (this.delayed) this.book(); /* a foul still waiting for the whistle is called at the horn: the next period begins a man short */ }
+      else { this.period++; for (const T of this.teams) if (T.out) T.back = true; this.state = 'break'; this.stateT = 4; for (const T of this.teams) { T.line = T.pair = 0; T.subs = null; T.pin = 0; if (T.thin) continue; T.rest = []; for (const p of T.all) p.shT = 0; } this.emit('period', { period: this.period }); if (this.delayed) this.book(); /* a foul still waiting for the whistle is called at the horn: the next period begins a man short */ }
       this.delayed = null; return;
     }
-    for (const T of this.teams) { T.lineT = 0; T.pin = pk.y * T.dir < -25 ? T.pin + dt : 0; const stuck = T.pin && !T.has && this.wears(T) ? TIRED.STUCK * Math.min(1, T.pin / TIRED.SOON) : 0; for (const p of T.sk) { p.shT += dt * ((T.hunt ? 1.7 : 1) /* pressing wears a line out */ + stuck); if (this.period > 3) p.shT = Math.min(p.shT, TIRED.HEAVY[0]); T.lineT += p.shT / T.sk.length; const r = this.rested(T, p.a); if (r) { r.w = p.shT; r.t = this.t; } else T.rest.push({ a: p.a, w: p.shT, t: this.t }); } T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
+    for (const T of this.teams) { T.lineT = 0; T.pin = pk.y * T.dir < -25 ? T.pin + dt : 0; const stuck = T.pin && !T.has && this.wears(T) ? TIRED.STUCK * Math.min(1, T.pin / TIRED.SOON) : 0; for (const p of T.sk) { p.shT += dt * ((T.hunt ? 1.7 : 1) /* pressing wears a line out */ + stuck) * (T.thin ? THIN.PACE : 1); if (this.period > 3 && !T.thin) p.shT = Math.min(p.shT, TIRED.HEAVY[0]); T.lineT += p.shT / T.sk.length; const r = this.rested(T, p.a); if (r) { r.w = p.shT; r.t = this.t; } else T.rest.push({ a: p.a, w: p.shT, t: this.t }); } T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
     for (const T of this.teams) if (T.box.length) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3 || this.real) { if (this.period > 3) this.freed = (this.freed || 0) + 1; this.join(T, 40, 7 * T.dir, b.a); } if (!this.teams.some(q => q.box.length)) for (const q of this.teams) this.turns(q); } }
     root.HockeyAI.update(this, dt); if (this.solos) this.watch(dt);
@@ -1479,5 +1486,5 @@ function segBox(x0, y0, x1, y1, bx, by0, by1) {
   return true;
 }
 
-root.Hockey = { REAL, maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, PICK, IRON, TIRED, weary, heavy, bounce, caged, Match, RINK, G, BODY, CLIPS, AT, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
+root.Hockey = { REAL, maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, PICK, IRON, TIRED, THIN, weary, heavy, bounce, caged, Match, RINK, G, BODY, CLIPS, AT, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
 })(typeof window !== 'undefined' ? window : globalThis);
