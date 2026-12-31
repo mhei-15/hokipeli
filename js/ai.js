@@ -876,7 +876,7 @@ const AI = {
     // a man on him and nobody to give it to further up: he does not wait to lose it, but puts it in deep, or before centre off the boards to where a forward gets to it
     if (mid && !few && best.k === 'carry' && press > (me.y > 0.5 ? 0.45 : 0.68) && ahead > 0 && held > 0.35 && !c.alone && !c.driving && !inside && c.dumpQ < (X.pp ? 0.3 : 0.7) * (1 - OWN.DUMP * own)) best = { k: 'dump', v: 1, soft: true };
     // his mates have been out for long and there is nobody further up to give it to: he puts it deep from centre, and they change (change() in engine.js). Not with open ice, nor when they have a goal to make up for late
-    if (me.y > 0.5 && me.y < 25 && X.up === 0 && !few && !c.alone && !c.driving && !inside && best.k !== 'dump' && !(best.k === 'pass' && best.on > 8) && c.dumpQ < WORN[2] * clamp((T.lineT - WORN[0]) / WORN[1], 0, 1) * clamp(2 - T.post, 0, 1)) best = { k: 'dump', v: 1 };
+    if (me.y > 0.5 && me.y < 25 && X.up === 0 && !few && !c.alone && !c.driving && !inside && !T.thin && best.k !== 'dump' && !(best.k === 'pass' && best.on > 8) && c.dumpQ < WORN[2] * clamp((T.lineT - WORN[0]) / WORN[1], 0, 1) * clamp(2 - T.post, 0, 1)) best = { k: 'dump', v: 1 };
     if (me.y < -30 && press > 0.6 && ahead >= 1) { const v = -0.012 + noise(); if (v > best.v) best = { k: 'clear', v }; }
     if (me.y < -30 && me.y > -84 && press > 0.5 && ahead > 0 && best.k === 'pass' && best.on < -6 && c.dumpQ < 0.6) best = { k: 'clear', v: 0 }; // rather out than further back with a man on him
     // hemmed in on tired legs, or hanging on to a lead: any way out will do, even all the way down
