@@ -27,7 +27,7 @@ class Target extends Match {
     this.flip = r() < 0.5; this.points = 0; this.spot = null; this.fired = null; this.ahead = null; // ahead: a press from before the pass, with the corner that was swiped after it, as the engine keeps one in its queue
     // the engine always wants an opponent and a goalie: one man stands at the bench and the goalie on his line, but neither is among this.players, so nobody sees or touches them
     O.sk = [O.all[1]]; this.place(O.sk[0], -40, -60); O.g.x = 0; O.g.y = 89; O.g.reb = T.g.reb = 1e9; T.wasIn = T.has = true; this.roll(); this.state = 'play'; this.puck.hidden = false;
-    T.sk = ['C', 'LD', 'RD'].map(k => T.sk.find(p => p.pos === k)); this.roll(); for (const p of T.sk) { const [x, y] = this.home(p); this.place(p, x, y); p.face = p.hip = p.pos === 'C' ? Math.PI / 2 : atan2(AT[1] - y, AT[0] - x); } this.next(); this.emit('setup', {});
+    T.sk = ['C', 'LD', 'RD'].map(k => T.sk.find(p => p.pos === k)); this.roll(); for (const p of T.sk) { const [x, y] = this.home(p); this.place(p, x, y); p.face = p.hip = p.pos === 'C' ? Math.PI / 2 : atan2(AT[1] - y, AT[0] - x); } this.feed(); this.emit('setup', {});
   }
   copy() { return Object.setPrototypeOf(super.copy(), Target.prototype); }
   roll() { this.players = this.teams[0].sk.slice(); }
@@ -39,7 +39,7 @@ class Target extends Match {
   get left() { const c = this.puck.c; return this.leg === 'go' && c && c === this.spot.p ? Math.max(0, LIMIT - this.t + c.gotT) : LIMIT; }
 
   // the next puck, or the same one once more
-  next() {
+  feed() {
     const pk = this.puck, right = SIDES[this.pucks.length] === 'RD', by = this.man(right !== this.flip ? 'RD' : 'LD'), p = this.man('C'); this.leg = 'set'; this.legT = 0; this.fired = this.ahead = null; this.hush(); this.spot = { p, by };
     Object.assign(pk, { x: by.x + (AT[0] - by.x) * 0.1, y: by.y - 3, vx: 0, vy: 0, z: 0, vz: 0, wob: 0, c: by, pass: null, shot: null, last: by, lastT: this.t, from: null, inNet: false, dump: false }); by.gotT = this.t; by.dribble = 0; by.side = 0.8; by.rush = by.jam = by.lean = 0; this.touches = []; this.emit('puck', {});
   }
@@ -61,8 +61,8 @@ class Target extends Match {
       const F = this.fired, c = pk.c;
       if (F) { if (pk.y > 89.3 || this.t - F.t > 2.5) this.settle(pk.x, pk.z); }
       else if (c === S.p) { if (!(c.wind > 0) && this.t - c.gotT > LIMIT) this.settle(0, 0, 'late'); }
-      else if (c || this.legT > 2.5) this.next(); // the pass went astray, which is nobody's fault: once more
-    } else { if (this.leg === 'after' && this.legT > (this.pucks.length > 4 ? LAST : SHOW)) { if (this.pucks.length > 4) { this.leg = 'over'; this.emit('done', { points: this.points }); } else this.next(); } }
+      else if (c || this.legT > 2.5) this.feed(); // the pass went astray, which is nobody's fault: once more
+    } else { if (this.leg === 'after' && this.legT > (this.pucks.length > 4 ? LAST : SHOW)) { if (this.pucks.length > 4) { this.leg = 'over'; this.emit('done', { points: this.points }); } else this.feed(); } }
   }
 
   pace(l) { return clamp(l / FLY + 3, 24, 64); }
