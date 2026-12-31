@@ -96,6 +96,17 @@ const synth = {
       stick: { clash: tap.flatMap((a, i) => [1, 2].map(k => S.take(S.pair(sr, a, tap[(i + k) % tap.length], 1.12, 1.27, 0.014 + 0.008 * k), sr, 0.14))), knock: tap, tap: all('tap', 0.1), pass: all('pass', 0.14), catch: all('pass', 0.15), wrist: all('shot', 0.22), slap: all('shot', 0.27) },
       skate: { stride, stop: all('scrape', 0.42), glide: [S.level(S.loopable(g.slice(cut, g.length - cut), sr), 0.16)], bed: [S.wash(sr, stride)] } };
   },
+  // Somebody in the crowd by himself, heard where hardly anybody is: a rough voice, open at the mouth, and a pair of gloves. f0: how high, [from, at its highest, at the end]; mouth: what it is shaped by, [Hz at first, Hz at the end, width, level]
+  shout(sr, len, f0, mouth) {
+    const n = Math.floor(sr * len), o = new Float32Array(n), B = mouth.map(m => ({ m, l: 0, p: 0 })); let ph = 0, wob = 0, lp = 0;
+    for (let i = 0; i < n; i++) {
+      const u = i / n, t = i / sr; wob += ((Math.random() * 2 - 1) - wob) * 0.004; const f = (u < 0.3 ? f0[0] + (f0[1] - f0[0]) * u / 0.3 : f0[1] + (f0[2] - f0[1]) * (u - 0.3) / 0.7) * (1 + wob * 0.35 + 0.012 * Math.sin(TAU * 5.3 * t)); ph = (ph + f / sr) % 1;
+      const x = (Math.exp(-ph * 9) - 0.11) * 1.6 + (Math.random() * 2 - 1) * 0.3, k0 = Math.min(1, u * 2.2); let y = 0;
+      for (const q of B) { const k = 2 * Math.sin(Math.PI * Math.min(0.2, (q.m[0] + (q.m[1] - q.m[0]) * k0) / sr)); q.l += k * q.p; const h = x - q.l - q.p * q.m[2]; q.p += k * h; y += q.p * q.m[2] * q.m[3]; }
+      lp += (y - lp) * 0.45; o[i] = lp * Math.min(1, t / 0.045) * Math.pow(Math.min(1, (1 - u) / 0.45), 1.4);
+    }
+    return o;
+  },
   mix(...bs) { const n = Math.max(...bs.map(b => b.length)), o = new Float32Array(n); for (const b of bs) for (let i = 0; i < b.length; i++) o[i] += b[i]; return o; },
   norm(b, peak) { let m = 0; for (const v of b) m = Math.max(m, Math.abs(v)); for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] / m * 1.25) / Math.tanh(1.25) * peak; return b; },
   rattle(sr, len, g) { // glass and dasher panels shaking after a hit
@@ -104,7 +115,7 @@ const synth = {
     return o;
   },
   bank(sr) {
-    const S = synth, many = (k, f) => Array.from({ length: k }, f), n = S.norm;
+    const S = synth, many = (k, f) => Array.from({ length: k }, f), n = S.norm, blow = L => n((() => { const N = Math.floor(sr * L), o = new Float32Array(N), fs = [146.8, 185, 220, 293.7, 147.9], ph = fs.map(() => Math.random()); let lp = 0, l2 = 0; for (let i = 0; i < N; i++) { const t = i / sr, e = Math.min(1, t / 0.07) * Math.min(1, (L - t) / 0.35); let v = 0; fs.forEach((f, k) => { ph[k] += f * (1 + 0.012 * Math.exp(-t * 9)) / sr; const x = ph[k] % 1; v += (x * 2 - 1) * 0.35; }); v = Math.tanh(v * 1.4); lp += (v - lp) * 0.17; l2 += (lp - l2) * 0.22; o[i] = l2 * e; } return o; })(), 0.9);
     return {
       boards: many(5, () => n(S.mix(S.hit(sr, 0.55, [[74, 0.13, 1], [118, 0.1, 1], [187, 0.08, 1], [296, 0.058, 1], [455, 0.036, 0.8]], [[120, 1400, 0.034, 1.6], [1400, 5000, 0.006, 0.7]]), S.rattle(sr, 0.4, 0.3)), 1)),
       body: many(4, () => n(S.mix(S.hit(sr, 0.9, [[52, 0.2, 1.1], [83, 0.16, 1.1], [131, 0.11, 1], [208, 0.08, 0.95], [330, 0.05, 0.7]], [[60, 950, 0.06, 1.7], [500, 2600, 0.02, 0.6]]), S.rattle(sr, 0.75, 0.55)), 1)),
@@ -117,8 +128,11 @@ const synth = {
       ding: many(2, () => n(S.hit(sr, 1.1, [[1318, 0.34, 1], [2637, 0.24, 0.45], [3951, 0.13, 0.25], [659, 0.1, 0.3]], [[2500, 9000, 0.002, 0.5]]), 0.7)), // target practice: hit, and missed
       dud: many(2, () => n(S.hit(sr, 0.3, [[165, 0.07, 1], [247, 0.05, 0.8], [392, 0.02, 0.4]], [[150, 1200, 0.012, 0.8]]), 0.85)),
       whistle: [n((() => { const N = Math.floor(sr * 0.62), o = new Float32Array(N); let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = i / sr, tr = Math.sin(TAU * 41 * t), e = Math.min(1, t / 0.012) * Math.min(1, (0.62 - t) / 0.07); a += TAU * (3020 + tr * 75) / sr; b += TAU * (3560 + tr * 60) / sr; o[i] = (Math.sin(a) + 0.6 * Math.sin(b) + (Math.random() - 0.5) * 0.35) * (0.72 + 0.28 * tr) * e; } return o; })(), 0.55)],
-      horn: [n((() => { const L = 3.1, N = Math.floor(sr * L), o = new Float32Array(N), fs = [146.8, 185, 220, 293.7, 147.9], ph = fs.map(() => Math.random()); let lp = 0, l2 = 0; for (let i = 0; i < N; i++) { const t = i / sr, e = Math.min(1, t / 0.07) * Math.min(1, (L - t) / 0.35); let v = 0; fs.forEach((f, k) => { ph[k] += f * (1 + 0.012 * Math.exp(-t * 9)) / sr; const x = ph[k] % 1; v += (x * 2 - 1) * 0.35; }); v = Math.tanh(v * 1.4); lp += (v - lp) * 0.17; l2 += (lp - l2) * 0.22; o[i] = l2 * e; } return o; })(), 0.9)],
-      buzzer: [n((() => { const L = 1.5, N = Math.floor(sr * L), o = new Float32Array(N); let p1 = 0, p2 = 0, lp = 0; for (let i = 0; i < N; i++) { const t = i / sr; p1 += 311 / sr; p2 += 315.5 / sr; const v = (p1 % 1 < 0.5 ? 1 : -1) + (p2 % 1 < 0.5 ? 1 : -1); lp += (v - lp) * 0.28; o[i] = lp * Math.min(1, t / 0.01) * Math.min(1, (L - t) / 0.06); } return o; })(), 0.5)]
+      horn: [blow(3.1)],
+      buzzer: [n((() => { const L = 1.5, N = Math.floor(sr * L), o = new Float32Array(N); let p1 = 0, p2 = 0, lp = 0; for (let i = 0; i < N; i++) { const t = i / sr; p1 += 311 / sr; p2 += 315.5 / sr; const v = (p1 % 1 < 0.5 ? 1 : -1) + (p2 % 1 < 0.5 ? 1 : -1); lp += (v - lp) * 0.28; o[i] = lp * Math.min(1, t / 0.01) * Math.min(1, (L - t) / 0.06); } return o; })(), 0.5)],
+      voice: [[[165, 235, 150], 0], [[190, 280, 185], 0], [[140, 205, 128], 0], [[320, 470, 390], 1], [[215, 300, 205], 0]].map(([f, woo]) => S.level(S.shout(sr, woo ? 0.75 : 0.5 + Math.random() * 0.12, f, woo ? [[360, 420, 0.25, 1], [820, 760, 0.2, 0.6], [2500, 2500, 0.15, 0.1]] : [[430, 720, 0.22, 1], [1900, 1250, 0.16, 0.7], [2700, 2550, 0.12, 0.3]]), 0.2)), // "yeah", and a "woo"
+      clap: many(6, () => n(S.hit(sr, 0.09, [[620 + Math.random() * 260, 0.006, 0.5]], [[500, 2100, 0.011, 1.5], [1500, 5200, 0.004, 0.7]]), 0.7)),
+      toot: [blow(0.8)] // the horn, by somebody who feels a little silly doing it
     };
   },
   room(sr) { // arena impulse: a few slaps off the far boards and roof, then a dark tail
@@ -162,13 +176,21 @@ class Sound {
   load(B) { const c = this.ctx; for (const k in B) this.b[k] = B[k].map(a => { const b = c.createBuffer(1, a.length, SR); b.copyToChannel(a, 0); return b; }); }
   loop(b, f, q, type) { const c = this.ctx, s = c.createBufferSource(); s.buffer = b; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(0, Math.random() * 3); return { g, fl, s }; }
   edges() { for (const l of [this.edge, this.bed]) if (l) { l.s.stop(); l.g.disconnect(); } this.edge = this.loop(this.b.glide[0], 5200, 0.5, 'lowpass'); this.bed = this.loop(this.b.bed[0], 3800, 0.5, 'lowpass'); }
-  quiet() { const c = this.ctx; if (c) for (const l of [this.crowd, this.roar, this.edge, this.bed]) l.g.gain.setTargetAtTime(0, c.currentTime, 0.08); }
+  quiet() { const c = this.ctx; if (this.few) for (const s of this.few.splice(0)) try { s.stop(); } catch (e) { } if (c) for (const l of [this.crowd, this.roar, this.edge, this.bed]) l.g.gain.setTargetAtTime(0, c.currentTime, 0.08); }
   set(on) { this.on = on; if (this.ctx) this.out.gain.setTargetAtTime(on ? 0.95 : 0, this.ctx.currentTime, 0.03); }
   play(k, vol, x, rate, wet, delay, far) {
     const c = this.ctx; if (!c || !this.on || vol < 0.012) return; const L = this.b[k], s = c.createBufferSource(), n = L.length; let i = Math.floor(Math.random() * n); if (n > 1 && i === this.was[k]) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; this.was[k] = i; s.buffer = L[i]; if (L.wet) wet *= L.wet; // never the same take twice in a row
     s.playbackRate.value = (rate || 1) * (0.95 + Math.random() * 0.1);
     const g = c.createGain(); g.gain.value = vol; let o = g; if (far) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 9000 / (1 + far / 9); s.connect(f); f.connect(g); } else s.connect(g); if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-0.75, Math.min(0.75, (x || 0) / 55)); g.connect(p); o = p; }
     o.connect(this.dry); if (wet) { const w = c.createGain(); w.gain.value = wet; o.connect(w); w.connect(this.wet); } s.start(c.currentTime + (delay || 0)); return s;
+  }
+  // How full the house is, 0 to 1: a full one is as loud on the pond as in an arena, and with hardly anybody there one hears next to nothing. Without a number it is full, and nobody is heard by himself
+  seat(fill) { this.fill = fill; this.house = fill === undefined ? 1 : Math.pow(clamp01(fill), 1.2); }
+  // a goal of the home team before a house that is nearly empty: a few voices and gloves, each by himself. A roar covers them, so the fuller it is the fainter each of them
+  handful(late) {
+    const f = this.fill; if (f === undefined || f > 0.75) return; const R = Math.random, g = 0.11 * (1 - f), n = Math.round(2 + 6 * f), add = (...a) => { const s = this.play(...a); if (s) this.few.push(s); }; this.few = (this.few || []).slice(-60); // one of them at once, the others when the horn is over
+    for (let i = 0; i < n; i++) add('voice', g * (0.7 + R() * 0.5), (R() - 0.5) * 110, 0.92 + R() * 0.16, 0.5, late + (i ? 0.95 + i * 0.22 : 0.1) + R() * 0.15, 6 + R() * 12);
+    for (let i = 0; i < Math.min(n, 4); i++) { const x = (R() - 0.5) * 110, far = 6 + R() * 12, gap = 0.19 + R() * 0.07, to = late + 2.2 + R() * 1.2; for (let t = late + 0.8 + R() * 0.4; t < to; t += gap * (0.93 + R() * 0.14)) add('clap', g * 0.9 * (0.7 + R() * 0.5), x, 1, 0.5, t, far); }
   }
   // sounds far from the play are quieter
   near(e, M) { const p = M.puck, d = Math.hypot(e.x - p.x, e.y - p.y); return 1 / (1 + Math.pow(d / 26, 2)); }
@@ -199,7 +221,7 @@ class Sound {
       case 'down': this.play('tap', 0.5, e.x, 0.8, 0.4); break;
       case 'faceoff': this.play('clash', 0.6, e.x, 0.9, 0.3); this.play('clash', 0.5, e.x, 1.1, 0.3, 0.05); break;
       case 'whistle': this.play('whistle', 0.4, e.x, 1, 0.6); break;
-      case 'goal': { const own = M.user < 0 || (e.team === M.user) !== !!this.away; /* away: whose goal the house is glad about is the other way round */ this.play('net', 0.6, e.x, 1, 0.3, e.g.iron ? 0.07 : 0); this.play('horn', own ? 0.6 : 0.2, 0, 1, 0.7, e.g.iron ? 0.8 : 0.35); this.mood = own || !this.away ? 1 : 0.2; this.cheer = own ? 4 : this.away ? 0.3 : 1; break; }
+      case 'goal': { const own = M.user < 0 || (e.team === M.user) !== !!this.away; /* away: whose goal the house is glad about is the other way round */ this.play('net', 0.6, e.x, 1, 0.3, e.g.iron ? 0.07 : 0); this.play(this.fill < 0.5 ? 'toot' : 'horn', (own ? 0.6 : 0.2) * (this.fill === undefined ? 1 : 0.4 + 0.6 * this.house) /* in a rink that is not half full it is short, or it would cover the few who are there */, 0, 1, 0.7, e.g.iron ? 0.8 : 0.35); if (own && !this.away) this.handful(e.g.iron ? 0.4 : 0); this.mood = own || !this.away ? 1 : 0.2; this.cheer = own ? this.fill === undefined ? 4 : 1.6 + 2.4 * this.fill : this.away ? 0.3 : 1; break; }
       case 'mark': // target practice. A one-timer rings twice, the second time higher
         if (e.r.hit) { this.play('ding', 0.5, 0, 1, 0.4); if (e.r.one) this.play('ding', 0.5, 0, 1.335, 0.4, 0.13); this.play('net', 0.5, e.x, 1, 0.3); this.mood = 0.8; this.cheer = e.r.one ? 1.6 : 0.8; } else this.play('dud', 0.6, 0, 1, 0.3); break;
       case 'buzzer': this.play('buzzer', 0.4, 0, 1, 0.8); break;
@@ -208,7 +230,7 @@ class Sound {
   frame(M, dt) {
     const c = this.ctx; if (!c) return; const p = M.puck, danger = M.state === 'play' ? Math.max(0, (Math.abs(p.y) - 45) / 45) * 0.35 : 0;
     const hush = this.held > 0 ? 0 : 1; if (!hush) this.held -= dt; else { this.cheer = Math.max(0, (this.cheer || 0) - dt); this.mood = Math.max(danger, this.mood - dt * 0.45); } const t = c.currentTime;
-    const h = this.house === undefined ? 1 : this.house; /* how large the crowd is: less than 1 only in the small rinks of a career */ this.crowd.g.gain.setTargetAtTime((0.085 * (hush ? 1 : 0.4) + hush * (this.mood * 0.12 + (this.cheer > 0 ? 0.35 : 0))) * h, t, hush ? 0.25 : 0.05); this.roar.g.gain.setTargetAtTime(hush * (this.mood * 0.11 + (this.cheer > 0 ? 0.5 : 0)) * h, t, hush ? 0.18 : 0.05);
+    const h = this.house === undefined ? 1 : this.house; /* how loud the crowd is: less than 1 only where the rink of a career is not full, and in target practice */ this.crowd.g.gain.setTargetAtTime((0.085 * (hush ? 1 : 0.4) + hush * (this.mood * 0.12 + (this.cheer > 0 ? 0.35 : 0))) * h, t, hush ? 0.25 : 0.05); this.roar.g.gain.setTargetAtTime(hush * (this.mood * 0.11 + (this.cheer > 0 ? 0.5 : 0)) * h, t, hush ? 0.18 : 0.05);
     const k = p.c, s = k ? Math.hypot(k.vx, k.vy) : 0; let turn = 0; if (k) { const a = Math.atan2(k.vy, k.vx); turn = Math.abs(Math.atan2(Math.sin(a - (this.la || a)), Math.cos(a - (this.la || a)))) / Math.max(dt, 0.004); this.la = a; } this.turn = (this.turn || 0) * 0.85 + turn * 0.15;
     const live = M.state === 'play'; let push = 0; for (const p of M.players) push += p.pushing; push /= 10;
     this.edge.g.gain.setTargetAtTime(live && k ? Math.min(0.11, s * 0.0012 + this.turn * s * 0.0017) : 0, t, 0.06); this.edge.fl.frequency.setTargetAtTime(1500 + s * 110, t, 0.08); this.bed.g.gain.setTargetAtTime(live ? 0.015 + push * 0.045 : 0, t, 0.25);
