@@ -465,8 +465,8 @@ const AI = {
     const calm = !work && this.settled(X, c) && !(c.plan && BOLD.includes(c.plan.k)); c.eyes = null; if ((work || calm) && !M.solo) { let x = 0, y = 0; const L = T.sk.filter(p => p !== c); for (const p of L) { x += me.x - X.me(p).x; y += me.y - X.me(p).y; } let a = atan2(-y, -x) + FORE * (c.a.left ? 1 : -1), q = 99, k = 0; for (const o of O) { if (o.fell) continue; const l = X.me(o), e = hyp(l.x + l.vx * 0.2 - me.x, l.y + l.vy * 0.2 - me.y); if (e < q) { q = e; k = atan2(l.y - me.y, l.x - me.x); } } const w = SHY[2] * clamp((SHY[0] - q) / (SHY[0] - SHY[1]), 0, 1), r = angDiff(a, k), hs = c.a.left ? 1 : -1; if (Math.abs(r) < w) a = k + (w - r * hs < w + r * hs + SHY[3] ? hs : -hs) * w; c.eyes = [(me.x + cos(a) * 30) * d, (me.y + sin(a) * 30) * d]; } // his chest to his mates, see move() in the engine. With a checker near, only as far as his body is still between that man and the puck
     // Clear path: nobody can get between him and the net any more. Then there is only one place to go. With open ice in front of him
     // but somebody still back, he takes that ice, straight up the middle or, with somebody behind him, on his side (bend()), and only decides what to do when he meets the man.
-    const legal = me.y > -30 && me.y < 80 && !T.offs && !(waiting && out), room = legal ? this.room(X, c) : 0, open = room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
-    c.alone = open;
+    const may = !T.offs && !(waiting && out), legal = may && me.y > -30 && me.y < 80, room = may && me.y > -50 && me.y < 80 ? this.room(X, c) : 0, open = legal && room > 98, drive = !open && !work && me.y > -12 && me.y < 72 && room > (c.driving ? 12 : 17); c.driving = open || drive;
+    c.alone = open; c.ice = open || drive || me.y <= -12 && room > (c.ice ? 12 : 17); // open ice before him, from his own zone on: then the puck slows him less, see laden() in the engine
     if (open) { c.eyes = null; // straighten out towards the slot, then cut across the goalie to the forehand
       const hand = c.a.left ? -1 : 1, near2 = me.y > 62; goals = [[near2 ? hand * -4 : this.bend(X, c, 74, 0.25), near2 ? 82 : 74, 0]]; urg = me.y > 58 ? 0.86 : 1;
     } else if (drive) { const y = Math.min(80, me.y + 40); goals = [[this.bend(X, c, y, 0.2), y, 0]]; urg = 1; if (calm) c.eyes = null; }
@@ -478,7 +478,7 @@ const AI = {
       if (ahead) { const on = goals.filter(g => g[1] > me.y - 3); if (on.length) goals = on; }
       this.plan(X, c, goals, urg, ox, near, ahead, T.offs || waiting);
       if (c.plan.g) { goals = [[c.plan.g[0], c.plan.g[1], 0]]; urg = c.plan.u; back = c.plan.g[1] < me.y - 3; }
-      else if (me.y < -72) urg = Math.min(urg, 0.62); else if (me.y < -25) urg = Math.min(urg, 0.9);
+      else if (me.y < -72) urg = Math.min(urg, 0.62); else if (me.y < -25 && !c.ice) urg = Math.min(urg, 0.9);
     }
     const stiff = c.plan && c.plan.g ? 0.35 : 1; // on a decided route he is willing to turn hard
     const wary = HURT * (T.person ? 1 : T.bite * T.bite); // the computer's carriers see a hit coming less well on the easier levels
