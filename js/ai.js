@@ -29,6 +29,7 @@ const BOLD = ['drive', 'cut inside', 'walk out']; // on these ways to the net he
 const SETTLED = 1.6; // so long after the puck came in, in seconds, the men without it wait for a pass, see ready()
 const WORN = [24, 10, 0.9]; // dump it in and change: from how long the five have been out on average it begins, in seconds, over how many more it grows, and how often at most
 const GIFT = [66, 4]; // nobody gives a breakaway away: only from this deep may he pass back up the ice, and otherwise to nobody who is so much further back, or further from the net, in feet
+const OWN = { CALM: 0.6, KEEP: 0.03, SHOOT: 0.03, FROM: 45, DUMP: 0.85, WARY: 0.5 }; // somebody who does more by himself (own of a man, 0 to 1: only the ringers of the career have it, and for everybody else nothing of this changes anything), see decide(). CALM: how much less he minds a man on him. KEEP, SHOOT: what it is worth to him to skate on with the puck, and to shoot, from FROM on. DUMP: how much more seldom he puts it in deep. WARY: how much less he minds being hit, see carry()
 const TICK = 0.1, SEE = 13, TASTE = 0.02, HURT = 22, LEAD = 20; // for the carrier. SEE: how far ahead he tries out a way to go, in tenths of a second. TASTE: how much his mood counts. HURT: how much he minds being hit. LEAD: how far ahead he looks, in tenths of a second, for whether whoever is behind him gets to him, see bend()
 
 // How dangerous it is to have the puck here (roughly: chance of scoring soon).
@@ -481,7 +482,7 @@ const AI = {
       else if (me.y < -72) urg = Math.min(urg, 0.62); else if (me.y < -25 && !c.ice) urg = Math.min(urg, 0.9);
     }
     const stiff = c.plan && c.plan.g ? 0.35 : 1; // on a decided route he is willing to turn hard
-    const wary = HURT * (T.person ? 1 : T.bite * T.bite); // the computer's carriers see a hit coming less well on the easier levels
+    const wary = HURT * (T.person ? 1 : T.bite * T.bite) * (1 - OWN.WARY * (c.a.own || 0)); // the computer's carriers see a hit coming less well on the easier levels
     let best = -1e9, ba = null; const foes = O.filter(o => { const l = X.me(o); return o.stun <= 0 && hyp(l.x - me.x, l.y - me.y) < 26; });
     const v = 24 * urg, look = 0.75, on = sp > 6 ? atan2(me.vy, me.vx) : 0; // on: the way he is going
     for (const W of WAYS) {
@@ -820,20 +821,20 @@ const AI = {
     if (c.pos === 'G') { this.keeper(M, c); return; }
     const T = c.T, X = T.ctx, me = X.me(c), d = X.d, pk = M.puck, O = X.O.sk, held = M.t - c.gotT, noise = () => M.gauss() * 0.009 * (T.person ? 1 : M.fuzz);
     let near = 99, ahead = 0; for (const o of O) { const l = X.me(o), q = hyp(l.x - me.x, l.y - me.y); near = Math.min(near, q); if (l.y > me.y - 2 && q < 24) ahead++; }
-    const press = clamp(1 - (near - 3) / 11, 0, 1);
+    const own = c.a.own || 0, press = clamp(1 - (near - 3) / 11, 0, 1) * (1 - OWN.CALM * own);
     // Between the blue lines the puck goes forward or it goes deep. Only now and then, with nobody near, does he turn it back for a new start, more often with a man more; and he has to when a teammate is still offside
     if (c.dumpT !== c.gotT) { c.dumpT = c.gotT; c.dumpQ = M.rand(); c.backQ = M.rand(); }
     const mid = me.y > -25 && (me.y < 25.3 || !T.wasIn), inside = T.offs || T.sk.some(p => p !== c && X.me(p).y > 26), few = T.sk.length < 4 && M.up(T) === 0, /* 3 on 3: there is room to circle back, and nobody gives the puck away */ back = inside || few || near > 15 && c.backQ < (X.pp ? 0.4 : 0.12);
     if (T.spot && X.pp && me.y > 26 && !c.alone && !X.O.out) { this.work(X, c, near, press); return; }
     // carry on
     const fx = clamp(me.x + me.vx * 0.8, -40, 40), fy = clamp(me.y + me.vy * 0.8, -98, 98), keep = 1 - 0.42 * press * press, cost = (x, y) => 0.02 + 1.1 * threat(-x, -y) * (y < -25 ? 1 : 0.7);
-    let best = { k: 'carry', v: keep * Math.max(threat(fx, fy), threat(me.x, me.y)) - (1 - keep) * cost(me.x, me.y) + (held < 1.1 ? 0.02 : 0.008) - Math.max(0, held - 2.6) * 0.012 + (near > 10 ? 0.008 : 0) + (!isF(c) && me.y > 26 && me.y < 52 && near > 7 && held < PATIENT && X.up === 0 && !X.pp /* with a man more, or the goalie pulled, the puck has to move */ && T.sk.some(p => p !== c && p.role === 'net front') ? POINT / 2 : 0) }; // out at the point he waits a moment for the man on his way to the net, and for a lane
+    let best = { k: 'carry', v: keep * Math.max(threat(fx, fy), threat(me.x, me.y)) - (1 - keep) * cost(me.x, me.y) + (held < 1.1 ? 0.02 : 0.008) - Math.max(0, held - 2.6) * 0.012 * (1 - own * 0.5) + OWN.KEEP * own + (near > 10 ? 0.008 : 0) + (!isF(c) && me.y > 26 && me.y < 52 && near > 7 && held < PATIENT && X.up === 0 && !X.pp /* with a man more, or the goalie pulled, the puck has to move */ && T.sk.some(p => p !== c && p.role === 'net front') ? POINT / 2 : 0) }; // out at the point he waits a moment for the man on his way to the net, and for a lane
     // shoot
     if (me.y > 26 && me.y < 87.5) {
       let q = xg(me.x, me.y); const g = X.O.g, gl = X.me(g), ang = hyp(0 - me.x, 89 - me.y) || 1, ideal = [me.x / ang * -0, 0];
       let blk = 1; const soon = isF(c) ? 0 : 0.3 /* where they are once a shot from the point gets there */; for (const o of O) { const n = segNear(pk.x, pk.y, 0, 89 * d, o.x + o.vx * soon, o.y + o.vy * soon); if (n[0] > 0.04 && n[0] < 0.9 && n[1] < (soon && n[0] > CROWD ? 1.2 : 2.2)) blk *= 0.6; }
       const cutx = me.x * (1 - 0), gx = gl.x, want = me.x / ang * 4, out = Math.abs(gx - want); q *= 1 + clamp(out - 0.8, 0, 2.5) * 0.7;
-      const front = this.there(X, c), v = 1.25 * q * blk + 0.03 + (front ? 0.018 : 0) + (press > 0.5 ? 0.01 : 0) + (me.y < 52 ? (blk > 0.9 ? (front ? isF(c) ? 0.006 - FAR : POINT : -0.012) : -0.03) - (isF(c) && !front ? FAR : 0) : 0) + (held < 0.3 && me.y < 60 ? -0.01 : 0) + noise();
+      const front = this.there(X, c), v = 1.25 * q * blk + 0.03 + (front ? 0.018 : 0) + (press > 0.5 ? 0.01 : 0) + (me.y < 52 ? (blk > 0.9 ? (front ? isF(c) ? 0.006 - FAR : POINT : -0.012) : -0.03) - (isF(c) && !front ? FAR : 0) : 0) + (held < 0.3 && me.y < 60 ? -0.01 : 0) + (me.y > OWN.FROM ? OWN.SHOOT * own : 0) + noise();
       if (v > best.v) best = { k: 'shoot', v };
     }
     const cyc = me.y > 38 && Math.abs(me.x) > 18 && held > 0.3 && T.cyc; // the low man is right behind him on the wall
@@ -859,10 +860,10 @@ const AI = {
     if (me.y > 0.5 && me.y < 25 && isF(c) && !c.alone) { // two or more standing up at the line: put it behind them
       const wall = X.pp && press < 0.6 ? 0 : O.filter(o => { const l = X.me(o); return l.y > me.y - 1 && l.y < me.y + 34 && Math.abs(l.x - me.x) < 22; }).length;
       const want = wall >= 3 ? 0.62 : c.driving ? 0 /* the ice before him is open, and whoever is there is beside him: he skates in */ : wall === 2 ? 0.36 : X.pp ? 0 : 0.1; // with forwards coming back in their lanes there is nearly always somebody ahead
-      if (c.dumpQ < want && (me.y > 11 || press > 0.3) && !inside) best = { k: 'dump', v: 1 };
+      if (c.dumpQ < want * (1 - OWN.DUMP * own) && (me.y > 11 || press > 0.3) && !inside) best = { k: 'dump', v: 1 };
     }
     // a man on him and nobody to give it to further up: he does not wait to lose it, but puts it in deep, or before centre off the boards to where a forward gets to it
-    if (mid && !few && best.k === 'carry' && press > (me.y > 0.5 ? 0.45 : 0.68) && ahead > 0 && held > 0.35 && !c.alone && !c.driving && !inside && c.dumpQ < (X.pp ? 0.3 : 0.7)) best = { k: 'dump', v: 1, soft: true };
+    if (mid && !few && best.k === 'carry' && press > (me.y > 0.5 ? 0.45 : 0.68) && ahead > 0 && held > 0.35 && !c.alone && !c.driving && !inside && c.dumpQ < (X.pp ? 0.3 : 0.7) * (1 - OWN.DUMP * own)) best = { k: 'dump', v: 1, soft: true };
     // his mates have been out for long and there is nobody further up to give it to: he puts it deep from centre, and they change (change() in engine.js). Not with open ice, nor when they have a goal to make up for late
     if (me.y > 0.5 && me.y < 25 && X.up === 0 && !few && !c.alone && !c.driving && !inside && best.k !== 'dump' && !(best.k === 'pass' && best.on > 8) && c.dumpQ < WORN[2] * clamp((T.lineT - WORN[0]) / WORN[1], 0, 1) * clamp(2 - T.post, 0, 1)) best = { k: 'dump', v: 1 };
     if (me.y < -30 && press > 0.6 && ahead >= 1) { const v = -0.012 + noise(); if (v > best.v) best = { k: 'clear', v }; }
