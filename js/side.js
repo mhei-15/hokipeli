@@ -28,6 +28,8 @@ class Side {
     // sideways: the real camera. Upright there is no room for that flat an angle, so it moves up to the top rows
     this.X = lerp(100, 106, t); this.Z = lerp(62, 38, t); this.t = t; this.aim(W, H);
   }
+  // Before a game of the career: as in js/3d/view3d.js, where it is explained. The near boards are higher here
+  opening(M, low, u) { const W = this.v.el.width, H = this.v.el.height, C = this.cam, foot = Math.min(W / 50, H * low / 26) / lerp(1.16, 1, u * (2 - u)); this.t = clamp((W / H - 0.6) / 0.9, 0, 1); C.tx = C.ty = 0; C.wd = W / foot; this.X = 100; this.Z = 38; this.aim(W, H); this.oy = H * low * Math.max(0.6, 1 - 17.5 * foot / H / low); }
   aim(W, H) {
     const C = this.cam, dx = this.X - C.tx, D = hyp(dx, C.ty), yaw = Math.atan2(C.ty, dx), tilt = Math.atan2(this.Z, D); this.W = W; this.H = H;
     this.c = Math.cos(yaw); this.n = Math.sin(yaw); this.cp = Math.cos(tilt); this.sp = Math.sin(tilt); this.F = W * hyp(D, this.Z) / C.wd; this.ox = W / 2; this.oy = H * lerp(0.6, 0.58, this.t);
