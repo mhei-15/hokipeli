@@ -33,7 +33,7 @@ When it hangs on a fact about hockey or another game, look it up on the web. Wha
 
 ## 2. Say what you think
 
-**A picture comes with the first answer** whenever the idea can be seen, without being asked for: a sketch over a real screenshot takes a minute or two and has decided more pitches than words did. A screen or a card: two or three versions beside each other in one picture, numbered, so that "2, with the button of 1" is an answer. Something on the ice: drawn on a real moment of play, before and after. Look at it on 390 x 740 before you send it.
+**A picture comes with the first answer** whenever the idea can be seen, without being asked for: a sketch over a real screenshot takes a minute or two and has decided more pitches than words did. A screen or a card: two or three versions beside each other in one picture, numbered, so that "2, with the button of 1" is an answer. Something on the ice: drawn on a real moment of play, before and after. Look at it on 390 x 740 before you send it. Numbers and words on a screen are shown as they would stand there, never only described.
 
 The first answer is short enough for a phone: about 150 words, counted, plain words, no file names. In it:
 
