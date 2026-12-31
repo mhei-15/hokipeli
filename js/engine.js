@@ -272,7 +272,7 @@ class Match {
       second: undefined, ct: undefined, ctx: undefined, leadP: undefined, hunt: undefined, press: undefined, spot: undefined, cyc: undefined, set: undefined, setP: undefined, wasSet: undefined, outlet: undefined, clearT: undefined, offsT: undefined, saw: undefined, back: undefined, likes: undefined, // these come later, see mk()
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, play: 1, mood: 0, nerve: 0.5, /* how they play without the puck: HockeyAI.posture() */ queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much better or worse the goalie is (reach, in feet: sees(), and moveGoalie()). Against each other both people have the same
-      ...(two ? DUEL : people.includes(i) ? { bite: 1, stray: 1 - soft * 0.5, reach: soft * 0.1 } : { bite: people.length ? L[1] : 1, stray: 1 + soft * 0.6, reach: -soft }),
+      ...(two ? DUEL : people.includes(i) ? { bite: 1, stray: 1 - soft * 0.5, reach: soft * 0.22 } : { bite: people.length ? L[1] : 1, stray: 1 + soft * 0.6, reach: -soft }),
       st: { shots: 0, att: 0, hits: 0, fo: 0, pass: 0, passOk: 0, poss: 0, oz: 0, blocks: 0, take: 0, pp: 0, ppG: 0, pim: 0 }
     }));
     // Goals come about as fast per second whatever the period length, so a minor lasts nearly the same too: about 25 s, or power plays score far too often
