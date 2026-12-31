@@ -60,8 +60,8 @@ const DRILLS = { power: { how: 0.49 }, shootout: { how: 0.75 }, target: { how: 0
 // at: behind how many others at most it asks. most: only those come whom an ordinary person would beat less often than that, as odds() has it (in real games it was about 3 in 100 more, test/climb-bot.js friendly). Never again after one that was won. games: for how many games one of its stars then stays, for nothing and in beer league only. says: how many things they may have to say (climb-ui.js)
 const FRIENDLY = { often: 0.17, from: 3, at: 1, most: 0.2, win: 25000, games: [3, 5], says: 6 };
 // Ringers in beer league: now and then a star who has stopped playing fills in for the others, whoever they are. from: after so many games of beer league at the earliest. often: how likely he comes to the next one, by how many there have been since he was last there (never twice running), or since the first in which he could have come:
-// about one in three in all. worn: after so many visits he comes so much more seldom: by then everybody knows him, and whoever is stuck in beer league has it hard enough. own: how much he does by himself, for the engine (OWN in ai.js); nobody else has it. worth: how much stronger a team is with him, for whoever reckons games instead of playing them (test/climb.js), measured (test/ringer.js): strong() makes far less of him, as it knows only ratings
-const RINGER = { from: 3, often: [0, 0.5, 0.6, 0.8, 1], worn: [6, 0.4], own: 1, rough: 0.3, worth: 0.07 };
+// about one in three in all. worn: after so many visits he comes so much more seldom: by then everybody knows him, and whoever is stuck in beer league has it hard enough. own: how much he does by himself, for the engine (OWN in ai.js); nobody else has it. less: the same for the one who goes looking for hits, who would be too good with all of it. worth: how much stronger a team is with him, for whoever reckons games instead of playing them (test/climb.js), measured (test/ringer.js): strong() makes far less of him, as it knows only ratings
+const RINGER = { from: 3, often: [0, 0.5, 0.6, 0.8, 1], worn: [6, 0.4], own: 1, less: 0.3, worth: 0.07 };
 // Each career has two of these, by their places here: so none may ever be taken out, or change his place. [number, name, first name, position, shoots left, speed, hands, passing, shot, defence]: as good as a decent player of the Liiga, 60 to 70. Kapanen is the fast one, the others lean a little towards what they were known for. Ruutu has one more, rough: how much he goes looking for hits (ROUGH in ai.js)
 // The numbers of their sweaters are those they wore longest, or are remembered by
 const RINGERS = [
@@ -208,7 +208,7 @@ function ringer(S) {
 // team ros of beer league with him in it: on the first line, in his own position, on his side if he is a wing. Whoever wore his number has that of the man who is missing tonight, and should somebody on the ice have the same name, his goes with the first one
 function filled(ros, p, them) {
   const [num, last, first, pos, left, ...a] = p, at = pos === 'C' ? 1 : left ? 0 : 2, out = ros[at], name = [...ros, ...them].some(q => q.name === last) ? first + ' ' + last : last;
-  return ros.map((q, k) => k === at ? { ...out, id: 990, num, name, style: 'Ringer', left: !!left, ...Object.fromEntries(ATTR.map((n, j) => [n, a[j]])), own: a[ATTR.length] ? RINGER.rough : RINGER.own, rough: a[ATTR.length] || 0 } : q.num === num ? { ...q, num: out.num } : q);
+  return ros.map((q, k) => k === at ? { ...out, id: 990, num, name, style: 'Ringer', left: !!left, ...Object.fromEntries(ATTR.map((n, j) => [n, a[j]])), own: a[ATTR.length] ? RINGER.less : RINGER.own, rough: a[ATTR.length] || 0 } : q.num === num ? { ...q, num: out.num } : q);
 }
 
 // ---------- a career ----------
