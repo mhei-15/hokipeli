@@ -24,9 +24,9 @@ class Reel extends root.HockeyTaken {
   load() { const S = get(KEY), h = get(HALF); this.S = R.known(S) ? S : S === null && this.S || null; /* a browser that keeps nothing: as long as the page is open */ this.half = this.S && h && h.id && h.sc && !this.S.done[h.id] ? h : null; }
   save() { return put(KEY, this.S); }
   spare() { drop(LAST); }
-  // The same game, or its numbers, may have come in another window meanwhile: they are not written over, and nobody asks for them twice. An answer about another game is never taken for one that is there, whatever the clock says: this window would ask for its own again and again
-  share() { const a = get(LAST), k = a && a.year === R.SEASON && a.two, two = this.two; if (!k || !k.o || !Array.isArray(k.o.goals)) return; if (k.n !== undefined) k.n = R.fit(k.n) || 0; if (!two) this.two = k; else if (k.o.id === two.o.id) { if (k.o.two && !two.o.two) two.o = k.o; if (!two.n && k.n !== undefined) two.n = k.n; } }
-  store() { this.share(); put(LAST, { v: 1, year: R.SEASON, t: this.t, g: R.slim(this.G), two: this.two }); }
+  // The same game, or its numbers, may have come in another window meanwhile: they are not written over, and nobody asks for them twice. An answer about another game is never taken for one that is there, whatever the clock says: this window would ask for its own again and again. Gives what is in the store
+  share() { const a = get(LAST), k = a && a.year === R.SEASON && a.two, two = this.two; if (!k || !k.o || !Array.isArray(k.o.goals)) return null; if (k.n !== undefined) k.n = R.fit(k.n) || 0; if (two && k.o.id === two.o.id) { if (k.o.two && !two.o.two) two.o = k.o; if (!two.n && k.n !== undefined) two.n = k.n; } return k; }
+  store() { const kept = this.share(); put(LAST, { v: 1, year: R.SEASON, t: this.t, g: R.slim(this.G), two: this.two || kept }); }
 
   fresh() { this.late = this.down; if (!this.down && !this.el.hidden) this.show(); }
 
