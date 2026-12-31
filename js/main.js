@@ -230,9 +230,10 @@ const ORD = ['', '1st', '2nd', '3rd'], periodName = p => p > 4 ? ['2nd', '3rd'][
 // X: the match, or while a goal is watched again from the result the copy that is being played
 const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), clock = X => { const s = Math.max(0, X.clock); return X.real ? mmss(HockeyReel.shown(X)) : s < 10 ? s.toFixed(1) : mmss(s); };
 function hudClock(X = M) { const per = X === M && inter && !inter.from ? inter.p - 1 : X.real ? HockeyReel.per(X) : X.period; /* from the horn until the window between periods has gone it is still the one that ended */ set('s0', String(X.teams[0].score)); set('s1', String(X.teams[1].score)); set('per', X.marks ? 'Round' : per > 3 ? 'OT' : ORD[per]); set('clk', X.marks ? String(round(X)) : clock(X)); }
+const sog = () => { for (const t of [0, 1]) set('g' + t, String(HockeyReel.onGoal(M, t))); }; // shots on goal
 function hud() {
   if (aiming()) { set('strip', M.part.name); cls('strip', 'off', M.leg === 'after' || M.leg === 'over'); cls('strip', 'c1', false); cls('strip', 'c2', true); } else strip(); view.hot = game && game.career && !duel ? climber.wanted() : null; // whom the task of the career is about: marked on the ice
-  legs(); set('g0', String(M.teams[0].st.shots)); set('g1', String(M.teams[1].st.shots)); // shots on goal
+  legs(); sog();
   if (aiming()) { set('s0', String(M.points)); set('clk', M.left.toFixed(1)); } else if (drill) { set('s0', String(drill.goals[0])); set('s1', String(drill.goals[1])); set('per', 'Try'); set('clk', drill.of ? drill.tries + '/' + drill.of : String(drill.tries)); } else hudClock();
   if (M.user >= 0) {
     const T = M.teams[M.user], c = M.puck.c, up = M.puck.y * T.dir, r = M.puck.pass && M.puck.pass.by.team === T.id ? M.puck.pass.to : null, p = c && c.team === T.id ? c : r;
@@ -327,12 +328,13 @@ function summary(only) {
   $('three').replaceChildren(...stars().map((s, i) => { const r = el('li'); r.append(el('i', String(i + 1)), el('b', called(s.a)), el('small', M.teams[s.t].def.short + ', ' + s.say)); return r; }));
 }
 // The three stars: points, a goal a little more than an assist, and at the same number the winners first. A goalie for his saves, as long as he has let in few goals (two at most): ten saves and one goal against are about as good as two goals
+const since = w => 'third' + w + (M.period > 3 ? ' and overtime' : ''); // what the person has played of a real game
 function stars() {
   const L = new Map(), at = (a, t) => L.get(a) || L.set(a, { a, t, g: 0, s: 0 }).get(a), won = M.teams[0].score > M.teams[1].score ? 0 : 1, in_ = [0, 0], all = [0, 0];
-  for (const g of before()) { at(g.who, g.team).g++; for (const a of g.as) at(a, g.team).s++; } // no shots are known of the real periods, so the goalies are measured by ours
+  for (const g of before()) { at(g.who, g.team).g++; for (const a of g.as) at(a, g.team).s++; } // a goalie is measured by our part of it, also where the shots of the real one are known: then his saves say so, as they would not go with the shots below
   for (const g of M.goals) { const t = whose(g); all[t]++; if (!g.en) in_[1 - t]++; at(g.who, t).g++; for (const a of g.as) at(a, t).s++; }
   const out = [...L.values()].map(s => ({ ...s, v: s.g * 1.2 + s.s, say: [s.g && s.g + '\u00a0G', s.s && s.s + '\u00a0A'].filter(Boolean).join(' ') }));
-  M.teams.forEach((T, t) => { const n = Math.max(0, M.teams[1 - t].st.shots - all[1 - t]); if (n && in_[t] < 3) out.push({ a: T.g.a, t, v: n * 0.35 - in_[t] * 1.05, say: n + (n > 1 ? ' saves' : ' save') }); });
+  M.teams.forEach((T, t) => { const n = Math.max(0, M.teams[1 - t].st.shots - all[1 - t]); if (n && in_[t] < 3) out.push({ a: T.g.a, t, v: n * 0.35 - in_[t] * 1.05, say: n + (n > 1 ? ' saves' : ' save') + (M.prior ? ' in the ' + since('') : '') }); });
   return out.filter(s => s.v > 0).map(s => ({ ...s, v: s.v + (s.t === won ? 0.1 : 0) })).sort((x, y) => y.v - x.v).slice(0, 3);
 }
 // The list of goals, just shown, scrolled down to y. An iPhone draws what scrolls on its own, beside the page: a list that was hidden and is put where it was in the same breath may stay at the top in the picture while a tap counts from further down,
@@ -366,8 +368,8 @@ function periodOver(p) { const now = M.teams.map(T => T.st.shots); if (M.user >=
 function interval() {
   const [a, b] = M.teams, from = !!inter.from, over = inter.p - 1; $('ishots').hidden = from; inter.up = true; inter.at = performance.now(); $('call').classList.remove('on'); callT = 0; later = ''; goalT = 0; $('goal').classList.remove('on');
   $('ihead').textContent = 'End of ' + periodName(over).toLowerCase(); sign('in0', a.def); sign('in1', b.def); $('is0').textContent = a.score; $('is1').textContent = b.score; $('isum').replaceChildren(...summary(from ? 0 : over)); if (!from)
-  $('ishots').innerHTML = [['Shots this period', inter.shots], ['Shots in the game', [a.st.shots, b.st.shots]]].map(([n, v]) => `<tr><td>${v[0]}</td><td>${n}</td><td>${v[1]}</td></tr>`).join('');
-  $('inext').textContent = inter.p > 3 ? 'Overtime' : ORD[inter.p] + ' period'; $('inext').hidden = friends(); if (!friends()) mode = 'rest'; hudClock(); screen(null); $('inext').blur(); $('itale').scrollTop = 0; more($('itale'));
+  $('ishots').innerHTML = [['Shots this period', inter.shots], ['Shots in the game', [0, 1].map(t => HockeyReel.onGoal(M, t))]].map(([n, v]) => `<tr><td>${v[0]}</td><td>${n}</td><td>${v[1]}</td></tr>`).join('');
+  $('inext').textContent = inter.p > 3 ? 'Overtime' : ORD[inter.p] + ' period'; $('inext').hidden = friends(); if (!friends()) mode = 'rest'; hudClock(); sog(); screen(null); $('inext').blur(); $('itale').scrollTop = 0; more($('itale'));
 }
 // the next period: what is left of the break is played through at once, so that they line up without more waiting
 function onward() { if (mode !== 'rest' || !inter) return; acc = inter.from ? 0 : M.stateT + STEP; inter = null; mode = 'play'; screen(null); last = performance.now(); }
@@ -377,8 +379,10 @@ const won = T => { $('shirt').innerHTML = Logos.html(T.def) || HockeyLook.sweate
 function finish() {
   if (mode !== 'play') return; mode = 'end'; const [a, b] = M.teams, w = a.score > b.score ? a : b; $('res').textContent = w.def.name + ' win ' + Math.max(a.score, b.score) + '–' + Math.min(a.score, b.score) + (M.so ? ' after a shootout' : M.period > 3 ? ' in overtime' : '');
   const pc = (x, y) => y ? Math.round(x / y * 100) + '%' : '0%', tm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-  const rows = [['Shots', T => T.st.shots], ['Passes completed', T => pc(T.st.passOk, T.st.pass)], ['Attacking zone time', T => tm(T.st.oz)], ['Power plays', T => M.goals.filter(g => g.pp && whose(g) === T.id).length + '/' + T.st.pp], ...(a.st.free || b.st.free ? [['Penalty shots', T => M.goals.filter(g => g.free && whose(g) === T.id).length + '/' + (T.st.free || 0)]] : []), ['Hits', T => T.st.hits], ['Blocked shots', T => T.st.blocks], ['Faceoffs won', T => T.st.fo]];
-  $('stats').innerHTML = `<tr><td>${Logos.html(a.def, '', a.def.short) || a.def.short}</td><td></td><td>${Logos.html(b.def, '', b.def.short) || b.def.short}</td></tr>` + rows.map(([n, f]) => `<tr><td>${f(a)}</td><td>${n}</td><td>${f(b)}</td></tr>`).join(''); $('again').textContent = game ? 'Finish' : 'Play again'; $('tomenu').parentElement.hidden = !!game; if (game) { game.career ? climber.result(M) : game.reel ? host().over(game, a.score, b.score, M.period > 3 ? 1 : 0) : office.result(game, M); } summary(); $('gone').hidden = true; $('again').hidden = false; if (friend.pair || friend.late) friend.ended(M); won(w); screen('end'); unroll(0);
+  // was: the numbers of the real periods before a third of ReelSeason. What is known of them counts for the whole game, and the rest stands below, under a heading of its own
+  const was = game && game.sums || null, real = (T, k) => was ? was[T.id][k] : 0, row = { shots: ['Shots', T => T.st.shots + real(T, 'shots')], pass: ['Passes completed', T => pc(T.st.passOk, T.st.pass)], zone: ['Attacking zone time', T => tm(T.st.oz)], power: ['Power plays', T => M.goals.filter(g => g.pp && whose(g) === T.id).length + real(T, 'ppG') + '/' + (T.st.pp + real(T, 'pp'))], free: a.st.free || b.st.free ? ['Penalty shots', T => M.goals.filter(g => g.free && whose(g) === T.id).length + '/' + (T.st.free || 0)] : null, hits: ['Hits', T => T.st.hits], blocks: ['Blocked shots', T => T.st.blocks + real(T, 'blocks')], draws: ['Faceoffs won', T => T.st.fo + real(T, 'fo')] };
+  const rows = (was ? ['shots', 'power', 'blocks', 'draws', '', 'pass', 'zone', 'free', 'hits'] : ['shots', 'pass', 'zone', 'power', 'free', 'hits', 'blocks', 'draws']).map(k => k ? row[k] : ['Your ' + since(' period')]).filter(Boolean);
+  $('stats').innerHTML = `<tr><td>${Logos.html(a.def, '', a.def.short) || a.def.short}</td><td></td><td>${Logos.html(b.def, '', b.def.short) || b.def.short}</td></tr>` + rows.map(([n, f]) => f ? `<tr><td>${f(a)}</td><td>${n}</td><td>${f(b)}</td></tr>` : `<tr><th colspan="3">${n}</th></tr>`).join(''); $('again').textContent = game ? 'Finish' : 'Play again'; $('tomenu').parentElement.hidden = !!game; if (game) { game.career ? climber.result(M) : game.reel ? host().over(game, a.score, b.score, M.period > 3 ? 1 : 0) : office.result(game, M); } summary(); $('gone').hidden = true; $('again').hidden = false; if (friend.pair || friend.late) friend.ended(M); won(w); screen('end'); unroll(0);
 }
 
 function frame(t) {
@@ -517,9 +521,10 @@ const came = () => { if (mode === 'menu' && !$('menu').hidden) { own(); front.sh
 // ReelSeason: the third period of the real games of one club (reel.js, reel-ui.js)
 function openReel() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('reel'); reel.show(); reel.tick(); }
 const reel = new HockeyReelSeason($('reel'), { theme, open: () => { sound.start(); openReel(); }, exit: () => menu(), help: howto, here: () => mode === 'menu' && !($('menu').hidden && $('reel').hidden), sound: () => sound.start(), look: version, season: () => { sound.start(); openOffice(); }, own: () => office.S ? `${office.club.name}, season ${+office.S.year}` : '', ver: () => friend.ver || 0, changed: () => { if (mode === 'menu' && !$('menu').hidden) front.show(); },
+  counted: id => { if (!game || game.reel !== id || !inter || !inter.from || game.sums) return; const s = reel.numbers(game.g); if (!s) return; game.sums = s; past.set(M, 'prior', game.sums.map(s => s.shots)); sog(); hold(); } /* they have come while the window before the third stands there */,
   play: m => { game = m; play(0); if (!m.old) { inter = { p: 3, from: true, up: false }; interval(); hold(); } else goOn(m); } });
 // One that was begun goes on, in the pause screen
-function goOn(m) { const D = host().shots(m, level()); if (M.state === 'over' || D) shootout(M, null, D); else if (M.solo && !M.solo.over) { M.free ? free({ on: true }) : alone({ on: true }); if (brk) brk.u = 1; /* down there already */ } hold(); pause(); hudClock(); }
+function goOn(m) { const D = host().shots(m, level()); if (M.state === 'over' || D) shootout(M, null, D); else if (M.solo && !M.solo.over) { M.free ? free({ on: true }) : alone({ on: true }); if (brk) brk.u = 1; /* down there already */ } hold(); pause(); hudClock(); if (!duel) sog(); }
 // Last night's endings: real games of the NHL with ten minutes left (night.js, night-ui.js)
 function openNight() { game = drill = duel = null; own(); mode = 'menu'; sound.quiet(); begin(-1); retry(); screen('night'); night.open(); }
 const night = new HockeyLastNight($('night'), { exit: () => menu(), here: () => mode === 'menu' && !$('night').hidden, sound: () => sound.start(), look: version, ver: () => friend.ver || 0, play: m => { game = m; play(0); if (m.old) goOn(m); else hold(); } });
