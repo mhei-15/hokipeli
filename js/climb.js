@@ -77,7 +77,7 @@ const RINGERS = [
   [37, 'Ruutu', 'Jarkko', 'W', 1, 1.01, 1.01, 0.98, 1.01, 1.06, 1]
 ];
 // Six men: at that hour not everybody comes, so now and then the others of beer league have only one line, one pair and their goalie, and nobody to change with (THIN in engine.js). from: after so many games of beer league at the earliest, often: how many of the games after that. worth: how much weaker that makes them, for whoever reckons games instead of playing them (test/climb.js), measured (test/six.js)
-const SIX = { from: 2, often: 1 / 8, worth: -0.05 };
+const SIX = { from: 2, often: 1 / 7, worth: -0.09 };
 const HUSH = 0.15; // how many stay away after a humiliation, on top of those any loss costs, by how likely a win was
 // How the games among the others end, only to be seen: who wins them is decided without it (others()). goals: what a team scores against an equal, in each league; by: how much more or less the better one does; wild: how many games of beer league swing, open: half of them for both, and else for the winner alone, and how much; most: more than that nobody scores in the Liiga or the NHL
 // Across the leagues: often: in how many rounds there is such a game, pairs: which leagues, and how often. apart: what a league counts for on top of how strong a team is; sure: how much that decides who wins; far: what it makes of the goals of the better and of the other one
