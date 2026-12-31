@@ -56,7 +56,7 @@ function shotsOver() {
 }
 // ---------- one against one: breakaways and the shootout ----------
 // How it is played is in solo.js, the picture is shotcam.js. brk: the camera's trip down to a breakaway and back. s: who is alone with whom, u: how far down it is
-const DOWN = 0.62, BACK = 0.55, TIPS = [['Swipe from the puck to a corner, or straight up, between his legs'], ['Watch the yellow ring', 'Tap the net where you think it is going']], told = [0, 0];
+const DOWN = 0.62, BACK = 0.55, RISE = 0.2, cheers = e => e.why === 'goal' && e.me && !!view.rejoice, /* after a goal of one's own the camera leaves the ice for the men who celebrate, which only that of 3D can show */ TIPS = [['Swipe from the puck to a corner, or straight up, between his legs'], ['Watch the yellow ring', 'Tap the net where you think it is going']], told = [0, 0];
 let brk = null, ghost = null;
 // the last picture, laid over the next few, so that one way of drawing melts into the other
 function melt() { const e = view.el, c = ghost && ghost.c || document.createElement('canvas'); c.width = e.width; c.height = e.height; c.getContext('2d').drawImage(e, 0, 0); ghost = { c, a: 1 }; }
@@ -67,12 +67,12 @@ function tips(me) { const n = told[me]++; tell(n < 2 ? TIPS[me] : [], !me); }
 let ended = ''; // what became of a penalty shot
 // A penalty shot: the next man is not from the bench, but the camera, the words and the taps are those of the shootout. It starts down on the ice
 function free(e) {
-  if (!e.on) { if (brk) brk.hold = 99; $('tip').replaceChildren(); return; } /* the camera stays until they line up again */ const s = M.solo, me = s.me ? 0 : 1; ghost = null; brk = { s, u: 1, hold: 0 }; ended = ''; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, 1); fade = 1; tips(me); call(me ? 'You\u2019re in goal' : 'You shoot', 1.3); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel');
+  if (!e.on) { if (brk) brk.hold = cheers(e) ? RISE : 99; $('tip').replaceChildren(); return; } /* the camera stays until they line up again */ const s = M.solo, me = s.me ? 0 : 1; ghost = null; brk = { s, u: 1, hold: 0 }; ended = ''; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, 1); fade = 1; tips(me); call(me ? 'You\u2019re in goal' : 'You shoot', 1.3); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel');
 }
 const ENDS = { post: 'Off the iron', miss: 'Wide', poke: 'Poked away' };
 function alone(e) {
   if (e.on) { if (!M.solo) return; const s = M.solo; if (s.me && s.p.team !== M.user) { call('Breakaway against you', 1.1); return; } /* the friend's: he has the camera, his shot meets our goalie by himself */ melt(); brk = { s, u: brk && brk.s.me === s.me ? brk.u : 0, hold: 0 }; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, brk.u); const me = s.me ? 0 : 1; tips(me); call(me ? 'Breakaway, you\u2019re in goal' : 'Breakaway', 1.1); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel'); }
-  else if (brk && brk.s.over && !brk.hold) { brk.hold = { goal: 99, save: 0.4, poke: 0.4, shot: 0.7 }[e.why] || 0.05; $('tip').replaceChildren(); }
+  else if (brk && brk.s.over && !brk.hold) { brk.hold = { goal: cheers(e) ? RISE : 99, save: 0.4, poke: 0.4, shot: 0.7 }[e.why] || 0.05; $('tip').replaceChildren(); }
 }
 function up() { if (!brk) return; brk = null; $('tip').replaceChildren(); document.body.classList.toggle('duel', !!duel); if (!M.free) $('call').classList.remove('away'); /* the word of a penalty shot is still up there */ }
 function dive(dt) { // the camera on its way down, down there, or on its way back
@@ -126,7 +126,7 @@ function shootout(base, g, old) {
 function tie(m) { if (M !== m || duel) return; if (mode === 'paused') { setTimeout(() => tie(m), 400); return; } if (mode === 'play') shootout(m); }
 function turn() { // the next man is at centre ice
   const me = M.side === M.user ? 0 : 1; call(me ? 'You\u2019re in goal' : 'You shoot', 1.3); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); tips(me); named(M.solo.p.a, !!me); cls('who', 'off', false);
-  duel.how = ''; duel.seen = false; n = 0; struck = null; cut(); view.lamp = [0, 0]; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(M.solo, 0, true); fade = 1; marks();
+  duel.how = ''; duel.seen = false; duel.u = 1; n = 0; struck = null; cut(); view.lamp = [0, 0]; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(M.solo, 0, true); fade = 1; marks();
 }
 function marks() {
   const n = Math.max(M.rounds, ...M.marks.map(L => L.length), M.marks[0].length === M.marks[1].length && M.win < 0 && !M.all ? M.marks[0].length + 1 : 0);
@@ -139,7 +139,7 @@ function duelFrame(dt) {
     sound.frame(M, dt); hudClock(); knob(); net.frame(M, dt, true); if (callT > 0 && (callT -= dt) <= 0) $('call').classList.remove('on'); if (goalT > 0 && (goalT -= dt) <= 0) $('goal').classList.remove('on');
     if ((M.res === 'goal' && M.phT > 1.8 || M.res === 'save' && M.phT > 1.2) && opts.rep && clip && !duel.seen) { duel.seen = true; replay(clip); return; } if (M.phase === 'after' && M.phT > (M.res === 'goal' ? 3 : 2.2)) { after(); if (!duel) return; } // decided, and back in the game it was for
   }
-  cam.follow(M.solo, dt); cam.frame(M, M.solo, dt, acc);
+  if (M.res === 'goal' && M.solo.me && view.rejoice) { view.camera(M, dt, true); if (M.phT > RISE) duel.u = Math.max(0, duel.u - dt / BACK); } cam.follow(M.solo, dt, false, duel.u); cam.frame(M, M.solo, dt, acc);
 }
 function said(e) { if (duel.base && game && game.career) climber.stands(duel.base, M); if (duel.base && third()) M.win < 0 ? hold() : host().over(game, ...duel.base.teams.map((T, i) => T.score + (M.win === i ? 1 : 0)), game.night ? 2 : 1); if (e.res === 'goal') $('call').classList.remove('on'); /* the banner says it */ else call({ save: duel.how, ...ENDS }[e.res], 2.4); $('tip').replaceChildren(); marks(); reach(M.all && HockeyShootout.winner(M.marks, M.rounds) === 0); }
 function after() {
@@ -279,7 +279,7 @@ function scorers(g) {
 }
 // A goal is on its banner until s seconds are over: the net with the goalie it beat, as he was at that moment. Only 3D can draw him; in the classic look and with nobody in it the net is empty
 function banner(e, s) {
-  const el = $('goal'), T = M.teams[1 - e.team], S = view.scene, cv = $('beat'); cv.width = cv.height = 0; el.classList.toggle('away', e.team === 1); scorers(e.g); if (S && !e.g.en) S.beaten(M, T.g, -T.dir, cv); el.classList.add('on'); goalT = s;
+  const el = $('goal'), T = M.teams[1 - e.team], S = view.scene, cv = $('beat'); cv.width = cv.height = 0; el.classList.toggle('away', e.team === 1); scorers(e.g); if (S && !e.g.en) S.beaten(M, T.g, -T.dir, cv); el.classList.add('on'); goalT = s; view.foot = e.team ? 0 : el.offsetHeight;
 }
 const WHY = { penalty: '', offside: 'Offside', icing: 'Icing', save: 'Save', cover: 'Covered' };
 function events() {
@@ -402,7 +402,7 @@ function finish() {
 
 function frame(t) {
   requestAnimationFrame(frame); const dt = Math.max(0, Math.min(0.05, (t - last) / 1000 || 0)); last = t; friend.frame();
-  if (mode === 'paused') { if (duel) { cam.follow(M.solo, 0); cam.frame(M, M.solo, 0, 0); } else if (brk) { cam.follow(brk.s, 0, false, brk.u); cam.frame(M, brk.s, 0, 0); } else if (aiming()) aimFrame(0); else view.draw(M, 0, 0, false); return; }
+  if (mode === 'paused') { if (duel) { cam.follow(M.solo, 0, false, duel.u); cam.frame(M, M.solo, 0, 0); } else if (brk) { cam.follow(brk.s, 0, false, brk.u); cam.frame(M, brk.s, 0, 0); } else if (aiming()) aimFrame(0); else view.draw(M, 0, 0, false); return; }
   if (mode === 'replay') { replayFrame(dt); veil(dt); return; }
   if (mode === 'intro') { introFrame(dt); return; }
   if (mode === 'rest') { view.draw(M, 0, 0, false); sound.frame(M, dt); return; } // between periods: the match stands still, the house murmurs on
@@ -414,7 +414,7 @@ function frame(t) {
   if (mode !== 'menu') { hud(); sound.frame(M, dt); faceoff.frame(M, dt); } net.frame(M, dt, mode === 'play' && !faceoff.on);
   if (wavT > 0) wavT -= dt; if (hitT > 0) hitT -= dt;
   if (callT > 0 && (callT -= dt) <= 0) { if (later) call(later, 2.2); else $('call').classList.remove('on'); } if (goalT > 0 && (goalT -= dt) <= 0) $('goal').classList.remove('on');
-  if (aiming()) aimFrame(dt); else { view.camera(M, dt); if (brk) dive(dt); else view.draw(M, dt, acc, mode === 'play'); } melting(dt);
+  if (aiming()) aimFrame(dt); else { view.camera(M, dt, !!brk && brk.s.over && cheers({ why: M.why, me: brk.s.me })); if (brk) dive(dt); else view.draw(M, dt, acc, mode === 'play'); } melting(dt);
   veil(dt);
   // the window comes when everything else has had its turn: the horn, a last replay or save, the way up from a breakaway, and whatever fades
   if (inter && !inter.up && mode === 'play' && !gem && repT <= 0 && !brk && fade <= 0 && !(ghost && ghost.a > 0) && (inter.wait -= dt) <= 0) interval();
@@ -568,7 +568,7 @@ const fine = () => { if (opts.gfx) store.set('tries', 0); }; addEventListener('p
 document.addEventListener('visibilitychange', () => { if (!document.hidden && friend.pair) friend.pair.wake(); if (document.hidden) { fine(); hold(); } if (document.hidden) introduced(); if (document.hidden && (mode === 'play' || mode === 'duel')) pause(); if (sound.ctx) document.hidden ? sound.ctx.suspend() : sound.ctx.resume(); });
 
 // Three starts that came to nothing: classic for a week, then one more try, and another week if that comes to nothing as well
-{ const now = Date.now(); if (opts.gfx && +store.get('tries', 0) > 2) { store.set('tries', 2); store.set('no3d', now); } const ago = now - store.get('no3d', 0), stuck = opts.gfx && ago >= 0 && ago < WEEK; if (stuck) plain(STUCK); looks(opts.gfx); } for (const f of faces) f(); view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); const low = document.querySelector(LOW); if (low && mode === 'menu') view.padB = low.offsetHeight; /* turned round, it is as high as something else */ if (aiming()) view.padT = above(); room(); if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
+{ const now = Date.now(); if (opts.gfx && +store.get('tries', 0) > 2) { store.set('tries', 2); store.set('no3d', now); } const ago = now - store.get('no3d', 0), stuck = opts.gfx && ago >= 0 && ago < WEEK; if (stuck) plain(STUCK); looks(opts.gfx); } for (const f of faces) f(); view.padT = view.padB = 6; const size = () => { if (innerWidth && innerHeight) { view.resize(); const low = document.querySelector(LOW); if (low && mode === 'menu') view.padB = low.offsetHeight; /* turned round, it is as high as something else */ if (aiming()) view.padT = above(); room(); if (view.foot) view.foot = $('goal').offsetHeight; if (M) view.camera(M, 0, true); } }; addEventListener('resize', size); size();
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 20px "Sofia Sans Extra Condensed"')]).then(() => { HockeyAds.forget(); for (const m of made) if (m) { m.view.sprites = {}; m.view.paintIce(); } }).catch(() => { });
 menu(); friend.begin(); requestAnimationFrame(frame);
 window.__k = { onward, introduced, get intro() { return intro; }, faceoff, net, friend, past, book, screen,  get M() { return M; }, get view() { return view; }, get side() { return side; }, get cam() { return cam; }, looks, get mode() { return mode; }, play, sound, office, openOffice, climber, openCareer, reel, openReel, night, openNight, logos, front, get rep() { return rep; }, get clips() { return clips; }, get review() { return review; }, get tape() { return tape; }, opts, shootout, get brk() { return brk; }, get duel() { return duel; } };

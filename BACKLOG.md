@@ -125,6 +125,11 @@ Where a "done when" below says that no simple habit does better in `test/tricks.
    - **How defencemen meet a rush:** 18 and 10. Large enough for a round.
    - **Alone with the goalie:** 19 (a penalty shot in every game). 2 is done.
    - **What the camera shows:** 4 (the goal nobody sees), 17 (held sideways), and the black part of the screen as a replay begins (under "To be checked"). Nothing in the play changes.
+     - Plan of round 103 (goes when it is done). In this order, all in `js/3d/` and the banner in `index.html`:
+       1. Sideways: the camera nearer and lower, tried on many settings over the same games: 88 ft away instead of 112, 12 degrees flatter, the puck a little higher in the picture. Passes to somebody unseen by `pan.js` for both shapes, taps by `play3d.js`.
+       2. The goal: the banner low and at the bottom, after a goal of one's own; meanwhile the view glides in on the scorer (`rejoice()`), and on a breakaway and in the shootout the camera on the ice goes up to there instead of staying. Their goals stay as they are. `goalseen.js` measures it, with breakaways and the shootout added to it.
+       3. Black: a kept measure of how much of a replay is plain black, then what the TV camera sees beyond the hall is filled: stand and people on its own side, an upper tier and a roof.
+       - Not known yet: whether the scorer's back is all one sees, as he skates to the corner; what an upper tier costs a frame; whether the rinks of the career need the same.
    - **Somebody to pass to ahead of the puck:** 16 (the pass that takes the puck out again) and what is left of 9.
    - **The whistle and the horn:** 14 (the goalie stays in on a delayed penalty) and 15 (nobody hears the horn coming). Both show in `test/clock.js`.
    - **How hard the man with the puck is pressed:** what is left of 13, and the computer hitting nearly twice as often as the person's men (under "To be checked").
