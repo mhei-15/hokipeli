@@ -353,7 +353,7 @@ function introduce(T) {
 function flash(photo) { if (!intro || intro.lit) return; intro.lit = performance.now(); $('iphoto').hidden = !photo; $('ishirts').hidden = photo; $('intro').classList.add('lit'); for (const t of [0, 150, 420]) setTimeout(() => { if (intro) sound.play('press', 0.3, 0, 2.2, 0.15); }, t); }
 function introFrame(dt) {
   if (intro.both) { bothFrame(dt); return; } const now = performance.now(), I = intro; sound.frame(M, dt); const S = view.scene, wait = S && !S.ready; if (!I.asked || wait) view.draw(M, 0, 0, false); /* that is what makes the players of 3D, a step a frame. No longer than needed, or the first picture of the game would take away that of the photographer */
-  if (!I.asked && !(wait && now - I.at < LATE)) { I.asked = true; I.since = now; let ok = false; try { ok = !!S && S.photo(M, I.T, I.rows, $('iphoto'), $('iphoto').parentNode.clientWidth, () => { if (intro === I) flash(true); }); } catch (e) { setTimeout(() => { throw e; }); } if (!ok) I.none = true; }
+  if (!I.asked && !(wait && now - I.at < LATE)) { I.asked = true; let ok = false; try { ok = !!S && S.photo(M, I.T, I.rows, $('iphoto'), $('iphoto').parentNode.clientWidth, () => { if (intro === I) flash(true); }); } catch (e) { setTimeout(() => { throw e; }); } if (!ok) I.none = true; I.since = performance.now(); /* not from before this frame, which may have made a whole model of the players as well */ }
   if (!I.lit && now - (I.none ? I.at : I.since) > (I.none ? 500 : LATE)) flash(false); if (I.lit && now - I.lit > SEEN) introduced();
 }
 function introduced() { if (mode !== 'intro') return; closed(); view.crew = null; mode = 'play'; acc = 0; last = performance.now(); view.camera(M, 0, true); fade = 1; }
