@@ -2,18 +2,18 @@
 // boards, and nobody along the way can stop it; a rebound or a blocked shot can go the same way. How often does it leave the zone, and how often does it slide on into the shooters' own end,
 // the length of the rink?
 // node test/wide.js <games> <first seed> [level|ai]. ai: two computers, both counted. With a level an ordinary person's bot (the one of test/balance.js) is team 0, and the two teams are counted apart.
-// Missed: no save, goal, block, tip or deflection follows the shot within 1.5 s. Saved and blocked: the first of those that does (a deflection counts as blocked); a puck the goalie holds is his,
-// and counts as that. Goals, tipped shots and shots at an empty net are left out.
+// Missed: no save, goal, block or tip follows the shot within 1.5 s, and nobody knocks it down before it is past the goal line. Saved and blocked: the first of those that does (knocked down
+// short of the goal line counts as blocked; behind it, off the boards, it is still a shot that missed); a puck the goalie holds is his, and counts as that. Goals, tipped shots and shots at an
+// empty net are left out. Every game has the person's dice of its own, so SHOW's seed finds a game again: node test/wide.js 1 <that seed> <level>
 // "Out": over the blue line of the zone it was shot in before anybody has it.
 // RAW=1 in front and node test/wide.js sum <files> add up runs made side by side. SHOW=1: each one that went into the shooters' own end, with seed and time. GAME=<folder>: another copy of the game. It only measures
 'use strict';
 const path = require('path'), GAME = path.resolve(process.env.GAME || path.join(__dirname, '..')); for (const f of ['engine', 'spots', 'ai', 'teams', 'solo']) require(path.join(GAME, 'js', f + '.js'));
-const H = Hockey, AI = HockeyAI, hyp = Math.hypot, N = +process.argv[2] || 10, S0 = +process.argv[3] || 1, L = process.argv[4] || 'ai', TWO = L === 'ai', NAME = { wide: 'missed', save: 'saved', block: 'blocked', deflect: 'blocked' }; let R = {}, A = {};
+const H = Hockey, AI = HockeyAI, hyp = Math.hypot, dice = s => () => (s = (s * 16807) % 2147483647) / 2147483647 /* the person's own dice, anew for each game, so that a seed names a game */, N = +process.argv[2] || 10, S0 = +process.argv[3] || 1, L = process.argv[4] || 'ai', TWO = L === 'ai', NAME = { wide: 'missed', save: 'saved', block: 'blocked', deflect: 'blocked' }; let R = {}, A = {};
 const add = (k, v = 1) => R[k] = (R[k] || 0) + v, put = (k, v) => (A[k] = A[k] || []).push(Math.round(v * 10) / 10);
 if (process.argv[2] === 'sum') { for (const f of process.argv.slice(3)) { const z = JSON.parse(require('fs').readFileSync(f, 'utf8').trim().split('\n').pop()); for (const k in z.R) add(k, z.R[k]); for (const k in z.A) A[k] = (A[k] || []).concat(z.A[k]); } show(); process.exit(); }
-let sd = S0 * 7919; const r = () => { sd = (sd * 1103515245 + 12345) % 2147483648; return sd / 2147483648; };
 for (let g = 0; g < N; g++) {
-  const seed = S0 + g, M = new H.Match({ teams: HockeyTeams, seed, user: TWO ? -1 : 0, level: TWO ? undefined : +L, solos: !TWO, auto: true }), T = M.teams[0]; let who = null, nx = 0, so = null, at = 0, S = null; add('games');
+  const seed = S0 + g, r = dice(seed * 7919), M = new H.Match({ teams: HockeyTeams, seed, user: TWO ? -1 : 0, level: TWO ? undefined : +L, solos: !TWO, auto: true }), T = M.teams[0]; let who = null, nx = 0, so = null, at = 0, S = null; add('games');
   // S: the shot that is on its way, or the puck it has left behind, until somebody has it or play stops
   const close = (how, c) => {
     const s = S; S = null; if (!s || !NAME[s.what]) return; const k = (TWO ? '' : s.team ? 'computer: ' : 'person: ') + NAME[s.what] + ': ';
@@ -25,7 +25,7 @@ for (let g = 0; g < N; g++) {
     M.step(1 / 120); const pk = M.puck, c = pk.c;
     for (const e of M.ev) {
       if (e.k === 'shot' && e.p && !M.solo && !M.phase) { if (S) close('another shot'); const p = e.p; S = { t: M.t, team: p.team, dir: p.T.dir, what: M.teams[1 - p.team].out ? 'empty' : 'wide', out: false, far: false, d: hyp(p.x, 89 * p.T.dir - p.y) }; add((TWO ? '' : p.team ? 'computer: ' : 'person: ') + 'shots'); }
-      else if (S && S.what === 'wide' && M.t - S.t < 1.5 && (e.k === 'save' || e.k === 'goal' || e.k === 'block' || e.k === 'tip' || e.k === 'deflect')) { S.what = e.k; if (e.k === 'goal') S = null; }
+      else if (S && S.what === 'wide' && M.t - S.t < 1.5 && (e.k === 'save' || e.k === 'goal' || e.k === 'block' || e.k === 'tip' || e.k === 'deflect' && e.y * S.dir < 89)) { S.what = e.k; if (e.k === 'goal') S = null; }
       else if (S && e.k === 'whistle') close(e.why || 'a whistle');
     }
     M.ev.length = 0;
