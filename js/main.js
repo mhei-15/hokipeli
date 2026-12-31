@@ -148,7 +148,7 @@ function after() {
   goalT = 0; $('goal').classList.remove('on');
   if (M.win < 0) past.edge(M); if (M.another()) { for (const e of M.ev) view.event(e, M); M.ev.length = 0; turn(); return; }
   if (!duel.base) { shotsOver(); return; }
-  sound.quiet(); $('call').classList.remove('on', 'away'); const g = duel.base, so = M.teams.map(T => T.score); g.teams[M.win].score++; g.so = so; M = g; duel = null; shown = {}; view.rigs.clear(); view.feet.clear(); view.crew = null; view.camera(M, 0, true); mode = 'play'; hudClock(); finish();
+  $('call').classList.remove('on', 'away'); const g = duel.base, so = M.teams.map(T => T.score); g.teams[M.win].score++; g.so = so; M = g; duel = null; shown = {}; view.rigs.clear(); view.feet.clear(); view.crew = null; view.camera(M, 0, true); mode = 'play'; hudClock(); finish();
 }
 // ---------- goal replays ----------
 // While you play, a copy of the match is kept every half second with the taps that followed. After a goal the latest useful copy is played out
@@ -503,7 +503,7 @@ function play(user, men, pair, of) { sound.start(); duel = null; mode = 'play'; 
 function pause() {
   introduced(); /* whatever stops the game, lost graphics too: or they would lie over the ice for good */
   if (mode === 'play' && M.state === 'over' && M.teams[0].score !== M.teams[1].score) { finish(); return; } // the game is over already: there is nothing to pause, only the result to see. A level one goes on to its shootout
-  $('quit').textContent = game ? game.career ? game.drill ? 'Leave practice' : climber.decided ? 'Leave' : 'Give up, game is lost' : game.reel ? 'Leave, finish it later' : 'Leave, game won\u2019t count' : 'Quit to menu'; $('brk').parentElement.hidden = !!duo(); /* breakaways are always on against a friend */ if (duo()) { $('quit').textContent = 'Leave the game'; duo().hold(true); } { const c = game && game.career, m = duel ? duel.base : M; $('task').hidden = !c; $('task').innerHTML = c ? game.drill ? climber.goal() : climber.aim(m) : ''; if (!$('task').innerHTML) $('task').hidden = true; } hold(); mode = 'paused'; sound.quiet(); screen('paused');
+  $('quit').textContent = game ? game.career ? game.drill ? 'Leave practice' : climber.decided ? 'Leave' : 'Give up, game is lost' : game.reel ? 'Leave, finish it later' : 'Leave, game won\u2019t count' : 'Quit to menu'; $('brk').parentElement.hidden = !!duo(); /* breakaways are always on against a friend */ if (duo()) { $('quit').textContent = 'Leave the game'; duo().hold(true); } { const c = game && game.career, m = duel ? duel.base : M; $('task').hidden = !c; $('task').innerHTML = c ? game.drill ? climber.goal() : climber.aim(m) : ''; if (!$('task').innerHTML) $('task').hidden = true; } hold(); mode = 'paused'; sound.quiet(true); screen('paused');
 }
 function resume() { if (duo()) duo().hold(false); if (inter) inter.at = performance.now(); mode = duel ? 'duel' : inter && inter.up && !friends() ? 'rest' : 'play'; if (sound.ctx) sound.ctx.resume(); screen(null); last = performance.now(); }
 // ---------- notes from the pause screen (notes.js) ----------

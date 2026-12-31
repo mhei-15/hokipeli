@@ -193,11 +193,12 @@ class Sound {
     const sr = c.sampleRate, nb = c.createBuffer(2, sr * 5, sr); for (let k = 0; k < 2; k++) { const d = nb.getChannelData(k); let a = 0, s = 0; for (let i = 0; i < d.length; i++) { a += ((Math.random() * 2 - 1) - a) * 0.12; if (i % 900 === 0) s = Math.random(); d[i] = a * (0.75 + s * 0.5); } for (let i = 0; i < 4000; i++) { const q = i / 4000; d[d.length - 4000 + i] = d[d.length - 4000 + i] * (1 - q) + d[i] * q; } }
     this.crowd = this.loop('crowd', nb, 480, 0.5); this.roar = this.loop('crowd', nb, 1050, 0.7);
   }
-  quiet() { const c = this.ctx; if (this.few) for (const s of this.few.splice(0)) try { s.stop(); } catch (e) { } if (!c) return; const t = c.currentTime; for (const l of [this.crowd, this.roar, this.bed]) if (l) l.g.gain.setTargetAtTime(0, t, 0.08); for (const o of this.calls.splice(0)) { o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, 0.08); o.s.stop(t + 0.6); } }
+  // back: it goes on in a moment, as after a pause, and with it whatever the crowd was at
+  quiet(back) { const c = this.ctx; if (this.few) for (const s of this.few.splice(0)) try { s.stop(); } catch (e) { } if (!c) return; const t = c.currentTime; for (const l of [this.crowd, this.roar, this.bed]) if (l) l.g.gain.setTargetAtTime(0, t, 0.08); if (back) { if (this.shout) this.shout.gain.setTargetAtTime(0, t, 0.08); return; } for (const o of this.calls.splice(0)) { o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, 0.08); o.s.stop(t + 0.6); } }
   set(on) { this.on = on; if (this.ctx) this.out.gain.setTargetAtTime(on ? 0.95 : 0, this.ctx.currentTime, 0.03); }
   play(k, vol, x, rate, wet, delay, far) { if (this.ctx) return this.put(OF[k] || 'rest', this.b[k] || this.b[LIKE[k]], k, vol, x, rate, wet, delay, far); }
   // on a screen, such as something new out of its box in the shop: near, and not from the rink
-  close(k, vol, rate) { if (this.ctx) return this.put('page', this.b[k], k, vol, 0, rate, 0.15); }
+  close(k, vol, rate) { if (this.ctx) return this.put('page', this.b[k] || this.b[LIKE[k]], k, vol, 0, rate, 0.15); }
   // one of the takes L onto the line of its kind, never the same one twice in a row
   put(kind, L, k, vol, x, rate, wet, delay, far) {
     const c = this.ctx; if (!c || !this.on || !L || vol < 0.012) return; const s = c.createBufferSource(), n = L.length, l = this.line[kind]; let i = Math.floor(Math.random() * n); if (n > 1 && i === this.was[k]) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; this.was[k] = i; s.buffer = L[i]; vol *= L.gain || 1; if (L.wet) wet *= L.wet;
@@ -263,7 +264,7 @@ class Sound {
       case 'save': this.play('pad', e.how === 'glove' ? 1 : 0.95, e.x, { glove: 1.75, blocker: 1.5, stick: 1.35, chest: 0.72 }[e.how] || 1, 0.5); this.mood = Math.min(1, this.mood + 0.35); break;
       case 'pad': case 'block': this.play('pad', Math.min(0.8, 0.25 + v / 160), e.x, 1.1, 0.4); break;
       case 'rim': this.play('pad', Math.min(0.7, 0.2 + v / 140), e.x, 1.15, 0.4); if (!e.stop) this.play('boards', Math.min(0.5, v / 130), e.x, 1.1, 0.6, 0.05); break; // his skate against the boards, and the puck into them
-      case 'post': this.play('post', Math.max(0.12, Math.min(1.4, v / 100)), e.x, 1, 0.8); if (e.in) { this.mood = 0; this.held = 0.4; } else if (v > 50) this.mood = 1; break; // the harder, the louder. Off the iron and in, the house holds its breath: first the ping, then the crowd, then the horn
+      case 'post': this.play('post', Math.max(0.12, Math.min(1.4, v / 100)), e.x, 1, 0.8); if (e.in) { if (!slow) { this.mood = 0; this.held = 0.4; } /* in a replay it is over the goal already, and a roar would break off and come back */ } else if (v > 50) this.mood = 1; break; // the harder, the louder. Off the iron and in, the house holds its breath: first the ping, then the crowd, then the horn
       case 'net': this.play('net', 0.3, e.x, 1, 0.2); this.play('thud', 0.22, e.x, 1.6, 0.2); break;
       case 'poke': case 'deflect': case 'steal': case 'tip': case 'battle': this.play('knock', Math.min(0.6, 0.22 + v / 160), e.x, 1, 0.3); break;
       case 'down': this.play('fall', 0.5, e.x, 0.8, 0.4); break;
