@@ -24,12 +24,12 @@ for (let g = 0; g < N; g++) {
   while (M.state !== 'over' && M.period < 4) {
     M.step(1 / 120); const pk = M.puck, c = pk.c;
     for (const e of M.ev) {
-      if (e.k === 'shot' && e.p && !M.solo && !M.phase) { if (S) close('another shot'); const p = e.p; S = { t: M.t, team: p.team, dir: p.T.dir, what: M.teams[1 - p.team].out ? 'empty' : 'wide', out: false, far: false, d: hyp(p.x, 89 * p.T.dir - p.y) }; add((TWO ? '' : p.team ? 'computer: ' : 'person: ') + 'shots'); }
-      else if (S && S.what === 'wide' && M.t - S.t < 1.5 && (e.k === 'save' || e.k === 'goal' || e.k === 'block' || e.k === 'tip' || e.k === 'deflect' && e.y * S.dir < 89)) { S.what = e.k; if (e.k === 'goal') S = null; }
+      if (e.k === 'shot' && e.p && !M.solo && !M.phase) { if (S) close('another shot'); const p = e.p; S = { t: M.t, team: p.team, dir: p.T.dir, what: M.teams[1 - p.team].out ? 'empty' : 'wide', out: false, far: false, past: false, d: hyp(p.x, 89 * p.T.dir - p.y) }; add((TWO ? '' : p.team ? 'computer: ' : 'person: ') + 'shots'); }
+      else if (S && S.what === 'wide' && M.t - S.t < 1.5 && (e.k === 'save' || e.k === 'goal' || e.k === 'block' || e.k === 'tip' || e.k === 'deflect' && !S.past)) { S.what = e.k; if (e.k === 'goal') S = null; }
       else if (S && e.k === 'whistle') close(e.why || 'a whistle');
     }
     M.ev.length = 0;
-    if (S) { if (M.state !== 'play') close('a whistle'); else if (c) close('', c); else { const y = pk.y * S.dir; if (y < 25) S.out = true; if (y < -25) S.far = true; } }
+    if (S) { if (M.state !== 'play') close('a whistle'); else if (c) close('', c); else { const y = pk.y * S.dir; if (y >= 89) S.past = true; if (y < 25) S.out = true; if (y < -25) S.far = true; } }
     if (TWO) continue; const z = M.solo; // the ordinary person of balance.js
     if (z) { if (z.me) { if (so !== z) { so = z; at = 15 + r() * 9; } if (89 - z.p.y < at && !z.aim) M.tapShoot(0, 0, true), M.swipe(r() < .5 ? -1 : 1, r() < .5 ? -1 : 1); } else if (z.cue && !z.did && (z.did = 1)) M.stop(z.cue.x + (r() - .5) * 1.4, z.cue.z + (r() - .5) * 1.1); continue; }
     if (M.state !== 'play') { who = null; continue; } if (!c || c.team || c.wind > 0) { if (!c || c.team) who = null; continue; }
