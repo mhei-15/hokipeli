@@ -6,7 +6,7 @@ The owner picks the sounds of the game by ear here, before anything in the game 
 - `node data/sounds/listen/build.js <folder>` puts it together, with the game's own files as they are now. Then `publish_files` to that slug with the live `base_version`. The first time after a change to the engine it looks for a new stretch, which takes half a minute, and writes its game into `seed.txt`.
 - `sets.js` is the list of what can be chosen. To add clips, a film of the owner's for one: put `<name>0.mp3`, `<name>1.mp3` and so on into `clips/`, and a line into `sets.js`.
 - `mix.js` is `js/audio.js` with a line for each kind. When something is picked, how it is played is there to be taken over: `hands()` for the taps, `push()` for the strides, `house_()` and `frame()` for the crowd, `VIEWS` for TV or ice, and the `loud` and `wet` of each way in `sets.js`.
-- Every way is as loud as today's of its kind (`node test/listen.js levels`), as the louder of two always sounds better. `node test/listen.js wav=<folder>` writes everything as files.
+- The loudest moment of every way is as loud to the ear as today's of its kind, give or take 2.5 dB (`node test/listen.js levels`; `gain` in `sets.js`), as the louder of two always sounds better. `node test/listen.js wav=<folder>` writes everything as files.
 
 ## Where the clips come from
 
@@ -20,7 +20,7 @@ All in the public domain (Public Domain Mark), radio aporee on archive.org, fetc
 | [aporee_59425_68263](https://archive.org/details/aporee_59425_68263) | The same, the last ten minutes of the final | `oohlast` |
 | [aporee_59425_68196](https://archive.org/details/aporee_59425_68196) | The same, a warm-up: some 350 sharp hits | `shotwarm` |
 | [aporee_70980_82774](https://archive.org/details/aporee_70980_82774) | A game in a small rink, Alytus | `passaly`, `shotaly`, `boardaly`, `boardlow`, `hitaly`, `stridealy`, `stopaly` |
-| [aporee_69827_81305](https://archive.org/details/aporee_69827_81305) | A practice in Fukuoka, very quiet, some 380 hits | `tapfuk`, `passfuk` |
+| [aporee_69827_81305](https://archive.org/details/aporee_69827_81305) | A practice in Fukuoka, very quiet, some 380 hits. Its page says that football was being practised there as well, so a hit may be a ball | `tapfuk`, `passfuk` |
 | [aporee_74711_87416](https://archive.org/details/aporee_74711_87416) | A small rink with people in it, Daugavpils | `bedsmall`, `oohsmall`, `roarsmall` |
 | [aporee_65229_75327](https://archive.org/details/aporee_65229_75327) | The practice in East York the game already uses | `posteast` |
 

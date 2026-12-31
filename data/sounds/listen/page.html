@@ -30,20 +30,20 @@ section{padding:16px 0 14px;border-bottom:3px solid var(--groove)}header{padding
 .say{min-height:2.9em;padding:8px 2px 6px;color:var(--soft)}
 .r{display:flex;gap:8px;flex-wrap:wrap}.r button{border-radius:7px;padding:0 16px 2px;font:700 21px/1 var(--big);background:#fff;border:2px solid var(--ink)}.r .on{background:var(--red);border-color:var(--red);color:#fff}
 textarea{display:block;width:100%;min-height:88px;margin-top:8px;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:#fff;font-size:16px;resize:vertical}
-#kept{margin-top:14px;color:var(--soft);min-height:1.5em}#foot{margin-top:18px;font-size:14px;color:var(--soft);max-width:70ch}#foot a{color:var(--blue)}
+#woe{padding:0 16px 10px;max-width:760px;margin:auto;color:var(--kick);font-weight:600}#kept{margin-top:14px;color:var(--soft);min-height:1.5em}#foot{margin-top:18px;font-size:14px;color:var(--soft);max-width:70ch}#foot a{color:var(--blue)}
 @media(min-width:900px){#box{height:min(46vh,520px)}}@media(max-height:480px){#box{height:44vh}#top{position:static}}
 </style>
 </head>
 <body>
 <div id="top"><div id="box"><canvas id="ice3d" aria-hidden="true"></canvas><canvas id="rink" aria-label="A stretch of a game, seen from above"></canvas><div id="wait"><p>Building the players</p><i><b id="part"></b></i></div></div>
 <i id="line"><b id="at"></b></i>
-<div id="run"><button id="go" disabled>Play</button><div class="seg" id="old" role="group" aria-label="Which sounds"><button data-v="0" aria-pressed="true">My choice</button><button data-v="1" aria-pressed="false">Today’s game</button></div></div></div>
+<div id="run"><button id="go" disabled>Play</button><div class="seg" id="old" role="group" aria-label="Which sounds"><button data-v="0" aria-pressed="true">My choice</button><button data-v="1" aria-pressed="false">Today’s game</button></div></div><p id="woe" role="alert" hidden></p></div>
 <main>
 <header><h1>Pick the sounds</h1><p>Switch while it plays, then pick the best of each kind. Turn the phone’s silent switch off.</p></header>
 <div id="kinds"></div>
 <section><h2>Anything else?</h2><textarea id="note" aria-label="Anything else about the sounds" placeholder="Such as: B, but quieter"></textarea></section>
 <p id="kept" role="status"></p>
-<p id="foot">Saves, whistle and horn stay as they are: no recording of them has been found. The new sounds are cut from field recordings in the public domain, on archive.org: <a href="https://archive.org/details/aporee_59425_68193">high school hockey in an NHL arena</a>, <a href="https://archive.org/details/aporee_70980_82774">a game in Alytus</a>, <a href="https://archive.org/details/aporee_69827_81305">a practice in Fukuoka</a>, <a href="https://archive.org/details/aporee_74711_87416">a rink in Daugavpils</a> and <a href="https://archive.org/details/aporee_65229_75327">a practice in East York</a>.</p>
+<p id="foot">Saves, whistle and horn stay as they are: no recording of them has been found. The new sounds are cut from field recordings in the public domain, on archive.org: high school hockey in an NHL arena (<a href="https://archive.org/details/aporee_59425_68193">1</a>, <a href="https://archive.org/details/aporee_59425_68194">2</a>, <a href="https://archive.org/details/aporee_59425_68196">3</a>, <a href="https://archive.org/details/aporee_59425_68262">4</a>, <a href="https://archive.org/details/aporee_59425_68263">5</a>), <a href="https://archive.org/details/aporee_70980_82774">a game in Alytus</a>, <a href="https://archive.org/details/aporee_69827_81305">a practice in Fukuoka</a>, <a href="https://archive.org/details/aporee_74711_87416">a rink in Daugavpils</a> and <a href="https://archive.org/details/aporee_65229_75327">a practice in East York</a>.</p>
 </main>
 <!-- what the 3D picture of the game looks for on its page and has no use for here -->
 <div hidden><i id="office" hidden></i><i id="career" hidden></i><i id="reel" hidden></i><i id="logos" hidden></i><i id="pick" hidden></i><button id="pause" hidden></button><div id="look" hidden></div><button id="look-b"></button><button id="look-0"></button><button id="copy"></button><textarea id="text"></textarea><input id="angle" type="range" min="30" max="80"><input id="wide" type="range" min="50" max="100"><i id="angle-v"></i><i id="wide-v"></i><i id="rate"></i></div>

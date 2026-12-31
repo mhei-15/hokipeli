@@ -16,6 +16,7 @@ const VIEWS = {
   ice: { name: 'At the ice', wet: 0.5, wide: 1.4, on: { crowd: 0.5, stick: 1.7, skate: 1.7, pass: 1.25, shot: 1.15, boards: 1.15, hit: 1.2 }, to: { crowd: 1700 } }
 };
 
+let dice = 1 + Math.floor(Date.now() % 1e9); const D = () => (dice = dice * 16807 % 2147483647) / 2147483647; // for what the game does not do: with every kind on today's way its own dice fall as they do in the game
 const LEVEL = 0.42; // the recorded crowds, as loud as today's: the louder one of two always sounds better, whatever it is
 
 class Mix extends root.HockeySound {
@@ -67,7 +68,7 @@ class Mix extends root.HockeySound {
   }
   // as play() in js/audio.js, but onto the line of its kind
   put(kind, L, name, vol, x, rate, wet, delay, far) {
-    const c = this.ctx, l = this.line[kind], s = c.createBufferSource(), n = L.length, V = VIEWS[this.old ? 'now' : this.view]; let i = Math.floor(R() * n); if (n > 1 && i === this.was[name]) i = (i + 1 + Math.floor(R() * (n - 1))) % n; this.was[name] = i; s.buffer = L[i]; s.playbackRate.value = (rate || 1) * (0.95 + R() * 0.1);
+    const w = this.at(kind); if (w && w.gain && L !== this.b[name]) vol *= w.gain; const c = this.ctx, l = this.line[kind], s = c.createBufferSource(), n = L.length, V = VIEWS[this.old ? 'now' : this.view]; let i = Math.floor(R() * n); if (n > 1 && i === this.was[name]) i = (i + 1 + Math.floor(R() * (n - 1))) % n; this.was[name] = i; s.buffer = L[i]; s.playbackRate.value = (rate || 1) * (0.95 + R() * 0.1);
     const g = c.createGain(); g.gain.value = vol; let o = g; if (far) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 9000 / (1 + far / 9); s.connect(f); f.connect(g); } else s.connect(g); if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp((x || 0) / 55, -0.75, 0.75) * V.wide; p.pan.value = clamp(p.pan.value, -1, 1); g.connect(p); o = p; }
     o.connect(l.dry); if (wet) { const w = c.createGain(); w.gain.value = wet; o.connect(w); w.connect(l.wet); } s.start(c.currentTime + (delay || 0)); if (s.buffer.duration > 1) this.keep(s, g); if (this.log) this.log.push([c.currentTime, kind, name, vol, x, rate, wet, delay || 0, far, i]); return s;
   }
@@ -92,18 +93,20 @@ class Mix extends root.HockeySound {
     const vol = me ? 0.05 + 0.24 * Math.pow(u, 1.5) : 0.2 * Math.pow(u, 1.5) / (1 + d * d / 90); this.put('skate', L, 'stride', vol * (0.8 + R() * 0.4), e.x + (f ? 3 : -3), (0.86 + v * 0.008) * (f ? 1.05 : 0.95), 0.18, R() * 0.02, me ? 0 : d);
   }
   // ---------- the crowd ----------
-  // It murmurs all the time and has no idea of numbers: what it does it does because something has happened. A save, iron, a big hit, sometimes a shot: a recorded "ooh", not two at once. A goal: a recorded roar
+  // What it does it does because something has happened. A save, iron, a big hit, sometimes a shot: a recorded "ooh", not two at once. A goal: a recorded roar.
+  // Every way does it all the time, heard or not, so that whoever switches after a goal finds each of them where it would be
   house_(e) {
-    const w = this.at('crowd'); if (!w || !this.line) return; const own = this.own['crowd.' + w.id], t = this.ctx.currentTime, call = (L, name, vol, delay, from) => { const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); let i = Math.floor(R() * L.length); if (L.length > 1 && i === this.was[name]) i = (i + 1) % L.length; this.was[name] = i; s.buffer = L[i]; g.gain.value = 0; g.gain.setTargetAtTime(vol * LEVEL, t + delay, 0.09); s.connect(g); g.connect(this.line.crowd.dry); s.start(t + delay, from); this.keep(s, g); if (this.log) this.log.push([t, 'crowd', name, vol, 0, 1, 0, delay, 0, i]); };
-    if (!own.ooh) return; const ooh = { save: 0.8, post: e.in ? 0 : 1, hit: e.big ? 0.8 : 0.2, shot: e.slap ? 0.5 : 0.25 }[e.k] || 0;
-    if (e.k === 'goal') { const iron = e.g && e.g.iron ? 0.4 : 0; own.roar.length > 1 && w.id === 'small' ? own.roar.forEach((b, i) => call([b], 'roar' + i, 0.75, iron + i * 1.1, i ? 0.2 : 0.35)) : call(own.roar, 'roar', 1, iron, 0.3); this.oohT = t + 6; }
-    else if (ooh && t > (this.oohT || 0) && R() < ooh) { this.oohT = t + 2.6; call(own.ooh, 'ooh', (0.3 + 0.35 * ooh) * (0.8 + R() * 0.4), 0.12, 0.5); }
+    if (!this.line) return; const t = this.ctx.currentTime, ooh = { save: 0.8, post: e.in ? 0 : 1, hit: e.big ? 0.8 : 0.2, shot: e.slap ? 0.5 : 0.25 }[e.k] || 0, goal = e.k === 'goal', loud = 0.8 + D() * 0.4; if (!goal && !(ooh && t > (this.oohT || 0) && D() < ooh)) return; this.oohT = t + (goal ? 6 : 2.6);
+    for (const w of SETS.crowd.ways) { const own = this.own['crowd.' + w.id], call = (L, name, vol, delay, from) => { const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); name = w.id + ' ' + name; let i = Math.floor(D() * L.length); if (L.length > 1 && i === this.was[name]) i = (i + 1) % L.length; this.was[name] = i; s.buffer = L[i]; g.gain.value = 0; g.gain.setTargetAtTime(vol * LEVEL * w.gain, t + delay, 0.09); s.connect(g); g.connect(own.gate); s.start(t + delay, from); this.keep(s, g); if (this.log) this.log.push([t, 'crowd', name, vol, 0, 1, 0, delay, 0, i]); };
+      if (!own.ooh || !own.gate) continue;
+      if (goal) { const iron = e.g && e.g.iron ? 0.4 : 0; own.roar.length > 1 && w.id === 'small' ? own.roar.forEach((b, i) => call([b], 'roar' + i, 0.75, iron + i * 1.1, i ? 0.2 : 0.35)) : call(own.roar, 'roar', 1, iron, 0.3); }
+      else call(own.ooh, 'ooh', (0.3 + 0.35 * ooh) * loud, 0.12, 0.5); }
   }
   // the beds, from the same numbers as today’s, those that are not heard too
   frame(M, dt) {
     super.frame(M, dt); if (!this.line) return; const t = this.ctx.currentTime, held = this.held > 0, live = M.state === 'play', k = M.puck.c, loop = (kind, w) => this.own[kind + '.' + w.id].loop; let near = 0; for (const p of M.players) near += p.pushing / (1 + Math.pow(Math.hypot(p.x - M.puck.x, p.y - M.puck.y) / 14, 2));
-    for (const w of SETS.crowd.ways) { const g = loop('crowd', w); if (g) g.gain.setTargetAtTime(LEVEL * (held ? 0.12 : 0.3 * (1 + this.mood * 0.7)), t, held ? 0.05 : 0.5); }
-    for (const w of SETS.skate.ways) { const g = loop('skate', w), hush = w.how === 'hush'; if (g) g.gain.setTargetAtTime(!live ? 0 : hush ? 0.03 + Math.min(0.2, near * 0.07 + (k ? k.pushing * 0.06 : 0)) : 0.012 + near * 0.02, t, hush ? 0.09 : 0.25); }
+    for (const w of SETS.crowd.ways) { const g = loop('crowd', w); if (g) g.gain.setTargetAtTime(LEVEL * w.gain * (held ? 0.12 : 0.3 * (1 + this.mood * 0.7)), t, held ? 0.05 : 0.5); }
+    for (const w of SETS.skate.ways) { const g = loop('skate', w), hush = w.how === 'hush'; if (g) g.gain.setTargetAtTime(!live ? 0 : (w.gain || 1) * (hush ? 0.03 + Math.min(0.2, near * 0.07 + (k ? k.pushing * 0.06 : 0)) : 0.012 + near * 0.02), t, hush ? 0.09 : 0.25); }
   }
 }
 Mix.KINDS = KINDS; Mix.VIEWS = VIEWS;
@@ -115,11 +118,11 @@ const STEP = 1 / 120, SPAN = 60;
 class Tape {
   constructor(d) { this.n = d.n; const M = root.HockeyNotes.thaw(d.from); this.copies = [M.copy()]; this.marks = {}; const mark = (k, i) => (this.marks[k] = this.marks[k] || []).push(i); this.sum = 0;
     for (let i = 1; i <= d.n; i++) { M.step(STEP); for (const e of M.ev) { const k = Tape.what(e); if (k) mark(k, i); } M.ev.length = 0; if (i % SPAN === 0) this.copies.push(M.copy()); } this.end = M.sum(); this.go(0); }
-  static what(e) { return { tap: 'stick', pass: 'pass', catch: 'pass', shot: 'shot', post: 'post', boards: (e.v || 0) > 8 && !e.body && 'boards', rim: 'boards', hit: 'hit', save: 'crowd', goal: 'crowd' }[e.k]; }
+  static what(e) { return { tap: 'stick', pass: 'pass', shot: 'shot', post: 'post', boards: (e.v || 0) > 8 && !e.body && 'boards', rim: 'boards', hit: 'hit', save: 'crowd', goal: 'crowd' }[e.k]; }
   go(i) { i = clamp(i, 0, this.n - 1); const c = Math.floor(i / SPAN); this.M = this.copies[c].copy(); this.i = c * SPAN; while (this.i < i) { this.M.step(STEP); this.M.ev.length = 0; this.i++; } }
   step() { this.M.step(STEP); this.i++; return this.i >= this.n; }
-  // where to begin to hear the next one of a kind: a good second before it, and not one that is just being heard
-  next(k) { const L = this.marks[k] || []; if (!L.length) return null; const at = L.find(m => m > this.i + 30 && m - 130 > this.i - 100) || L[0]; return Math.max(0, at - 130); }
+  // where to begin to hear the next one of a kind: a good second before it. Asked again before that one has come, it is the one after it
+  next(k) { const L = this.marks[k] || []; if (!L.length) return null; const q = this.asked, after = q && q.k === k && this.i <= q.at && this.i >= q.at - 131 ? q.at : this.i + 30, at = L.find(m => m > after) || L[0]; this.asked = { k, at }; return Math.max(0, at - 130); }
 }
 root.HockeyTape = Tape;
 })(window);
