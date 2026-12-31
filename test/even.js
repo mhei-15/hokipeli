@@ -2,18 +2,19 @@
 //   node test/even.js [ref|folder] [games] [first seed] [kind ...]   the same games there (default: origin/main) and here, the whole match compared twice a second, and all that happens in every step
 //   node test/even.js time [ref|folder] [games] [rounds] [bun]       the two take turns at the same games, one at a time: seconds of one core for each. bun: in Safari's engine
 // Kinds: easy, normal, hard: an ordinary person, with breakaways, as many games each as were asked for; and a sixth of that of each of the others: two (people), nobody, haul (whoever is chased is brought
-// down: penalties and penalty shots), odd (faceoffs with a flick, slack teams, a man more all the time), tie (to a shootout), practice (target practice), power (power play practice)
+// down: penalties and penalty shots), odd (faceoffs with a flick, slack teams, a man more all the time), tie (to a shootout), practice (target practice), power (power play practice). First seed: 1 or more
+// Left out: notes, matches turned round for team 1, the line between two phones, a goalie pulled by the person, and the clubs themselves (T.def), which are the same in both
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), HOME = path.join(__dirname, '..'), MAIN = ['easy', 'normal', 'hard'], KINDS = [...MAIN, 'two', 'nobody', 'haul', 'odd', 'tie', 'practice', 'power'], STEP = 1 / 120, LOOK = 60;
 
 // ---------- a game ----------
 if (process.env.EVEN) {
   const [dir, kind, from, n, at] = JSON.parse(process.env.EVEN), quiet = kind === 'time'; for (const f of ['engine', 'spots', 'plays', 'ai', 'teams', 'solo', 'shootout', 'target', 'power']) require(path.join(dir, 'js', f + '.js'));
-  const H = Hockey, AI = HockeyAI, dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, out = [];
+  const H = Hockey, AI = HockeyAI, OFTEN = HockeySolo.HAUL.often, dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, out = [];
   // Everything in the match in one number, whatever order the fields of an object were made in. A field that is undefined is as good as none
   const BITS = new Float64Array(1), WORD = new Uint32Array(BITS.buffer), names = new Map(), name = s => { let h = names.get(s); if (h === undefined) { h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x5BD1E995) ^ h >>> 13; names.set(s, h); } return h; };
   let h = 0; const mix = v => { h = Math.imul(h ^ v, 0x5BD1E995); h = Math.imul(h ^ h >>> 15, 0x1B873593); h ^= h >>> 13; }, num = v => { BITS[0] = v; mix(WORD[0]); mix(WORD[1]); };
-  const flat = v => typeof v === 'number' ? num(v) : typeof v === 'string' ? mix(name(v)) : mix(v === null ? 3 : v === true ? 5 : v === false ? 9 : 11), known = new WeakMap(); // known: clubs and their men never change
+  const flat = v => typeof v === 'number' ? num(v) : typeof v === 'string' ? mix(name(v)) : mix(v === null ? 3 : v === true ? 5 : v === false ? 9 : 11);
   const whole = M => { const seen = new Map(), walk = v => { if (v === null || typeof v !== 'object') return flat(v); const i = seen.get(v); if (i !== undefined) return mix(i); seen.set(v, seen.size); if (v instanceof Set) v = [...v]; if (Array.isArray(v)) { mix(v.length); for (const x of v) walk(x); return; } for (const k of Object.keys(v).sort()) if (v[k] !== undefined && typeof v[k] !== 'function') { mix(name(k)); walk(v[k]); } }; for (const T of M.teams) seen.set(T.def, seen.size); walk(M); };
   const plain = M => { const seen = new Map(), lines = {}, walk = (v, p) => { if (v === null || typeof v !== 'object') { lines[p] = String(Object.is(v, -0) ? '-0' : v); return; } if (seen.has(v)) { lines[p] = 'see ' + seen.get(v); return; } seen.set(v, p); if (v instanceof Set) v = [...v]; for (const k of Object.keys(v).sort()) if (v[k] !== undefined && typeof v[k] !== 'function') walk(v[k], p ? p + '.' + k : k); }; for (const T of M.teams) seen.set(T.def, 'def ' + T.id); walk(M, ''); return lines; };
   let k = 0, step = 0; const after = M => { step++; if (!quiet) { for (const e of M.ev) for (const q in e) if (e[q] !== undefined) { mix(name(q)); if (e[q] === null || typeof e[q] !== 'object') flat(e[q]); else mix(M.players.indexOf(e[q])); } if (step % LOOK === 0) { whole(M); out.push(h >>> 0); } if (at !== undefined && step === at) { fs.writeSync(1, JSON.stringify(plain(M))); process.exit(); } } M.ev.length = 0; };
@@ -25,7 +26,7 @@ if (process.env.EVEN) {
     if (y > 30 && y < 86 && D < 42 && r() < (D < 30 ? 0.65 : 0.3)) M.tapShoot(r() < 0.5 ? 0 : r() < 0.5 ? -1 : 1, 0, r() < 0.3, T.id); else if (y < -25 && r() < 0.1) M.tapShoot(0, 0, false, T.id); else if (r() < 0.6) { M.tapPass(best.x, best.y, T.id); if (best.y * d > 50 && best.y * d < 85 && r() < 0.35) M.tapShoot(0, 0, false, T.id); } };
   const play = (o, seed, last = 4) => { const M = new H.Match(Object.assign({ teams: seed % 2 ? HockeyTeams : [HockeyTeams[1], HockeyTeams[0]], seed, user: 0, level: 1, solos: true }, o)), r = dice(seed * 7919), S = [{}, {}]; let m = M; while (m.state !== 'over' && m.period < last) { m.step(STEP); after(m); for (const T of m.teams) if (T.person) { person(m, T, r, S[T.id]); if (m.faceoff && r() < 0.01) m.flick(r() * 6 - 3, m.t - r() * 0.1, T.id); } if (!quiet && step % 9000 === 0) { m = m.copy(); S[0].who = S[1].who = null; } } return m; };
   const slack = f => HockeyTeams.map((d, i) => Object.assign({}, d, { slack: f[i], tac: f[i] * 2 }));
-  for (let g = from; g < from + n; g++) { h = g; k = out.length; HockeySolo.HAUL.often = kind === 'haul' ? 40 : 0.5; let M;
+  for (let g = from; g < from + n; g++) { h = g; k = out.length; HockeySolo.HAUL.often = kind === 'haul' ? 40 : OFTEN; let M;
     if (MAIN.includes(kind) || quiet) M = play({ level: quiet ? g % 2 + 1 : MAIN.indexOf(kind) }, g);
     else if (kind === 'two') M = play({ people: [0, 1] }, g, 5); else if (kind === 'nobody') M = play({ user: -1, solos: false }, g, 5); else if (kind === 'haul') M = play({ fouls: 4 }, g);
     else if (kind === 'odd') M = play(g % 2 ? { draws: true, teams: slack([1, 0]), period: 300 } : { teams: slack([0, 0.6]), fouls: 6, solos: false }, g);
