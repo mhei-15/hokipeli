@@ -9,8 +9,13 @@ class Taken {
   // The match for main.js: a new one, or the one that was begun, as it was at that moment. A newer version of the game cannot go on in the middle of an older one's match: then with its score and its clock, from centre ice
   same(h) { const v = this.hooks.ver(); return !v || !h.ver || v === h.ver; }
   make(game, o) {
-    const h = game.old, real = game.down ? 2 : true, tell = M => { M.real = real; /* not in one that was begun before 30 Dec 2026 */ if (game.sums) M.prior = game.sums.map(s => s.shots); return M; }; let rest = false; if (h && h.m) try { const M = root.HockeyNotes.thaw(h.m); rest = M.state === 'break'; if (this.same(h)) { M.ev = []; M.user = o.user; tell(M); const C = M.copy(); if (C.state !== 'over') C.step(1 / 120); return M; } } catch (e) { }
-    const M = R.third(o, h ? h.sc : game.from, game.clock, game.ends); if (h) { M.period = h.per; M.clock = rest ? R.PERIOD : h.marks ? h.clk : Math.max(1, h.clk); /* left before overtime: all of it is still to come */ M.goals = R.before(h.own, true, M.teams.map(T => T.def)); if (h.st) M.teams.forEach((T, i) => { for (const k in h.st[i]) if (h.st[i][k] >= 0) T.st[k] = h.st[i][k]; }); M.setupFaceoff(0, 0); /* three on three in overtime */ M.ev.length = 0; if (h.marks) M.state = 'over'; } return tell(M);
+    const h = game.old, real = game.down ? 2 : 1, tell = M => { M.real = real; if (game.sums) M.prior = game.sums.map(s => s.shots); return M; }; if (h && h.m) try { const M = root.HockeyNotes.thaw(h.m); if (this.same(h)) { M.ev = []; M.user = o.user; tell(M); const C = M.copy(); if (C.state !== 'over') C.step(1 / 120); return M; } } catch (e) { }
+    const M = R.third(o, h ? h.sc : game.from, game.clock, game.ends); if (h) { M.period = h.per; M.clock = h.marks ? h.clk : Math.max(1, h.clk); M.goals = R.before(h.own, true, M.teams.map(T => T.def)); if (h.st) M.teams.forEach((T, i) => { for (const k in h.st[i]) if (h.st[i][k] >= 0) T.st[k] = h.st[i][k]; }); M.setupFaceoff(0, 0); /* three on three in overtime */ M.ev.length = 0; if (h.marks) M.state = 'over'; } return tell(M);
+  }
+  // One that was begun before 31 Dec 2026, when all of the third ran four times as fast as the play: its clock and the times of its goals as they are reckoned now. Its match goes: it would play on by the old clock. So it goes on as after an update, from centre ice. po: in the playoffs, where overtime has twenty minutes as well
+  renew(h, po) {
+    if (!h || !h.sc || h.last) return h; const is = p => p < 4 || po, now = c => R.at(1200 * (1 - Math.min(1, c / R.PERIOD))); try { if (h.m && root.HockeyNotes.thaw(h.m).state === 'break') h.clk = R.PERIOD; } catch (e) { }
+    if (is(h.per)) h.clk = now(h.clk); h.own = Array.isArray(h.own) ? h.own.filter(g => g && Array.isArray(g.as) && Array.isArray(g.k)) : []; for (const g of h.own) if (is(g.p)) g.c = now(g.c); delete h.m; h.last = R.LAST; return h;
   }
   // the real goals before it, with the men of this very match
   men(game, M) { return R.before(game.goals, game.home, M.teams.map(T => T.def)); }
@@ -19,7 +24,7 @@ class Taken {
   spare() { }
   // How it stands. M: the match, D: its shootout, more: what else its page wants to know of it. who: the window it is played in; the last one that began has it, and what others still play counts for nothing
   hold(game, M, D, more) {
-    const F = root.HockeyNotes.freeze, h = Object.assign({ id: game.reel, who: this.who, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, sums: game.sums || null, st: M.teams.map(T => ({ ...T.st })), ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, clk: M.state === 'break' ? R.PERIOD : M.clock }, more), all = Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h); this.half = h; this.unkept = null;
+    const F = root.HockeyNotes.freeze, h = Object.assign({ id: game.reel, who: this.who, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, sums: game.sums || null, st: M.teams.map(T => ({ ...T.st })), ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, last: R.LAST, clk: M.state === 'break' ? M.span(M.period) /* left before overtime: all of it is still to come */ : M.clock }, more), all = Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h); this.half = h; this.unkept = null;
     if (!put(this.key, all)) { if (!put(this.key, h)) { this.spare(); if (!put(this.key, h)) this.unkept = all; } /* no room: at least the score and the clock, and if not even that, as long as the page is open (unkept) */ } else { this.half = Object.assign({ m: true }, h); }
   }
 }
