@@ -205,7 +205,7 @@ const PICK = { SURE: 0.75, LOAD: 0.6, WRIST: 0.1 };
 const FETCHED = 1, BLOCKED = 1; // somebody dumps the puck in: how much he minds, in seconds, that their goalie gets to it, and that a stick is in the way at the line
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
-// A real game that was taken over (option real): LAST: its last minute, in seconds, in which the clock runs as fast as the play. CALLS: how many of the fouls are called in its overtime, against the rest of the game: a power play lasts two whole minutes there, and referees let more go. See strict()
+// A real game that was taken over (option real): LAST: its last minute, in seconds, in which the clock runs as fast as the play. CALLS: how many of the fouls are called in its overtime, against the rest of the game: a power play lasts two whole minutes there, and referees let more go; in the last minute of a level third as well, see strict()
 const REAL = { LAST: 60, CALLS: 0.4 };
 
 class Match {
@@ -220,7 +220,7 @@ class Match {
     const L = [[0.5, 0.5, 2.4, 1.1], [0.2, 0.67, 1.5, 0.54], [0.06, 0.81, 1.1, 0.37]][!people.length || opts.level === undefined ? 2 : opts.level], soft = people.length ? L[3] : 0; this.lag = L[0]; this.fuzz = L[2];
     this.t = 0; this.clock = this.periodLen; this.period = 1;
     this.ev = [];
-    this.why = this.next = this.touches = this.scored = this.endAfter = this.battleT = this.freeT = this.aiT = this.path = this.ctl = this.ctlT = undefined; // these come later, see mk()
+    this.why = this.next = this.touches = this.scored = this.endAfter = this.battleT = this.freeT = this.aiT = this.path = this.ctl = this.ctlT = this.freed = undefined; // these come later, see mk()
     this.teams = opts.teams.map((d, i) => ({
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, pair: 0, lineT: 0, /* the lines and the pairs take turns by themselves: see change() */ offs: false, wasIn: false, entryT: 99, side: 1,
       variant: 0, variantT: 0, walk: null, chaser: null, lane: null, also: null, has: false, hasT: 0, sent: false, after: false, // sent: they have dumped it in and nobody has touched it yet, HockeyAI.read(), after: or a tenth of a second ago. hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
@@ -257,9 +257,10 @@ class Match {
 
   // ---------- who is on the ice ----------
   // T.out: 0 goalie in net, 1 on his way to the bench, 2 off for an extra attacker
+  // Overtime of a real game: whose penalty is over comes back at once (this.freed: how many have), so it is four on four until the next whistle, and then three on three again. In any other game he waits for the whistle, and they are a man short until then
   refit(T) {
-    const O = this.teams[1 - T.id], n = this.period > 3 ? 3 + Math.min(2, O.box.length) : 5 - Math.min(2, T.box.length);
-    const want = n === 5 ? POS : n === 4 ? ['LW', 'C', 'LD', 'RD'] : this.period > 3 ? ['C', 'RW', 'LD'] : ['C', 'LD', 'RD'];
+    const O = this.teams[1 - T.id], n = this.period > 3 ? Math.min(5, 3 + Math.min(2, O.box.length) + (this.freed || 0)) : 5 - Math.min(2, T.box.length);
+    const want = n === 5 ? POS : n === 4 ? this.freed && T.sk.some(p => p.pos === 'RW') ? ['C', 'RW', 'LD', 'RD'] /* one more beside the three who are out */ : ['LW', 'C', 'LD', 'RD'] : this.period > 3 ? ['C', 'RW', 'LD'] : ['C', 'LD', 'RD'];
     T.sk = T.all.filter(p => want.includes(p.pos) || (p.pos === 'XF' && T.out === 2)); this.roll();
   }
   roll() { this.players = []; for (const T of this.teams) { this.players.push(...T.sk); if (T.out !== 2) this.players.push(T.g); } }
@@ -406,7 +407,7 @@ class Match {
       if (T.back || T.out === 1) { T.out = 0; T.back = false; }
     }
     for (const T of this.teams) { T.subs = null; T.pin = 0; for (const p of T.all) { p.sub = null; p.jump = false; } }
-    for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && T.sk.length === 5 && !T.box.length && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out
+    if (this.freed) this.freed = 0; for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && T.sk.length === 5 && !T.box.length && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out
     for (const T of this.teams) {
       T.body = null; T.offs = false; T.wasIn = fy * T.dir > 25; T.entryT = 99; T.chaser = T.lane = null;
       const x = fx * T.dir, y = fy * T.dir, s = sgn(x), z = y > 30 ? 1 : y < -30 ? -1 : 0;
@@ -481,7 +482,7 @@ class Match {
     }
     for (const T of this.teams) { T.lineT = 0; T.pin = pk.y * T.dir < -25 ? T.pin + dt : 0; const stuck = T.pin && !T.has && this.wears(T) ? TIRED.STUCK * Math.min(1, T.pin / TIRED.SOON) : 0; for (const p of T.sk) { p.shT += dt * ((T.hunt ? 1.7 : 1) /* pressing wears a line out */ + stuck); if (this.period > 3) p.shT = Math.min(p.shT, TIRED.HEAVY[0]); T.lineT += p.shT / T.sk.length; const r = this.rested(T, p.a); if (r) { r.w = p.shT; r.t = this.t; } else T.rest.push({ a: p.a, w: p.shT, t: this.t }); } T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
-    for (const T of this.teams) if (T.box.length) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3) this.join(T, 40, 7 * T.dir, b.a); if (!this.teams.some(q => q.box.length)) for (const q of this.teams) this.turns(q); } }
+    for (const T of this.teams) if (T.box.length) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3 || this.real) { if (this.period > 3) this.freed = (this.freed || 0) + 1; this.join(T, 40, 7 * T.dir, b.a); } if (!this.teams.some(q => q.box.length)) for (const q of this.teams) this.turns(q); } }
     root.HockeyAI.update(this, dt); if (this.solos) this.watch(dt);
     for (const T of this.teams) this.change(T);
     this.arm();

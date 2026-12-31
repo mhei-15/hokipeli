@@ -15,7 +15,7 @@ class Taken {
   // One that was begun before 31 Dec 2026, when all of the third ran four times as fast as the play: its clock and the times of its goals as they are reckoned now. Its match goes: it would play on by the old clock. So it goes on as after an update, from centre ice. po: in the playoffs, where overtime has twenty minutes as well
   renew(h, po) {
     if (!h || !h.sc || h.last) return h; const is = p => p < 4 || po, now = c => R.at(1200 * (1 - Math.min(1, c / R.PERIOD))); try { if (h.m && root.HockeyNotes.thaw(h.m).state === 'break') h.clk = R.PERIOD; } catch (e) { }
-    if (is(h.per)) h.clk = now(h.clk); if (Array.isArray(h.own)) for (const g of h.own) if (is(g.p)) g.c = now(g.c); delete h.m; h.last = R.LAST; return h;
+    if (is(h.per)) h.clk = now(h.clk); h.own = Array.isArray(h.own) ? h.own.filter(g => g && Array.isArray(g.as) && Array.isArray(g.k)) : []; for (const g of h.own) if (is(g.p)) g.c = now(g.c); delete h.m; h.last = R.LAST; return h;
   }
   // the real goals before it, with the men of this very match
   men(game, M) { return R.before(game.goals, game.home, M.teams.map(T => T.def)); }
