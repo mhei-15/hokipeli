@@ -31,6 +31,7 @@ Numbered as in the backlog.
 Not from the critic but from a report from play:
 
 - **The last man back let the carrier walk in** (round 97, 31 Dec 2026; `test/lone.js`, rule in `docs/play.md`, picture in `lab/last-man.jpg`). Three on three the only defenceman ahead of the puck went with the winger, and nobody was between the carrier and the net in three rushes of four. Now it is one in ten, and as many overtimes end with a goal as before.
+- **A carrier with open ice was caught by men no faster than he is** (round 99, 31 Dec 2026; `test/caught.js`, rule in `docs/play.md`, picture in `lab/caught.jpg`). The puck cost him 14% of his speed, and whoever chased him got up to 10% extra. Tried and left out: 8% for everybody (0.6 breakaways a game more against the person in the career's NHL games, all of them by men over 10% faster), less for tired men (then nobody caught them any more), and the same in a settled attack (the computer scored 0.2 a game more on Hard). As it is the computer scores a little more: 0.07 a game on Normal and 0.1 to 0.2 on Hard.
 
 ## The critic's rounds
 
