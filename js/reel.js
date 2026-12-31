@@ -111,7 +111,7 @@ function played(S, G) {
 
 // ---------- the match ----------
 // How far a period has come, in the seconds of a real game: every period has its twenty minutes there, whatever its length, and an overtime with a shootout after it five. c: what is left on the clock of the match, p: which period.
-// In a real game that was taken over (M.real) the last of the twenty minutes is as long as it is played, and the others go by faster: length() in engine.js. at() is the way back, for the third of such a game
+// In a real game that was taken over (M.real) the last of the twenty minutes is as long as it is played, and the others go by faster: span() in engine.js. at() is the way back, for the third of such a game
 // From the horn until they line up again the match is in the next period already, with nothing on its clock: that is the end of the one before (per())
 const per = M => M.period - (M.state === 'break' ? 1 : 0), { LAST } = root.Hockey.REAL, THIRD = { periodLen: PERIOD, real: 1, ends: 1 }; // THIRD: such a match for whoever knows only its clock
 const whole = (M, p) => p > 3 && M.ends ? 300 : 1200;
@@ -124,7 +124,7 @@ function time(M) {
   const s = shown(M), two = v => String(v).padStart(2, '0'); if (!(M.clock > 1e-5 && M.clock < LAST)) return `${Math.floor(s / 60)}:${two(s % 60)}`; const p = per(M), all = whole(M, p), t = gone(M, M.clock, p) * 10, n = M.real === 2 ? Math.ceil(all * 10 - t - 1e-5) : Math.floor(t + 1e-5); return `${Math.floor(n / 600)}:${two(Math.floor(n / 10) % 60)}.${n % 10}`;
 }
 // What is left of a penalty on that clock, in whole seconds. t: in seconds of play. The horn costs it a step of the match, which is not to show as a second
-function penalty(M, t) { let n = 0; for (const [s, k] of M.ahead()) { if (t <= s) { n += t * k; t = 0; break; } n += s * k; t -= s; } return Math.ceil(n + t - 0.02); }
+function penalty(M, t) { let n = 0; for (const [s, k] of M.stretches()) { if (t <= s) { n += t * k; t = 0; break; } n += s * k; t -= s; } return Math.ceil(n + t - 0.02); }
 // Shots on goal of a team in the whole game: those of the match, and the real ones before it (M.prior), which only whoever shows them knows of
 const onGoal = (M, t) => M.teams[t].st.shots + (M.prior ? M.prior[t] : 0);
 // The third period: an ordinary match of three periods that begins with the last one. sc: the score so far, the person's team first. Its clock is that of a real game, counting up

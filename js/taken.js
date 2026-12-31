@@ -24,7 +24,7 @@ class Taken {
   spare() { }
   // How it stands. M: the match, D: its shootout, more: what else its page wants to know of it. who: the window it is played in; the last one that began has it, and what others still play counts for nothing
   hold(game, M, D, more) {
-    const F = root.HockeyNotes.freeze, h = Object.assign({ id: game.reel, who: this.who, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, sums: game.sums || null, st: M.teams.map(T => ({ ...T.st })), ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, last: R.LAST, clk: M.state === 'break' ? M.length(M.period) /* left before overtime: all of it is still to come */ : M.clock }, more), all = Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h); this.half = h; this.unkept = null;
+    const F = root.HockeyNotes.freeze, h = Object.assign({ id: game.reel, who: this.who, own: R.short(M), marks: D ? D.marks : null, from: game.from, goals: game.goals, sums: game.sums || null, st: M.teams.map(T => ({ ...T.st })), ver: this.hooks.ver(), sc: M.teams.map(T => T.score), per: M.period, last: R.LAST, clk: M.state === 'break' ? M.span(M.period) /* left before overtime: all of it is still to come */ : M.clock }, more), all = Object.assign({ m: F(M) }, D ? { d: F(D) } : {}, h); this.half = h; this.unkept = null;
     if (!put(this.key, all)) { if (!put(this.key, h)) { this.spare(); if (!put(this.key, h)) this.unkept = all; } /* no room: at least the score and the clock, and if not even that, as long as the page is open (unkept) */ } else { this.half = Object.assign({ m: true }, h); }
   }
 }

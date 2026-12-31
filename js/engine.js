@@ -215,7 +215,7 @@ class Match {
     // never depend on it, or two phones playing each other would work out two different games: ask T.person instead
     this.user = opts.user === undefined ? 0 : opts.user; const people = opts.people || (this.user < 0 ? [] : [this.user]), two = people.length > 1; // people: the teams played by somebody
     if (two && !opts.seed) throw new Error('Two people need the same seed, and not 0, or each phone throws dice of its own'); this.periodLen = opts.period || G.period;
-    this.real = opts.real; // the clock is that of a real game, see length(). 2: whoever shows it lets it run down
+    this.real = opts.real; // the clock is that of a real game, see span(). 2: whoever shows it lets it run down
     // the computer side: slower reads and softer sticks on easy, sharper on hard
     const L = [[0.5, 0.5, 2.4, 1.1], [0.2, 0.67, 1.5, 0.54], [0.06, 0.81, 1.1, 0.37]][!people.length || opts.level === undefined ? 2 : opts.level], soft = people.length ? L[3] : 0; this.lag = L[0]; this.fuzz = L[2];
     this.t = 0; this.clock = this.periodLen; this.period = 1;
@@ -351,14 +351,14 @@ class Match {
   // ---------- the clock of a real game ----------
   // One that was taken over (this.real) has the twenty minutes of a real period on its clock, which runs that much faster than the play, but not in the last of them: there a second is a second, so the period takes longer than periodLen. The five
   // minutes of an overtime with a shootout after it are played as they are. this.clock is in seconds of play all the same, and so is what is left of a penalty: HockeyReel.real() and penalty() make of them what is shown
-  // length(p): how long a period is, in seconds of play
-  length(p) { const n = p > 3 ? Math.max(120, this.periodLen) : this.periodLen; return this.real && !(p > 3 && this.ends) ? n + REAL.LAST * (1 - n / 1200) : n; }
+  // span(p): how long a period is, in seconds of play
+  span(p) { const n = p > 3 ? Math.max(120, this.periodLen) : this.periodLen; return this.real && !(p > 3 && this.ends) ? n + REAL.LAST * (1 - n / 1200) : n; }
   // What is still to come of this period, and the one after it: [seconds of play, how many times as fast the clock runs]
-  ahead() {
-    const of = (c, p) => p > 3 && this.ends ? [[c, 1]] : [[Math.max(0, c - REAL.LAST), 1200 / this.periodLen], [Math.min(c, REAL.LAST), 1]], next = this.state === 'break' ? this.period : this.period + 1; return [...(next > this.period ? of(this.clock, this.period) : []), ...of(this.length(next), next)];
+  stretches() {
+    const of = (c, p) => p > 3 && this.ends ? [[c, 1]] : [[Math.max(0, c - REAL.LAST), 1200 / this.periodLen], [Math.min(c, REAL.LAST), 1]], next = this.state === 'break' ? this.period : this.period + 1; return [...(next > this.period ? of(this.clock, this.period) : []), ...of(this.span(next), next)];
   }
   // how long it is, in seconds of play, until so many seconds have gone on that clock, on into the next period if need be: a penalty has its two minutes wherever it is called
-  lasts(n) { let t = 0; for (const [s, k] of this.ahead()) { if (n <= s * k) return t + n / k; t += s; n -= s * k; } return t + n; }
+  lasts(n) { let t = 0; for (const [s, k] of this.stretches()) { if (n <= s * k) return t + n / k; t += s; n -= s * k; } return t + n; }
 
   // ---------- pulling the goalie ----------
   pullUser(on, u = this.user) { this.pull(this.teams[u], on); }
@@ -470,7 +470,7 @@ class Match {
       }
       return;
     }
-    if (this.state === 'break') { this.stateT -= dt; this.glide(dt); if (this.stateT <= 0) { this.clock = this.length(this.period); this.setupFaceoff(0, 0); } return; }
+    if (this.state === 'break') { this.stateT -= dt; this.glide(dt); if (this.stateT <= 0) { this.clock = this.span(this.period); this.setupFaceoff(0, 0); } return; }
 
     this.clock -= dt;
     if (this.clock <= 0) {
