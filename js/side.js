@@ -29,7 +29,7 @@ class Side {
     this.X = lerp(100, 106, t); this.Z = lerp(62, 38, t); this.t = t; this.aim(W, H);
   }
   // Before a game of the career: as in js/3d/view3d.js, where it is explained
-  opening(M, low, u) { const W = this.v.el.width, H = this.v.el.height, C = this.cam; this.t = clamp((W / H - 0.6) / 0.9, 0, 1); C.tx = C.ty = 0; C.wd = W / Math.min(W / 50, H * low / 23) * lerp(1.16, 1, u * (2 - u)); this.X = 100; this.Z = 38; this.aim(W, H); this.oy = H * low * 0.6; }
+  opening(M, low, u) { const W = this.v.el.width, H = this.v.el.height, C = this.cam; this.t = clamp((W / H - 0.6) / 0.9, 0, 1); C.tx = C.ty = 0; C.wd = W / Math.min(W / 50, H * low / 25) * lerp(1.16, 1, u * (2 - u)); this.X = 100; this.Z = 38; this.aim(W, H); this.oy = H * low * 0.57; }
   aim(W, H) {
     const C = this.cam, dx = this.X - C.tx, D = hyp(dx, C.ty), yaw = Math.atan2(C.ty, dx), tilt = Math.atan2(this.Z, D); this.W = W; this.H = H;
     this.c = Math.cos(yaw); this.n = Math.sin(yaw); this.cp = Math.cos(tilt); this.sp = Math.sin(tilt); this.F = W * hyp(D, this.Z) / C.wd; this.ox = W / 2; this.oy = H * lerp(0.6, 0.58, this.t);

@@ -121,7 +121,7 @@ const NONE = new Proxy({}, { get: () => () => { }, set: () => true });
 
 // ---------- goal replays, from the TV camera at centre ice, or from behind the net ----------
 const MOST = 0.78, NET = { y: 112, z: 17 }; // where the camera behind each net stands: over the first rows, below the screen in the stand
-const OPEN = { wide: 50, high: 23, from: 1.16, at: 0.6 }; // the opening: at least so many feet across, and from top to bottom of what is seen of it, so much wider at first, and at which part of the height of that the faceoff is. The cube over centre ice is left out, as only its lower edge would be seen
+const OPEN = { wide: 50, high: 25, from: 1.16, at: 0.57 }; // the opening: at least so many feet across, and from top to bottom of what is seen of it, so much wider at first, and at which part of the height of that the faceoff is. The cube over centre ice is left out, as only its lower edge would be seen
 class Side {
   constructor(view) { this.v = view; this.trail = []; this.pz = 0; this.x = this.y = 0; this.w = 60; this.back = 0; this.yaw = this.turn = this.tilt = 0; this.half = 0.5; this.shift = 0; }
   // back: from behind the net at end e, instead of from the side
