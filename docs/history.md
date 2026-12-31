@@ -28,6 +28,10 @@ Numbered as in the backlog.
    - Worse again since: between two computers somebody is out for over 45 s during 19% of the play at even strength, in round 82 and in the copy of round 77 alike (40 games each, `test/shifts.js`), where it was 13% when this was done. Most likely since round 68, where nobody comes on for a man who is hardly more tired (not looked at). Still well below the 31% of before. The same in round 92 (19%, 40 games).
 21. **One-timers: the stick did not meet the puck** (round 93). It was sent off as soon as it was within 1.7 ft and a step of the place he hits it at, and the person's men hit it from anywhere they had got it, 3 to 5.7 ft away. Passes were aimed at the man, 3 ft too near to his skates for a stick. What was tried and left out: that everybody waits for the pass where he could hit it (seven passes in a hundred lost), passes to the stick on the rush too (a fifth of the shots off it gone), and a goalie who reads a one-timer later (the computer's went in too often).
 
+Not from the critic but from a report from play:
+
+- **The last man back let the carrier walk in** (round 97, 31 Dec 2026; `test/lone.js`, rule in `docs/play.md`, picture in `lab/last-man.jpg`). Three on three the only defenceman ahead of the puck went with the winger, and nobody was between the carrier and the net in three rushes of four. Now it is one in ten, and as many overtimes end with a goal as before.
+
 ## The critic's rounds
 
 "Below" and "above" are findings by their number: those that are open stand in `BACKLOG.md`.
