@@ -32,9 +32,9 @@ const note = $('note'); let noteT = 0; note.value = picked('note'); note.oninput
 
 // ---------- playing ----------
 // The browser lets a page be heard only once somebody has tapped, so every button here makes sure that it is
-function wake() { if (!snd || !tape) return; snd.start(); if (!on) { on = true; last = 0; go(); } }
-const go = () => { $('go').textContent = on ? 'Stop' : 'Play'; }; $('go').onclick = () => { if (on) { on = false; go(); snd.quiet(); hush(true); if (snd.ctx) setTimeout(() => { if (!on) snd.ctx.suspend(); }, 400); } else wake(); hush(!on); };
-function hush(v) { if (snd.ctx) snd.out.gain.setTargetAtTime(v ? 0 : 0.95, snd.ctx.currentTime, 0.05); }
+function wake() { if (!snd || !tape) return; snd.start(); if (!on) { on = true; last = 0; go(); hush(false); } }
+const go = () => { $('go').textContent = on ? 'Stop' : 'Play'; }; $('go').onclick = () => { if (on) { on = false; go(); snd.quiet(); hush(true); if (snd.ctx) setTimeout(() => { if (!on) snd.ctx.suspend(); }, 400); } else wake(); };
+function hush(v) { if (snd.ctx && snd.out) snd.out.gain.setTargetAtTime(v ? 0 : 0.95, snd.ctx.currentTime, 0.05); }
 function jump(i) { snd.again(); tape.go(i); veil = 1; if (view) { view.rigs.clear(); view.feet.clear(); view.parts.length = view.fx.length = view.trail.length = 0; view.lamp = [0, 0]; view.bulge = [0, 0]; view.ring = null; view.camera(tape.M, 0, true); } }
 function next(k) { wake(); const i = tape.next(k); if (i !== null) jump(i); }
 function frame(t) {
@@ -55,8 +55,9 @@ async function load() {
   const names = new Set(); for (const k of KINDS) for (const w of SETS[k].ways) for (const q of [w.clips, w.stop, w.bed && [w.bed[0], 1], ...(w.ooh || []), ...(w.roar || [])]) if (q && q !== 'today') for (let i = 0; i < q[1]; i++) names.add(q[0] + i);
   const crowd = new Set(SETS.crowd.ways.flatMap(w => [w.bed[0], ...w.ooh.map(q => q[0]), ...w.roar.map(q => q[0])])), C = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new C(2, 1, 44100), clips = {}; let done = 0;
   const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' did not come'); return r; };
-  const one = async f => { const raw = await (await get('clips/' + f + '.mp3')).arrayBuffer(), b = await new Promise((ok, no) => c.decodeAudioData(raw, ok, no)), k = f.replace(/\d+$/, ''), i = +f.slice(k.length); (clips[k] = clips[k] || [])[i] = crowd.has(k) ? b : b.getChannelData(0); $('go').textContent = Math.round(++done / names.size * 100) + '%'; };
-  const [d] = await Promise.all([get('tape.json').then(r => r.json()), ...[...names].map(one)]); snd = new HockeyMix(clips); snd.prepare(); await new Promise(ok => setTimeout(ok, 0)); tape = new HockeyTape(d); fresh(); picture(); $('go').disabled = false; go(); window.__listen = { snd, tape, get view() { return view; }, get on() { return on; }, here, rows, jump };
+  const [d, files] = await Promise.all(['tape.json', 'clips.json'].map(f => get(f).then(r => r.json())));
+  const one = async f => { if (!files[f]) throw new Error(f + ' is missing'); const raw = Uint8Array.from(atob(files[f]), x => x.charCodeAt(0)).buffer, b = await new Promise((ok, no) => c.decodeAudioData(raw, ok, no)), k = f.replace(/\d+$/, ''), i = +f.slice(k.length); (clips[k] = clips[k] || [])[i] = crowd.has(k) ? b : b.getChannelData(0); $('go').textContent = Math.round(++done / names.size * 100) + '%'; };
+  await Promise.all([...names].map(one)); snd = new HockeyMix(clips); snd.prepare(); await new Promise(ok => setTimeout(ok, 0)); tape = new HockeyTape(d); fresh(); picture(); $('go').disabled = false; go(); window.__listen = { snd, tape, get view() { return view; }, get on() { return on; }, here, rows, jump };
 }
 fresh(); tell(); requestAnimationFrame(frame); load().catch(e => { $('go').textContent = 'Failed'; kept('The sounds did not load. Open the page again.'); console.error(e); });
 

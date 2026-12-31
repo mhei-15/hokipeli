@@ -9,7 +9,7 @@ window.HockeySets = {
     { id: 'nhl', say: 'An NHL arena, calm. It reacts to chances', bed: ['bednhl', 22], ooh: [['oohnhl', 2], ['oohmore', 1], ['oohlast', 1]], roar: [['roarover', 1]], src: 'aporee_59425_68262, _68194, _68263' },
     { id: 'tense', say: 'The same arena in overtime, restless', bed: ['bedover', 21], ooh: [['oohlast', 1], ['oohmore', 1], ['oohnhl', 2]], roar: [['roarwin', 1]], src: 'aporee_59425_68193, _68194, _68263' },
     { id: 'small', say: 'A small rink. You can make out voices', bed: ['bedsmall', 22.5], ooh: [['oohsmall', 2]], roar: [['roarsmall', 2]], src: 'aporee_74711_87416' }] },
-  stick: { name: 'Stick handling', next: true, ways: [
+  stick: { name: 'Stick handling', ways: [
     { id: 'hands', say: 'Today’s taps, uneven like real hands', clips: 'today', loud: 0.1, how: 'hands', src: 'js/samples.js' },
     { id: 'dry', say: 'New taps, drier, uneven like real hands', clips: ['tapfuk', 8], loud: 0.1, how: 'hands', src: 'aporee_69827_81305' },
     { id: 'few', say: 'New taps, only when he really moves the puck', clips: ['tapfuk', 8], loud: 0.12, how: 'few', src: 'aporee_69827_81305' }] },
@@ -30,5 +30,5 @@ window.HockeySets = {
     { id: 'game', say: 'A hard bang, from a game in a small rink', clips: ['boardaly', 3], loud: 0.36, wet: 0.5, src: 'aporee_70980_82774' },
     { id: 'low', say: 'A dull thud, from the same game', clips: ['boardlow', 4], loud: 0.36, wet: 0.6, src: 'aporee_70980_82774' }] },
   hit: { name: 'Body checks', next: true, ways: [
-    { id: 'game', say: 'The two heaviest knocks of a real game', clips: ['hitaly', 2], loud: 0.42, wet: 0.5, src: 'aporee_70980_82774' }] }
+    { id: 'game', say: 'The two heaviest knocks of a real game', clips: ['hitaly', 2], loud: 0.52, wet: 0.5, src: 'aporee_70980_82774' }] }
 };
