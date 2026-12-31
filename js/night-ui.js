@@ -20,7 +20,7 @@ class Night extends root.HockeyTaken {
   // Read again before an ending is begun, and before anything is saved: the game may be open twice on this phone, and nobody gets a second go in the other one
   load() {
     const S = get(KEY), old = this.S; this.S = N.known(S) ? S : S === null && old || null; /* a browser that keeps nothing: as long as the page is open */ if (this.loose && old) { this.S = N.known(S) ? N.join(S, old) : old; this.save(); }
-    const k = get(HALF), h = this.unkept && !(k && k.id) ? this.unkept : k; this.half = this.S && h && h.id && h.sc && h.g && !this.hides(h.g) && !this.S.done[h.id] && !this.S.shut.includes(h.id) ? h : null;
+    const k = get(HALF); if (k && k.g) this.renew(k, k.g.po); const h = this.unkept && !(k && k.id) ? this.unkept : k; this.half = this.S && h && h.id && h.sc && h.g && !this.hides(h.g) && !this.S.done[h.id] && !this.S.shut.includes(h.id) ? h : null;
   }
   hides(g) { return this.S.mine.includes(g.h) || this.S.mine.includes(g.w); }
   save() { if (!put(KEY, this.S)) { this.spare(); this.loose = !put(KEY, this.S); } else this.loose = false; } // loose: there is no room at all, and what is known here counts
@@ -89,7 +89,7 @@ class Night extends root.HockeyTaken {
     if (r) return `<div class="card hero">${date}${this.both(g, r)}<h3>${r[0] > r[1] ? 'Turned around' : 'Not this time'}</h3>${g.recap ? `<a class="ghost" href="${N.NHL}${esc(g.recap)}" target="_blank" rel="noopener noreferrer">Watch the real one on nhl.com</a>` : ''}</div>`;
     return `<div class="card hero">${date}<div class="meet">${shirt(a)}${shirt(b)}</div><h3>${esc(N.club(a))}</h3><p>${dash(...sc)} ${t ? 'at' : 'against'} the ${esc(N.club(b))}, <span>${h ? this.left(h) : '10:00 left'}.</span> In real life they lost.</p><button class="big" data-do="play" data-id="${g.id}">${h ? 'Go on' : GO(N.lead(g))}</button>${g.goals.length ? `<ul class="res so">${g.goals.map(q => `<li><span>${q.t === t ? this.scorer(q) : ''}</span><b>${time(q)}</b><span>${q.t === t ? '' : this.scorer(q)}</span></li>`).join('')}</ul>` : ''}</div>`;
   }
-  left(h) { if (h.marks) return 'in the shootout'; if (h.per > 3) return 'in overtime'; const s = 1200 - R.real({ periodLen: R.PERIOD }, h.clk, 3); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`; }
+  left(h) { if (h.marks) return 'in the shootout'; if (h.per > 3) return 'in overtime'; const s = 1200 - R.real(R.THIRD, h.clk, 3); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`; }
   scorer(q) { return `${q.n === '' ? '' : +q.n + ' '}${esc(q.who)}${['pp', 'sh', 'en'].filter(k => q.k.includes(k)).map(k => ` <abbr title="${{ pp: 'Power play', sh: 'Shorthanded', en: 'Empty net' }[k]} goal">${k.toUpperCase()}</abbr>`).join('')}`; }
   both(g, r) { const [a, b] = this.pair(g), t = N.us(g), OT = ['', 'OT', 'SO'], late = r[2] || g.ot, box = (x, y, o, w) => `<div><b>${dash(x, y)}</b><span>${w}</span>${late ? `<span>${OT[o] || '\u00a0'}</span>` : ''}</div>`; return `<div class="both">${shirt(a)}${box(r[0], r[1], r[2], 'With you')}${box(g.end[t], g.end[1 - t], g.ot, 'Really')}${shirt(b)}</div>`; }
   row(g) { const [a, b] = this.pair(g), t = N.us(g), h = this.half && this.half.id === g.id ? this.half : null, r = this.S.done[g.id] || h && h.sc; return `<button data-do="show" data-id="${g.id}" aria-label="${esc(N.club(a))} and ${esc(N.club(b))}">${shirt(a)}<b>${r ? dash(r[0], r[1]) : dash(g.sc[t], g.sc[1 - t])}</b>${shirt(b)}<span>${h ? 'Not finished' : r ? r[0] > r[1] ? 'Won' : 'Lost' : KIND[N.lead(g)]}</span></button>`; }

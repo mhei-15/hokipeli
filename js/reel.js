@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const L = root.HockeyLeague, SEASON = 2027, SITE = 'https://liiga.fi/api/v2/', LIST = `${SITE}schedule?tournament=runkosarja&season=${SEASON}`, GAME = id => `${SITE}games/${SEASON}/${+id}`, SUMS = id => `${SITE}games/stats/${SEASON}/${+id}`;
-const V = 1, MIN = 6e4, HOUR = 60 * MIN, DAY = 24 * HOUR, PERIOD = 300, TWO = 2400; // PERIOD: how long the third is, in seconds of play. TWO: two real periods, in seconds
+const V = 1, MIN = 6e4, HOUR = 60 * MIN, DAY = 24 * HOUR, PERIOD = 300, TWO = 2400; // PERIOD: the periodLen of the match, in seconds: the third takes longer by its last minute, see CLOCK. TWO: two real periods, in seconds
 const EARLY = 80 * MIN, LONG = 5 * HOUR, OPEN = 7 * DAY; // two periods and the break after the first never take less than EARLY. LONG: after that no game still goes on. OPEN: how long the very last game of the season waits, as no other follows it
 
 // ---------- what liiga.fi says ----------
@@ -111,26 +111,34 @@ function played(S, G) {
 
 // ---------- the match ----------
 // How far a period has come, in the seconds of a real game: every period has its twenty minutes there, whatever its length, and an overtime with a shootout after it five. c: what is left on the clock of the match, p: which period.
+// In a real game that was taken over (M.real) the last of the twenty minutes is as long as it is played, and the others go by faster: length() in engine.js. at() is the way back, for the third of such a game
 // From the horn until they line up again the match is in the next period already, with nothing on its clock: that is the end of the one before (per())
-const per = M => M.period - (M.state === 'break' ? 1 : 0);
+const per = M => M.period - (M.state === 'break' ? 1 : 0), { LAST } = root.Hockey.REAL, THIRD = { periodLen: PERIOD, real: 1, ends: 1 }; // THIRD: such a match for whoever knows only its clock
 const whole = (M, p) => p > 3 && M.ends ? 300 : 1200;
-function real(M, c = M.clock, p = per(M)) { const len = p > 3 ? Math.max(120, M.periodLen) : M.periodLen, all = whole(M, p); return Math.min(all, Math.max(0, Math.floor((len - c) / len * all + 1e-6))); }
+function gone(M, c, p) { const len = p > 3 ? Math.max(120, M.periodLen) : M.periodLen, all = whole(M, p); return Math.min(all, Math.max(0, !M.real || all < 1200 ? (len - c) / len * all : c < LAST ? all - c : all - LAST - (c - LAST) / len * all)); }
+const real = (M, c = M.clock, p = per(M)) => Math.floor(gone(M, c, p) + 1e-6), at = s => s > 1200 - LAST ? 1200 - s : LAST + (1200 - LAST - s) / 1200 * PERIOD, CLOCK = at(0);
 // The same as a clock on the wall shows it: up as in the Liiga, or down as in the NHL (M.real is 2)
 const shown = M => M.real === 2 ? whole(M, per(M)) - real(M) : real(M);
+// And in words, for the strip: with tenths in the last minute, where a second is a second
+function time(M) {
+  const s = shown(M), two = v => String(v).padStart(2, '0'); if (!(M.clock > 1e-5 && M.clock < LAST)) return `${Math.floor(s / 60)}:${two(s % 60)}`; const p = per(M), all = whole(M, p), t = gone(M, M.clock, p) * 10, n = M.real === 2 ? Math.ceil(all * 10 - t - 1e-5) : Math.floor(t + 1e-5); return `${Math.floor(n / 600)}:${two(Math.floor(n / 10) % 60)}.${n % 10}`;
+}
+// What is left of a penalty on that clock, in whole seconds. t: in seconds of play. The horn costs it a step of the match, which is not to show as a second
+function penalty(M, t) { let n = 0; for (const [s, k] of M.ahead()) { if (t <= s) { n += t * k; t = 0; break; } n += s * k; t -= s; } return Math.ceil(n + t - 0.02); }
 // Shots on goal of a team in the whole game: those of the match, and the real ones before it (M.prior), which only whoever shows them knows of
 const onGoal = (M, t) => M.teams[t].st.shots + (M.prior ? M.prior[t] : 0);
-// The third period: an ordinary match of three periods that begins with the last one. sc: the score so far, the person's team first. real: whoever shows its clock shows the time of a real game, counting up
-// clock: what is left of it, if it is not taken over at its beginning, ends: 0 in the playoffs, which know no shootout
-function third(o, sc, clock = PERIOD, ends = 1) { const M = new root.Hockey.Match(Object.assign({}, o, { period: PERIOD, ends })); M.period = 3; M.clock = clock; M.real = true; M.teams.forEach((T, i) => { T.score = sc[i]; }); return M; }
+// The third period: an ordinary match of three periods that begins with the last one. sc: the score so far, the person's team first. Its clock is that of a real game, counting up
+// clock: what is left of it, in seconds of play, if it is not taken over at its beginning (CLOCK), ends: 0 in the playoffs, which know no shootout
+function third(o, sc, clock = CLOCK, ends = 1) { const M = new root.Hockey.Match(Object.assign({}, o, { period: PERIOD, ends, real: 1 })); M.period = 3; M.clock = clock; M.teams.forEach((T, i) => { T.score = sc[i]; }); return M; }
 // The real goals of the first two periods as goals of this match, for the scoring summary. The man himself where he is in the line-up, so that a third goal counts as his third
 function before(G, home, teams) {
   const X = new Map(); // those who are not in it: the same man each time
   const men = teams.map(d => [...d.lines.flat(), ...d.pairs.flat(), d.goalie]), find = (t, n, name) => { const w = plain(name); return men[t].find(p => p.num === n && plain(p.name).endsWith(w)) || men[t].find(p => plain(p.name) === w) || X.get(t + ' ' + n + name) || X.set(t + ' ' + n + name, { num: n, name }).get(t + ' ' + n + name); };
-  return G.map(g => { const t = home ? g.t : 1 - g.t, o = { team: t, period: g.p, clock: g.c === undefined ? PERIOD * (1 - g.s / 1200) : g.c, who: find(t, g.n, g.who), as: g.as.map(a => find(t, a[0], a[1])), x: 0, z: 1, en: false }; for (const k of g.k) o[k] = true; return o; });
+  return G.map(g => { const t = home ? g.t : 1 - g.t, o = { team: t, period: g.p, clock: g.c === undefined ? at(g.s) : g.c, who: find(t, g.n, g.who), as: g.as.map(a => find(t, a[0], a[1])), x: 0, z: 1, en: false }; for (const k of g.k) o[k] = true; return o; });
 }
 // The goals of a match in the same few words, for a third period that has to go on without the match itself
 const short = M => M.goals.map(g => ({ t: g.team, p: g.period, c: g.clock, n: g.who.num, who: g.who.name, as: g.as.map(a => [a.num, a.name]), k: ['pp', 'sh', 'en', 'free'].filter(k => g[k]) }));
 // A shootout that goes on after the marks there are
 function shots(o, marks) { const D = new root.HockeyShootout.Shootout(o); marks.forEach((L, t) => L.forEach((v, i) => { D.marks[t].push(v); D.log.push({ team: t, a: D.order[t][i % D.order[t].length], res: v ? 'goal' : 'save' }); })); D.win = root.HockeyShootout.winner(D.marks, D.rounds); if (!D.another()) D.phase = 'after'; D.ev.length = 0; return D; }
-root.HockeyReel = { SEASON, LIST, GAME, SUMS, PERIOD, MIN, HOUR, read, one, sums, fit, slim, full, known, create, claim, renamed, shut, mine, look, due, table, played, per, real, shown, third, before, short, onGoal, shots };
+root.HockeyReel = { SEASON, LIST, GAME, SUMS, PERIOD, CLOCK, LAST, THIRD, MIN, HOUR, read, one, sums, fit, slim, full, known, create, claim, renamed, shut, mine, look, due, table, played, per, real, at, shown, time, penalty, third, before, short, onGoal, shots };
 })(typeof window !== 'undefined' ? window : globalThis);

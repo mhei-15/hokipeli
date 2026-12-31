@@ -83,7 +83,7 @@ const solo = {
   // Somebody he has beaten, close behind him, may hook him down. Whoever is shooting gets his shot away
   chased(p, dt) {
     const d = p.T.dir; if (p.wind > 0 || p.stun > 0 || this.delayed) return false;
-    for (const o of this.teams[1 - p.team].sk) { const l = hyp(o.x - p.x, o.y - p.y); if (o.fell || o.stun > 0 || l > HAUL.near || (o.y - p.y) * d > -0.4 * l || this.rand() >= HAUL.often * this.foulRate * dt) continue; o.clip = { k: 'poke', t0: this.t, x: p.x, y: p.y }; this.foul(o, TRIPS[Math.floor(this.rand() * TRIPS.length)], p); return true; }
+    for (const o of this.teams[1 - p.team].sk) { const l = hyp(o.x - p.x, o.y - p.y); if (o.fell || o.stun > 0 || l > HAUL.near || (o.y - p.y) * d > -0.4 * l || this.rand() >= HAUL.often * this.strict * dt) continue; o.clip = { k: 'poke', t0: this.t, x: p.x, y: p.y }; this.foul(o, TRIPS[Math.floor(this.rand() * TRIPS.length)], p); return true; }
     return false;
   },
   // o has fouled p from behind. Is that a penalty shot? Then down he goes, and nobody goes to the box. Not between two people: nobody would play the goalie

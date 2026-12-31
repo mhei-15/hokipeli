@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 const R = root.HockeyReel, C = root.HockeyClimb, Q = root.HockeyQuick, SITE = 'https://nhl-proxy.unknown92.workers.dev/v1/score/', NHL = 'https://www.nhl.com', NIGHT = d => SITE + d;
-const V = 1, MIN = 6e4, HOUR = 60 * MIN, DAY = 24 * HOUR, FROM = 600, CLOCK = R.PERIOD * (1 - FROM / 1200), CLOSE = 2, BACK = 8; // FROM: how far the third period has come when it is taken over, in seconds of a real game, CLOCK: what is left of it, in seconds of play. CLOSE: this many goals apart at most. BACK: how many days old a night may be
+const V = 1, MIN = 6e4, HOUR = 60 * MIN, DAY = 24 * HOUR, FROM = 600, CLOCK = R.at(FROM), CLOSE = 2, BACK = 8; // FROM: how far the third period has come when it is taken over, in seconds of a real game, CLOCK: what is left of it, in seconds of play. CLOSE: this many goals apart at most. BACK: how many days old a night may be
 
 // ---------- days ----------
 // A night has the date it began on in New York. In the morning it is the one before, as the last games out west are over at about one o'clock there
