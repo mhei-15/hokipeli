@@ -181,7 +181,7 @@ stick: { butt, mid: add(end, low, -hyp(...add(end, butt, -1)) / 2), end, low, d,
 }
 
 const bend = (a, b, l1, l2, o) => { let d = add(b, a, -1), l = hyp(...d); const most = l1 + l2 - 0.02; if (l > most) { d = d.map(v => v * most / l); l = most; b = add(a, d); } const m = (l * l + l1 * l1 - l2 * l2) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)), u = unit(d), n = unit(add(o, u, -dot(o, u))); return [add(add(a, u, m), n, h), b]; };
-// The goalie. G is what View.guard() says of him: how far down he is, which save, how far out. cs: how much larger than life, up: how much heights are stretched
+// The goalie. parts() in js/engine.js has the same joints, as they stop the puck: whoever changes one changes the other. G is what View.guard() says of him: how far down he is, which save, how far out. cs: how much larger than life, up: how much heights are stretched
 function keeper(p, M, G, cs, up) {
   const { v, ex, k, dn, sh, kick, reach, lean, sad, r: Q } = G, T = p.face, hs = p.a.left ? 1 : -1, c = Math.cos(T), n = Math.sin(T), at = (x, y, z) => [c * x - n * y, n * x + c * y, z], dir = at, fwd = at(1, 0, 0), left = at(0, 1, 0), far = Math.max(1.4, v ? Math.min(Math.abs(v.off), 3.6) : 0) / cs, post = Math.abs(p.pz || 0), side = lean * 0.62;
   // how he waits (ready() in render.js), as far as he is not busy with a save or down: tall, deep, his weight w on the left (1) or the right skate, looking round somebody, out of breath

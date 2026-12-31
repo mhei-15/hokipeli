@@ -160,4 +160,4 @@ As of 31 Dec 2026, from what the owner has reported while playing. Take a line o
 
 - One-timers: the shooter twists as nobody can, and the puck leaves without touching his stick. (Rebuilt on 30 Dec 2026, to be watched for some days.)
 - Goalies follow the puck perfectly, even with players screening them or when it moves fast.
-- Every now and then the puck goes straight through a goalie.
+- Every now and then the puck goes straight through a goalie. (Rebuilt on 31 Dec 2026, to be watched for some days.)
