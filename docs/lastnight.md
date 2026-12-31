@@ -11,7 +11,7 @@ Real games of the NHL, taken over with ten minutes left by whoever plays the tea
 - The answer has no sweater numbers. `man()` finds a man among the fourteen in `nhl.js` by both his names; anybody else goes without a number (`num: ''`, `called()` in `main.js`), with his first letter if there is another one of that name. 75% of the scorers in the tests have one.
 - `goals` holds only what came before the moment. The real end is on the phone too (`end`, `ot`), and only `both()` shows it.
 - The save is `kaukalo.night` (`v: 1`): the teams the person follows, how many endings were played and won, the last 200 results by the number of the game, and `shut`, those begun and given up by following one of the two teams. Apart from it, as they can be done without: the nights (`kaukalo.night.games`) and the ending that was begun (`kaukalo.night.now`), with its game in it, so it can be finished after its night has gone.
-- `M.real` is 2 here: the clock on the strip and over the ice runs down (`shown()` in `reel.js`). The scoring summary counts up, as score sheets do.
+- `M.real` is 2 here: the clock on the strip and over the ice runs down (`time()` and `shown()` in `reel.js`). How that clock runs, and penalties by it, is in `reelseason.md`. The scoring summary counts up, as score sheets do.
 - The line-ups are those of `nhl.js`, December 2026. In the next season they are old, and more scorers go without a number until they are brought up to date.
 
 - A store without room gives up the nights first (`spare()`). If that is not enough, what is known holds as long as the page is open (`loose` for the save, `unkept` for the ending that was begun), and `join()` brings the save together with the store's as soon as there is room.
@@ -22,8 +22,8 @@ Real games of the NHL, taken over with ten minutes left by whoever plays the tea
 - One ending up front, and all others that were within two goals below it. A goal behind and level take turns there, two behind now and then, a lead only when nothing else is much good, as it is easy.
 - The teams one follows are asked for once, before anything is asked of the NHL, and can be changed on the page. Their games are nowhere, and when nothing else is left the page says the same as for a night without any.
 - One go at each. One that was begun waits until it is finished, however long, and until then no other can be begun. Whoever begins to follow one of its teams loses it, and is told so on that page. An ending that was never begun goes when the next night is there: nothing is lost by staying away, and nothing is counted.
-- Ten minutes of a real game, 2½ of play, five against five from the centre dot, on Normal, with the clubs of the quick game, so any two are a good game. Level: overtime and a shootout, in the playoffs overtime until somebody scores.
-- An ordinary person's bot wins 45% of the endings of the nights in the tests: 15% from two goals behind, 34% from one, 68% level, nearly all with a lead (258 games, 30 Dec 2026; 200 games of each kind between any two teams gave 19%, 40%, 67% and 90%).
+- Ten minutes of a real game, 3:15 of play, as the last minute is played second by second, five against five from the centre dot, on Normal, with the clubs of the quick game, so any two are a good game. Level: overtime and a shootout, in the playoffs overtime until somebody scores.
+- An ordinary person's bot wins 48% of the endings of the nights in the tests: 20% from two goals behind, 41% from one, 66% level, nearly all with a lead (2064 games, 31 Dec 2026). With a last minute of 15 s it was 45%, 14% from two goals behind: there is more play left now.
 - Afterwards both ends stand side by side, with a link to the NHL's recap. Never its pictures, clips or logos.
 - No lamp on the front page, no streaks, nothing to keep up with.
 
