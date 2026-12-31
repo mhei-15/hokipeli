@@ -305,10 +305,15 @@ class Match {
     if (pick) { pick.sub = this.nextUp(T, pick); pick.subT = this.t; }
   }
 
+  // Three on three a team without a bench has two men to spare after all: whoever of a line is least tired plays, the centre in the middle if he is one of them. n: how many of them are wanted
+  freshest(T, row, n) {
+    const A = row.filter(a => !T.box.some(b => b.a === a)); if (A.length <= n) return row; const L = A.map(a => [a, this.unrested(T, a)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]), at = row.map(a => L.includes(a) ? a : null);
+    if (row.length === 3 && !at[1]) { const k = at[0] ? 0 : 2; at[1] = at[k]; at[k] = null; } return at;
+  }
   dress(T) {
-    const d = T.def, up = this.period > 3 ? 0 : this.up(T), fit = (L, i, e) => { for (const j of [i, i + e]) if (L[j] && !T.sk.some(p => L[j].includes(p.a) && p.shT > SHIFT.WHISTLE) && !L[j].some(a => this.unrested(T, a) > SHIFT.WORN)) return j; return i; }, // a man more or less: the best ones, or the killers, unless they have only just been out for long
+    const few = T.thin && this.period > 3, on = D => T.sk.filter(p => (p.pos[1] === 'D') === D).length, d = few ? { lines: [this.freshest(T, T.def.lines[0], on(false))], pairs: [this.freshest(T, T.def.pairs[0], on(true))], goalie: T.def.goalie } : T.def, up = this.period > 3 ? 0 : this.up(T), fit = (L, i, e) => { for (const j of [i, i + e]) if (L[j] && !T.sk.some(p => L[j].includes(p.a) && p.shT > SHIFT.WHISTLE) && !L[j].some(a => this.unrested(T, a) > SHIFT.WORN)) return j; return i; }, // a man more or less: the best ones, or the killers, unless they have only just been out for long
       f = up > 0 ? fit(d.lines, 0, 1) : up < 0 ? fit(d.lines, d.lines.length - 1, -1) : T.line % d.lines.length, q = up ? fit(d.pairs, 0, 1) : T.pair % d.pairs.length;
-    const used = new Set(T.box.map(b => b.a)), take = (rows, i, col) => { for (let k = 0; k < rows.length; k++) for (const c of [col, 0, 1, 2]) { const a = rows[(i + k) % rows.length][c]; if (a && !used.has(a)) { used.add(a); return a; } } const b = T.thin && [...d.lines[0], ...d.pairs[0]].find(a => !used.has(a)); if (b) { used.add(b); return b; } /* nobody left of his kind: a forward helps out at the back */ return rows[i][col]; };
+    const used = new Set(T.box.map(b => b.a)), take = (rows, i, col) => { for (let k = 0; k < rows.length; k++) for (const c of [col, 0, 1, 2]) { const a = rows[(i + k) % rows.length][c]; if (a && !used.has(a)) { used.add(a); return a; } } const b = T.thin && [...T.def.lines[0], ...T.def.pairs[0]].find(a => !used.has(a)); if (b) { used.add(b); return b; } /* nobody left of his kind: a forward helps out at the back */ return rows[i][col]; };
     const old = []; for (const p of T.all) { const i = ALL.indexOf(p.pos); if (!T.sk.includes(p)) continue; const was = p.a; p.a = i < 3 ? take(d.lines, f, i) : i < 5 ? take(d.pairs, q, i - 3) : take(d.lines, 0, 1); p.shT = p.a === was && p.shT || 0; if (p.a !== was) old.push([p, was]); }
     if (!up && T.sk.length === 5) for (const [p, was] of old) if (was && !T.box.some(b => b.a === was) && !T.sk.some(q => q.a === was) && this.unrested(T, p.a) > this.unrested(T, was) + 5) p.a = was; // whoever is more tired than the man he comes on for stays on the bench
     for (const p of T.sk) p.shT = p.shT || this.unrested(T, p.a);
