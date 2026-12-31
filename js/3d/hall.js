@@ -60,7 +60,7 @@ class Hall {
   draw(VP, eye, cube, side) { // side: from the TV camera, and nothing is drawn of the stand in front of it
     const g = this.stage.g; if (!this.faces) return; g.disable(g.CULL_FACE); g.activeTexture(g.TEXTURE1);
     { const { p, u } = this.crowd; g.useProgram(p); g.uniformMatrix4fv(u.uVP, false, VP); g.uniform3fv(u.uEye, eye); g.uniform1f(u.uTime, this.time % 1000); g.uniform1f(u.uJoy, this.joy); g.uniform1f(u.uCut, side ? 12.5 : 99); g.uniform1f(u.uFill, this.fill === undefined ? 2 : this.fill); g.uniform1i(u.uPic, 1); g.bindTexture(g.TEXTURE_2D, this.faces); const { a, rows } = this.now; g.bindVertexArray(a); g.drawArrays(g.TRIANGLES, 0, rows[Math.min(rows.length, this.many || ROWS) - 1]); }
-    if (this.pic && !(this.place && this.place.dark)) { const { p, u } = this.screen; g.useProgram(p); g.uniformMatrix4fv(u.uVP, false, VP); g.uniform1i(u.uPic, 1); g.bindTexture(g.TEXTURE_2D, this.pic); for (const m of cube && !(this.place && this.place.low) ? [this.ends, this.cube] : [this.ends]) { g.bindVertexArray(m.a); g.drawArrays(g.TRIANGLES, 0, m.n); } }
+    if (this.pic && !(this.place && this.place.dark)) { const { p, u } = this.screen; g.useProgram(p); g.uniformMatrix4fv(u.uVP, false, VP); g.uniform1i(u.uPic, 1); g.bindTexture(g.TEXTURE_2D, this.pic); g.bindVertexArray(this.ends.a); const n = this.ends.n / 2; for (const [i, e] of [1, -1].entries()) if (eye[1] * e < SCREEN - 2) g.drawArrays(g.TRIANGLES, i * n, n); /* not from behind: a camera that stands there would see nothing but its back, right in front of the goal */ if (cube && !(this.place && this.place.low)) { g.bindVertexArray(this.cube.a); g.drawArrays(g.TRIANGLES, 0, this.cube.n); } }
     g.enable(g.CULL_FACE);
   }
 }

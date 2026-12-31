@@ -139,7 +139,7 @@ function duelFrame(dt) {
     sound.frame(M, dt); hudClock(); knob(); net.frame(M, dt, true); if (callT > 0 && (callT -= dt) <= 0) $('call').classList.remove('on'); if (goalT > 0 && (goalT -= dt) <= 0) $('goal').classList.remove('on');
     if ((M.res === 'goal' && M.phT > 1.8 || M.res === 'save' && M.phT > 1.2) && opts.rep && clip && !duel.seen) { duel.seen = true; replay(clip); return; } if (M.phase === 'after' && M.phT > (M.res === 'goal' ? 3 : 2.2)) { after(); if (!duel) return; } // decided, and back in the game it was for
   }
-  if (M.res === 'goal' && M.solo.me && view.rejoice) { view.camera(M, dt, true); if (M.phT > RISE) duel.u = Math.max(0, duel.u - dt / BACK); } cam.follow(M.solo, dt, false, duel.u); cam.frame(M, M.solo, dt, acc);
+  if (!view.rejoice) duel.u = 1; else if (M.res === 'goal' && M.solo.me) { view.camera(M, dt, true); if (M.phT > RISE) duel.u = Math.max(0, duel.u - dt / BACK); } cam.follow(M.solo, dt, false, duel.u); cam.frame(M, M.solo, dt, acc);
 }
 function said(e) { if (duel.base && game && game.career) climber.stands(duel.base, M); if (duel.base && third()) M.win < 0 ? hold() : host().over(game, ...duel.base.teams.map((T, i) => T.score + (M.win === i ? 1 : 0)), game.night ? 2 : 1); if (e.res === 'goal') $('call').classList.remove('on'); /* the banner says it */ else call({ save: duel.how, ...ENDS }[e.res], 2.4); $('tip').replaceChildren(); marks(); reach(M.all && HockeyShootout.winner(M.marks, M.rounds) === 0); }
 function after() {
@@ -414,7 +414,7 @@ function frame(t) {
   if (mode !== 'menu') { hud(); sound.frame(M, dt); faceoff.frame(M, dt); } net.frame(M, dt, mode === 'play' && !faceoff.on);
   if (wavT > 0) wavT -= dt; if (hitT > 0) hitT -= dt;
   if (callT > 0 && (callT -= dt) <= 0) { if (later) call(later, 2.2); else $('call').classList.remove('on'); } if (goalT > 0 && (goalT -= dt) <= 0) $('goal').classList.remove('on');
-  if (aiming()) aimFrame(dt); else { view.camera(M, dt, !!brk && brk.s.over && cheers({ why: M.why, me: brk.s.me })); if (brk) dive(dt); else view.draw(M, dt, acc, mode === 'play'); } melting(dt);
+  if (aiming()) aimFrame(dt); else { view.camera(M, dt, !!brk && cheers({ why: brk.s.over, me: brk.s.me })); if (brk) dive(dt); else view.draw(M, dt, acc, mode === 'play'); } melting(dt);
   veil(dt);
   // the window comes when everything else has had its turn: the horn, a last replay or save, the way up from a breakaway, and whatever fades
   if (inter && !inter.up && mode === 'play' && !gem && repT <= 0 && !brk && fade <= 0 && !(ghost && ghost.a > 0) && (inter.wait -= dt) <= 0) interval();
