@@ -61,20 +61,20 @@ const DRILLS = { power: { how: 0.49 }, shootout: { how: 0.75 }, target: { how: 0
 const FRIENDLY = { often: 0.17, from: 3, at: 1, most: 0.2, win: 25000, games: [3, 5], says: 6 };
 // Ringers in beer league: now and then a star who has stopped playing fills in for the others, whoever they are. from: after so many games of beer league at the earliest. often: how likely he comes to the next one, by how many there have been since he was last there (never twice running), or since the first in which he could have come:
 // about one in three in all. own: how much he does by himself, for the engine (OWN in ai.js); nobody else has it. worth: how much stronger a team is with him, for whoever reckons games instead of playing them (test/climb.js), measured (test/ringer.js): strong() makes far less of him, as it knows only ratings
-const RINGER = { from: 3, often: [0, 0.4, 0.5, 0.6, 1], own: 1, worth: 0.07 };
+const RINGER = { from: 3, often: [0, 0.5, 0.6, 0.8, 1], own: 1, worth: 0.07 };
 // Each career has two of these, by their places here: so none may ever be taken out, or change his place. [number, name, first name, position, shoots left, speed, hands, passing, shot, defence]: as good as a decent player of the Liiga, 60 to 70. Kapanen is the fast one, the others lean a little towards what they were known for.
 // The numbers of their sweaters are those they wore longest, or are remembered by
 const RINGERS = [
-  [11, 'Koivu', 'Saku', 'C', 1, 1.03, 1.06, 1.07, 1, 1.02],
-  [8, 'Ojanen', 'Janne', 'C', 1, 1.01, 1.07, 1.08, 1.02, 0.96],
-  [51, 'Filppula', 'Valtteri', 'C', 1, 1.05, 1.06, 1.04, 1, 1.03],
-  [14, 'Helminen', 'Raimo', 'C', 1, 0.98, 1.08, 1.11, 0.99, 0.98],
-  [16, 'Peltonen', 'Ville', 'W', 1, 1.03, 1.06, 1.05, 1.03, 0.98],
-  [26, 'Lehtinen', 'Jere', 'W', 0, 1.04, 1.03, 1.02, 1.04, 1.1],
-  [12, 'Anttila', 'Marko', 'W', 0, 0.99, 1.04, 1.02, 1.06, 1.07],
-  [12, 'Jokinen', 'Olli', 'C', 1, 1.03, 1.03, 1, 1.11, 0.98],
-  [24, 'Kapanen', 'Sami', 'W', 1, 1.17, 1.05, 0.98, 1.01, 0.97],
-  [37, 'Ruutu', 'Jarkko', 'W', 1, 1.03, 1.03, 1, 1.03, 1.06]
+  [11, 'Koivu', 'Saku', 'C', 1, 1.02, 1.04, 1.05, 0.99, 1.02],
+  [8, 'Ojanen', 'Janne', 'C', 1, 1, 1.05, 1.06, 1, 0.95],
+  [51, 'Filppula', 'Valtteri', 'C', 1, 1.04, 1.04, 1.02, 0.98, 1.02],
+  [14, 'Helminen', 'Raimo', 'C', 1, 0.97, 1.06, 1.09, 0.97, 0.97],
+  [16, 'Peltonen', 'Ville', 'W', 1, 1.02, 1.03, 1.03, 1.02, 0.97],
+  [26, 'Lehtinen', 'Jere', 'W', 0, 1.02, 1, 1, 1.02, 1.09],
+  [12, 'Anttila', 'Marko', 'W', 0, 0.98, 1.02, 1, 1.05, 1.06],
+  [12, 'Jokinen', 'Olli', 'C', 1, 1.02, 1.01, 0.98, 1.1, 0.97],
+  [24, 'Kapanen', 'Sami', 'W', 1, 1.22, 1.02, 0.94, 0.98, 0.92],
+  [37, 'Ruutu', 'Jarkko', 'W', 1, 1.01, 1.01, 0.98, 1.01, 1.06]
 ];
 const HUSH = 0.15; // how many stay away after a humiliation, on top of those any loss costs, by how likely a win was
 // How hard an opponent is for the team as it is now, by how often an ordinary person beats him: [what it is called, at least so often]. An equal is just about easy, in beer league with its short games not quite
