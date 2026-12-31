@@ -61,8 +61,8 @@ const DRILLS = { power: { how: 0.49 }, shootout: { how: 0.75 }, target: { how: 0
 const FRIENDLY = { often: 0.17, from: 3, at: 1, most: 0.2, win: 25000, games: [3, 5], says: 6 };
 // Ringers in beer league: now and then a star who has stopped playing fills in for the others, whoever they are. from: after so many games of beer league at the earliest. often: how likely he comes to the next one, by how many there have been since he was last there (never twice running), or since the first in which he could have come:
 // about one in three in all. worn: after so many visits he comes so much more seldom: by then everybody knows him, and whoever is stuck in beer league has it hard enough. own: how much he does by himself, for the engine (OWN in ai.js); nobody else has it. worth: how much stronger a team is with him, for whoever reckons games instead of playing them (test/climb.js), measured (test/ringer.js): strong() makes far less of him, as it knows only ratings
-const RINGER = { from: 3, often: [0, 0.5, 0.6, 0.8, 1], worn: [6, 0.4], own: 1, worth: 0.07 };
-// Each career has two of these, by their places here: so none may ever be taken out, or change his place. [number, name, first name, position, shoots left, speed, hands, passing, shot, defence]: as good as a decent player of the Liiga, 60 to 70. Kapanen is the fast one, the others lean a little towards what they were known for.
+const RINGER = { from: 3, often: [0, 0.5, 0.6, 0.8, 1], worn: [6, 0.4], own: 1, rough: 0.3, worth: 0.07 };
+// Each career has two of these, by their places here: so none may ever be taken out, or change his place. [number, name, first name, position, shoots left, speed, hands, passing, shot, defence]: as good as a decent player of the Liiga, 60 to 70. Kapanen is the fast one, the others lean a little towards what they were known for. Ruutu has one more, rough: how much he goes looking for hits (ROUGH in ai.js)
 // The numbers of their sweaters are those they wore longest, or are remembered by
 const RINGERS = [
   [11, 'Koivu', 'Saku', 'C', 1, 1.02, 1.04, 1.05, 0.99, 1.02],
@@ -74,7 +74,7 @@ const RINGERS = [
   [12, 'Anttila', 'Marko', 'W', 0, 0.98, 1.02, 1, 1.05, 1.06],
   [12, 'Jokinen', 'Olli', 'C', 1, 1.02, 1.01, 0.98, 1.1, 0.97],
   [24, 'Kapanen', 'Sami', 'W', 1, 1.2, 1.02, 0.94, 0.98, 0.92],
-  [37, 'Ruutu', 'Jarkko', 'W', 1, 1.01, 1.01, 0.98, 1.01, 1.06]
+  [37, 'Ruutu', 'Jarkko', 'W', 1, 1.01, 1.01, 0.98, 1.01, 1.06, 1]
 ];
 const HUSH = 0.15; // how many stay away after a humiliation, on top of those any loss costs, by how likely a win was
 // How hard an opponent is for the team as it is now, by how often an ordinary person beats him: [what it is called, at least so often]. An equal is just about easy, in beer league with its short games not quite
@@ -205,7 +205,7 @@ function ringer(S) {
 // team ros of beer league with him in it: on the first line, in his own position, on his side if he is a wing. Whoever wore his number has that of the man who is missing tonight, and should somebody on the ice have the same name, his goes with the first one
 function filled(ros, p, them) {
   const [num, last, first, pos, left, ...a] = p, at = pos === 'C' ? 1 : left ? 0 : 2, out = ros[at], name = [...ros, ...them].some(q => q.name === last) ? first + ' ' + last : last;
-  return ros.map((q, k) => k === at ? { ...out, id: 990, num, name, style: 'Ringer', left: !!left, ...Object.fromEntries(ATTR.map((n, j) => [n, a[j]])), own: RINGER.own } : q.num === num ? { ...q, num: out.num } : q);
+  return ros.map((q, k) => k === at ? { ...out, id: 990, num, name, style: 'Ringer', left: !!left, ...Object.fromEntries(ATTR.map((n, j) => [n, a[j]])), own: a[ATTR.length] ? RINGER.rough : RINGER.own, rough: a[ATTR.length] || 0 } : q.num === num ? { ...q, num: out.num } : q);
 }
 
 // ---------- a career ----------
@@ -419,7 +419,7 @@ const group = p => p.pos === 'D' || p.pos === 'G' ? p.pos : 'F';
 function swap(S, a, b) { a %= 100; b %= 100; /* a star has the place of an original */ const i = S.ros.findIndex(p => p.id === a), j = S.ros.findIndex(p => p.id === b); if (i < 0 || j < 0 || i === j || group(S.ros[i]) !== group(S.ros[j])) return false; [S.ros[i], S.ros[j]] = [S.ros[j], S.ros[i]]; return true; }
 
 // ---------- what the match wants ----------
-function def(name, short, K, R, slack) { const P = R.map(p => { const { job, at, i, first, sh, ga, stay, ...q } = p; return Object.assign({ ini: '', age: 25, g: 0, a: 0, chem: 0.5, own: 0 }, q); }); return { name, short, tac: 1, slack, kit: K, color: K.ui, dark: K.deep, trim: K.accent || K.trim, lines: [P.slice(0, 3), P.slice(3, 6)], pairs: [P.slice(6, 8), P.slice(8, 10)], goalie: P[10] }; }
+function def(name, short, K, R, slack) { const P = R.map(p => { const { job, at, i, first, sh, ga, stay, ...q } = p; return Object.assign({ ini: '', age: 25, g: 0, a: 0, chem: 0.5, own: 0, rough: 0 }, q); }); return { name, short, tac: 1, slack, kit: K, color: K.ui, dark: K.deep, trim: K.accent || K.trim, lines: [P.slice(0, 3), P.slice(3, 6)], pairs: [P.slice(6, 8), P.slice(8, 10)], goalie: P[10] }; }
 // What the game looks like (js/3d): the person's rink, how full it is, how many people that is, and what gear each team wears: [sticks, skates, helmets, pads], as in GEAR. 3 is what the pros wear, and the season
 const WEARS = [[1, 2, 1, 2], [3, 3, 3, 3], [3, 3, 3, 3]];
 const wear = S => S.debt ? PINK : KITS[S.kit], own = K => ({ color: K.ui, dark: K.deep }), team = (S, t, there) => { const K = wear(S); return Object.assign(def(S.name, S.short, there ? L.white(K) : K, men(S, t).map(p => geared(S, p)), GEAR.coach.slack[S.gear.coach]), own(K), { mark: [S.mark, S.kit] }); }, other = (i, S, there, r = S.game && S.game.i === i ? ringer(S) : null) => { const t = foe(S, i); return Object.assign(def(t.name, t.short, there ? t.kit : L.white(t.kit), r ? filled(t.ros, r.p, men(S, 0)) : squadOf(i, S), led(i).slack), own(t.kit)); }; // r: who fills in for them, in the game that waits. there: at their place. Visitors wear white, but the scoreboard has everybody's own colour, as in the season
