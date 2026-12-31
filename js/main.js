@@ -353,7 +353,7 @@ function introduce(T) {
 function flash(photo) { if (!intro || intro.lit) return; intro.lit = performance.now(); $('iphoto').hidden = !photo; $('ishirts').hidden = photo; $('intro').classList.add('lit'); for (const t of [0, 150, 420]) setTimeout(() => { if (intro) sound.play('press', 0.3, 0, 2.2, 0.15); }, t); }
 function introFrame(dt) {
   if (intro.both) { bothFrame(dt); return; } const now = performance.now(), I = intro; sound.frame(M, dt); const S = view.scene, wait = S && !S.ready; if (!I.asked || wait) view.draw(M, 0, 0, false); /* that is what makes the players of 3D, a step a frame. No longer than needed, or the first picture of the game would take away that of the photographer */
-  if (!I.asked && !(wait && now - I.at < LATE)) { I.asked = true; I.since = now; let ok = false; try { ok = !!S && S.photo(M, I.T, I.rows, $('iphoto'), $('iphoto').parentNode.clientWidth, () => { if (intro === I) flash(true); }); } catch (e) { setTimeout(() => { throw e; }); } if (!ok) I.none = true; }
+  if (!I.asked && !(wait && now - I.at < LATE)) { I.asked = true; let ok = false; try { ok = !!S && S.photo(M, I.T, I.rows, $('iphoto'), $('iphoto').parentNode.clientWidth, () => { if (intro === I) flash(true); }); } catch (e) { setTimeout(() => { throw e; }); } if (!ok) I.none = true; I.since = performance.now(); /* not from before this frame, which may have made a whole model of the players as well */ }
   if (!I.lit && now - (I.none ? I.at : I.since) > (I.none ? 500 : LATE)) flash(false); if (I.lit && now - I.lit > SEEN) introduced();
 }
 function introduced() { if (mode !== 'intro') return; closed(); view.crew = null; mode = 'play'; acc = 0; last = performance.now(); view.camera(M, 0, true); fade = 1; }
@@ -363,13 +363,13 @@ $('intro').onclick = $('versus').onclick = e => { if (intro && performance.now()
 // As on TV: above, the rink of tonight from the side with both teams at the faceoff, below, their sweaters, ratings and records, and a line about the game. b: from bill() in climb-ui.js. All of it is that of the introduction above, but it takes less time
 const SHOWN = 3000, BUILT = 7000; // SHOWN: for so long, from when the first picture has been drawn, which takes a moment with a new rink and new gear. BUILT: so long it waits for one, while the players of 3D are still being made. After that the game begins as it does without this
 function versus(b) {
-  intro = { at: performance.now(), both: true, drawn: 0, since: 0 }; mode = 'intro'; const T = M.teams.map(T => T.def); $('vwhere').textContent = b.where; $('vline').textContent = b.line; $('vline').hidden = !b.line;
+  intro = { at: performance.now(), both: true, drawn: 0, since: 0, last: 0 }; mode = 'intro'; const T = M.teams.map(T => T.def); $('vwhere').textContent = b.where; $('vline').textContent = b.line; $('vline').hidden = !b.line;
   $('vsides').innerHTML = T.map((d, t) => `<div class="t${t}"><div>${HockeyLook.sweater(d.kit, d)}${b.rated[t]}</div><p><strong></strong></p></div>`).join(''); $('vrecs').innerHTML = b.records.map(r => `<span role="img" aria-label="${['wins', 'losses', 'overtime losses'].map((w, k) => r[k] + ' ' + w).join(', ')}">${r.join('\u2013')}</span>`).join('');
   T.forEach((d, t) => { const e = $('vsides').children[t].querySelector('strong'); e.textContent = d.name; e.style.setProperty('--em', HockeyLook.long(d.name)); }); document.body.classList.add('opens'); $('versus').hidden = false; $('versus').focus({ preventScroll: true });
 }
 function bothFrame(dt) {
-  const now = performance.now(), I = intro, S = view.scene; sound.frame(M, dt); if (!I.since && !(S && !S.ready) && I.drawn++) I.since = now; const u = I.since ? Math.min(1, (now - I.since) / SHOWN) : 0;
-  side.opening(M, $('vsides').offsetTop / innerHeight, calm() ? 1 : u); side.draw(M, dt, 0); if (I.since ? u >= 1 : now - I.at > BUILT) introduced();
+  const now = performance.now(), I = intro, S = view.scene, wait = S && !S.ready; sound.frame(M, dt); if (!I.since && !wait && I.drawn++) I.since = now; else if (I.since && now - I.last > 250 && now - I.at < 2 * BUILT) I.since += now - I.last; /* a frame that stood still, as a model of the players was made in it, is not taken off what one gets to see */ I.last = now; const u = I.since ? Math.min(1, (now - I.since) / SHOWN) : 0;
+  side.opening(M, $('vsides').offsetTop / innerHeight, calm() ? 1 : u); side.draw(M, dt, 0); if (I.since ? u >= 1 : wait && now - I.at > BUILT) introduced();
 }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // ---------- between periods ----------
