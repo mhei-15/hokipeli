@@ -341,7 +341,7 @@ class View {
     // Leg pads, 38 by 11 inches: standing, the faces look at the shooter and lean back; down in the butterfly they lie along the ice from the knees
     // out, with the face still to him; one is kicked out to a low shot, or laid along the post
     const pads = [1, -1].map(sd => {
-      const kk = Math.max(0, kick * sd), at = Math.max(0, p.pz * sd), w = dn * (1 - at * 0.35), ext = kk * (k === 'pad' ? clamp(reach - 1.3, 0, 0.7) : 0.3), j = sh * sd, a = [0.42, sd * (lerp(0.43, 0.2, w) + ext * 0.6) + j, lerp(2.9, 0.62, w)], b = [lerp(0.56, 0.36 - at * 0.2, w), sd * (lerp(0.88, 1.86, w) + ext) + j, lerp(0.3, 0.62, w)], wy = (1 - w) * 0.39, wz = w * 0.6;
+      const kk = Math.max(0, kick * sd), at = Math.max(0, (p.pz || 0) * sd), w = dn * (1 - at * 0.35), ext = kk * (k === 'pad' ? clamp(reach - 1.3, 0, 0.7) : 0.3), j = sh * sd, a = [0.42, sd * (lerp(0.43, 0.2, w) + ext * 0.6) + j, lerp(2.9, 0.62, w)], b = [lerp(0.56, 0.36 - at * 0.2, w), sd * (lerp(0.88, 1.86, w) + ext) + j, lerp(0.3, 0.62, w)], wy = (1 - w) * 0.39, wz = w * 0.6;
       const c = (t, s, f) => P(lerp(a[0], b[0], t) + f * 0.17, lerp(a[1], b[1], t) + s * wy, Math.max(0, lerp(a[2], b[2], t) + s * wz)); return { sd, w, a, b, c };
     });
     for (const { sd, w, b, c } of pads) { // the skate sticks out at the end of it
