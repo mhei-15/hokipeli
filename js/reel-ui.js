@@ -21,7 +21,7 @@ class Reel extends root.HockeyTaken {
     setInterval(() => this.tick(), 15000); document.addEventListener('visibilitychange', () => this.tick());
   }
   // Read again before a game is begun: the game may be open twice on this phone, and nobody gets a second try in the other one
-  load() { const S = get(KEY), h = get(HALF); this.S = R.known(S) ? S : S === null && this.S || null; /* a browser that keeps nothing: as long as the page is open */ this.half = this.S && h && h.id && h.sc && !this.S.done[h.id] ? h : null; }
+  load() { const S = get(KEY), h = this.renew(get(HALF)); this.S = R.known(S) ? S : S === null && this.S || null; /* a browser that keeps nothing: as long as the page is open */ this.half = this.S && h && h.id && h.sc && !this.S.done[h.id] ? h : null; }
   save() { return put(KEY, this.S); }
   spare() { drop(LAST); }
   // The same game, or its numbers, may have come in another window meanwhile: they are not written over, and nobody asks for them twice. An answer about another game is never taken for one that is there, whatever the clock says: this window would ask for its own again and again. Gives what is in the store
@@ -58,7 +58,7 @@ class Reel extends root.HockeyTaken {
     this.asking = true; const list = what === 'list'; let err = '';
     try {
       const j = await this.get(list ? R.LIST : R.GAME(what)), got = list ? R.read(j) : R.one(j, what);
-      if (!got) err = 'odd'; else if (list) { if (this.S) { this.sync(); if (R.claim(this.S, got, this.G)) this.save(); const h = get(HALF), to = h && h.id ? R.renamed(this.S, h.id, h.h, h.w, got, this.G) : 0; if (to) { h.id = to; put(HALF, h); this.half = h; } } this.G = got; this.t = this.now; this.close(); } else this.two = { t: this.now, o: got }; if (got) this.store();
+      if (!got) err = 'odd'; else if (list) { if (this.S) { this.sync(); if (R.claim(this.S, got, this.G)) this.save(); const h = this.renew(get(HALF)), to = h && h.id ? R.renamed(this.S, h.id, h.h, h.w, got, this.G) : 0; if (to) { h.id = to; put(HALF, h); this.half = h; } } this.G = got; this.t = this.now; this.close(); } else this.two = { t: this.now, o: got }; if (got) this.store();
     } catch (e) { err = 'line'; }
     this.asking = false; this.err = err; this.failed = err ? what : null; this.fails = err ? this.fails + 1 : 0; this.wait = err ? this.now + Math.min(10 * R.MIN, 15000 * 2 ** this.fails) : 0; if (!this.hooks.here()) return; if (!err) this.tick(); this.hooks.changed(); this.fresh();
   }
@@ -94,7 +94,7 @@ class Reel extends root.HockeyTaken {
   // a game that is over: what became of it with the person, and really
   both(g, me, real) { const late = me && me[2] || real && real[2], box = (r, w) => `<div><b>${r ? `${r[0]}\u2013${r[1]}` : '\u2026'}</b><span>${w}</span>${late ? `<span>${r && r[2] ? 'OT' : '\u00a0'}</span>` : '' /* both as high */}</div>`; return `<div class="both">${shirt(this.S.my)}${me ? box(me, 'With you') : ''}${box(real, real ? me ? 'Really' : 'Final' : 'Still on')}${shirt(g.h === this.S.my ? g.w : g.h)}</div>`; }
   own(g) { return g.h === this.S.my ? [g.gh, g.gw, g.ot] : [g.gw, g.gh, g.ot]; }
-  stood(h) { const s = R.real({ periodLen: R.PERIOD }, h.clk, 3); return h.per > 3 ? `${dash(h.sc)} in overtime` : `${dash(h.sc)} after ${40 + Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  stood(h) { const s = R.real(R.THIRD, h.clk, 3); return h.per > 3 ? `${dash(h.sc)} in overtime` : `${dash(h.sc)} after ${40 + Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   after(g) { const o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; return o ? g.h === this.S.my ? o.sc : [o.sc[1], o.sc[0]] : null; } // the score after two periods, the person's club first
 
   // ---------- the page ----------

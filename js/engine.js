@@ -205,6 +205,9 @@ const PICK = { SURE: 0.75, LOAD: 0.6, WRIST: 0.1 };
 const FETCHED = 1, BLOCKED = 1; // somebody dumps the puck in: how much he minds, in seconds, that their goalie gets to it, and that a stick is in the way at the line
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
+// A real game that was taken over (option real): LAST: its last minute, in seconds, in which the clock runs as fast as the play. CALLS: how many of the fouls are called in its overtime, against the rest of the game: a power play lasts two whole minutes there, and referees let more go; in the last minute of a level third as well, see strict()
+const REAL = { LAST: 60, CALLS: 0.4 };
+
 class Match {
   constructor(opts) {
     this.rs = (opts.seed || (Math.random() * 1e9)) >>> 0; // the dice live in the match itself, so a copy of it plays out the same way
@@ -212,11 +215,12 @@ class Match {
     // never depend on it, or two phones playing each other would work out two different games: ask T.person instead
     this.user = opts.user === undefined ? 0 : opts.user; const people = opts.people || (this.user < 0 ? [] : [this.user]), two = people.length > 1; // people: the teams played by somebody
     if (two && !opts.seed) throw new Error('Two people need the same seed, and not 0, or each phone throws dice of its own'); this.periodLen = opts.period || G.period;
+    this.real = opts.real; // the clock is that of a real game, see span(). 2: whoever shows it lets it run down
     // the computer side: slower reads and softer sticks on easy, sharper on hard
     const L = [[0.5, 0.5, 2.4, 1.1], [0.2, 0.67, 1.5, 0.54], [0.06, 0.81, 1.1, 0.37]][!people.length || opts.level === undefined ? 2 : opts.level], soft = people.length ? L[3] : 0; this.lag = L[0]; this.fuzz = L[2];
     this.t = 0; this.clock = this.periodLen; this.period = 1;
     this.ev = [];
-    this.why = this.next = this.touches = this.scored = this.endAfter = this.battleT = this.freeT = this.aiT = this.path = this.ctl = this.ctlT = undefined; // these come later, see mk()
+    this.why = this.next = this.touches = this.scored = this.endAfter = this.battleT = this.freeT = this.aiT = this.path = this.ctl = this.ctlT = this.freed = undefined; // these come later, see mk()
     this.teams = opts.teams.map((d, i) => ({
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, pair: 0, lineT: 0, /* the lines and the pairs take turns by themselves: see change() */ offs: false, wasIn: false, entryT: 99, side: 1,
       variant: 0, variantT: 0, walk: null, chaser: null, lane: null, also: null, has: false, hasT: 0, sent: false, after: false, // sent: they have dumped it in and nobody has touched it yet, HockeyAI.read(), after: or a tenth of a second ago. hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
@@ -253,9 +257,10 @@ class Match {
 
   // ---------- who is on the ice ----------
   // T.out: 0 goalie in net, 1 on his way to the bench, 2 off for an extra attacker
+  // Overtime of a real game: whose penalty is over comes back at once (this.freed: how many have), so it is four on four until the next whistle, and then three on three again. In any other game he waits for the whistle, and they are a man short until then
   refit(T) {
-    const O = this.teams[1 - T.id], n = this.period > 3 ? 3 + Math.min(2, O.box.length) : 5 - Math.min(2, T.box.length);
-    const want = n === 5 ? POS : n === 4 ? ['LW', 'C', 'LD', 'RD'] : this.period > 3 ? ['C', 'RW', 'LD'] : ['C', 'LD', 'RD'];
+    const O = this.teams[1 - T.id], n = this.period > 3 ? Math.min(5, 3 + Math.min(2, O.box.length) + (this.freed || 0)) : 5 - Math.min(2, T.box.length);
+    const want = n === 5 ? POS : n === 4 ? this.freed && T.sk.some(p => p.pos === 'RW') ? ['C', 'RW', 'LD', 'RD'] /* one more beside the three who are out */ : ['LW', 'C', 'LD', 'RD'] : this.period > 3 ? ['C', 'RW', 'LD'] : ['C', 'LD', 'RD'];
     T.sk = T.all.filter(p => want.includes(p.pos) || (p.pos === 'XF' && T.out === 2)); this.roll();
   }
   roll() { this.players = []; for (const T of this.teams) { this.players.push(...T.sk); if (T.out !== 2) this.players.push(T.g); } }
@@ -336,11 +341,25 @@ class Match {
     this.delayed = { p: p.a, T: p.T, kind, t: this.t }; this.emit('arm', { team: p.team });
     const c = this.puck.c; if (c && c.team === p.team || !c && p.T.has) this.penalise();
   }
+  // In the overtime of a real game fewer of them are called, and in the last minute of a level third, as those go on into it
+  get strict() { return this.real && (this.period > 3 || this.clock < REAL.LAST && this.teams[0].score === this.teams[1].score) ? this.foulRate * REAL.CALLS : this.foulRate; }
   penalise() { const T = this.delayed.T; this.whistle('penalty', sgn(this.puck.x || 1) * 22, -69 * T.dir); }
-  book() { const { p, T, kind } = this.delayed; this.delayed = null; T.box.push({ a: p, kind, t: this.minor }); T.st.pim += 2; this.teams[1 - T.id].st.pp++; this.call({ team: T.id, a: p, kind }); this.emit('penalty', { team: T.id, a: p, kind }); }
+  book() { const { p, T, kind } = this.delayed; this.delayed = null; T.box.push({ a: p, kind, t: this.real ? this.lasts(120) : this.minor }); T.st.pim += 2; this.teams[1 - T.id].st.pp++; this.call({ team: T.id, a: p, kind }); this.emit('penalty', { team: T.id, a: p, kind }); }
 
   // clock and period as for goals. In the break the next period has been counted already
   call(c) { (this.calls = this.calls || []).push(Object.assign(c, { period: this.period - (this.state === 'break' ? 1 : 0), clock: this.clock })); }
+
+  // ---------- the clock of a real game ----------
+  // One that was taken over (this.real) has the twenty minutes of a real period on its clock, which runs that much faster than the play, but not in the last of them: there a second is a second, so the period takes longer than periodLen. The five
+  // minutes of an overtime with a shootout after it are played as they are. this.clock is in seconds of play all the same, and so is what is left of a penalty: HockeyReel.real() and penalty() make of them what is shown
+  // span(p): how long a period is, in seconds of play
+  span(p) { const n = p > 3 ? Math.max(120, this.periodLen) : this.periodLen; return this.real && !(p > 3 && this.ends) ? n + REAL.LAST * (1 - n / 1200) : n; }
+  // What is still to come of this period, and the one after it: [seconds of play, how many times as fast the clock runs]
+  stretches() {
+    const of = (c, p) => p > 3 && this.ends ? [[c, 1]] : [[Math.max(0, c - REAL.LAST), 1200 / this.periodLen], [Math.min(c, REAL.LAST), 1]], next = this.state === 'break' ? this.period : this.period + 1; return [...(next > this.period ? of(this.clock, this.period) : []), ...of(this.span(next), next)];
+  }
+  // how long it is, in seconds of play, until so many seconds have gone on that clock, on into the next period if need be: a penalty has its two minutes wherever it is called
+  lasts(n) { let t = 0; for (const [s, k] of this.stretches()) { if (n <= s * k) return t + n / k; t += s; n -= s * k; } return t + n; }
 
   // ---------- pulling the goalie ----------
   pullUser(on, u = this.user) { this.pull(this.teams[u], on); }
@@ -388,7 +407,7 @@ class Match {
       if (T.back || T.out === 1) { T.out = 0; T.back = false; }
     }
     for (const T of this.teams) { T.subs = null; T.pin = 0; for (const p of T.all) { p.sub = null; p.jump = false; } }
-    for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && T.sk.length === 5 && !T.box.length && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out
+    if (this.freed) this.freed = 0; for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && T.sk.length === 5 && !T.box.length && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out
     for (const T of this.teams) {
       T.body = null; T.offs = false; T.wasIn = fy * T.dir > 25; T.entryT = 99; T.chaser = T.lane = null;
       const x = fx * T.dir, y = fy * T.dir, s = sgn(x), z = y > 30 ? 1 : y < -30 ? -1 : 0;
@@ -452,7 +471,7 @@ class Match {
       }
       return;
     }
-    if (this.state === 'break') { this.stateT -= dt; this.glide(dt); if (this.stateT <= 0) { this.clock = this.period > 3 ? Math.max(120, this.periodLen) : this.periodLen; this.setupFaceoff(0, 0); } return; }
+    if (this.state === 'break') { this.stateT -= dt; this.glide(dt); if (this.stateT <= 0) { this.clock = this.span(this.period); this.setupFaceoff(0, 0); } return; }
 
     this.clock -= dt;
     if (this.clock <= 0) {
@@ -463,7 +482,7 @@ class Match {
     }
     for (const T of this.teams) { T.lineT = 0; T.pin = pk.y * T.dir < -25 ? T.pin + dt : 0; const stuck = T.pin && !T.has && this.wears(T) ? TIRED.STUCK * Math.min(1, T.pin / TIRED.SOON) : 0; for (const p of T.sk) { p.shT += dt * ((T.hunt ? 1.7 : 1) /* pressing wears a line out */ + stuck); if (this.period > 3) p.shT = Math.min(p.shT, TIRED.HEAVY[0]); T.lineT += p.shT / T.sk.length; const r = this.rested(T, p.a); if (r) { r.w = p.shT; r.t = this.t; } else T.rest.push({ a: p.a, w: p.shT, t: this.t }); } T.variantT -= dt; T.entryT += dt; if (T.has) { T.st.poss += dt; if (pk.y * T.dir > 25) T.st.oz += dt; } }
 
-    for (const T of this.teams) if (T.box.length) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3) this.join(T, 40, 7 * T.dir, b.a); if (!this.teams.some(q => q.box.length)) for (const q of this.teams) this.turns(q); } }
+    for (const T of this.teams) if (T.box.length) for (const b of [...T.box]) { b.t -= dt; if (b.t <= 0) { T.box.splice(T.box.indexOf(b), 1); this.emit('release', { team: T.id }); if (this.period <= 3 || this.real) { if (this.period > 3) this.freed = (this.freed || 0) + 1; this.join(T, 40, 7 * T.dir, b.a); } if (!this.teams.some(q => q.box.length)) for (const q of this.teams) this.turns(q); } }
     root.HockeyAI.update(this, dt); if (this.solos) this.watch(dt);
     for (const T of this.teams) this.change(T);
     this.arm();
@@ -759,7 +778,7 @@ class Match {
     const push = big ? 0.85 : 0.6; if (!big && !(v.wind > 0)) { v.clip = { k: 'stagger', t0: this.t, a: a0 }; if (v.one) { v.one = null; if (this.puck.pass && this.puck.pass.to === v) this.puck.pass.slow = true; } } // a man who is shooting gets his shot away, if he keeps the puck, but one who is still waiting for it with his stick back does not get to swing
     v.vx += dx * rv * push; v.vy += dy * rv * push; v.ax += dx * 50; v.ay += dy * 50; h.vx -= dx * rv * 0.25; h.vy -= dy * rv * 0.25; h.noTouch = Math.max(h.noTouch, 0.18); if (!(h.wind > 0)) h.clip = { k: 'check', t0: this.t, a: a0 };
     this.emit('hit', { x: v.x, y: v.y, v: rv, boards: slam, big, by: h, p: v, a: a0 });
-    if (this.rand() < (slam && behind ? 0.05 : had ? 0.012 : 0.02) * this.foulRate) { this.foul(h, slam && behind ? 'Boarding' : !had ? 'Interference' : this.rand() < 0.5 ? 'Roughing' : 'Charging', behind && had && v); if (this.state !== 'play') { if (big && !v.fell) this.fall(v, a0, rel, slam, bd); return; } }
+    if (this.rand() < (slam && behind ? 0.05 : had ? 0.012 : 0.02) * this.strict) { this.foul(h, slam && behind ? 'Boarding' : !had ? 'Interference' : this.rand() < 0.5 ? 'Roughing' : 'Charging', behind && had && v); if (this.state !== 'play') { if (big && !v.fell) this.fall(v, a0, rel, slam, bd); return; } }
     if (big) this.fall(v, a0, rel, slam, bd);
     if (had && (big || this.rand() < clamp(0.36 + rv * 0.016 + (h.a.def - v.a.hand) * 0.5, 0.25, 0.85))) {
       if (!big) { v.stun = 0.5 + rv * 0.012; v.noTouch = 0.7; }
@@ -1237,7 +1256,7 @@ class Match {
       }
       this.emit('battle', { v: 12 });
       // the ones that miss the puck sometimes find the man
-      if (this.rand() < 0.085 * this.foulRate * (front < 0.9 ? 1.5 : 1)) { c.stun = Math.max(c.stun, 0.35); this.foul(o, FOULS[Math.floor(this.rand() * FOULS.length)], ang >= 2 && c); if (this.state !== 'play') return; }
+      if (this.rand() < 0.085 * this.strict * (front < 0.9 ? 1.5 : 1)) { c.stun = Math.max(c.stun, 0.35); this.foul(o, FOULS[Math.floor(this.rand() * FOULS.length)], ang >= 2 && c); if (this.state !== 'play') return; }
     }
   }
 
@@ -1458,5 +1477,5 @@ function segBox(x0, y0, x1, y1, bx, by0, by1) {
   return true;
 }
 
-root.Hockey = { maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, PICK, IRON, TIRED, weary, heavy, bounce, caged, Match, RINK, G, BODY, CLIPS, AT, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
+root.Hockey = { REAL, maths: { sin, cos, atan2, exp, log, pow, hyp }, DUEL, PICK, IRON, TIRED, weary, heavy, bounce, caged, Match, RINK, G, BODY, CLIPS, AT, clipAt, board, clamp, lerp, hyp, sgn, angDiff, segNear, POS };
 })(typeof window !== 'undefined' ? window : globalThis);
