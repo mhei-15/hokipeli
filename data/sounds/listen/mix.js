@@ -16,12 +16,12 @@ const VIEWS = {
   ice: { name: 'At the ice', wet: 0.5, wide: 1.4, on: { crowd: 0.5, stick: 1.7, skate: 1.7, pass: 1.25, shot: 1.15, boards: 1.15, hit: 1.2 }, to: { crowd: 1700 } }
 };
 
-let dice = 1 + Math.floor(Date.now() % 1e9); const D = () => (dice = dice * 16807 % 2147483647) / 2147483647; // for what the game does not do: with every kind on today's way its own dice fall as they do in the game
+// dice of its own (D) for what the game does not do: with every kind on today's way its own dice fall as they do in the game
 const LEVEL = 0.42; // the recorded crowds, as loud as today's: the louder one of two always sounds better, whatever it is
 
 class Mix extends root.HockeySound {
   // clips: name -> [Float32Array ...] or, for the crowd, [AudioBuffer]
-  constructor(clips) { super(); this.clips = clips; this.way = {}; this.alone = null; this.view = 'now'; this.old = false; this.foot = new WeakMap(); this.long = []; for (const k of KINDS) this.way[k] = 0; this.why = ''; this.own = {}; }
+  constructor(clips) { super(); this.clips = clips; this.way = {}; this.alone = null; this.view = 'now'; this.old = false; this.foot = new WeakMap(); this.long = []; for (const k of KINDS) this.way[k] = 0; this.why = ''; this.own = {}; this.dice = 1 + Math.floor(Date.now() % 1e9); }
   at(k) { return this.old ? null : SETS[k] && SETS[k].ways[this.way[k] - 1] || null; } // null: today's
   start() {
     const first = !this.ctx; super.start(); if (!first || !this.ctx) return; const c = this.ctx; this.line = {};
@@ -96,7 +96,7 @@ class Mix extends root.HockeySound {
   // What it does it does because something has happened. A save, iron, a big hit, sometimes a shot: a recorded "ooh", not two at once. A goal: a recorded roar.
   // Every way does it all the time, heard or not, so that whoever switches after a goal finds each of them where it would be
   house_(e) {
-    if (!this.line) return; const t = this.ctx.currentTime, ooh = { save: 0.8, post: e.in ? 0 : 1, hit: e.big ? 0.8 : 0.2, shot: e.slap ? 0.5 : 0.25 }[e.k] || 0, goal = e.k === 'goal', loud = 0.8 + D() * 0.4; if (!goal && !(ooh && t > (this.oohT || 0) && D() < ooh)) return; this.oohT = t + (goal ? 6 : 2.6);
+    if (!this.line) return; const D = () => (this.dice = this.dice * 16807 % 2147483647) / 2147483647, t = this.ctx.currentTime, ooh = { save: 0.8, post: e.in ? 0 : 1, hit: e.big ? 0.8 : 0.2, shot: e.slap ? 0.5 : 0.25 }[e.k] || 0, goal = e.k === 'goal', loud = 0.8 + D() * 0.4; if (!goal && !(ooh && t > (this.oohT || 0) && D() < ooh)) return; this.oohT = t + (goal ? 6 : 2.6);
     for (const w of SETS.crowd.ways) { const own = this.own['crowd.' + w.id], call = (L, name, vol, delay, from) => { const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); name = w.id + ' ' + name; let i = Math.floor(D() * L.length); if (L.length > 1 && i === this.was[name]) i = (i + 1) % L.length; this.was[name] = i; s.buffer = L[i]; g.gain.value = 0; g.gain.setTargetAtTime(vol * LEVEL * w.gain, t + delay, 0.09); s.connect(g); g.connect(own.gate); s.start(t + delay, from); this.keep(s, g); if (this.log) this.log.push([t, 'crowd', name, vol, 0, 1, 0, delay, 0, i]); };
       if (!own.ooh || !own.gate) continue;
       if (goal) { const iron = e.g && e.g.iron ? 0.4 : 0; own.roar.length > 1 && w.id === 'small' ? own.roar.forEach((b, i) => call([b], 'roar' + i, 0.75, iron + i * 1.1, i ? 0.2 : 0.35)) : call(own.roar, 'roar', 1, iron, 0.3); }

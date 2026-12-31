@@ -29,7 +29,7 @@ window.HockeySets = {
     { id: 'low', say: 'Today’s post, lower, with more of the hall', clips: ['postlow', 3], loud: 0.36, gain: 0.75, wet: 1.6, src: 'clips/post0, 3, 4' }] },
   boards: { name: 'Boards', next: true, ways: [
     { id: 'game', say: 'A hard bang, from a game in a small rink', clips: ['boardaly', 3], loud: 0.36, gain: 1.9, wet: 0.5, src: 'aporee_70980_82774' },
-    { id: 'low', say: 'A dull thud, from the same game', clips: ['boardlow', 4], loud: 0.36, gain: 2.6, wet: 0.6, src: 'aporee_70980_82774' }] },
+    { id: 'low', say: 'A dull thud, from the same game', clips: ['boardlow', 4], loud: 0.36, gain: 2.1, wet: 0.6, src: 'aporee_70980_82774' }] },
   hit: { name: 'Body checks', next: true, ways: [
     { id: 'game', say: 'The two heaviest knocks of a real game', clips: ['hitaly', 2], loud: 0.52, gain: 1.1, wet: 0.5, src: 'aporee_70980_82774' }] }
 };
