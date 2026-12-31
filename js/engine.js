@@ -220,7 +220,7 @@ function guarding(g, t) {
 }
 // How he meets a shot in play (meet()). READ: seconds after it has left the stick that he goes for it, from 20 ft, DIST: and so much more for every foot further, ONE: for a one-timer, LATE: give or take, FOOT: so much sooner for every foot he used to reach further.
 // HAND, PAD: how long either takes to get there, LEG: up to what height, in feet, he takes a pad to it, FAR: and so much longer for every foot beyond where it waits. OFF: how far beside it he goes, in feet. AT: how far in front of him the puck is as it is decided
-const SAVE = { READ: 0.085, DIST: 0.0018, ONE: 0.035, LATE: 0.06, FOOT: 0.14, HAND: 0.26, PAD: 0.14, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.4, HIGH: 0, KNEES: 36, MEND: 4.5 };
+const SAVE = { READ: 0.13, DIST: 0.0008, ONE: 0.09, LATE: 0.03, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, MEND: 4.5, LAG: 0.15, DEEP: 0.35 };
 // Each part a rod with round ends: what it counts as, from where to where, how thick, in body units: x ahead of him, y to his left, z up
 function parts(g, S) {
   const { v, ex, k, dn, sh, kick, lean } = S, hs = g.a.left ? 1 : -1, side = lean * 0.62, far = Math.max(1.4, v ? Math.min(Math.abs(v.off), 3.6) : 0) / BULK, high = (v && v.z !== undefined ? clamp(v.z, 0.9, 4.2) : 3) * TALL / BULK, L = [];
@@ -730,7 +730,7 @@ class Match {
     if (g.away) g.playT = Math.max(g.playT || 0, this.t + 1.2); // he has given it up: home, and no second thoughts
     g.away = false;
     // tracks the puck with a small reaction delay
-    (g.seen = g.seen || []).push([pk.x, pk.y]); const lag = Math.round((0.15 - 0.05 * (g.a.def - 1)) / dt); while (g.seen.length > lag) g.seen.shift();
+    (g.seen = g.seen || []).push([pk.x, pk.y]); const weak = Math.max(0, -T.reach), lag = Math.round((0.15 - 0.05 * (g.a.def - 1) + SAVE.LAG * weak) / dt); /* weak: a goalie of an easier level follows later, and stays further back */ while (g.seen.length > lag) g.seen.shift();
     let [sx, sy] = g.seen[0];
     const c = pk.c; if (c && c.team !== g.team) { const near = clamp((32 - hyp(pk.x, pk.y + 89 * d)) / 10, 0, 1) * WITH * lag * dt; sx += c.vx * near; sy += c.vy * near; } // close to the net he moves along with whoever has the puck, instead of after him: only a sudden turn leaves him behind
     // a pass out from beside or behind his net: once he has seen it leave the stick he goes for the man it is on its way to, not after the puck, or he would still be at his post when the shot comes
@@ -739,7 +739,7 @@ class Match {
     let tx, ty; g.post = 0;
     if (py < -83.5 && Math.abs(px) < 40 && (py < -88 || Math.abs(px) / (py + 90) > 2.4)) { tx = sgn(px) * 2.5; ty = -88; if (hyp(px, py + 89) < 26 && Math.abs(tx * d - g.x) < 1.2) g.post = sgn(px) * d; } // seals the post
     else {
-      const dx = px, dy = py + 89, l = hyp(dx, dy) || 1, dep = clamp(1.4 + l * 0.085, 1.8, 5);
+      const dx = px, dy = py + 89, l = hyp(dx, dy) || 1, dep = clamp(1.4 + l * 0.085, 1.8, 5) * (1 - SAVE.DEEP * weak);
       tx = dx / l * dep; ty = -89 + Math.max(1, dy / l * dep);
       if (Math.abs(dx / l) > 0.9) { tx = clamp(tx, -2.7, 2.7); ty = -87.6; }
     }
@@ -1082,7 +1082,7 @@ class Match {
     const D = g.T, moving = off * (g.vy * cos(g.face) - g.vx * sin(g.face)); let r = 0.2 * (g.a.def - 1) * 2.4 + D.reach + (this.up(D) ? 0 : D.play === 0 ? 0.13 : D.play === 2 ? -0.19 : 0); // in feet, as he used to be measured by how far he gets. With everybody back they only get to shoot from bad places; behind a team that presses he is on his own
     if (S.one && this.t - (g.ahead === undefined ? -9 : g.ahead) < 0.4) r += LOW.SET; // he has seen this one coming
     if (this.wears(D)) r += TIRED.SET - TIRED.NET * dull(D.lineT); // he has been up and down all that time as well
-    return Math.max(0.01, SAVE.READ + S.delay + (S.one ? SAVE.ONE : 0) + (S.z > 2 ? SAVE.HIGH : 0) + S.late * SAVE.LATE - r * SAVE.FOOT + (S.d - 20) * SAVE.DIST);
+    return Math.max(0.01, SAVE.READ + S.delay + (S.one ? SAVE.ONE : 0) + S.late * SAVE.LATE - r * SAVE.FOOT + (S.d - 20) * SAVE.DIST);
   }
   // where the puck will come past him: how far to his left, and how high, where his hands are
   comes(g) {
