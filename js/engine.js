@@ -307,7 +307,7 @@ class Match {
 
   // Three on three a team without a bench has two men to spare after all: whoever of a line is least tired plays, the centre in the middle if he is one of them. n: how many of them are wanted
   freshest(T, row, n) {
-    const A = row.filter(a => !T.box.some(b => b.a === a)); if (A.length <= n) return row; const L = A.map(a => [a, this.unrested(T, a)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]), at = row.map(a => L.includes(a) ? a : null);
+    const A = row.filter(a => !T.box.some(b => b.a === a)); const L = A.map(a => [a, this.unrested(T, a)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]), at = row.map(a => L.includes(a) ? a : null);
     if (row.length === 3 && !at[1]) { const k = at[0] ? 0 : 2; at[1] = at[k]; at[k] = null; } if (row.length === 3 && !at[0] && T.sk.some(p => p.pos === 'LW')) { at[0] = at[2]; at[2] = null; } /* four of them: the one wing there is plays on the left, or the centre would */ return at;
   }
   dress(T) {
@@ -415,7 +415,7 @@ class Match {
       if (T.back || T.out === 1) { T.out = 0; T.back = false; }
     }
     for (const T of this.teams) { T.subs = null; T.pin = 0; for (const p of T.all) { p.sub = null; p.jump = false; } }
-    if (this.freed) this.freed = 0; for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && (T.sk.length === 5 && !T.box.length || T.thin && this.period > 3 && T.sk.every((p, i) => !T.box.some(b => b.a === p.a) && !T.sk.some((q, k) => k < i && q.a === p.a))) && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out, and in overtime those three of a team without a bench, as the same line of any other does
+    if (this.freed) this.freed = 0; const were = this.teams.map(T => T.sk); for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && (T.thin && this.period > 3 ? T.sk.length === were[T.id].length && T.sk.every(p => were[T.id].includes(p)) : T.sk.length === 5 && !T.box.length) && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out, and in overtime those of a team without a bench, unless there are to be more or fewer of them now
     for (const T of this.teams) {
       T.body = null; T.offs = false; T.wasIn = fy * T.dir > 25; T.entryT = 99; T.chaser = T.lane = null;
       const x = fx * T.dir, y = fy * T.dir, s = sgn(x), z = y > 30 ? 1 : y < -30 ? -1 : 0;
