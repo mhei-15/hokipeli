@@ -10,11 +10,11 @@ const when = (t, now) => { const n = Math.round((day(t) - day(now)) / R.HOUR / 2
 const CROSS = '<button data-do="exit" class="x" aria-label="Back to menu"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>';
 
 class Reel extends root.HockeyTaken {
-  // hooks: play(game), theme(club), open() shows this page, exit(), help(part), season() opens the season of one's own, own() what is saved of it, here() somebody looks at the front page or at this one, changed() something new has come from liiga.fi, ver() which version of the game this is, 0 as long as that is not known, look() finds out
+  // hooks: play(game), theme(club), open() shows this page, exit(), help(part), season() opens the season of one's own, own() what is saved of it, here() somebody looks at the front page or at this one, changed() something new has come from liiga.fi, counted(id) so have the numbers of that game, ver() which version of the game this is, 0 as long as that is not known, look() finds out
   constructor(el, hooks) {
     super(HALF); this.el = el; this.hooks = hooks; this.err = ''; this.fails = 0; this.wait = 0; this.sure = false; this.load();
-    const a = get(LAST); this.G = null; this.t = 0; this.two = null; // what liiga.fi said last, when, and the person's own game after two periods: { t, o }
-    try { if (a && a.v === 1 && a.year === R.SEASON) { const G = R.full(a.g); R.table(null, G); if (G.length && G.every(g => g.at > 0)) { this.G = G; this.t = +a.t || 0; if (a.two && a.two.o && Array.isArray(a.two.o.goals)) this.two = a.two; } } } catch (e) { }
+    const a = get(LAST); this.G = null; this.t = 0; this.two = null; // what liiga.fi said last, when, and the person's own game after two periods: { t, o, n: its numbers, 0 if they did not come }
+    try { if (a && a.v === 1 && a.year === R.SEASON) { const G = R.full(a.g); R.table(null, G); if (G.length && G.every(g => g.at > 0)) { this.G = G; this.t = +a.t || 0; if (a.two && a.two.o && Array.isArray(a.two.o.goals)) { this.two = a.two; if (this.two.n !== undefined) this.two.n = R.fit(this.two.n) || 0; } } } } catch (e) { }
     el.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) this.act(b.dataset.do, b.dataset); });
     // an answer never takes a button away from under a finger: the page is written anew once it has gone up
     el.addEventListener('pointerdown', () => { this.down = true; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (this.down) setTimeout(() => { this.down = false; if (this.late) this.fresh(); }, 60); });
@@ -35,19 +35,30 @@ class Reel extends root.HockeyTaken {
   // Only while somebody is there to read it: never in a game, nor behind a page that is not looked at. Whoever has no club is asked for nothing until he opens the page
   tick(force) {
     if (this.asking || document.hidden || !this.hooks.here() || !this.S && this.el.hidden) return; this.close(); if (!force && this.now < this.wait && this.wait - this.now < 11 * R.MIN) return;
-    const all = R.due(this.S, this.G, this.now, this.t, this.two, this.half && this.half.id), what = all.find(w => w !== this.failed) || all[0]; if (what) this.ask(what);
+    const all = R.due(this.S, this.G, this.now, this.t, this.two, this.half && this.half.id), what = all.find(w => w !== this.failed) || all[0]; if (typeof what === 'string' && what !== 'list') this.count(+what.slice(1)); else if (what) this.ask(what);
   }
   // The next game has begun: whatever was not played to its end is over, and the real result stands
   close() { if (!this.S || !this.G) return; if (R.shut(this.S, this.G)) { this.sync(); R.shut(this.S, this.G); this.save(); } const g = this.half && this.G.find(g => g.id === this.half.id); if (g && g.at <= this.S.past) { this.half = null; drop(HALF); } }
   // what another window of the game has saved meanwhile comes first
   sync() { const S = get(KEY); if (R.known(S) && S.my === this.S.my) { S.past = Math.max(S.past, this.S.past); this.S = S; } }
+  // one answer, null if it makes no sense. Whatever does not come, or not in time, is thrown
+  async get(url) {
+    const stop = typeof AbortController === 'function' ? new AbortController() : null, t = stop && setTimeout(() => stop.abort(), 15000);
+    try { const r = await fetch(url, stop ? { signal: stop.signal, credentials: 'omit' } : { credentials: 'omit' }); if (!r.ok) throw 0; try { return await r.json(); } catch (e) { if (stop && stop.signal.aborted) throw e; return null; } } finally { clearTimeout(t); }
+  }
+  // The numbers of the two periods that are over: asked for once, and without a word if they do not come or are odd. Nothing waits for them, but a third that has not been begun behind its first window yet gets them still
+  async count(id) {
+    this.asking = true; const two = this.two; two.n = 0; this.store(); try { two.n = R.sums(await this.get(R.SUMS(id)), two.o) || 0; } catch (e) { } this.asking = false; if (!two.n) return; if (this.two === two) this.store(); this.hooks.counted(id);
+  }
+  // the person's club first
+  numbers(g) { const n = this.two && this.two.o.id === g.id && this.two.n; return n ? g.h === this.S.my ? n : [n[1], n[0]] : null; }
   async ask(what) {
-    this.asking = true; const list = what === 'list', stop = typeof AbortController === 'function' ? new AbortController() : null, t = stop && setTimeout(() => stop.abort(), 15000); let err = '';
+    this.asking = true; const list = what === 'list'; let err = '';
     try {
-      const r = await fetch(list ? R.LIST : R.GAME(what), stop ? { signal: stop.signal, credentials: 'omit' } : { credentials: 'omit' }); if (!r.ok) throw 0; let j; try { j = await r.json(); } catch (e) { if (stop && stop.signal.aborted) throw e; j = null; } const got = list ? R.read(j) : R.one(j, what);
+      const j = await this.get(list ? R.LIST : R.GAME(what)), got = list ? R.read(j) : R.one(j, what);
       if (!got) err = 'odd'; else if (list) { if (this.S) { this.sync(); if (R.claim(this.S, got, this.G)) this.save(); const h = get(HALF), to = h && h.id ? R.renamed(this.S, h.id, h.h, h.w, got, this.G) : 0; if (to) { h.id = to; put(HALF, h); this.half = h; } } this.G = got; this.t = this.now; this.close(); } else this.two = { t: this.now, o: got }; if (got) this.store();
     } catch (e) { err = 'line'; }
-    clearTimeout(t); this.asking = false; this.err = err; this.failed = err ? what : null; this.fails = err ? this.fails + 1 : 0; this.wait = err ? this.now + Math.min(10 * R.MIN, 15000 * 2 ** this.fails) : 0; if (!this.hooks.here()) return; if (!err) this.tick(); this.hooks.changed(); this.fresh();
+    this.asking = false; this.err = err; this.failed = err ? what : null; this.fails = err ? this.fails + 1 : 0; this.wait = err ? this.now + Math.min(10 * R.MIN, 15000 * 2 ** this.fails) : 0; if (!this.hooks.here()) return; if (!err) this.tick(); this.hooks.changed(); this.fresh();
   }
   // plainly: what is wrong, and since when what is shown holds
   get trouble() { return !this.err ? '' : root.claude && !this.G ? 'This copy of the game cannot reach liiga.fi, where the real games come from. ReelSeason needs the game\u2019s own page.' : this.err === 'odd' ? 'The game cannot read what liiga.fi says.' : 'liiga.fi cannot be reached.'; }
@@ -61,7 +72,7 @@ class Reel extends root.HockeyTaken {
   async play() {
     if (this.going) return; this.hooks.sound(); /* only a tap may start it */ this.load(); if (this.half && !this.hooks.ver()) { this.going = true; const from = this.el.hidden; try { await this.hooks.look(); } finally { this.going = false; } if (!this.hooks.here() || this.el.hidden !== from) return; this.load(); } // is it still the same version of the game?
     const v = this.at; if (!v || !v.waits) { this.hooks.open(); return; } const g = v.g, m = this.sides(g), h = v.what === 'half' ? this.half : null, o = this.two && this.two.o.id === g.id && this.two.o.two ? this.two.o : null; if (!h && !o) { this.hooks.open(); this.tick(true); return; }
-    this.who = Math.random(); this.take = true; const sc = h ? h.from : m.home ? o.sc : [o.sc[1], o.sc[0]]; this.hooks.play(Object.assign(m, { reel: g.id, g, from: sc, period: R.PERIOD, goals: h ? h.goals : o.goals, old: h }));
+    this.who = Math.random(); this.take = true; const sc = h ? h.from : m.home ? o.sc : [o.sc[1], o.sc[0]]; this.hooks.play(Object.assign(m, { reel: g.id, g, from: sc, period: R.PERIOD, goals: h ? h.goals : o.goals, sums: h ? R.fit(h.sums) : this.numbers(g), old: h }));
   }
   // How it stands, at every whistle and whenever the page may be gone in a moment: whoever comes back goes on from there, and has no second try. M: the match, D: its shootout
   // who: the window it is played in. The last one that began has it, and what others still play counts for nothing

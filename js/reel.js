@@ -2,7 +2,7 @@
 // are read, which game waits, the table, and the match that begins after two periods. No page and no line in it (reel-ui.js), runs in Node. The rules are in docs/reelseason.md.
 (function (root) {
 'use strict';
-const L = root.HockeyLeague, SEASON = 2027, SITE = 'https://liiga.fi/api/v2/', LIST = `${SITE}schedule?tournament=runkosarja&season=${SEASON}`, GAME = id => `${SITE}games/${SEASON}/${+id}`;
+const L = root.HockeyLeague, SEASON = 2027, SITE = 'https://liiga.fi/api/v2/', LIST = `${SITE}schedule?tournament=runkosarja&season=${SEASON}`, GAME = id => `${SITE}games/${SEASON}/${+id}`, SUMS = id => `${SITE}games/stats/${SEASON}/${+id}`;
 const V = 1, MIN = 6e4, HOUR = 60 * MIN, DAY = 24 * HOUR, PERIOD = 300, TWO = 2400; // PERIOD: how long the third is, in seconds of play. TWO: two real periods, in seconds
 const EARLY = 80 * MIN, LONG = 5 * HOUR, OPEN = 7 * DAY; // two periods and the break after the first never take less than EARLY. LONG: after that no game still goes on. OPEN: how long the very last game of the season waits, as no other follows it
 
@@ -39,6 +39,23 @@ function one(json, id) {
   const two = g.ended || g.gameTime >= TWO || g.currentPeriod > 2, P = g.periods.filter(p => p && (p.index === 1 || p.index === 2)), by = ['homeTeamGoals', 'awayTeamGoals'].map(k => P.reduce((s, p) => s + p[k], 0)); if (two && P.length !== 2 || !by.every(v => count(v))) return null; const same = by[0] === sc[0] && by[1] === sc[1];
   return { id, on: true, two, sc: by, goals: same ? goals.sort((a, b) => a.p - b.p || a.s - b.s) : [] };
 }
+// The numbers of the same two periods, of each side, home first: { shots: on goal, pp: power plays, ppG: goals on them, blocks, fo: faceoffs won }. o: that game from one(). Null if anything is odd, or if a goal is missing there or the end of a period
+// Once the game is over the answer holds the rest of it as well: that is not looked at. Its own "shots" are all attempts, wide ones and blocked ones too, so shots on goal are what the goalie at the other end has saved, and the goals
+const FULL = 1080; // seconds a net has to have had its goalie in a period for it to be there to its end. A delayed penalty takes him away for less than a minute
+function sums(json, o) {
+  const sides = json && [json.homeTeam, json.awayTeam]; if (!o || !o.two || !sides || !sides.every(Array.isArray)) return null; const all = (A, k) => A.reduce((n, p) => n + (p && p.period && count(p.period[k], 1200) ? p.period[k] : NaN), 0), out = [];
+  for (let t = 0; t < 2; t++) {
+    const n = { shots: 0, pp: 0, ppG: 0, blocks: 0, fo: 0 }, power = new Set(); let goals = 0; // power: each has a letter of its own, and stands in both periods if it goes on after the break
+    for (const q of [1, 2]) {
+      const [me, them] = [t, 1 - t].map(i => sides[i].filter(p => p && p.period === q)), [P] = me, net = them[0] && them[0].goaliePeriodStats; if (me.length !== 1 || them.length !== 1 || ![net, P.periodPlayerStats, P.powerPlayInstances].every(Array.isArray) || !(all(net, 'timeofice') >= FULL)) return null;
+      const some = P.periodPlayerStats.filter(p => !p || !p.period || p.period.blockedShots !== null); /* whoever hardly played has no blocks, not even a nought */ if (!some.length) return null;
+      goals += P.goals; n.shots += all(net, 'saves') + P.goals; n.ppG += P.powerPlayGoals; n.blocks += all(some, 'blockedShots'); n.fo += P.faceOffWins; for (const w of P.powerPlayInstances) power.add(w);
+    }
+    n.pp = power.size; if (goals !== o.sc[t] || n.ppG > n.pp || o.goals.length && o.goals.filter(g => g.t === t && g.k.includes('pp')).length !== n.ppG) return null; out.push(n);
+  }
+  return fit(out);
+}
+const fit = n => Array.isArray(n) && n.length === 2 && n.every(s => s && ['shots', 'pp', 'ppG', 'blocks', 'fo'].every(k => count(s[k], 99))) ? n : null; // also for what was kept on the phone
 // as they are kept on the phone: a row for each game instead of a named field for everything
 const slim = G => G.map(g => [g.id, g.at / MIN, g.h, g.w, g.gh, g.gw, g.on + g.ot * 2 + g.end * 4]), full = A => A.map(([id, at, h, w, gh, gw, f]) => ({ id, at: at * MIN, h, w, gh, gw, ot: f >> 1 & 1, on: !!(f & 1), end: !!(f & 4) }));
 
@@ -69,11 +86,12 @@ function state(S, g, more, now, two, half) {
   return !g ? 'none' : S.done[g.id] ? 'done' : g.at <= S.past || S.shut.includes(g.id) || !more && now - g.at > OPEN ? 'real' : half === g.id ? 'half' : g.end || two && two.id === g.id && two.two ? 'ready' : 'on';
 }
 // What to ask liiga.fi for now: 'list', the id of a game, both or nothing. Seldom: the schedule every ten minutes while anybody plays, else four times a day; the person's own game only once its second period may be over, every two minutes until it is
+// Then, once for each game and never again whatever comes of it, the numbers of its two periods: 'n' and the id (two.n: undefined as long as nobody has asked)
 // All that is wanted, the schedule first; the caller takes turns when one of them does not come, so that neither can keep the other waiting for ever
 function due(S, G, now, t, two, half) {
   if (!G || now < t) return ['list']; const out = [];
   if (S && mine(S, G).some(g => !g.on && g.at <= now && t < g.at) /* has it begun? */ || now - t > (G.some(g => !g.end && g.at <= now && now - g.at < LONG) ? 10 * MIN : 6 * HOUR)) out.push('list');
-  if (S) { const v = look(S, G, now, t, two && two.o, half), known = two && two.o.id === (v.g || {}).id; if (/^(on|ready)$/.test(v.what) && !(known && (two.o.two || now >= two.t && now - two.t < 2 * MIN)) && (v.g.end || now >= v.g.at + EARLY)) out.push(v.g.id); }
+  if (S) { const v = look(S, G, now, t, two && two.o, half), known = two && two.o.id === (v.g || {}).id; if (/^(on|ready)$/.test(v.what) && !(known && (two.o.two || now >= two.t && now - two.t < 2 * MIN)) && (v.g.end || now >= v.g.at + EARLY)) out.push(v.g.id); if (v.what === 'ready' && known && two.o.two && two.n === undefined) out.push('n' + v.g.id); }
   return out;
 }
 
@@ -99,6 +117,8 @@ const whole = (M, p) => p > 3 && M.ends ? 300 : 1200;
 function real(M, c = M.clock, p = per(M)) { const len = p > 3 ? Math.max(120, M.periodLen) : M.periodLen, all = whole(M, p); return Math.min(all, Math.max(0, Math.floor((len - c) / len * all + 1e-6))); }
 // The same as a clock on the wall shows it: up as in the Liiga, or down as in the NHL (M.real is 2)
 const shown = M => M.real === 2 ? whole(M, per(M)) - real(M) : real(M);
+// Shots on goal of a team in the whole game: those of the match, and the real ones before it (M.prior), which only whoever shows them knows of
+const onGoal = (M, t) => M.teams[t].st.shots + (M.prior ? M.prior[t] : 0);
 // The third period: an ordinary match of three periods that begins with the last one. sc: the score so far, the person's team first. real: whoever shows its clock shows the time of a real game, counting up
 // clock: what is left of it, if it is not taken over at its beginning, ends: 0 in the playoffs, which know no shootout
 function third(o, sc, clock = PERIOD, ends = 1) { const M = new root.Hockey.Match(Object.assign({}, o, { period: PERIOD, ends })); M.period = 3; M.clock = clock; M.real = true; M.teams.forEach((T, i) => { T.score = sc[i]; }); return M; }
@@ -112,5 +132,5 @@ function before(G, home, teams) {
 const short = M => M.goals.map(g => ({ t: g.team, p: g.period, c: g.clock, n: g.who.num, who: g.who.name, as: g.as.map(a => [a.num, a.name]), k: ['pp', 'sh', 'en', 'free'].filter(k => g[k]) }));
 // A shootout that goes on after the marks there are
 function shots(o, marks) { const D = new root.HockeyShootout.Shootout(o); marks.forEach((L, t) => L.forEach((v, i) => { D.marks[t].push(v); D.log.push({ team: t, a: D.order[t][i % D.order[t].length], res: v ? 'goal' : 'save' }); })); D.win = root.HockeyShootout.winner(D.marks, D.rounds); if (!D.another()) D.phase = 'after'; D.ev.length = 0; return D; }
-root.HockeyReel = { SEASON, LIST, GAME, PERIOD, MIN, HOUR, read, one, slim, full, known, create, claim, renamed, shut, mine, look, due, table, played, per, real, shown, third, before, short, shots };
+root.HockeyReel = { SEASON, LIST, GAME, SUMS, PERIOD, MIN, HOUR, read, one, sums, fit, slim, full, known, create, claim, renamed, shut, mine, look, due, table, played, per, real, shown, third, before, short, onGoal, shots };
 })(typeof window !== 'undefined' ? window : globalThis);
