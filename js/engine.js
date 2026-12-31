@@ -227,7 +227,7 @@ class Match {
     this.teams = opts.teams.map((d, i) => ({
       id: i, dir: i ? -1 : 1, def: d, score: 0, line: 0, pair: 0, lineT: 0, /* the lines and the pairs take turns by themselves: see change() */ offs: false, wasIn: false, entryT: 99, side: 1,
       variant: 0, variantT: 0, walk: null, chaser: null, lane: null, also: null, has: false, hasT: 0, sent: false, after: false, // sent: they have dumped it in and nobody has touched it yet, HockeyAI.read(), after: or a tenth of a second ago. hasT: since when the puck has been safely theirs: they have it and touched it last, HockeyAI.read()
-      thin: d.lines.length < 2 && d.pairs.length < 2, /* nobody on the bench: see THIN */ slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
+      thin: d.lines.length < 2 && d.pairs.length < 2 || undefined, /* nobody on the bench: see THIN */ slack: d.slack || 0, // how loosely the team is drilled: 0 everywhere but in the career, where 1 is a team nobody coaches, and a little below 0 a team with a better coach than anybody needs. Slower to react, looser on its men, sticks that find the puck less often, longer shifts (here and in ai.js), but nobody decides anything worse for it
       second: undefined, ct: undefined, ctx: undefined, leadP: undefined, hunt: undefined, press: undefined, spot: undefined, cyc: undefined, set: undefined, setP: undefined, wasSet: undefined, outlet: undefined, clearT: undefined, offsT: undefined, saw: undefined, back: undefined, likes: undefined, // these come later, see mk()
       person: people.includes(i), post: d.tac === undefined ? 1 : d.tac, play: 1, mood: 0, nerve: 0.5, /* how they play without the puck: HockeyAI.posture() */ queue: null, held: false, // queue: what its person has tapped ahead of time. held: the finger is still down on a shot
       // how well sticks take pucks, how far shots stray, how much further the goalie reaches (feet). Against each other both people have the same
@@ -262,7 +262,7 @@ class Match {
   // T.out: 0 goalie in net, 1 on his way to the bench, 2 off for an extra attacker
   // Overtime of a real game: whose penalty is over comes back at once (this.freed: how many have), so it is four on four until the next whistle, and then three on three again. In any other game he waits for the whistle, and they are a man short until then
   refit(T) {
-    const O = this.teams[1 - T.id], n = this.period > 3 ? Math.min(5, 3 + Math.min(2, O.box.length) + (this.freed || 0)) : 5 - Math.min(2, T.box.length);
+    const O = this.teams[1 - T.id], n = this.period > 3 ? Math.min(T.thin ? 5 - T.box.length : 5 /* no more than there are */, 3 + Math.min(2, O.box.length) + (this.freed || 0)) : 5 - Math.min(2, T.box.length);
     const want = n === 5 ? POS : n === 4 ? this.freed && T.sk.some(p => p.pos === 'RW') ? ['C', 'RW', 'LD', 'RD'] /* one more beside the three who are out */ : ['LW', 'C', 'LD', 'RD'] : this.period > 3 ? ['C', 'RW', 'LD'] : ['C', 'LD', 'RD'];
     T.sk = T.all.filter(p => want.includes(p.pos) || (p.pos === 'XF' && T.out === 2)); this.roll();
   }

@@ -76,8 +76,8 @@ const RINGERS = [
   [24, 'Kapanen', 'Sami', 'W', 1, 1.2, 1.02, 0.94, 0.98, 0.92],
   [37, 'Ruutu', 'Jarkko', 'W', 1, 1.01, 1.01, 0.98, 1.01, 1.06, 1]
 ];
-// Six men: at that hour not everybody comes, so now and then the others of beer league have only one line, one pair and their goalie, and nobody to change with (THIN in engine.js). from: after so many games of beer league at the earliest, often: how many of the games after that. worth: how much weaker that makes them, for whoever reckons games instead of playing them (test/climb.js), measured (test/six.js)
-const SIX = { from: 2, often: 1 / 7, worth: -0.09 };
+// Six men: at that hour not everybody comes, so now and then the others of beer league have only one line, one pair and their goalie, and nobody to change with (THIN in engine.js). from: after so many games of beer league at the earliest, often: how many of the games after that, worn: and after so many games there only that share of it, as whoever is stuck in beer league for long would get out of it too easily. worth: how much weaker that makes them, for whoever reckons games instead of playing them (test/climb.js), measured (test/six.js)
+const SIX = { from: 2, often: 1 / 7, worn: [24, 0.4], worth: -0.09 };
 const HUSH = 0.15; // how many stay away after a humiliation, on top of those any loss costs, by how likely a win was
 // How the games among the others end, only to be seen: who wins them is decided without it (others()). goals: what a team scores against an equal, in each league; by: how much more or less the better one does; wild: how many games of beer league swing, open: half of them for both, and else for the winner alone, and how much; most: more than that nobody scores in the Liiga or the NHL
 // Across the leagues: often: in how many rounds there is such a game, pairs: which leagues, and how often. apart: what a league counts for on top of how strong a team is; sure: how much that decides who wins; far: what it makes of the goals of the better and of the other one
@@ -208,7 +208,7 @@ function ringer(S) {
   return { who, p: RINGERS[S.ringers[who - 1]], seen: his.length, same: his.length > 0 && his[his.length - 1][0] === g.i };
 }
 // Whether only six of the others have come to the game that waits. As with the ringers it follows from the save alone, is the same after closing the page and whichever team one picks, and nothing on the pages knows of it
-const six = S => { const g = S.game; return !!g && !g.friendly && !TIER(g.i) && beers(S).length >= SIX.from && L.rng((S.seed ^ 0x36e1c5d9) >>> 0)() < SIX.often; };
+const six = S => { const g = S.game; if (!g || g.friendly || TIER(g.i)) return false; const n = beers(S).length; return n >= SIX.from && L.rng((S.seed ^ 0x36e1c5d9) >>> 0)() < SIX.often * (n < SIX.worn[0] ? 1 : SIX.worn[1]); };
 // team ros of beer league with him in it: on the first line, in his own position, on his side if he is a wing. Whoever wore his number has that of the man who is missing tonight, and should somebody on the ice have the same name, his goes with the first one
 function filled(ros, p, them) {
   const [num, last, first, pos, left, ...a] = p, at = pos === 'C' ? 1 : left ? 0 : 2, out = ros[at], name = [...ros, ...them].some(q => q.name === last) ? first + ' ' + last : last;
