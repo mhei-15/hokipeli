@@ -7,7 +7,7 @@
 const RINK = { W: 42.5, H: 100, CR: 28, GL: 89, BL: 25, NW: 3, ND: 3.7, NH: 4 };
 const G = {
   passMin: 50, passMax: 86, wrist: 119, slap: 154, friction: 5.2, drag: 0.06,
-  accel: 21, brake: 27, turn: 30, vmax: 27, carry: 0.86, // carry: top speed with the puck, as a share of without it
+  accel: 21, brake: 27, turn: 30, vmax: 27, carry: 0.86, // carry: top speed with the puck, as a share of without it. On open ice see laden()
   poke: 0.2, pickup: 3.1, period: 120, fall: 32, hop: 0.4, // hop: how much of its fall a frozen puck bounces back with
   hold: 3.5 // how long a goalie may stand with the puck before he covers it
 };
@@ -65,6 +65,7 @@ const SHIFT = { LONG: 20, WHISTLE: 20, WORN: 35, DEEP: 30, NEAR: 20, ROOM: 3, SO
 // been in there for SOON seconds (T.pin), but not while it has the puck itself. On the bench REST of them go away every second (T.rest), so nobody is fresh after a short rest, and in play nobody comes on for a man unless he is FRESH seconds less tired than that one (at a whistle nobody who is clearly more tired: dress()). FROM, PER, MOST: from when on he skates slower, one part in PER for
 // every second more, and how much at most, KILL: a man short. HEAVY: between these two he gets dull as well: he sees later that the puck has changed hands (LATE), is slower to follow the play (LAG), and his stick (STICK) and his body (BODY) find the puck less often. NET: and how many feet less far their goalie gets by then, SET: against so much further while they are rested, so that there are no more goals in all. BAR: between these two the bar on the scoreboard runs out. Nobody decides anything worse for it
 const TIRED = { STUCK: 3, SOON: 4, REST: 2.5, FRESH: 15, FROM: 24, PER: 260, MOST: 0.16, KILL: 0.09, HEAVY: [30, 60], LATE: 1, LAG: 0.65, STICK: 0.45, BODY: 0.45, NET: 0.5, SET: 0.17, BAR: [16, 66] };
+const LADEN = [0.07, 0.55], laden = p => p.ice ? 1 - clamp(LADEN[0] + LADEN[1] * (p.a.speed - 1), LADEN[0], 1 - G.carry) : G.carry; // his top speed with the puck, as a share of without it. With open ice before him (p.ice, carry() in ai.js) it costs an ordinary man 7%, and more the faster he is, as it has to be kept up with, but never more than with somebody in his way
 const weary = p => clamp((p.shT - TIRED.FROM) / TIRED.PER, 0, p.T.box.length ? TIRED.KILL : TIRED.MOST), dull = t => clamp((t - TIRED.HEAVY[0]) / (TIRED.HEAVY[1] - TIRED.HEAVY[0]), 0, 1), heavy = p => p.T.box.length ? 0 : dull(p.shT); // how much of his speed is gone, and how dull he is, 0 to 1. A man short only the speed counts, and less of it: power plays score often enough
 const POS = ['LW', 'C', 'RW', 'LD', 'RD'], ALL = [...POS, 'XF']; // XF: the extra attacker when the goalie is pulled
 const FOULS = ['Tripping', 'Hooking', 'Slashing', 'Holding', 'Interference'];
@@ -246,7 +247,7 @@ class Match {
       stun: 0, cool: 0, hitCool: 0, noTouch: 0, stride: this.rand() * 6, brake: 0, stopCool: 0, side: 1, swing: 0, wind: 0, gotT: 0, thinkT: 0,
       role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, gx: 0, gy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, open: false, about: null, slipT: -9 /* when a pass last jumped off his stick */, kneel: 0, rush: 0, jam: 0, lean: 0, kept: 0, fling: null, fell: null, deke: 0, dekeCool: 0, seed: this.rand() * 10,
       // What they get only later on. It is named here all the same: a browser finds a field quickly only while everybody has the same ones, in the same order. Without this here and in the constructor a game takes about twice as long. A new field of a man belongs here too (test/same.js looks)
-      l: _, rt: _, plan: _, mark: _, hunt: _, thru: _, jump: _, lid: _, slip: _, busy: _, lastC: _, viaPass: _, carryA: _, oneHit: _, driving: _, alone: _, taste: _, dumpT: _, dumpQ: _, backQ: _, spot: _, shotAim: _, shotHigh: _, pick: _, load: _, man: _, dekeDir: _, rim: _, turnT: _,
+      l: _, rt: _, plan: _, mark: _, hunt: _, thru: _, jump: _, lid: _, slip: _, busy: _, lastC: _, viaPass: _, carryA: _, oneHit: _, driving: _, alone: _, ice: _, taste: _, dumpT: _, dumpQ: _, backQ: _, spot: _, shotAim: _, shotHigh: _, pick: _, load: _, man: _, dekeDir: _, rim: _, turnT: _,
       seen: _, sv: _, how: _, slide: _, slideX: _, away: _, post: _, savT: _, reb: _, at: _, heldT: _, why: _, coverT: _, roamT: _, roam: _, ahead: _, sad: _, wrap: _, playT: _ }; // these are the goalie's
   }
 
@@ -505,7 +506,8 @@ class Match {
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' || p.clip.k === 'rim' ? 0.62 : 0.34)) p.clip = null;
     if (p.clip && p.clip.k === 'rim' && p.rim !== pk.sentT && (pk.c || !pk.dump)) p.clip = null; // somebody else has it: up and on
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
-    let max = G.vmax * p.a.speed * (1 - weary(p)) * (mine ? G.carry : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt ? 1.07 : 1);
+    const past = !mine && pk.c && pk.c.team !== p.team && p.y * dir > pk.c.y * dir; // the man with the puck has got past him: from behind nobody is quicker for pressing, nor for going at the man as long as that one has open ice
+    let max = G.vmax * p.a.speed * (1 - weary(p)) * (mine ? laden(p) : past && pk.c.ice ? 1 : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt && !past ? 1.07 : 1);
     if (p.bk && !p.open) max *= 0.82; /* not on the few feet to where he waits for a pass: he would be late, and somebody was at the back door a tenth less often */ if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.clip && p.clip.k === 'rim') max *= 0.45; if (mine && (p.jam > 0 || p.lean > 0)) max *= 1 - Math.max(JAM.SLOW * clamp(p.jam / 0.8, 0, 1), p.lean || 0); if (p.one) max *= 0.6; if (p.about) max *= TURN.SLOW;
 
     // where to: a settled player drifts in his spot instead of chasing every small change of it
