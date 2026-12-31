@@ -23,7 +23,7 @@ Real games of the NHL, taken over with ten minutes left by whoever plays the tea
 - The teams one follows are asked for once, before anything is asked of the NHL, and can be changed on the page. Their games are nowhere, and when nothing else is left the page says the same as for a night without any.
 - One go at each. One that was begun waits until it is finished, however long, and until then no other can be begun. Whoever begins to follow one of its teams loses it, and is told so on that page. An ending that was never begun goes when the next night is there: nothing is lost by staying away, and nothing is counted.
 - Ten minutes of a real game, 3:15 of play, as the last minute is played second by second, five against five from the centre dot, on Normal, with the clubs of the quick game, so any two are a good game. Level: overtime and a shootout, in the playoffs overtime until somebody scores.
-- An ordinary person's bot wins 49% of the endings of the nights in the tests: 21% from two goals behind, 42% from one, 67% level, nearly all with a lead (2580 games, 31 Dec 2026). With a last minute of 15 s it was 45%, 14% from two goals behind: there is more play left now.
+- An ordinary person's bot wins 48% of the endings of the nights in the tests: 20% from two goals behind, 41% from one, 66% level, nearly all with a lead (2064 games, 31 Dec 2026). With a last minute of 15 s it was 45%, 14% from two goals behind: there is more play left now.
 - Afterwards both ends stand side by side, with a link to the NHL's recap. Never its pictures, clips or logos.
 - No lamp on the front page, no streaks, nothing to keep up with.
 
