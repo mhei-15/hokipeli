@@ -49,7 +49,7 @@ class Scene {
   }
   // men: who to draw. o: { cs how much larger than life they are, puck the same for the puck, high, props, panes, rings }
   paint(M, all, dt, acc, cam, o) {
-    this.clock = ((this.clock || 0) + dt) % 1000; const S = Object.assign(this.S, cam, { time: this.clock }), { view, cv, bones } = this, cs = o.cs, men = [], pk = shown(M, cs), E = S.eye, foot = cv.height / 2 / Math.tan(S.fov / 2); const LOOK = E.map((q, i) => S.at[i] - q), FAR = Math.hypot(...LOOK), wide = Math.tan(S.fov / 2) * Math.max(1, cv.width / cv.height) * 1.3 + Math.abs(S.shift || 0);
+    this.clock = ((this.clock || 0) + dt) % 1000; const S = Object.assign(this.S, { shift: 0 } /* or that of the opening stays, as the camera of the game has none: the picture was lower than where fingers count */, cam, { time: this.clock }), { view, cv, bones } = this, cs = o.cs, men = [], pk = shown(M, cs), E = S.eye, foot = cv.height / 2 / Math.tan(S.fov / 2); const LOOK = E.map((q, i) => S.at[i] - q), FAR = Math.hypot(...LOOK), wide = Math.tan(S.fov / 2) * Math.max(1, cv.width / cv.height) * 1.3 + Math.abs(S.shift || 0);
     // how many pixels tall each of them is, 0 if he is not in the picture; the finest models go to the tallest
     const tall = new Map(all.map(p => { const d = [p.x - E[0], p.y - E[1], 3 - E[2]], l = Math.hypot(...d), a = (d[0] * LOOK[0] + d[1] * LOOK[1] + d[2] * LOOK[2]) / FAR; return [p, a < 0 || Math.sqrt(Math.max(0, l * l - a * a)) > a * wide + 7 ? 0 : foot * cs * 5.5 / l]; })), first = [...all].sort((a, b) => tall.get(b) - tall.get(a)), rank = new Map(first.map((p, i) => [p, i]));
     const T1 = M.t + (dt > 0 || acc ? acc : 0), bench = this.bench; bench.look(M, view); this.ribbons.begin(); S.fine = !!o.near && !!o.high; for (const p of all) {
