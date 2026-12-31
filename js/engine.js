@@ -505,7 +505,7 @@ class Match {
 
   // ---------- main step ----------
   step(dt) {
-    this.t += dt; for (const T of this.teams) this.settle(T.g, dt);
+    this.t += dt; for (const T of this.teams) this.crouch(T.g, dt);
     const pk = this.puck; if (this.phase) { this.phT += dt; if (this.phase !== 'after') { this.attempt(dt); return; } }
     if (this.state === 'over') { this.glide(dt); return; }
     if (this.state === 'faceoff') { this.stateT -= dt; if (this.stateT <= 0) this.face(); return; }
@@ -760,7 +760,7 @@ class Match {
 
   // ---------- what of a goalie is where ----------
   // How low he is (dn, 0 to 1) and how far over against a post (pz, -1 to 1): it takes him a moment, the same in every way of drawing and at every speed of a replay
-  settle(g, dt) {
+  crouch(g, dt) {
     const v = g.sv, age = v ? this.t - v.t0 : 9, on = v && age > 0 && age < (v.held ? 3.2 : v.keep || 0.5) + 0.35, k = on ? v.k : '', post = g.post ? sgn(-g.post * sin(g.face)) || 1 : 0; if (post || g.pz) g.pz = (g.pz || 0) + (post - (g.pz || 0)) * (1 - exp(-13.4 * dt)); /* as guarding() has it, but this is asked in every step */
     const to = g.down > 0.05 || g.slide > 0 || k === 'pad' || k === 'stick' || k === 'cover' ? 1 : on ? 0.62 : Math.abs(g.pz || 0) * 0.55; if (to !== g.dn) g.dn = Math.abs(to - (g.dn || 0)) < 1e-4 ? to : (g.dn || 0) + (to - (g.dn || 0)) * (1 - exp(-DROP * dt)); if (Math.abs(g.pz) < 1e-4 && !post) g.pz = 0;
   }
@@ -1023,7 +1023,7 @@ class Match {
     // top corner, bottom corner, or through his legs, more so when he is on the move
     const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < 0.13 + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
     if (legs) side = clamp((pk.x + (g.x - pk.x) * clamp((gy - pk.y) / ((g.y - pk.y) || 1), 0, 3)) / 2.45, -0.9, 0.9);
-    const tx = side * (opp.out || legs ? 2.45 : 2.45 + 0.4 * clamp((26 - d) / 8, 0, 1)) /* from close in he fills more of it, and they go for the corner itself */, tz = legs ? 0.4 + this.rand() * 0.4 /* just over the blade of his stick */ : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.004 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1);
+    const tx = side * (opp.out || legs || this.pucks ? 2.45 : 2.45 + 0.4 * clamp((26 - d) / 8, 0, 1)) /* from close in he fills more of it, and they go for the corner itself */, tz = legs ? 0.4 + this.rand() * 0.4 /* just over the blade of his stick */ : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.004 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1);
     const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
     pk.c = null; pk.pass = null; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
     pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: 0, delay: 0, counted: false };
