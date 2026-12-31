@@ -205,7 +205,7 @@ const PICK = { SURE: 0.75, LOAD: 0.6, WRIST: 0.1 };
 const FETCHED = 1, BLOCKED = 1; // somebody dumps the puck in: how much he minds, in seconds, that their goalie gets to it, and that a stick is in the way at the line
 const DUEL = { bite: 0.84, stray: 0.85, reach: -0.3 };
 
-// A real game that was taken over (option real): LAST: its last minute, in seconds, in which the clock runs as fast as the play. CALLS: how many of the fouls are called in its overtime, against the rest of the game: a power play lasts two whole minutes there, and referees let more go
+// A real game that was taken over (option real): LAST: its last minute, in seconds, in which the clock runs as fast as the play. CALLS: how many of the fouls are called in its overtime, against the rest of the game: a power play lasts two whole minutes there, and referees let more go. See strict()
 const REAL = { LAST: 60, CALLS: 0.4 };
 
 class Match {
@@ -340,8 +340,8 @@ class Match {
     this.delayed = { p: p.a, T: p.T, kind, t: this.t }; this.emit('arm', { team: p.team });
     const c = this.puck.c; if (c && c.team === p.team || !c && p.T.has) this.penalise();
   }
-  // Its overtime sees fewer of them called
-  get strict() { return this.real && this.period > 3 ? this.foulRate * REAL.CALLS : this.foulRate; }
+  // In the overtime of a real game fewer of them are called, and in the last minute of a level third, as those go on into it
+  get strict() { return this.real && (this.period > 3 || this.clock < REAL.LAST && this.teams[0].score === this.teams[1].score) ? this.foulRate * REAL.CALLS : this.foulRate; }
   penalise() { const T = this.delayed.T; this.whistle('penalty', sgn(this.puck.x || 1) * 22, -69 * T.dir); }
   book() { const { p, T, kind } = this.delayed; this.delayed = null; T.box.push({ a: p, kind, t: this.real ? this.lasts(120) : this.minor }); T.st.pim += 2; this.teams[1 - T.id].st.pp++; this.call({ team: T.id, a: p, kind }); this.emit('penalty', { team: T.id, a: p, kind }); }
 
