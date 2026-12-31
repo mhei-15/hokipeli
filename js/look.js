@@ -53,5 +53,9 @@ function long(name) {
   pen = pen || root.document.createElement('canvas').getContext('2d'); pen.font = 'italic 900 100px ' + getComputedStyle(root.document.documentElement).getPropertyValue('--big');
   return +(Math.max(...String(name).split(' ').map(w => pen.measureText(w).width)) / 100 * 1.04).toFixed(2);
 }
-root.HockeyLook = { flag, wear, sweater, fresh, BADGES, grade, badge, slide, at, apart, help, long };
+// A list of clubs in their order: what stands in front of and as the name in line k. With a logo for any of them the places, the pictures and the names stand below each other, also beside one that has none; without any it is plain text.
+// clubs: anything HockeyLogos.of() knows them by
+function places(clubs) { const P = clubs.map(d => root.HockeyLogos ? root.HockeyLogos.html(d) : ''), any = P.some(Boolean), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); return { any, cell: k => { const n = esc(clubs[k].name); return any ? `<span class="place"><i>${k + 1}</i><span>${P[k]}</span><span>${n}</span></span>` : `${k + 1} ${n}`; }, pic: k => any ? `<i>${P[k]}</i>` : '' }; }
+
+root.HockeyLook = { flag, wear, sweater, fresh, places, BADGES, grade, badge, slide, at, apart, help, long };
 })(window);
