@@ -368,8 +368,8 @@ function versus(b) {
   T.forEach((d, t) => { const e = $('vsides').children[t].querySelector('strong'); e.textContent = d.name; e.style.setProperty('--em', HockeyLook.long(d.name)); }); document.body.classList.add('opens'); $('versus').hidden = false; $('versus').focus({ preventScroll: true });
 }
 function bothFrame(dt) {
-  const now = performance.now(), I = intro, S = view.scene; sound.frame(M, dt); if (!I.since && !(S && !S.ready) && I.drawn++) I.since = now; else if (I.since && now - I.last > 250) I.since += now - I.last; /* a frame that stood still, as a model of the players was made in it, is not taken off what one gets to see */ I.last = now; const u = I.since ? Math.min(1, (now - I.since) / SHOWN) : 0;
-  side.opening(M, $('vsides').offsetTop / innerHeight, calm() ? 1 : u); side.draw(M, dt, 0); if (I.since ? u >= 1 : now - I.at > BUILT) introduced();
+  const now = performance.now(), I = intro, S = view.scene, wait = S && !S.ready; sound.frame(M, dt); if (!I.since && !wait && I.drawn++) I.since = now; else if (I.since && now - I.last > 250 && now - I.at < 2 * BUILT) I.since += now - I.last; /* a frame that stood still, as a model of the players was made in it, is not taken off what one gets to see */ I.last = now; const u = I.since ? Math.min(1, (now - I.since) / SHOWN) : 0;
+  side.opening(M, $('vsides').offsetTop / innerHeight, calm() ? 1 : u); side.draw(M, dt, 0); if (I.since ? u >= 1 : wait && now - I.at > BUILT) introduced();
 }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // ---------- between periods ----------
