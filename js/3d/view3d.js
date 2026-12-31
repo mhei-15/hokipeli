@@ -121,14 +121,14 @@ const NONE = new Proxy({}, { get: () => () => { }, set: () => true });
 
 // ---------- goal replays, from the TV camera at centre ice, or from behind the net ----------
 const MOST = 0.78, NET = { y: 112, z: 17 }; // where the camera behind each net stands: over the first rows, below the screen in the stand
-const OPEN = { wide: 50, high: 25, from: 1.16, at: 0.57 }; // the opening: at least so many feet across, and from top to bottom of what is seen of it, so much wider at first, and at which part of the height of that the faceoff is. The cube over centre ice is left out, as only its lower edge would be seen
+const OPEN = { wide: 50, high: 26, from: 1.16, at: 0.6, near: 21 }; // the opening: at least so many feet across, and from top to bottom of what is seen of it, so much wider at first, and at which part of the height the faceoff is, or lower on a tall screen: no more than so many feet above the panels, or the near boards come into the picture. The cube over centre ice is left out, as only its lower edge would be seen
 class Side {
   constructor(view) { this.v = view; this.trail = []; this.pz = 0; this.x = this.y = 0; this.w = 60; this.back = 0; this.yaw = this.turn = this.tilt = 0; this.half = 0.5; this.shift = 0; }
   // back: from behind the net at end e, instead of from the side
   // iron: a goal off the post or the bar is about to go in. Then it moves in on the net, as near as the puck lets it
   camera(M, dt, e, hot, snap, back, iron) { this.shift = 0; this.back = back ? e : 0; if (back) return this.behind(M, dt, e, hot, snap); const p = M.puck, k = snap ? 1 : 1 - Math.exp(-dt * 4.5), asp = this.v.w / this.v.h, want = hot ? lerp(30, 56, clamp(asp - 0.5, 0, 1)) : lerp(46, 84, clamp(asp - 0.5, 0, 1)); this.x = lerp(this.x, p.x * 0.75, k); this.y = lerp(this.y, clamp(p.y + clamp(p.vy * 0.12, -6, 6), -82, 82), k); this.w = lerp(this.w, want, snap ? 1 : 1 - Math.exp(-dt * 2.2)); if (iron) { const gap = Math.abs(89 * e - p.y), q = 1 - Math.exp(-dt * 4); this.w = lerp(this.w, Math.min(want, (12 + gap * 1.5) * clamp(asp, 1, 1.5)), q); this.x = lerp(this.x, 0, q); this.y = lerp(this.y, lerp(p.y, 89 * e, 0.6), q); } }
   // Before a game of the career (versus() in main.js): both teams at centre ice, in the upper part of the picture, which ends at `low` (0 top to 1 bottom). u: 0 to 1, it moves in on them a little meanwhile
-  opening(M, low, u) { const v = this.v, h = v.h * low; this.back = 0; this.x = this.y = 0; this.w = v.w / Math.min(v.w / OPEN.wide, h / OPEN.high) * lerp(OPEN.from, 1, u * (2 - u)); this.shift = low * OPEN.at * 2 - 1; }
+  opening(M, low, u) { const v = this.v, h = v.h * low, foot = Math.min(v.w / OPEN.wide, h / OPEN.high); this.back = 0; this.x = this.y = 0; this.w = v.w / foot * lerp(OPEN.from, 1, u * (2 - u)); this.shift = low * Math.max(OPEN.at, 1 - OPEN.near * foot / h) * 2 - 1; }
   // It stands still, turns no more than it has to and zooms. While the play comes nearer it goes along with the puck; for the shot (hot) it has puck and net in the picture, one above the other.
   // Angles: yaw to the side, tilt down from level, half of what the picture shows from top to bottom
   behind(M, dt, e, hot, snap) {

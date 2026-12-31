@@ -159,7 +159,7 @@ class Climber {
   // who plays whom, for the opening before every game but that for the title (versus() in main.js): where, both ratings and records, and what there is to say about this one
   bill() {
     const S = this.S, { i, away, friendly } = S.game, t = C.league(S.game), w = C.says(S), T = C.teams(S);
-    return { where: friendly ? 'Friendly' : C.TIERS[t].name + (away ? ', away' : t ? ', at home' : ''), rated: [ours(C.mine(S, t)), badge(C.theirs(i, S))], records: [C.record(S), C.record(S, i)], line: w ? { top: () => 'Win, and you play for the title', past: () => `Win, and you pass ${T[w.i].name}`, last: () => w.left ? 'You walked off the ice last time' : `${w.us > w.them ? 'You beat them' : 'They beat you'} ${Math.max(w.us, w.them)}–${Math.min(w.us, w.them)} last time`, run: () => `${w.n < WORD.length ? WORD[w.n][0].toUpperCase() + WORD[w.n].slice(1) : w.n} wins in a row` }[w.k]() : '' };
+    return { where: friendly ? 'Friendly' : C.TIERS[t].name + (away ? ', away' : t ? ', at home' : ''), rated: [ours(C.mine(S, t)), badge(C.theirs(i, S))], records: [C.record(S), C.record(S, i)], line: w ? { top: () => 'Win, and you are top of the ladder', past: () => `Win, and you pass ${T[w.i].name}`, last: () => w.left ? 'You walked off the ice last time' : `${w.us > w.them ? 'You beat them' : 'They beat you'} ${Math.max(w.us, w.them)}–${Math.min(w.us, w.them)} last time`, run: () => `${w.n < WORD.length ? WORD[w.n][0].toUpperCase() + WORD[w.n].slice(1) : w.n} wins in a row` }[w.k]() : '' };
   }
   // Something has happened in the game: what a task may ask for is noted, and how it stands
   saw(e, M) {

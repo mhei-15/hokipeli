@@ -253,12 +253,12 @@ function record(S, i) { if (i !== undefined) return [wins(S, i), ...S.lost[i]]; 
 // has played the fewest games: so all eight have played about as many, and who stands higher has lost less. The dice are not those of the career
 function losses(S) {
   const R = L.rng((S.seed ^ 0x6b43a9b5) >>> 0), A = S.others.map(() => [0, 0]), mine = [0, 0, 0]; for (const l of S.log) if (!l[4] && l[0] < LAST) { if (beat(l)) A[l[0]][late(l) ? 1 : 0]++; else mine[TIER(l[0])]++; }
-  TIERS.forEach((T, t) => { const I = [0, 1, 2, 3, 4, 5, 6, 7].map(j => t * 8 + j), G = I.map(i => wins(S, i) + A[i][0] + A[i][1]); for (let n = I.reduce((n, i) => n + wins(S, i), 0) - mine[t]; n > 0; n--) { const k = G.indexOf(Math.min(...G)); G[k]++; A[I[k]][R() < LATER ? 1 : 0]++; } }); return A;
+  TIERS.forEach((T, t) => { const I = [0, 1, 2, 3, 4, 5, 6, 7].map(j => t * 8 + j), G = I.map(i => wins(S, i) + A[i][0] + A[i][1]); let n = I.reduce((n, i) => n + wins(S, i), 0) - mine[t]; const most = Math.max(1, Math.ceil(n / 4000)); /* one by one, but for a text somebody has pasted with points nobody ever gets: that must not take for ever */ while (n > 0) { const k = G.indexOf(Math.min(...G)), v = Math.min(n, most); n -= v; G[k] += v; A[I[k]][R() < LATER ? 1 : 0] += v; } }); return A;
 }
 // What there is to say before the game that waits, or null: it can bring one to the top, or past somebody for certain, whatever the others do meanwhile; how it went the last time against them; or how many wins in a row. Another one from game to game
 function says(S) {
   const g = S.game, T = TIERS[league(g)], O = S.others, sure = k => S.pts + T.pts > O[k] + (k === g.i ? 0 : TIERS[TIER(k)].rest), up = O.map((_, k) => k).filter(k => O[k] >= S.pts), A = []; if (g.title) return null;
-  if (!g.friendly && up.length) { if (!S.won && O.every((_, k) => sure(k))) return { k: 'top' }; const past = up.filter(sure).sort((a, b) => O[b] - O[a] || b - a)[0]; if (past !== undefined) A.push({ k: 'past', i: past }); }
+  if (!g.friendly && up.length) { if (O.every((_, k) => sure(k))) return { k: 'top' }; const past = up.filter(sure).sort((a, b) => O[b] - O[a] || b - a)[0]; if (past !== undefined) A.push({ k: 'past', i: past }); }
   { const l = S.log.filter(l => l[0] === g.i).pop(); if (l) A.push({ k: 'last', us: l[1], them: l[2], left: l[3] === 3 }); } { let n = 0; for (const l of S.log.filter(l => !l[4]).reverse()) { if (!beat(l)) break; n++; } if (n > 2) A.push({ k: 'run', n }); }
   return A.length ? A[S.log.length % A.length] : null;
 }
