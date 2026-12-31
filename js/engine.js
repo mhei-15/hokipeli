@@ -157,7 +157,7 @@ const ROOM = 8; // feet of room needed to start a slap shot out of the own zone 
 // A pass out from down low or from a sharp angle to somebody in front of the net (sharp). It was a sure goal every time: whoever makes it is no danger himself, so the defence can wait for it.
 // READ: seconds until the goalie sets off for the man it is going to. SET: how much it helps him to have seen a one-timer coming, in feet of reach (sees()). POKE: how often he gets his stick on one that goes across his crease.
 // LONG, THICK: how much further the sticks of the others reach into its way, in feet, and how much more often they get it
-const LOW = { READ: 0.095, SET: 0.55, POKE: 0.6, LONG: 1.2, THICK: 1.25 };
+const LOW = { READ: 0.1, SET: 0.55, POKE: 0.6, LONG: 1.2, THICK: 1.25 };
 const WITH = 0.8; // how much of the way of a carrier close to the net the goalie goes along with, instead of following the puck a moment late
 // How often a shot does not come off with a checker right on the shooter: a one-timer in front of the net, any other from the doorstep (DOOR: that many feet out).
 // MILD: so much of it when a person's man checks one of the computer's. In full it took a third of the computer's goals on Hard
@@ -224,7 +224,7 @@ function guarding(g, t) {
 // KNEES: for shots from nearer than that he goes down whatever their height, and the top of the net opens.
 const SAVE = { READ: 0.095, DIST: 0.0045, ONE: 0.07, LATE: 0.04, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, NEAR: 24, EASY: 8, CORNER: 0.15, FOOL: 0.54, GOOD: 0.55, STAY: 3, SKILL: 0.42, MEND: 4.5, LAG: 0.07, BOLD: 0.25 };
 // How good a goalie is, 0 for an average one: what he can (def), and what his level gives or takes (reach of his team, in feet that he used to reach further)
-const able = g => clamp(g.a.def - 1 + g.T.reach / 0.48, -1.2, 1);
+const able = g => clamp(g.a.def - 1 + g.T.reach / 0.48, -1.7, 1);
 // Each part a rod with round ends: what it counts as, from where to where, how thick, in body units: x ahead of him, y to his left, z up
 function parts(g, S) {
   const { v, ex, k, dn, sh, kick, lean } = S, hs = g.a.left ? 1 : -1, side = lean * 0.62, far = Math.max(1.4, v ? Math.min(Math.abs(v.off), 3.6) : 0) / BULK, high = (v && v.z !== undefined ? clamp(v.z, 0.9, 4.2) : 3) * TALL / BULK, L = [];
