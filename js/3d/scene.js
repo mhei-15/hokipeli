@@ -5,11 +5,11 @@
 const Gear = root.Gear3D, { Stage, rgb } = root.Stage3D, { build, skin, joints, keeper, BONES } = root.Skater3D, UP = root.HockeySolo.TALL, { pose, solve, shown } = root.HockeyBody, lerp = (a, b, t) => a + (b - a) * t;
 const Faces = root.Faces3D, { shine } = root.North3D;
 // models from fine to rough: [size of a triangle in feet, for whoever stands at least this many pixels tall]
-const FINE = [[0.05, 640], [0.08, 300], [0.11, 210], [0.16, 0]], ROUGH = 0.24, BENCH = 0.36, FIRST = FINE.length - 1; // BENCH: whoever is behind the boards (bench.js)
+const FINE = [[0.05, 640], [0.08, 300], [0.11, 210], [0.16, 0]], ROUGH = 0.24, BENCH = 0.46, FIRST = FINE.length - 1; // BENCH: whoever is behind the boards (bench.js)
 const CHEST = [1, 0.92], HIGH = 0.9; // how large a logo is on the chest at most, in feet: over the stripes of the hem and clear of the sleeves. HIGH: its middle on a goalie, who is bent further
 const SNOW = new Float32Array(520 * 4);
 const MADE = new Map(); // the models, kept: if the phone takes the graphics away, they only have to be handed over again
-const model = (h, K) => { const k = h + ' ' + K; if (!MADE.has(k)) MADE.set(k, build(h, K)); return MADE.get(k); };
+const model = (h, K) => { const k = h + ' ' + K; if (!MADE.has(k)) MADE.set(k, h === BENCH ? root.Bench3D.plain(build(h, K)) : build(h, K)); return MADE.get(k); };
 // lost: they are gone, and until back() everything drawn goes nowhere. After that a new Scene has to be made on the same canvas
 function watch(cv, lost, back) { cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost(); }); cv.addEventListener('webglcontextrestored', back); }
 class Scene {
@@ -24,7 +24,7 @@ class Scene {
   }
   set(p) { return !p.T.def.kit.zebra && this.sets[p.T.id] || null; }
   // coaches and timekeepers: their model, and the colours of one of them, a tie in those of his club; out of doors he has a hat on in them
-  suit() { if (!MADE.has('suit')) MADE.set('suit', root.Bench3D.suit(0.17)); return this.suited || (this.suited = this.stage.mesh(MADE.get('suit'))); }
+  suit() { if (!MADE.has('suit')) MADE.set('suit', root.Bench3D.suit(0.28)); return this.suited || (this.suited = this.stage.mesh(MADE.get('suit'))); }
   dressed(who, T) { let l = this.looks.get(who); if (l) return l; const K = T && T.def.kit, n = who.length * 7 + who.charCodeAt(who.length - 1), coat = ['#1d222b', '#2a2f38', '#1b2742', '#33302c'][n % 4], dark = K && rgb(K.body).reduce((a, b) => a + b) < 0.12, tie = K ? K.white || dark ? K.trim : K.body : '#1b2742', f = Faces.look(who); l = Object.entries({ uZebra: 0, uBody: coat, uPants: coat, uTrim: tie, ...f, uGrow: [0, f.uGrow[1], f.uGrow[2]], ...(this.snow ? { uHairC: tie } : {}) }).map(([k, v]) => [k, typeof v === 'string' ? rgb(v) : v, typeof v === 'number']); this.looks.set(who, l); return l; }
   pick(L, i) { while (!L[i]) i++; return L[i]; }
   // a new pair of teams, and the ice painted for them
