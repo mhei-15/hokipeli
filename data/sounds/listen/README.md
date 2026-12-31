@@ -8,6 +8,8 @@ The owner picks the sounds of the game by ear here, before anything in the game 
 - `mix.js` is `js/audio.js` with a line for each kind. When something is picked, how it is played is there to be taken over: `hands()` for the taps, `push()` for the strides, `house_()` and `frame()` for the crowd, `VIEWS` for TV or ice, and the `loud` and `wet` of each way in `sets.js`.
 - The loudest moment of every way is as loud to the ear as today's of its kind, give or take 2.5 dB (`node test/listen.js levels`; `gain` in `sets.js`), as the louder of two always sounds better. `node test/listen.js wav=<folder>` writes everything as files.
 
+- Tried in Chromium only (31 Dec 2026): Safari's engine could not be had in the session. What it uses of Web Audio Safari has had since 14.1, and its scripts are read by Safari's JavaScript (Bun).
+
 ## Where the clips come from
 
 All in the public domain (Public Domain Mark), radio aporee on archive.org, fetched on 31 Dec 2026. `cut.py` has every time.
