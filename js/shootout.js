@@ -29,7 +29,7 @@ class Shootout extends Match {
   done(res) { if (this.res) return; const p = this.solo.p; this.solo.over = this.res = res; this.marks[this.side].push(res === 'goal' ? 1 : 0); this.log.push({ team: this.side, a: p.a, res }); const [a, b] = this.marks.map(L => L.reduce((x, y) => x + y, 0)); this.win = !this.all ? winner(this.marks, this.rounds) : this.over && a !== b ? +(b > a) : -1; this.phase = 'after'; this.phT = 0; if (this.state === 'play') { this.state = 'dead'; this.why = res; this.stateT = 99; } this.emit('done', { res, team: this.side }); }
 
   step(dt) {
-    this.t += dt; this.phT += dt; const pk = this.puck; if (this.phase !== 'after') { this.attempt(dt); return; }
+    this.t += dt; this.phT += dt; for (const T of this.teams) this.crouch(T.g, dt); const pk = this.puck; if (this.phase !== 'after') { this.attempt(dt); return; }
     this.glide(dt); if (pk.c && pk.c.pos === 'G') this.carryPuck(dt); else { pk.c = null; this.freePuck(dt); }
   }
 }

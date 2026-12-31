@@ -2,6 +2,7 @@
 // Whoever uses it brings a camera (eye, at, up, fov) and the HockeyView that keeps the poses, the ice and the snow
 (function (root) {
 'use strict';
+const KEEPER = 0.875; // how large a goalie is drawn against a skater, as his pads are wide. What stops a puck goes by it: BULK in js/engine.js, cover() in js/solo.js
 const Gear = root.Gear3D, { Stage, rgb } = root.Stage3D, { build, skin, joints, keeper, BONES } = root.Skater3D, UP = root.HockeySolo.TALL, { pose, solve, shown } = root.HockeyBody, lerp = (a, b, t) => a + (b - a) * t;
 const Faces = root.Faces3D, { shine } = root.North3D;
 // models from fine to rough: [size of a triangle in feet, for whoever stands at least this many pixels tall]
@@ -54,8 +55,8 @@ class Scene {
     const tall = new Map(all.map(p => { const d = [p.x - E[0], p.y - E[1], 3 - E[2]], l = Math.hypot(...d), a = (d[0] * LOOK[0] + d[1] * LOOK[1] + d[2] * LOOK[2]) / FAR; return [p, a < 0 || Math.sqrt(Math.max(0, l * l - a * a)) > a * wide + 7 ? 0 : foot * cs * 5.5 / l]; })), first = [...all].sort((a, b) => tall.get(b) - tall.get(a)), rank = new Map(first.map((p, i) => [p, i]));
     const T1 = M.t + (dt > 0 || acc ? acc : 0), bench = this.bench; bench.look(M, view); this.ribbons.begin(); S.fine = !!o.near && !!o.high; for (const p of all) {
       let b = bones.get(p), J, turned = false; if (!b) bones.set(p, b = new Float32Array(BONES * 16)); const G = p.pos === 'G';
-      if (G) { J = keeper(p, M, view.guard(p, M), cs * 0.9, UP); turned = !p.a.left; } else { const q = pose(view, p, M, dt); if (dt > 0) view.skates(p, dt); J = joints(q, cs, solve, !!p.T.def.kit.zebra); p.hand3 = q.hs; }
-      if (G || !bench.hop(p, view.rigs.get(p), p.x + p.vx * acc, p.y + p.vy * acc, cs, b)) skin(J, p.x + p.vx * acc, p.y + p.vy * acc, G ? cs * 0.9 : cs, b); const cloth = this.cloth.hang(p, b, M.t + acc, G ? cs * 0.9 : cs, G ? 0.55 : 1); const W = this.set(p), joy = W && Gear.full(W.gear) ? shine(M, p) : 0; if (W && Gear.lit(W.gear)) this.ribbons.add(p, b, M.t + acc, joy); const px = tall.get(p), n = rank.get(p), L = W ? G ? W.masks : W.men : G ? this.masks : this.meshes; let i = 0; while (i < FINE.length - 1 && px < FINE[i][1]) i++; if (!o.high) i = Math.min(i + 1, FINE.length - 1); if (i === 0 && n > 0) i = 1; if (i === 1 && n > 3) i = 2; const fine = i < 2 && S.fine;
+      if (G) { J = keeper(p, M, view.guard(p, M), cs * KEEPER, UP); turned = !p.a.left; } else { const q = pose(view, p, M, dt); if (dt > 0) view.skates(p, dt); J = joints(q, cs, solve, !!p.T.def.kit.zebra); p.hand3 = q.hs; }
+      if (G || !bench.hop(p, view.rigs.get(p), p.x + p.vx * acc, p.y + p.vy * acc, cs, b)) skin(J, p.x + p.vx * acc, p.y + p.vy * acc, G ? cs * KEEPER : cs, b); const cloth = this.cloth.hang(p, b, M.t + acc, G ? cs * KEEPER : cs, G ? 0.55 : 1); const W = this.set(p), joy = W && Gear.full(W.gear) ? shine(M, p) : 0; if (W && Gear.lit(W.gear)) this.ribbons.add(p, b, M.t + acc, joy); const px = tall.get(p), n = rank.get(p), L = W ? G ? W.masks : W.men : G ? this.masks : this.meshes; let i = 0; while (i < FINE.length - 1 && px < FINE[i][1]) i++; if (!o.high) i = Math.min(i + 1, FINE.length - 1); if (i === 0 && n > 0) i = 1; if (i === 1 && n > 3) i = 2; const fine = i < 2 && S.fine;
       men.push({ at: [p.x, p.y], fade: o.fade ? o.fade(p) : 1, bare: !!p.T.def.kit.zebra, mesh: this.pick(L, i), lite: this.pick(L, px > 520 ? 2 : FINE.length), bones: b, cloth, look: this.look(p), tag: this.tag(p), logo: this.logo(p), high: G ? HIGH : 0, hand: G ? p.a.left ? 0.4 : -0.4 : p.hand3, fine, turned, go: joy }); }
     // behind the boards: whoever is in the picture there
     men.push(...bench.list(M, T1, cs, (x, y) => { const d = [x - E[0], y - E[1], 4 - E[2]], l = Math.hypot(...d), a = (d[0] * LOOK[0] + d[1] * LOOK[1] + d[2] * LOOK[2]) / FAR; return a < 0 || Math.sqrt(Math.max(0, l * l - a * a)) > a * wide + 6 ? 0 : foot * cs * 5.5 / l; }, !o.low)); S.doors = bench.doors(M, !o.low);
@@ -73,8 +74,8 @@ class Scene {
     if (!this.ready) return; try { this.portrait(M, p, e, cv); } catch (x) { setTimeout(() => { throw x; }); } // then the net stays empty, and the game goes on
   }
   portrait(M, p, e, cv) {
-    const A = PORTRAIT, k = Math.min(3, Math.max(1, root.devicePixelRatio || 1)) * A.scale, w = Math.round(A.w * k), h = Math.round(A.h * k), was = [p.dn, p.pz], b = new Float32Array(BONES * 16), c = Math.cos(A.tilt), z = (126 - A.y - A.h / 2) / A.foot, L = this.set(p) ? this.set(p).masks : this.masks;
-    skin(keeper(p, M, this.view.guard(p, M), A.size, 1), p.x, p.y, A.size, b); [p.dn, p.pz] = was; // he does not move on by being looked at
+    const A = PORTRAIT, k = Math.min(3, Math.max(1, root.devicePixelRatio || 1)) * A.scale, w = Math.round(A.w * k), h = Math.round(A.h * k), b = new Float32Array(BONES * 16), c = Math.cos(A.tilt), z = (126 - A.y - A.h / 2) / A.foot, L = this.set(p) ? this.set(p).masks : this.masks;
+    skin(keeper(p, M, this.view.guard(p, M), A.size, 1), p.x, p.y, A.size, b);
     const men = [{ mesh: this.pick(L, 2), lite: null, bones: b, look: this.look(p), tag: this.tag(p), logo: this.logo(p), high: HIGH, hand: p.a.left ? 0.4 : -0.4, turned: !p.a.left }];
     this.alone({ men, eye: [0, (89 - A.far * c) * e, z + A.far * Math.sin(A.tilt)], at: [0, 89 * e, z], up: [0, 0, 1], fov: 2 * Math.atan(A.h / A.foot / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: this.S.roof, sun: this.stage.sun.map((v, i) => i < 2 ? v * e : v) /* the light always from the same side, whichever net it is */ }, w, h, cv, o => {
       // a thin line round him in the colour of the net and the words, as white pads are lost on a white banner and a yellow sweater on a yellow one

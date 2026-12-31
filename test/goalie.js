@@ -4,7 +4,7 @@
 // Usage: goalie.js <games> <first seed>. GAME=<folder> in front: another copy of the game. A minute for 4 games
 const path = require('path'), D = path.join(process.env.GAME || path.join(__dirname, '..'), 'js'); globalThis.window = globalThis;
 for (const f of ['engine', 'spots', 'ai', 'teams', 'solo', 'body', 'render', '3d/model']) require(path.resolve(D, f + '.js'));
-const N = +process.argv[2] || 4, S0 = +process.argv[3] || 1, hyp = Math.hypot, V = { guard: HockeyView.prototype.guard }, K = HockeyView.SIZE * 0.9, UP = HockeySolo.TALL, R = { t: 0, still: 0, n: 0, bob: [], fast: {}, low: {} }, med = (L, q = 0.5) => { L = L.slice().sort((a, b) => a - b); return L.length ? L[Math.floor((L.length - 1) * q)] : 0; };
+const N = +process.argv[2] || 4, S0 = +process.argv[3] || 1, hyp = Math.hypot, V = { guard: HockeyView.prototype.guard }, K = HockeyView.SIZE * 0.875, UP = HockeySolo.TALL, R = { t: 0, still: 0, n: 0, bob: [], fast: {}, low: {} }, med = (L, q = 0.5) => { L = L.slice().sort((a, b) => a - b); return L.length ? L[Math.floor((L.length - 1) * q)] : 0; };
 for (let i = 0; i < N; i++) {
   const M = new Hockey.Match({ teams: HockeyTeams, seed: S0 + i, user: -1, solos: false, auto: true }), T = new Map(); let k = 0;
   while (M.state !== 'over' && k < 120 * 900) {
