@@ -519,11 +519,11 @@ const AI = {
   // For a rush only: once they are set, everybody has a man (dzone()). Not a man short (wait(), box())
   only(X, c) {
     const { M, T, O } = X, me = X.me, l = me(c), dn = hyp(l.x, l.y + 89); if (c.pos === 'G' || X.up < 0 || M.solo || l.vy > -8 || l.y > LAST.FROM || l.y < -25 && O.entryT > CLOSE.SET) return;
-    const L = T.sk.filter(p => !p.fell && hyp(me(p).x, me(p).y + 89) < dn - 1), p = L[0]; if (L.length !== 1 || p.role === 'step up' || p.sub) return;
+    const L = T.sk.filter(p => !p.fell && !p.sub && hyp(me(p).x, me(p).y + 89) < dn - 1), p = L[0]; if (L.length !== 1 || p.role === 'step up') return;
     const q = me(p); if (Math.abs(l.x) > LAST.WIDE && segNear(l.x, l.y, 0, -89, q.x, q.y)[1] > LAST.OFF) return; if (hyp(q.x - l.x, q.y - l.y) < 6 || dn < LAST.MEET) { this.pressure(X, p, true, 'last man'); return; }
     const mate = O.sk.filter(o => o !== c && !o.fell && me(o).y < l.y + 15).sort((a, b) => me(a).y - me(b).y)[0], lean = mate ? clamp((me(mate).x - l.x) * 0.2, -LAST.LEAN, LAST.LEAN) : 0;
     const go = 0.4 + hyp(l.vx, l.vy) / 52, gap = clamp((dn - 26) * 0.32, 2, 14), x = l.x + l.vx * 0.6 - l.x / dn * gap + lean, y = Math.max(-80, l.y + l.vy * go + (-89 - l.y) / dn * gap); // so far ahead, as move() slows down towards a spot
-    p.react = 0; this.go(X, p, x, Math.min(y, q.y + 2), Math.abs(q.x - x) > 6 ? 1 : 0.98, 'last man'); p.mark = true; p.look = [c.x, c.y];
+    const late = Math.abs(q.x - x) > 6; p.react = 0; this.go(X, p, x, Math.min(y, q.y + 2), late ? 1 : 0.98, 'last man'); p.thru = late; /* first into the lane, without slowing down for it; then he may skate backwards */ p.mark = true; p.look = [c.x, c.y];
   },
 
   // He has had the puck for a while and nobody has got it off him: now a second man leaves his own and comes too. The nearest one goes right at him, the second gets in front of him, where he is about
