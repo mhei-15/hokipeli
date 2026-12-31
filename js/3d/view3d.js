@@ -8,8 +8,13 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b
 const LOOK = { angle: 40, wide: 70 }, LIT = [1, 0.776, 0.161]; // the camera behind the person's team: how steeply it looks down, and how many feet of ice it sees across
 const PAN = { soon: 0.4, near: 16, full: 8, edge: 3.5, puck: 3, more: 3, k: 5 }; // it moves over for whoever can be passed to. soon: where they are in so many seconds, near, full: who counts, from so many feet behind the man with the puck a little, from there on wholly, edge, puck: how far inside the picture they and the puck stay, more: how much further to the side it may go than for the puck alone, k: how quickly it follows
 // With the puck in their zone on an upright phone it looks down more steeply and hangs so that the zone fills the screen, or half of it would be empty ice below the play. steep, most: so many degrees more than otherwise, up to so many, net, line: at which height of the picture their goal line is, and
-// their blue line at the lowest, 0 top to 1 bottom. It goes there once the person's team has had the puck so far in (y) for so long (s), sooner deep in than near the line, and back when the puck comes out (out), theirs a little before (soon, s), or they carry it out (from away on, as fast as run). k: how quickly, joy: after a goal, out from under its banner, free: so many pixels below the score the goal line stays, whatever the screen and the slider
-const DEEP = { steep: 16, most: 72, net: 0.4, line: 0.8, well: [35, 0.5], in: [27, 1], out: 23, soon: 0.5, away: 45, run: 6, k: 2.4, joy: 4, free: 64 }, RAD = Math.PI / 180;
+// their blue line at the lowest, 0 top to 1 bottom. It goes there once the person's team has had the puck so far in (y) for so long (s), sooner deep in than near the line, and back when the puck comes out (out), theirs a little before (soon, s), or they carry it out (from away on, as fast as run). k: how quickly, free: so many pixels below the score the goal line stays, whatever the screen and the slider
+const DEEP = { steep: 16, most: 72, net: 0.4, line: 0.8, well: [35, 0.5], in: [27, 1], out: 23, soon: 0.5, away: 45, run: 6, k: 2.4, free: 64 }, RAD = Math.PI / 180;
+// On a phone held sideways (from a picture 1.5 times as wide as high on, half of it at 1.25) it hangs lower and nearer, or half of the picture is spectators and the men are small. far: from how far away, top: with the slider at 70 degrees or more, as less of the ice behind and ahead of the puck is seen then, less: by so many degrees flatter than the slider says, but no flatter than least, up: the puck by so much of the height further up, or whoever is behind it is cut off below. low, window, off: while they line up for a faceoff the dot is lower instead, and to the right of its window, which ends so many pixels from the left, but no more than so many feet off the middle, or the centres stand in front of the puck
+const SIDE = { far: 86, top: 125, less: 12, least: 22, up: 0.19, low: -0.06, window: 262, off: 7 };
+// After a goal of the person's own it glides in on the scorer and whoever comes to him, above the banner. wait, in: so long it waits, and then takes, tilt: how steeply it looks down there, wide, tall: at least so many feet of ice across and of height, push: it moves in by so much more until time is up, near: who counts, wholly from so many feet
+// away, and not at all from twice as far
+const JOY = { wait: 0.1, in: 0.8, tilt: 20, wide: 40, tall: 55, push: 0.2, time: 2.6, near: 18 };
 
 class View extends Flat {
   // The canvas on top is empty most of the time, and an empty one is hidden, or the phone lays it over the picture sixty times a second for nothing.
@@ -35,11 +40,12 @@ class View extends Flat {
   event(e, M) { super.event(e, M); if (this.scene) this.scene.hall.event(e, M); }
 
   // ---------- the camera ----------
-  get tilt() { const a = this.look.angle; return (this.deep ? lerp(a, this.steep, this.deep) : a) * RAD; } // how steeply it looks down just now
+  get level() { const a = this.look.angle; return Math.max(Math.min(a, SIDE.least), a - SIDE.less * this.broad) * RAD; } // how steeply it looks down when it goes along with the puck
+  get tilt() { if (this.glad) return lerp(this.was.e, JOY.tilt * RAD, this.glad); return this.deep ? lerp(this.look.angle, this.steep, this.deep) * RAD : this.level; } // and just now
   get steep() { const a = this.look.angle; return Math.max(a, Math.min(a + DEEP.steep, DEEP.most)); }
-  far() { return Math.max(this.look.wide / (2 * TAN * (this.w / this.h)), 112) / this.zoom; }
+  far() { if (this.glad) return this.was.D * Math.pow(this.joy.D / this.was.D, this.glad); return Math.max(this.look.wide / (2 * TAN * (this.w / this.h)), lerp(112, lerp(SIDE.far, SIDE.top, clamp((this.look.angle - LOOK.angle) / 30, 0, 1)) * this.look.wide / LOOK.wide, this.broad)) / this.zoom; }
   // how far ahead of the middle of the picture the ice is that shows at this height of the screen, 0 top to 1 bottom
-  ahead(at, e = this.look.angle * RAD) { const D = this.far(), a = e - Math.atan(TAN * (1 - 2 * at)); return a < 0.06 ? 400 : D * Math.sin(e) / Math.tan(a) - D * Math.cos(e); }
+  ahead(at, e = this.level, D = this.far()) { const a = e - Math.atan(TAN * (1 - 2 * at)); return a < 0.06 ? 400 : D * Math.sin(e) / Math.tan(a) - D * Math.cos(e); }
   // How far to the side the camera stands: where the puck wants it (at), but no further than lets teammates be seen who are level with the puck or ahead of it. That goes for a loose
   // puck and one on its way as well, so that they are in the picture before somebody has it. If two are too far apart for one picture, it stands between them
   across(M, at) {
@@ -49,17 +55,25 @@ class View extends Flat {
   }
   // Is it to be over their zone, and how far on its way there is it (deep, 0 to 1)? It starts and stops gently, and does not turn back for a puck that only touches the line
   settle(M, dt, snap) {
-    const p = M.puck, c = p.c, y = p.y, T = M.teams[0]; let goal = false; if (M.user !== 0 || this.rerun || this.zoom !== 1 || this.h < this.w * 1.2 || M.phase || M.pucks) { this.into = false; this.deep = this.vd = this.stay = 0; return; }
-    if (M.state === 'faceoff' || M.state === 'dead' && M.why === 'goal') { this.into = false; goal = true; } // the window of a faceoff lies over the bottom of the picture, and the banner of a goal over the middle
+    const p = M.puck, c = p.c, y = p.y, T = M.teams[0]; if (M.user !== 0 || this.rerun || this.zoom !== 1 || this.h < this.w * 1.2 || M.phase || M.pucks) { this.into = false; this.deep = this.vd = this.stay = 0; return; }
+    if (M.state === 'faceoff') this.into = false; // its window lies over the bottom of the picture
     else if (M.state === 'play') {
       if (y < DEEP.out || !T.has && y + p.vy * DEEP.soon < DEEP.out || c && c.team === 1 && y < DEEP.away && c.vy < -DEEP.run) { this.into = false; this.stay = 0; }
       else if (!T.has) this.stay = 0; else { this.stay += y > DEEP.well[0] ? dt / DEEP.well[1] : y > DEEP.in[0] ? dt / DEEP.in[1] : 0; if (this.stay >= 1 || snap && y > DEEP.well[0]) this.into = true; }
     } else this.stay = 0;
-    const to = this.into ? 1 : 0, k = goal ? DEEP.joy : DEEP.k; if (snap) { this.deep = to; this.vd = 0; return; } const o = this.deep - to, j = this.vd + k * o, q = Math.exp(-k * dt); this.deep = to + (o + j * dt) * q; this.vd = (this.vd - k * j * dt) * q; if (Math.abs(this.deep - to) < 0.0005 && Math.abs(this.vd) < 0.001) { this.deep = to; this.vd = 0; }
+    const to = this.into ? 1 : 0, k = DEEP.k; if (snap) { this.deep = to; this.vd = 0; return; } const o = this.deep - to, j = this.vd + k * o, q = Math.exp(-k * dt); this.deep = to + (o + j * dt) * q; this.vd = (this.vd - k * j * dt) * q; if (Math.abs(this.deep - to) < 0.0005 && Math.abs(this.vd) < 0.001) { this.deep = to; this.vd = 0; }
+  }
+  // After a goal of the person's team, for as long as the others skate to the scorer: how far on its way to them the camera is (glad, 0 to 1), and where it goes (joy). It sets off from where it was then (was), or is there at once (snap). foot: how much of the picture the banner covers below, main.js says so
+  rejoice(M, dt, snap) {
+    if (this.rerun || M.user !== 0 || M.why !== 'goal' || M.scored !== 0 || M.state !== 'dead' && !(M.state === 'over' && this.joy) /* the last goal of the game, not one before the horn, of which `why` still tells */ || !M.goals.length) { this.glad = 0; if (!this.rerun) this.joy = null; return false; }
+    const T = M.teams[0], who = M.goals[M.goals.length - 1].who, star = T.sk.find(p => p.a === who) || T.sk[0], first = !this.joy; if (first) { this.glad = 0; this.was = { x: this.f.x, y: this.f.y, e: this.tilt, D: this.far() }; this.joy = { t: 0 }; } const J = this.joy, X = star.x + star.vx * 0.25, Y = star.y + star.vy * 0.25; let x = X * 1.5, y = Y * 1.5, n = 1.5;
+    for (const p of T.sk) { if (p === star) continue; const u = clamp(2 - hyp(p.x - X, p.y - Y) / JOY.near, 0, 1); x += p.x * u; y += p.y * u; n += u; } J.t = snap ? Math.max(J.t + dt, JOY.wait + JOY.in) : J.t + dt; const k = first ? 1 : 1 - Math.exp(-dt * 5), at = (this.padT + 24 + this.h - this.foot) / 2 / this.h, e = JOY.tilt * RAD, u = clamp((J.t - JOY.wait) / JOY.in, 0, 1), foot = Math.min(this.w / JOY.wide, this.h / JOY.tall) * (1 + JOY.push * clamp(J.t / JOY.time, 0, 1)); // foot: so many pixels
+    J.x = lerp(first ? 0 : J.x, x / n, k); J.y = lerp(first ? 0 : J.y, y / n, k); J.D = this.h / 2 / TAN / foot; this.glad = u * u * (3 - 2 * u); this.f.x = lerp(this.was.x, J.x, this.glad); this.f.y = lerp(this.was.y, J.y + 5 / Math.tan(e) - this.ahead(at, e, J.D), this.glad); this.cam.x = this.f.x; this.cam.y = this.f.y; return true;
   }
   camera(M, dt, snap) { // narrower than 65 ft and teammates on the far side are off the screen too often to pass to
-    const p = M.puck, dir = M.user === 1 ? -1 : 1, top = this.padT / this.h, bot = this.padB / this.h, mid = this.ahead((1 + top - bot) / 2); let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + 6 - mid + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.4, 0, 10) : 0);
-    const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2), k = snap ? 1 : 1 - Math.exp(-dt * 3.4); this.settle(M, dt, snap); if (snap) this.f.y = this.hang(ty); /* across() reckons with it */ const tx = this.across(M, clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx));
+    this.broad = M.user < 0 ? 0 : clamp((this.w / this.h - 1) * 2, 0, 1); if (this.rejoice(M, dt, snap)) return; const draws = this.broad && M.state === 'faceoff' && M.faceoff && M.fo && this.h <= 480; /* on higher screens its window is at the bottom, as in the styles */ this.prep = lerp(this.prep, draws ? 1 : 0, snap ? 1 : 1 - Math.exp(-dt * 3)); // how far it has got ready for a faceoff
+    const p = M.puck, dir = M.user === 1 ? -1 : 1, top = this.padT / this.h, bot = this.padB / this.h + lerp(SIDE.up, SIDE.low, this.prep) * this.broad, mid = this.ahead((1 + top - bot) / 2); let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + 6 - mid + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.4, 0, 10) : 0);
+    const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2), k = snap ? 1 : 1 - Math.exp(-dt * 3.4); this.settle(M, dt, snap); if (snap) this.f.y = this.hang(ty); /* across() reckons with it */ let tx = this.across(M, clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx)); if (draws) tx = M.fo[0] - clamp((SIDE.window + (this.w - SIDE.window) * 0.4 - this.w / 2) * this.far() / (this.h / 2 / TAN), 0, SIDE.off); // to the right of the window
     if (snap) { this.f.x = tx; this.vx = 0; } else { const o = this.f.x - tx, j = this.vx + PAN.k * o, q = Math.exp(-PAN.k * dt); this.f.x = tx + (o + j * dt) * q; this.vx = (this.vx - PAN.k * j * dt) * q; } // to the side on a spring, which starts and stops gently, or it would jerk when somebody new counts
     this.fy = snap ? ty : lerp(this.fy, ty, k); this.f.y = this.hang(this.fy); this.cam.x = this.f.x; this.cam.y = this.f.y;
   }
@@ -82,7 +96,7 @@ class View extends Flat {
   // ---------- one frame ----------
   draw(M, dt, fr, ui) {
     if (this.padB > 100 && this.scene && this.scene.ready && dt > 0) { this.owed = (this.owed || 0) + dt; if (this.odd = !this.odd) return; dt = this.owed; this.owed = 0; } // the game behind the menu makes do with 30 frames
-    const c = this.aim(), A = this.scene && this.scene.arena; this.show(M, dt, fr, c, { rings: ui ? this.marksOf(M) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above], panes: A && [A.glass] }); this.over(M, dt);
+    const c = this.aim(), A = this.scene && this.scene.arena; this.show(M, dt, fr, c, { rings: ui ? this.marksOf(M) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above, ...A.upper.slice(0, 1)], panes: A && [A.glass] }); this.over(M, dt);
   }
   // an error in here must not leave a game nobody can see: classic then, and the error is still heard of
   show(M, dt, fr, cam, o) { try { this.shoot(M, dt, fr, cam, o); } catch (e) { this.scene = null; setTimeout(() => { throw e; }); if (this.fail) this.fail(); } }
@@ -112,10 +126,10 @@ class View extends Flat {
     if (!this.fx.some(f => f.z !== undefined) && !this.ring && !(this.lamp[0] > 0) && !(this.lamp[1] > 0)) { for (let i = this.fx.length - 1; i >= 0; i--) if ((this.fx[i].t += dt) > 0.32) this.fx.splice(i, 1); return; }
     const g = this.g, d = this.d; g.setTransform(d, 0, 0, d, 0, 0); for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += dt; if (f.t > 0.32) { this.fx.splice(i, 1); continue; } if (f.z === undefined) continue; const u = f.t / 0.32, [x, y, k] = this.toScreen(f.x, f.y, f.z * UP), r = (0.6 + (1 - u) * 0.8) * k; g.globalAlpha = Math.min(1, 1.6 * (1 - u)); for (const [c, w] of [['#fff', 4], ['#d0202e', 2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, 7); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + a * r * 0.55, y + b * r * 0.55); g.lineTo(x + a * r * 1.5, y + b * r * 1.5); } g.stroke(); } g.globalAlpha = 1; }
     this.spark(dt, (x, y, z) => this.toScreen(x, y, z * UP), '214,120,20', 2);
-    for (let i = 0; i < 2; i++) if (this.lamp[i] > 0) { const [x, y, k] = this.toScreen(0, i ? 97 : -97, 6), r = 34 * k, a = 0.3 + 0.2 * Math.sin(this.time * 14), s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, `rgba(240,34,44,${a})`); s.addColorStop(1, 'rgba(240,34,44,0)'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 2; i++) if (this.lamp[i] > 0) { const [x, y, k] = this.toScreen(0, i ? 97 : -97, 6), r = 34 * k, a = (0.3 + 0.2 * Math.sin(this.time * 14)) * (1 - 0.7 * this.glad) /* not over those who celebrate beside it */, s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, `rgba(240,34,44,${a})`); s.addColorStop(1, 'rgba(240,34,44,0)'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); }
   }
 }
-Object.assign(View.prototype, { deep: 0, vd: 0, stay: 0, into: false, fy: 0, rerun: false });
+Object.assign(View.prototype, { broad: 0, prep: 0, glad: 0, joy: null, was: null, foot: 0, deep: 0, vd: 0, stay: 0, into: false, fy: 0, rerun: false });
 // something to draw on that draws nothing
 const NONE = new Proxy({}, { get: () => () => { }, set: () => true });
 
@@ -138,9 +152,9 @@ class Side {
     this.tilt = lerp(this.tilt, (top + low) / 2, k(3)); this.half = lerp(this.half, half, k(2.6)); const out = Math.abs(Math.atan2(p.x, d) - this.yaw) + 0.05; if (out < 1.2) this.half = Math.max(this.half, Math.min(MOST, Math.atan(Math.tan(out) / asp))); // a pass across that is quicker than the camera: wider at once
   }
   draw(M, dt, fr) {
-    const v = this.v, A = v.scene && v.scene.arena, e = this.back; if (!e) { const eye = [100, 0, 38], at = [this.x, this.y, 2.6], D = hyp(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]); v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * Math.atan(Math.min(this.w / 2 / D / (v.w / v.h), 0.9)), near: 12, reach: 42, reachY: 42, focus: [at[0], at[1], 0], shift: this.shift }, { cs: 1.38, puck: 2, rings: null, props: A && [A.still, A.far, ...A.nets, ...A.above], panes: null, cube: !this.shift, low: true }); this.flash(dt, eye, at, 2 * Math.atan(Math.min(this.w / 2 / D / (v.w / v.h), 0.9))); return; }
+    const v = this.v, A = v.scene && v.scene.arena, e = this.back; if (!e) { const eye = [100, 0, 38], at = [this.x, this.y, 2.6], D = hyp(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]); v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * Math.atan(Math.min(this.w / 2 / D / (v.w / v.h), 0.9)), near: 12, reach: 42, reachY: 42, focus: [at[0], at[1], 0], shift: this.shift }, { cs: 1.38, puck: 2, rings: null, props: A && [A.still, A.far, ...A.nets, ...A.above, ...(this.shift || !A.tv ? [] : [A.tv]), ...A.upper], panes: null, cube: !this.shift, low: true, front: !!A && !!A.tv && !this.shift }); this.flash(dt, eye, at, 2 * Math.atan(Math.min(this.w / 2 / D / (v.w / v.h), 0.9))); return; }
     const c = Math.cos(this.tilt), eye = [0, NET.y * e, NET.z], at = [eye[0] + Math.sin(this.yaw) * c, eye[1] - e * Math.cos(this.yaw) * c, eye[2] - Math.sin(this.tilt)], y = clamp(M.puck.y * e, 40, 72) * e;
-    v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * this.half, near: 3, reach: 44, reachY: 44, focus: [0, y, 0] }, { cs: 1.3, puck: 2, rings: null, props: A && [A.still, A.far, A.near, ...A.nets, ...(A.fence ? [] : A.above)], panes: null, near: true, high: true, cube: true }); this.flash(dt, eye, at, 2 * this.half);
+    v.show(M, dt, fr, { eye, at, up: [0, 0, 1], fov: 2 * this.half, near: 3, reach: 44, reachY: 44, focus: [0, y, 0] }, { cs: 1.3, puck: 2, rings: null, props: A && [A.still, A.far, A.near, ...A.nets, ...(A.fence ? [] : A.above), ...A.upper], panes: null, near: true, high: true, cube: true }); this.flash(dt, eye, at, 2 * this.half);
   }
   // the spark off the iron lies over the picture, so it has to be worked out where that is
   flash(dt, eye, at, fov) {
@@ -164,11 +178,11 @@ class ShotCam extends root.HockeyShotCam {
     // whoever comes between the camera and the man with the puck is only hinted at
     const fade = p => { if (p === s.p || p === s.g || this.u < 0.5) return 1; const d = this.P(p.x, p.y, 0)[3]; return d < (s.me ? 17 : 9) ? clamp((d - 6) / 11, 0, 0.9) : 1; };
     v.show(M, dt, fr, { eye, at: [eye[0] - this.c * this.cp, eye[1] + this.n * this.cp, eye[2] - this.sp], up: [-this.c * this.sp, this.n * this.sp, this.cp], fov: 2 * Math.atan(H / 2 / F), shift: 2 * this.oy / H - 1, near: lerp(12, 1.5, this.way), reach: lerp(56, 30, this.way), reachY: lerp(88, Math.max(26, Math.abs((s.me ? 95 : -100) - mid) + 6), this.way), focus: [lerp(v.f.x * 0.4, s.p.x * 0.5, this.way), lerp(v.f.y + 22, mid, this.way), 0] },
-      { cs: this.B, puck: lerp(3.4, 2, this.way), rings: on > 0 && v.M === M && !M.phase ? v.marksOf(M).map(q => Object.assign(q, { a: q.a * on })) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above], panes: A && [A.glass], fade, not: idle, near: true, cube: Z < 21 && this.way > 0.8 }); // the cube only once the camera is well below it
+      { cs: this.B, puck: lerp(3.4, 2, this.way), rings: on > 0 && v.M === M && !M.phase ? v.marksOf(M).map(q => Object.assign(q, { a: q.a * on })) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above, ...A.upper.slice(0, 1)], panes: A && [A.glass], fade, not: idle, near: true, cube: Z < 21 && this.way > 0.8 }); // the cube only once the camera is well below it
     if (!v.scene || !v.scene.ready) return; this.time += dt; const cue = s.cue && !s.me && !s.over, lamp = v.lamp[0] > 0 || v.lamp[1] > 0 || !!v.ring; if (pk.c || pk.hidden) this.trail.length = 0; else if (dt > 0) { this.trail.push([pk.x, pk.y, pk.z * UP + 0.1]); if (this.trail.length > 9) this.trail.shift(); }
     if (!cue && !this.mark && !lamp && this.trail.length < 2) return; const g = this.g = v.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.lineJoin = 'round'; g.lineCap = 'butt';
     for (let i = 1; i < this.trail.length; i++) { const a = this.P(...this.trail[i - 1]), b = this.P(...this.trail[i]); if (a[3] < 3 || b[3] < 3) continue; g.strokeStyle = `rgba(30,38,48,${0.3 * i / this.trail.length})`; g.lineWidth = 0.34 * b[2]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } // the way of the shot, or it is hard to follow
-    v.spark(dt, (x, y, z) => this.P(x, y, z * UP), '214,120,20', 2.5 * v.d); if (this.u > 0.3) this.cues(M, s, dt); if (v.lamp[1] > 0) { const o = this.P(0, 97, 6), r = 34 * o[2], a = 0.3 + 0.2 * Math.sin(this.time * 14), f = g.createRadialGradient(o[0], o[1], 0, o[0], o[1], r); f.addColorStop(0, `rgba(240,34,44,${a})`); f.addColorStop(1, 'rgba(240,34,44,0)'); g.fillStyle = f; g.fillRect(o[0] - r, o[1] - r, r * 2, r * 2); }
+    v.spark(dt, (x, y, z) => this.P(x, y, z * UP), '214,120,20', 2.5 * v.d); if (this.u > 0.3) this.cues(M, s, dt); if (v.lamp[1] > 0) { const o = this.P(0, 97, 6), r = 34 * o[2], a = (0.3 + 0.2 * Math.sin(this.time * 14)) * (1 - 0.7 * v.glad * (1 - this.way)), f = g.createRadialGradient(o[0], o[1], 0, o[0], o[1], r); f.addColorStop(0, `rgba(240,34,44,${a})`); f.addColorStop(1, 'rgba(240,34,44,0)'); g.fillStyle = f; g.fillRect(o[0] - r, o[1] - r, r * 2, r * 2); }
     if (v.lamp[0] > 0) { g.fillStyle = `rgba(226,30,42,${0.16 + 0.1 * Math.sin(this.time * 14)})`; g.fillRect(0, 0, W, H); } // the lamp behind your own net
   }
 }
