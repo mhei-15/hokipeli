@@ -220,9 +220,9 @@ function guarding(g, t) {
 }
 // How he meets a shot in play (meet()). READ: so many seconds after it has left the stick he goes for it, from 20 ft, DIST: and so much later for every foot further, ONE: for a one-timer, LATE: give or take; FOOT: so much sooner for every foot of what helps him, see sees().
 // HAND, PAD: how long a hand or a pad takes to get out there, FAR: and so much longer for every foot beyond where it waits. LEG: up to what height, in feet, he takes a pad to it. OFF, LOW: how far beside it he goes with a hand or low down, in feet, MEND: how much of that he puts right in a second, all but a third at most.
-// NEAR: from nearer than that there is no time to read it, and he guesses wrongly so often (FOOL): down at once for a high one, STAY: later by so many times LATE for a low one.
+// NEAR: from nearer than that there is no time to read it, and he guesses wrongly so often (FOOL): down at once for a high one, STAY: later by so many times LATE for a low one. What a better goalie is better at, for all of his def over 1: GOOD: he guesses wrongly so much less often, SKILL: he reads it so many feet of help sooner, BOLD: he comes so much further out.
 // KNEES: for shots from nearer than that he goes down whatever their height, and the top of the net opens. LAG, DEEP: for every foot of reach a goalie lacks (the computer's, on the easier levels) he follows the play so many seconds later, and stays so much further back in his net
-const SAVE = { READ: 0.145, DIST: -0.0015, ONE: 0.07, LATE: 0.03, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, NEAR: 20, FOOL: 0.75, STAY: 3, MEND: 4.5, LAG: 0.15, DEEP: 0.5 };
+const SAVE = { READ: 0.145, DIST: -0.0015, ONE: 0.07, LATE: 0.03, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, NEAR: 20, FOOL: 0.75, GOOD: 0.8, STAY: 3, SKILL: 0.8, BOLD: 0.25, MEND: 4.5, LAG: 0.15, DEEP: 0.5 };
 // Each part a rod with round ends: what it counts as, from where to where, how thick, in body units: x ahead of him, y to his left, z up
 function parts(g, S) {
   const { v, ex, k, dn, sh, kick, lean } = S, hs = g.a.left ? 1 : -1, side = lean * 0.62, far = Math.max(1.4, v ? Math.min(Math.abs(v.off), 3.6) : 0) / BULK, high = (v && v.z !== undefined ? clamp(v.z, 0.9, 4.2) : 3) * TALL / BULK, L = [];
@@ -741,7 +741,7 @@ class Match {
     let tx, ty; g.post = 0;
     if (py < -83.5 && Math.abs(px) < 40 && (py < -88 || Math.abs(px) / (py + 90) > 2.4)) { tx = sgn(px) * 2.5; ty = -88; if (hyp(px, py + 89) < 26 && Math.abs(tx * d - g.x) < 1.2) g.post = sgn(px) * d; } // seals the post
     else {
-      const dx = px, dy = py + 89, l = hyp(dx, dy) || 1, dep = clamp(1.1 + l * 0.095, 1.5, 5) * (1 - SAVE.DEEP * weak);
+      const dx = px, dy = py + 89, l = hyp(dx, dy) || 1, dep = clamp(1.1 + l * 0.095, 1.5, 5) * (1 - SAVE.DEEP * weak + SAVE.BOLD * (g.a.def - 1));
       tx = dx / l * dep; ty = -89 + Math.max(1, dy / l * dep);
       if (Math.abs(dx / l) > 0.9) { tx = clamp(tx, -2.7, 2.7); ty = -87.6; }
     }
@@ -1069,7 +1069,7 @@ class Match {
   // The goalie against a shot in play. He reads it, so long after it has left the stick (sees()), goes for it with a glove, the blocker or a pad and down with the rest, and then the puck hits something of him that
   // is there (hits()), or it goes in. The dice only say how soon he reads it and how exactly he goes for it. ox, oy, oz: where the puck was a moment ago: every bit of its way is looked at, with him as he is at that moment
   meet(g, S, v, ux, uy, ox, oy, oz) {
-    const pk = this.puck, D = g.T, t = this.t - S.t0; if (S.done) return false; if (S.late === undefined) { S.late = this.gauss(); S.ox = this.gauss(); S.oz = this.gauss(); if (S.d < SAVE.NEAR && this.rand() < SAVE.FOOL) S.z > 1.6 ? g.down = 0.5 : S.late += SAVE.STAY; } // from close in he has to guess, and mostly he is wrong: down on his knees already for a high one, still up for a low one
+    const pk = this.puck, D = g.T, t = this.t - S.t0; if (S.done) return false; if (S.late === undefined) { S.late = this.gauss(); S.ox = this.gauss(); S.oz = this.gauss(); if (S.d < SAVE.NEAR && this.rand() < SAVE.FOOL + SAVE.GOOD * (1 - g.a.def)) S.z > 1.6 ? g.down = 0.5 : S.late += SAVE.STAY; } // from close in he has to guess, and mostly he is wrong: down on his knees already for a high one, still up for a low one
     const rx = g.x - pk.x, ry = g.y - pk.y, al = rx * ux + ry * uy, off = rx * -uy + ry * ux, q = (89 * -D.dir - pk.y) / (pk.vy || 1e-6), xg = pk.x + pk.vx * q;
     if (!S.read && al > 0 && t > this.sees(g, S) && Math.abs(xg) < 5.5) {
       S.read = true; const [y, z] = this.comes(g), a = Math.abs(y), high = z > (a < 1.2 ? 1.1 : SAVE.LEG); g.sv = { k: high ? a < 0.7 ? 'chest' : y * (g.a.left ? 1 : -1) > 0 ? 'glove' : 'blocker' : a < 0.7 ? 'stick' : 'pad', off: y, z, t0: this.t, hit: 0, out: (high ? SAVE.HAND : SAVE.PAD) + SAVE.FAR * Math.max(0, a - 1.4) }; if (!high || S.d < SAVE.KNEES) g.down = 0.55;
@@ -1081,7 +1081,7 @@ class Match {
   }
   // how long after it has left the stick he reads a shot, in seconds
   sees(g, S) {
-    const D = g.T; let r = 0.2 * (g.a.def - 1) * 2.4 + D.reach + (this.up(D) ? 0 : D.play === 0 ? 0.13 : D.play === 2 ? -0.19 : 0); // in feet, as he used to be measured by how far he gets. With everybody back they only get to shoot from bad places; behind a team that presses he is on his own
+    const D = g.T; let r = SAVE.SKILL * (g.a.def - 1) + D.reach + (this.up(D) ? 0 : D.play === 0 ? 0.13 : D.play === 2 ? -0.19 : 0); // in feet, as he used to be measured by how far he gets. With everybody back they only get to shoot from bad places; behind a team that presses he is on his own
     if (S.one && this.t - (g.ahead === undefined ? -9 : g.ahead) < 0.4) r += LOW.SET; // he has seen this one coming
     if (this.wears(D)) r += TIRED.SET - TIRED.NET * dull(D.lineT); // he has been up and down all that time as well
     return Math.max(0.01, SAVE.READ + S.delay + (S.one ? SAVE.ONE : 0) + S.late * SAVE.LATE - r * SAVE.FOOT + (S.d - 20) * SAVE.DIST);
