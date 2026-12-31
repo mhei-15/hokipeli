@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-- On the play: Round 95: "Simulated games that run faster" (1), on `claude/round-95`, since 30 Dec 2026, 23:20 UTC. Last round: 93.
+- On the play: Nobody. Last round: 95.
 - Beside it: Round 96: "The real numbers of the first two periods, in ReelSeason" (5), on `claude/round-96`, since 31 Dec 2026, 00:17 UTC. Last round: 94.
 
 The critic's last round was 92, the next is 102, then every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
