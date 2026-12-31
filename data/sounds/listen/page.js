@@ -6,12 +6,12 @@ let tape, snd, view, on = false, last = 0, acc = 0, veil = 0;
 
 // ---------- picks: one document a kind, { pick: the id of a way, 'today' or 'none', at: when }, and on this phone as well, for what could not be saved ----------
 // here: what is on the phone, { kind: { pick, at, sent } }. The later one counts, here or in the page's database
-const here = store.get(), busy = {}; let db = null, failed = 0, room = true;
+const here = store.get(), busy = {}; let db = null, known = false, failed = 0, room = true; // known: what the database has is here, so that nothing older goes over it
 const woe = t => { $('woe').textContent = t; $('woe').hidden = !t; }, tell = () => {
   const n = KINDS.filter(k => here[k] && here[k].pick).length + (here.view && here.view.pick ? 1 : 0), left = Object.values(here).some(p => !p.sent); if (!left) failed = 0;
   $('kept').textContent = !n && !(here.note && here.note.pick) ? '' : `${n} of ${KINDS.length + 1} picked` + (!left ? ', saved' : !db ? room ? ', on this phone only' : ', lost when the page is closed' : failed ? ', not all saved yet' : ', saving');
   woe(left && db && failed ? 'A pick is not saved yet. Trying again.' : left && !db && !room ? 'Picks cannot be kept here.' : ''); };
-async function send(k) { if (!db || busy[k]) return; busy[k] = true; try { while (here[k] && !here[k].sent) { const p = here[k]; await db.doc('picks/' + k).set({ pick: p.pick, at: p.at }); p.sent = true; } } catch (e) { failed++; clearTimeout(send.t); send.t = setTimeout(rest, Math.min(60, 3 * failed) * 1000); } busy[k] = false; room = store.set(here); tell(); }
+async function send(k) { if (!db || !known || busy[k]) return; busy[k] = true; try { while (here[k] && !here[k].sent) { const p = here[k]; await db.doc('picks/' + k).set({ pick: p.pick, at: p.at }); p.sent = true; } } catch (e) { failed++; clearTimeout(send.t); send.t = setTimeout(rest, Math.min(60, 3 * failed) * 1000); } busy[k] = false; room = store.set(here); tell(); }
 function rest() { for (const k in here) if (!here[k].sent) send(k); } addEventListener('online', rest);
 function pick(k, v) { here[k] = { pick: v, at: new Date().toISOString(), sent: false }; room = store.set(here); tell(); send(k); }
 const picked = k => here[k] && here[k].pick || '';
@@ -69,7 +69,7 @@ tell(); requestAnimationFrame(frame); load().catch(e => { $('go').textContent = 
 // ---------- the page's database, only as a page on claude.ai ----------
 (async () => {
   try { db = window.claude && await window.claude.use('db'); } catch (e) { db = null; } if (!db) return; tell();
-  const take = q => { for (const d of q.docs) { const { pick: v, at = '' } = d.data(), k = d.id; if (typeof v !== 'string' || !(rows[k] || k === 'note') || here[k] && (here[k].at || '') >= at) continue; here[k] = { pick: v, at, sent: true }; if (k === 'note') { if (document.activeElement !== note) note.value = v; } else { if (!on) { rows[k].now = opens(k); apply(); } show(k); } } room = store.set(here); tell(); };
-  db.collection('picks').onSnapshot(take, () => woe('What was picked before could not be loaded.')); rest();
+  const take = q => { for (const d of q.docs) { const { pick: v, at = '' } = d.data(), k = d.id; if (typeof v !== 'string' || !(rows[k] || k === 'note') || here[k] && (here[k].at || '') >= at) continue; here[k] = { pick: v, at, sent: true }; if (k === 'note') { if (document.activeElement !== note) note.value = v; } else { if (!on) { rows[k].now = opens(k); apply(); } show(k); } } room = store.set(here); tell(); }, ready = () => { if (!known) { known = true; rest(); } };
+  db.collection('picks').onSnapshot(q => { take(q); if (!(q.metadata && q.metadata.fromCache)) ready(); }, () => { woe('What was picked before could not be loaded.'); ready(); }); setTimeout(ready, 10000);
 })();
 }
