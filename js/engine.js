@@ -1112,7 +1112,7 @@ class Match {
     const r = this.rand(), bad = r < { glove: 0.8, chest: 0.85, stick: 0.45, pad: 0.46, blocker: 0.32 }[k], sd = Math.abs(off) > 0.3 ? side : r * 50 % 1 < 0.5 ? -1 : 1, a = out + sd * (bad ? this.rand() * 0.95 - 0.15 : 1.05 + this.rand() * 0.5);
     const w = (bad ? 13 + this.rand() * 18 : 20 + this.rand() * 24) * (S.slap ? 1.35 : 1); for (const o of D.sk) if (S.slap && hyp(o.x - g.x, o.y - g.y) < 14) o.noTouch = Math.max(o.noTouch, 0.2);
     g.reb = this.t + 0.8; if (S.solo) { pk.x = g.x + cos(a) * 2.1; pk.y = g.y + sin(a) * 2.1; } else { // from where it has hit him, or, if he is in its way, from where it comes out of him
-      if (pk.y * D.dir < -88.5) pk.y = -88.5 * D.dir; let far = 4; while (far > 0 && !this.hits(g, this.t, [pk.x + cos(a) * (far - 0.25), pk.y + sin(a) * (far - 0.25), pk.z], [cos(a) * 0.25, sin(a) * 0.25, 0])) far -= 0.25; pk.x += cos(a) * far; pk.y += sin(a) * far; }
+      let far = 4; while (far > 0 && !this.hits(g, this.t, [pk.x + cos(a) * (far - 0.25), pk.y + sin(a) * (far - 0.25), pk.z], [cos(a) * 0.25, sin(a) * 0.25, 0])) far -= 0.25; pk.x += cos(a) * far; pk.y += sin(a) * far; if (pk.y * D.dir < -88.5) pk.y = -88.5 * D.dir; }
     if (q && q.k === 'shoot') T.queue = Object.assign(q, { until: this.t + 1.5 }); // pressed again while the shot was on its way: that is for the rebound
     pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.wob = 0.3 + r * 0.6; pk.vz = { glove: 1, chest: 1, stick: 3, pad: 5, blocker: 9 }[k] * r; // off a pad it hops, off the blocker it can go up in the air
   }
