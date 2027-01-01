@@ -221,8 +221,8 @@ function guarding(g, t) {
 // How he meets a shot in play (meet()). READ: so many seconds after it has left the stick he goes for it, from 20 ft, DIST: and so much later for every foot further, ONE: for a one-timer, LATE: give or take; FOOT: so much sooner for every foot of what helps him, see sees().
 // HAND, PAD: how long a hand or a pad takes to get out there, FAR: and so much longer for every foot beyond where it waits. LEG: up to what height, in feet, he takes a pad to it. OFF, LOW: how far beside it he goes with a hand or low down, in feet, MEND: how much of that he puts right in a second, all but a third at most.
 // From close in there is no time to read it, and he guesses, wrongly so often (FOOL): down at once for a high one, STAY: later by so many times LATE for a low one. NEAR: from further out he never does, EASY: and within so many feet less it grows to all of it. SHARP: nor from the side, where he only has to hold his post: from about 66 degrees off the middle on not at all, and more and more down to 41. POST: and there he has so many feet of help in reading it. CORNER: how much nearer to the post, in feet, the shooters aim from close in, where he fills more of the net. What a better goalie is better at, for all of able(): GOOD: he guesses wrongly so much less often, SKILL: so many feet of help in reading it, LAG: he follows the play so many seconds sooner, BOLD: he comes so much further out.
-// KNEES: for shots from nearer than that he goes down whatever their height, and the top of the net opens.
-const SAVE = { READ: 0.095, DIST: 0.0045, ONE: 0.07, LATE: 0.04, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, NEAR: 24, EASY: 8, SHARP: 0.4, POST: 0.6, CORNER: 0.15, FOOL: 0.54, GOOD: 0.55, STAY: 3, SKILL: 0.42, MEND: 4.5, LAG: 0.07, BOLD: 0.25 };
+// LEGS: how much further beside a shot between his legs goes than any other, as the gap is small: within 24 ft, and less and less out to 38, as from there it is only a low shot. KNEES: for shots from nearer than that he goes down whatever their height, and the top of the net opens.
+const SAVE = { READ: 0.095, DIST: 0.0045, ONE: 0.07, LATE: 0.04, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, NEAR: 24, EASY: 8, SHARP: 0.4, POST: 0.6, CORNER: 0.15, FOOL: 0.54, GOOD: 0.55, STAY: 3, SKILL: 0.42, MEND: 4.5, LAG: 0.07, BOLD: 0.25, LEGS: 2.7 };
 // How good a goalie is, 0 for an average one: what he can (def), and what his level gives or takes (reach of his team, in feet that he used to reach further)
 const able = g => clamp(g.a.def - 1 + g.T.reach / 0.48, -1.7, 1);
 // Each part a rod with round ends: what it counts as, from where to where, how thick, in body units: x ahead of him, y to his left, z up
@@ -1024,9 +1024,9 @@ class Match {
     }
     let near = 99; for (const o of opp.sk) near = Math.min(near, hyp(o.x - c.x, o.y - c.y));
     // top corner, bottom corner, or through his legs, more so when he is on the move
-    const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < 0.13 + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
+    const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < (this.pucks ? 0.13 : 0.07) + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
     if (legs) side = clamp((pk.x + (g.x - pk.x) * clamp((gy - pk.y) / ((g.y - pk.y) || 1), 0, 3)) / 2.45, -0.9, 0.9);
-    const tx = side * (opp.out || legs || this.pucks ? 2.45 : 2.45 + SAVE.CORNER * clamp((26 - d) / 8, 0, 1)) /* target practice is played as it was */, tz = legs ? this.pucks ? 0 : 0.4 + this.rand() * 0.4 /* just over the blade of his stick */ : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.004 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1);
+    const tx = side * (opp.out || legs || this.pucks ? 2.45 : 2.45 + SAVE.CORNER * clamp((26 - d) / 8, 0, 1)) /* target practice is played as it was */, tz = legs ? this.pucks ? 0 : 0.4 + this.rand() * 0.4 /* just over the blade of his stick */ : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.004 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1) * (legs && !this.pucks ? lerp(SAVE.LEGS, 1, clamp((d - 24) / 14, 0, 1)) : 1);
     const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
     pk.c = null; pk.pass = null; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
     pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: 0, delay: 0, counted: false };
@@ -1103,15 +1103,20 @@ class Match {
     const out = D.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     if (wide) this.emit('pad', { v }); else this.emit('save', { v, d: S.d, g, how: k, z: S.z, off, one: !!S.one, solo: !!S.solo, by: S.by });
     // only the trapper and the chest really hold on to a puck; what hits stick, pads or blocker mostly comes back out
-    const hold = { glove: 0.8, chest: 0.5, stick: 0.12, pad: 0.05, blocker: 0 }[k] - (S.slap ? 0.18 : 0) + (S.d > 38 ? 0.06 : 0); this.hush();
+    const hold = { glove: 0.8, chest: 0.5, stick: 0.12, pad: 0.05, blocker: 0 }[k] - (S.slap ? 0.18 : 0) + (S.d > 38 ? 0.06 : 0), q = T.queue; this.hush();
     if (this.rand() < hold) {
       const x = k === 'glove' ? 0.9 : 0.8, y = k === 'glove' ? clamp(off, -2.6, 2.6) : 0; pk.x = g.x + cos(g.face) * x - sin(g.face) * y; pk.y = g.y + sin(g.face) * x + cos(g.face) * y; pk.vx = pk.vy = 0;
       if (g.sv.k !== k) g.sv = { k, off: y, z: pk.z, t0: this.t - 0.06, hit: this.t }; g.sv.held = true; this.take(g, 'glove', [x, y]); return;
     }
     // rebounds: he steers what he can to the corner on that side, but some come back out in front
-    const r = this.rand(), bad = r < { glove: 0.8, chest: 0.85, stick: 0.45, pad: 0.46, blocker: 0.32 }[k], sd = Math.abs(off) > 0.3 ? side : r * 50 % 1 < 0.5 ? -1 : 1, a = out + sd * (bad ? this.rand() * 0.95 - 0.15 : 1.05 + this.rand() * 0.5);
+    const r = this.rand(), bad = r < { glove: 0.8, chest: 0.85, stick: 0.45, pad: 0.46, blocker: 0.32 }[k], sd = Math.abs(off) > 0.3 ? side : r * 50 % 1 < 0.5 ? -1 : 1; let a = out + sd * (bad ? this.rand() * 0.95 - 0.15 : 1.05 + this.rand() * 0.5);
     const w = (bad ? 13 + this.rand() * 18 : 20 + this.rand() * 24) * (S.slap ? 1.35 : 1); for (const o of D.sk) if (S.slap && hyp(o.x - g.x, o.y - g.y) < 14) o.noTouch = Math.max(o.noTouch, 0.2);
-    g.reb = this.t + 0.8; pk.x = g.x + cos(a) * 2.1; pk.y = g.y + sin(a) * 2.1; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.wob = 0.3 + r * 0.6; pk.vz = { glove: 1, chest: 1, stick: 3, pad: 5, blocker: 9 }[k] * r; // off a pad it hops, off the blocker it can go up in the air
+    g.reb = this.t + 0.8; if (S.solo) { pk.x = g.x + cos(a) * 2.1; pk.y = g.y + sin(a) * 2.1; } else { // from where it has hit him. If its way leads through him, as when he stands turned at his post, it bounces more to where he faces; what is left of him in its way it skips
+      let far = 0; const inside = () => { let n = 4; while (n > 0 && !this.hits(g, this.t, [pk.x + cos(a) * (n - 0.25), pk.y + sin(a) * (n - 0.25), pk.z], [cos(a) * 0.25, sin(a) * 0.25, 0])) n -= 0.25; return n; };
+      for (let n = 0; n < 8 && (far = inside()) > 0.75; n++) a += clamp(angDiff(g.face, a), -0.25, 0.25);
+      pk.x += cos(a) * far; pk.y += sin(a) * far; if (pk.y * D.dir < -88.5) pk.y = -88.5 * D.dir; }
+    if (q && q.k === 'shoot') T.queue = Object.assign(q, { until: this.t + 1.5 }); // pressed again while the shot was on its way: that is for the rebound
+    pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.wob = 0.3 + r * 0.6; pk.vz = { glove: 1, chest: 1, stick: 3, pad: 5, blocker: 9 }[k] * r; // off a pad it hops, off the blocker it can go up in the air
   }
 
   // ---------- passing ----------
@@ -1202,7 +1207,9 @@ class Match {
     const ce = sgn(pk.y), ci = pk.y * ce; if (Math.abs(pk.x) < 3 && ci > 89 && ci < 92.9) { pk.y = 88.6 * ce; pk.vx = pk.vy = 0; } // squeezed in under the side of the net without crossing the line in front: nobody could reach it there
     // goalie smothers or stops slow pucks at the crease
     for (const T of this.teams) {
-      const g = T.g; if (T.out || this.t < (g.reb || 0) || pk.pass && (pk.pass.by === g || (pk.pass.hard && pk.vy * T.dir > 0 || pk.pass.firm) && pk.pass.by.team === T.id)) continue; /* a slap shot of his own men up the ice is none of his business */ const d = hyp(g.x - pk.x, g.y - pk.y);
+      const g = T.g; if (!T.out && this.t < (g.reb || 0) && !P && !pk.shot && pk.vy * T.dir < -3 && hyp(g.x - pk.x, g.y - pk.y) < 5 && pk.y * T.dir > -89 && !this.solo && this.hits(g, this.t, [pk.x - pk.vx * dt, pk.y - pk.vy * dt, pk.z], [pk.vx * dt, pk.vy * dt, 0])) { // just after a save, before he can get hold of it: a loose puck on its way in does not go through him
+        if (pk.vy * T.dir < -8) this.emit('pad', { v: -pk.vy * T.dir }); pk.vy *= -0.35; pk.vx *= 0.6; pk.last = g; continue; }
+      if (T.out || this.t < (g.reb || 0) || pk.pass && (pk.pass.by === g || (pk.pass.hard && pk.vy * T.dir > 0 || pk.pass.firm) && pk.pass.by.team === T.id)) continue; /* a slap shot of his own men up the ice is none of his business */ const d = hyp(g.x - pk.x, g.y - pk.y);
       if (P && P.sharp && P.by.team !== T.id && d < 4.4 && pk.z < 0.8 && !P.tried.has(g) && this.t - P.t0 > 0.06 && !(g.stun > 0) && !caged(g.x, g.y, pk.x, pk.y)) { // across his crease from the side or from behind his net: his stick is down there
         P.tried.add(g); if (this.rand() < Math.min(LOW.POKE * g.a.def * T.bite, 0.85)) { const off = clamp((pk.y - g.y) * cos(g.face) - (pk.x - g.x) * sin(g.face), -2.4, 2.4), a = (T.dir > 0 ? Math.PI / 2 : -Math.PI / 2) + (this.rand() < 0.5 ? -1 : 1) * (0.5 + this.rand() * 0.9), w = 16 + this.rand() * 20;
           g.sv = { k: this.saveKind(g, off, 0), off, z: 0, t0: this.t, hit: this.t }; g.reb = this.t + 0.5; pk.pass = null; pk.last = g; pk.from = null; pk.vx = cos(a) * w; pk.vy = sin(a) * w; pk.wob = 0.4; this.emit('deflect', { v }); return; }
