@@ -57,5 +57,10 @@ function long(name) {
 // clubs: anything HockeyLogos.of() knows them by
 function places(clubs) { const P = clubs.map(d => root.HockeyLogos ? root.HockeyLogos.html(d) : ''), any = P.some(Boolean), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); return { any, cell: (k, more = null) => { const n = esc(clubs[k].name); return any || more !== null ? `<span class="place"><i>${k + 1}</i>${any ? `<span>${P[k]}</span>` : ''}<span>${n}${more || ''}</span></span>` : `${k + 1} ${n}`; }, pic: k => any ? `<i>${P[k]}</i>` : '' }; }
 
+// Nothing slides away from under a finger: a screen that is still coming in (rise and come in the styles) stands still from when a finger comes down on it until its tap has been counted. Before, the
+// lower third of a button had moved on by then, and the tap went to whatever lies round it. Seen on slow phones, where the first picture of a screen stays for a while
+const COMING = ['rise', 'come']; let held = [];
+if (root.document) { addEventListener('pointerdown', e => { const s = e.target.closest && e.target.closest('.sheet,#inter,main'); if (s && s.getAnimations) for (const a of s.getAnimations({ subtree: true })) if (COMING.includes(a.animationName) && a.playState === 'running') { a.pause(); held.push(a); } }, true); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (held.length) setTimeout(() => { for (const a of held.splice(0)) if (a.playState === 'paused') a.play(); }, 100); }, true); }
+
 root.HockeyLook = { flag, wear, sweater, fresh, places, BADGES, grade, badge, slide, at, apart, help, long };
 })(window);

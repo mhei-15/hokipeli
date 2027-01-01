@@ -1,0 +1,3 @@
+// For tests whose clock is made up (performance.now), where it runs ahead of the real one: every press bears the time of both together. On a phone the two are one clock, and js/main.js
+// compares them: whoever put a finger down before the result was there does not press its buttons. Without this each press would be from long before. `await require('./stamp')(page)`
+module.exports = p => p.addInitScript(() => { const t = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp').get; Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get() { return t.call(this) + performance.now(); } }); });
