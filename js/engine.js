@@ -624,7 +624,7 @@ class Match {
     else if (p.open) open = this.wait(p, s, va);
     if (p.about) open = [this.sight(p, 0.45), this.sight(p, TURN.AIM)]; else if (p.one && !this.pucks) open = [this.sight(p, 1.1 * p.one.wide), this.sight(p, TURN.HIT * p.one.wide)]; // he turns to the net, for the shot
     if (C && ct > -C.pre) wf = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn] * (p.clip.wide || 1);
-    else if (pivots(p)) wf = p.face + clamp(angDiff(open[1], p.hip) + angDiff(p.hip, p.face) + 0.15, -3, 3); // the way his hips turn, and a little further
+    else if (pivots(p)) { const [c, h] = this.pivot(p); wf = p.face + c; open[1] = p.hip + h; }
     else if (open) wf = open[0];
     else if (mine) wf = ns > 4 ? va : atan2(89 * dir - p.y, -p.x);
     else {
@@ -652,10 +652,14 @@ class Match {
   sight(p, r) { return atan2(89 * p.T.dir - p.y, -p.x) + (p.a.left ? r : -r); }
   // so far is his chest from where he can shoot, in radians: see PIVOT
   astray(p) { return Math.abs(angDiff(this.sight(p, PIVOT.AT), p.face)); }
-  // He is turning to the net for a shot (p.about): is he there, or has he taken long enough? After a pass he has until MOST, and if he still has his back to the net then, he comes round as anybody else
+  // Which way he comes round, and how far chest and hips still have to go, in radians: both the same way, the one that turns them less in all. Each by its own shortest way they came apart, or the chest went the long way after the hips
+  pivot(p) {
+    const c = angDiff(this.sight(p, 0.45), p.face), h = c + angDiff(p.face, p.hip) - (p.a.left ? 0.15 : -0.15), o = (c > 0 ? -2 : 2) * Math.PI, back = Math.abs(c + o) + Math.abs(h + o) < Math.abs(c) + Math.abs(h) ? o : 0; return [clamp(c + back, -3, 3), clamp(h + back, -3, 3)];
+  }
+  // He is turning to the net for a shot (p.about): is he there, or has he taken long enough? After a pass he has until MOST, and if he still has his back to the net then, until he no longer has
   faces(p) {
     const A = p.about; if (A.quick === undefined) { if (this.off(p) < TURN.DONE) return true; if (this.t - p.gotT <= TURN.MOST) return false; if (this.astray(p) <= PIVOT.FROM) return true; A.quick = this.t; }
-    return this.astray(p) < PIVOT.TO || this.t - A.quick > PIVOT.MOST;
+    return this.astray(p) < (A.fresh ? PIVOT.FROM : PIVOT.TO) || this.t - A.quick > PIVOT.MOST;
   }
   // How far is his body from where a shot has it? By where his hips are seen: in a fast turn that is a moment behind (pose() in body.js)
   off(p) { return Math.abs(angDiff(this.sight(p, TURN.AIM), p.hip - p.hv * TURN.LAG)); }
