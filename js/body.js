@@ -378,6 +378,9 @@ class Painter {
   // trunk of somebody standing at (0, 0): where his hips are, where his chest faces and how far it leans, forward and to the side
   trunk(hip, T, lean, tilt, head, nod) { const u = unit([Math.cos(T) * Math.sin(lean) - Math.sin(T) * tilt, Math.sin(T) * Math.sin(lean) + Math.cos(T) * tilt, Math.cos(lean)]); let s = [-Math.sin(T), Math.cos(T), 0]; s = unit(add(s, u, -dot(s, u))); return { hip, u, s, f: cross(s, u), neck: add(hip, u, SPINE), head, nod, sho: sd => add(add(hip, u, 1.26), s, sd * 0.74) }; }
 
+  // the trunk of a goalie who has thrown himself across: hip is where his hips are by now, all else is as of somebody who stands and then turned with him (turn, from sprawl() in engine.js, in his own frame)
+  laid(hip, T, lean, head, turn) { const b = this.trunk([0, 0, 0], T, lean, 0, head, 0.2), t = a => { const [x, y, z] = turn([...rot(-T, a[0], a[1]), a[2]]); return [...rot(T, x, y), z]; }; return { hip, u: t(b.u), s: t(b.s), f: t(b.f), neck: add(hip, t(b.neck)), head, nod: 0.2, sho: sd => add(hip, t(b.sho(sd))) }; }
+
   player(q) {
     const g = this.g, K = this.K, { hip, u, s, f, T, hs } = q, Q = seams(K), SK = Q.ground, L = [], put = (o, fn, k = 0) => L.push([this.far(o) + k, fn]); g.lineJoin = g.lineCap = 'round';
     const J = solve(q, this.c.s, K.zebra), wide = rot(q.py, 0, 1), { hand, low, bl } = J;
