@@ -19,7 +19,7 @@ This file is loaded into every session, so only what everybody needs stands here
 | How skaters and goalies move and stand (`body.js`, goalies in `render.js`, `CLIPS`) | `docs/bodies.md` |
 | Whatever is drawn on the ice, 3D and classic, sweaters, faces, cameras, replays, speed (`js/3d/`, `render.js`, `side.js`) | `docs/3d.md` |
 | Screens, strip, result, notes, sounds, adverts, the app and its updates (`index.html`, `front.js`, `quick.js`, `look.js`, `notes.js`, `audio.js`, `app.js`, `sw.js`) | `docs/screens.md` |
-| The career (`climb.js`, `climb-ui.js`, `goods.js`, `nhl.js`) | `docs/career.md`, and `docs/screens.md` for a new screen |
+| The career (`climb.js`, `climb-ui.js`, `credits.js`, `goods.js`, `nhl.js`) | `docs/career.md`, and `docs/screens.md` for a new screen |
 | ReelSeason, the real season of a club (`reel.js`, `reel-ui.js`) | `docs/reelseason.md`, and `docs/screens.md` |
 | Last night's NHL, the endings of real games (`night.js`, `night-ui.js`), and `taken.js`, which it shares with ReelSeason | `docs/lastnight.md`, and `docs/screens.md` |
 | Logos of one's own and crests (`logos.js`, `logos-ui.js`, `crests.js`), and whatever draws a club's name, letters or centre ice | `docs/logos.md` |
@@ -62,6 +62,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/league.js` | Clubs, schedule, playoffs, market, ageing, awards, careers, records, save format (`pack` / `unpack`, `v: 3`; `upgrade()` brings `v: 2` along) |
 | `js/climb.js` | `HockeyClimb`: the career, from beer league to beating the All-Stars of a decade: its tables (`TIERS`, `GEAR`, `STARS`, `DEBT`, `TASKS`, `LOAN`), the 24 other teams, who asks for a game, tasks, practice before a game, money, the loan shark, crowd, ladder, stars and their wages. Runs in Node |
 | `js/climb-ui.js` | `HockeyClimber`: the screens of the career, the clock of those who wait, saving |
+| `js/credits.js` | `HockeyCredits`: the credits after the title: what is in them, from the save alone (`cast()`, runs in Node), and the page on which they roll |
 | `js/goods.js` | `HockeyGoods`: the pictures of the career's shop, six steps of each kind, drawn as SVG: `picture(kind, step, kit)` |
 | `js/quick.js` | `HockeyQuick`: the clubs of a quick game, all of the Liiga and the NHL, equally strong on average. Runs in Node |
 | `js/front.js` | `HockeyFront`: the front page with the light of ReelSeason, the page of the quick game, and the clubs to pick from |
