@@ -90,6 +90,7 @@ Several Claude threads may be open on this project at once.
 - One session may be working through `BACKLOG.md` by itself, by the rules in `WORKING-ALONE.md`. It releases what it finishes; only what waits for a decision is on the branch `next`. Other threads leave that branch alone, and need not follow those rules.
 - An idea that is not decided yet is talked through with the skill `/pitch` (`.claude/skills/pitch/`), in a thread of its own. It builds nothing: it ends with a decision and an item in `BACKLOG.md`.
 - Whatever thread an idea is agreed in, also one that began as something else: before the owner is asked for a yes to something new on a screen, they see it as it would stand there, as a sketch or one finished line with made-up numbers ("GP 41, W 28, L 13, 59 - 26"). A description alone is read in two ways.
+- When research needs a page on a site this session may not open, ask the owner for access before going on: which site, and what for. Do not make do with search results or memory instead. Only the rounds of `WORKING-ALONE.md` do not ask, as they run by themselves: they go on without it and name the site in the report.
 - Only one thread at a time changes gameplay (`engine.js`, `ai.js`). Two changes can merge cleanly and still upset the scoring balance together.
 - Other work (graphics, sound, season screens) can go on alongside it. Two threads at once is a sensible limit, as most features also touch `main.js`.
 
