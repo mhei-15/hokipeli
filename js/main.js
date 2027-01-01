@@ -381,7 +381,7 @@ const LOWER = 0.86; let credits = null, began = 0; // LOWER: how far down the sc
 function showCredits() { game = climber.finale(); drill = duel = null; mode = 'play'; begin(0); mode = 'credits'; began = performance.now(); document.body.classList.add('opens'); screen(null); credits = credits || new HockeyCredits.Roll($('credits'), rolled); credits.start(climber.S); sound.hail(M); }
 function rolled() { if (mode !== 'credits') return; credits.stop(); openCareer(); }
 function creditsFrame(dt) { sound.frame(M, dt); side.opening(M, LOWER, calm() ? 1 : credits.part); side.draw(M, dt, 0); }
-$('credits').onclick = e => { if (performance.now() - began > TOO_SOON && !(e.detail && downT < began + TOO_SOON)) rolled(); };
+$('credits').onclick = e => { if ($('credits').classList.contains('still') && !e.target.closest('button')) return; /* a page one scrolls has a button for it */ if (performance.now() - began > TOO_SOON && !(e.detail && downT < began + TOO_SOON)) rolled(); };
 // ---------- between periods ----------
 // At the horn of a period with another one to come, a small window comes over the ice: the score, what happened in the period, the shots, and a button that names what comes. The match waits behind it (mode 'rest'), as behind
 // the pause screen: nothing of it is in the engine or in a save. Against a friend nobody waits for the other one: it is there for what is left of the break, without the button. Only for whoever plays: not when two computers are watched, nor in practice
