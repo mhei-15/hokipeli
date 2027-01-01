@@ -5,7 +5,12 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 ## Being worked on
 
 - On the play: Round 116, "He faces the shooter", branch `claude/round-116`, since 1 Jan 2027, 12:28 UTC.
-- Beside it: Nobody. Last round: 115.
+- Beside it: Nobody. Last round: 115. (Next: round 118, the small fixes named under "Small fixes, for now" below.)
+- Career, a third line for now: Nobody. (Next: round 117, "A star stays because you scored on them".)
+
+**The third line** (agreed by the owner on 1 Jan 2027, to use what is left of the week's allowance): rounds on it build three items beside the other two lines, one a round: "A star stays because you scored on them", then "NHL players rated by three seasons", then the credits alone out of "The All-Stars as a final boss, and credits". They change `climb.js`, `climb-ui.js` and the data, never how a match is played. How strong the All-Stars are, and every other item of the career, waits for the line of the play. When the three are done, the line and this paragraph go. What holds for the other lines in `WORKING-ALONE.md` holds for it too, and the three share their numbers.
+
+**Small fixes, for now** (agreed the same day): one round beside the play takes these out of "To be checked" together: the scoreboard that hangs half behind the strip on a phone up to some 740 px high; "Sign him" and "Play for the title" below the edge of a small screen; the first tap on the pause screen that is swallowed on a slow phone; "You shoot" over the shooter's legs; and tests that fail by chance or through their own clock (`gems`, `gfx play`, `solo3d shootout` and its "played to the end", `target page`, and the lines "by chance" in `test/known.txt` that a round meets most). Of a test only what is wrong with the test is mended: no limit is loosened to get it past.
 
 The critic's last round was 112, the next is 122, then every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
 
@@ -170,6 +175,7 @@ Where a "done when" below says that no simple habit does better in `test/tricks.
    - Decided, the numbers: 99 is the All-Stars' alone, as a team, and no other team ever gets there. Up to 90 every team shows what it does now (NHL 68 to 90, Liiga 44 to 70, beer league 8 to 38). Above that the scale is squeezed: a team that would be 99 today shows about 95, one at 109 about 98. Only what is shown, nothing in the play. Every further star should still be seen to help where whole numbers allow it. The card has to say "Very hard" while it is, as the last points are worth far more than those below.
    - Decided, after a loss: one has to win a game against anybody else before the All-Stars play again, or somebody would try until he is lucky. No new fee, as now. It is said in one short sentence where the button would be, and a career must never be without a game to play.
    - Decided, the credits: after the title they roll over the rink, with the person's own men and their jobs ("Gravedigger ... Laakso"), the stars as special guests, the coach, Wobbly Sausages for the catering, how many games it took and at which try. Dry jokes, all true for this career. A tap goes on, and then the career carries on as it does now. The owner has seen a sketch: names in two columns on a darkened picture of the rink.
+   - The credits are built first, by themselves, on the third line ("Being worked on"), without anything else of this item.
    - The credits come to every career, the rest only to careers begun from then on. Those under way keep their All-Stars, their scale and the next try at once, so the save has to tell them apart: `v` goes up in `climb.js`.
    - How long: reckoned with `test/climb.js` (40 careers each), an ordinary person needs 51 games instead of 40, a good one 40 instead of 31, a weak one 84 instead of 66, all without the win before the next try. The weak one is past the 60 the career aims at: the owner has been told. Nobody may get stuck. If ordinary ones take more than 60, ask the owner with the numbers rather than make the boss weaker.
    - Look out: the reckoned odds (`even`, `slope`, `led()`) were measured near level and may be off this far apart, so measure them again. The hard career is set after this one and may have a stronger boss still.
