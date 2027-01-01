@@ -826,6 +826,7 @@ class Match {
   }
   // He works to see: which way he leans (g.peek, to his left), how low or tall he makes himself for it (g.rise), and for how long he has not had the puck in sight (g.lost)
   peer(g, dt) {
+    if (g.peek === undefined) g.peek = g.peekTo = g.peekT = g.rise = g.riseTo = g.lost = 0; // a note from before he could
     const pk = this.puck, T = g.T, d = T.dir, c = pk.c, S = pk.shot, l = hyp(pk.x - g.x, pk.y - g.y), on = this.state === 'play' && !this.solo && !this.phase && !this.pucks && !T.out && !g.away && !this.lies(g) && pk.y * d < -25 && l > PEER.NEAR && l < PEER.FAR && !(c ? c.team === g.team : pk.last && pk.last.team === g.team);
     if (!on) { g.lost = 0; if (!g.peekTo && !g.peek && !g.rise) return; g.peekTo = 0; }
     else {
