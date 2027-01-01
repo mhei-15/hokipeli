@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-- On the play: Round 120, "No spinning round to shoot", branch `claude/round-120`, since 1 Jan 2027, 16:08 UTC.
+- On the play: Nobody. Last round: 120.
 - Beside it: Round 122, "The three best of an NHL club, by three seasons", branch `claude/round-122`, since 1 Jan 2027, 17:57 UTC.
 
 The highest number used is 121 (the credits, on a third line that is done and gone). The critic's last round was 112; 122 is not on the play, so the next is the second round on the play after 120, right behind "He faces the shooter", and then 132 and every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
