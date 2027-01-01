@@ -1,9 +1,11 @@
 # Asks the NHL for the last three regular seasons of everybody in nhl.txt and writes them to seasons.txt, for nhl.py. Needs a line, and a folder for the answers: whatever is in it already is not asked for again.
 # Careers that have begun since January 2027 go by what came out on the first of it: newer numbers need a file and a table of their own (docs/career.md).
 #   python3 data/seasons.py <folder>
+# With three at the end it does the same for the men who come in since round 122 (three.txt) and writes three-seasons.txt, without touching the others.
+#   python3 data/seasons.py <folder> three
 import json, os, re, sys, time, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-W = sys.argv[1]; D = os.path.dirname(os.path.abspath(__file__)) + '/'; SITE = 'https://api-web.nhle.com/v1/'; YEARS = [20262027, 20252026, 20242025]; os.makedirs(W, exist_ok=True)
+W = sys.argv[1]; THREE = sys.argv[2:] == ['three']; FROM = 'three.txt' if THREE else 'nhl.txt'; D = os.path.dirname(os.path.abspath(__file__)) + '/'; SITE = 'https://api-web.nhle.com/v1/'; YEARS = [20262027, 20252026, 20242025]; os.makedirs(W, exist_ok=True)
 def get(what):
     f = W + '/' + what.replace('/', '_') + '.json'
     if not os.path.exists(f):
@@ -16,9 +18,9 @@ def get(what):
     return json.load(open(f))
 plain = lambda s: re.sub(r'[^a-z]', '', unicodedata.normalize('NFD', s.replace('ø', 'o')).encode('ascii', 'ignore').decode().lower()); sec = lambda s: int(s.split(':')[0]) * 60 + int(s.split(':')[1])
 T = {}
-for l in open(D + 'nhl.txt'):
+for l in open(D + FROM):
     if l[0] == '@': t = l[1:4]; T[t] = []
-    elif l.strip() and l[0] != '#': T[t].append(l.split())
+    elif l.strip() and l[0] != '#' and (l[0] == '+' or not THREE): T[t].append(l.split())
 with ThreadPoolExecutor(4) as E:
     clubs = {(t, y): E.submit(get, f'club-stats/{t}/{y}/2') for y in YEARS for t in T}; clubs = {k: v.result() for k, v in clubs.items()}; who = []
     for t, A in T.items():
@@ -37,8 +39,8 @@ for (t, l, i), P in zip(who, lands):
     out.append(f'{l[1]} {l[3]} {i} ' + ' '.join(map(str, row)))
 avg = []
 for y in YEARS: G = [g for t in T for g in clubs[t, y]['goalies']]; avg.append(f"{1 - sum(g['goalsAgainst'] for g in G) / sum(g['shotsAgainst'] for g in G):.4f}")
-open(D + 'seasons.txt', 'w').write(f'''# The regular seasons {', '.join(f'{str(y)[:4]}-{str(y)[6:]}' for y in YEARS)} of everybody in nhl.txt, from the NHL's own pages (api-web.nhle.com) on {time.strftime('%d %b %Y', time.gmtime()).lstrip('0')}. Written by data/seasons.py, do not edit by hand.
+open(D + ('three-seasons.txt' if THREE else 'seasons.txt'), 'w').write(f'''# The regular seasons {', '.join(f'{str(y)[:4]}-{str(y)[6:]}' for y in YEARS)} of everybody in {'three.txt who comes in' if THREE else 'nhl.txt'}, from the NHL's own pages (api-web.nhle.com) on {time.strftime('%d %b %Y', time.gmtime()).lstrip('0')}. Written by data/seasons.py, do not edit by hand.
 # number, last name, his number at the NHL, and for each of the three seasons, this one first: games, goals, assists, seconds on the ice a game, +/-; a goalie: games, shots at him, goals against
-# The share of shots saved in the whole league, in each of the three:
+''' + ('' if THREE else f'''# The share of shots saved in the whole league, in each of the three:
 = {' '.join(avg)}
-''' + '\n'.join(out) + '\n'); print(len(who), 'men, saved in the league', avg)
+''') + '\n'.join(out) + '\n'); print(len(who), 'men, saved in the league', avg)
