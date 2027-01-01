@@ -110,7 +110,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 .modes>div{container-type:inline-size;display:flex;gap:10px}.modes>div button{--face:#fff;--under:var(--ink);--edge:4px;flex:1;padding-bottom:5px;color:var(--ink);font-size:min(6vw,5.4vh,29px);font-size:min(2.6px + 5.93cqi,6.86cqi,29px)}.modes>div span{border:2px solid var(--ink)}
 /* on Career a man who takes a one-timer, on ReelSeason a light while a third period waits */
 #climb svg{position:absolute;right:17px;top:8px;height:calc(100% - 16px);width:auto;aspect-ratio:618/706}#lamp{position:absolute;right:20px;top:calc(50% - 10px);width:15px;height:15px;border-radius:50%;background:#ff2a1f;border:2px solid #fff;box-shadow:0 0 9px 2px #ff2a1fb0}
-.more{display:flex;justify-content:center;margin:8px 0 -5px}.more button{min-height:44px;white-space:nowrap;padding:0 25px;font-weight:700}.more span{pointer-events:none;border-bottom:2px solid #b4cbdb;padding-top:1px}.more button:active span{border-color:var(--ink)}
+.asides{display:flex;justify-content:center;margin:8px 0 -5px}.asides button{min-height:44px;white-space:nowrap;padding:0 25px;font-weight:700}.asides span{pointer-events:none;border-bottom:2px solid #b4cbdb;padding-top:1px}.asides button:active span{border-color:var(--ink)}
 /* practice: a list of slabs, all as high as there is room for. Two can go side by side */
 #menu{padding-bottom:max(12px,env(safe-area-inset-bottom))}.ways{--high:clamp(44px,7.3vh,62px);display:grid;gap:10px}.ways>div{display:flex;gap:10px}.ways>div>*{flex:1}.ways button{position:relative;min-height:var(--high);border-radius:8px;background:var(--blue);box-shadow:0 5px 0 var(--blue2);color:#fff;font:italic 900 35px/1 var(--big);padding:0 14px 3px;transition:transform .07s,box-shadow .07s}.ways button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--blue2)}
 #tbest{margin-left:12px;font:800 22px/1 var(--big)}#tbest:empty{display:none}
@@ -161,7 +161,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 @media(max-height:700px){#task{margin-bottom:8px;padding:6px 10px;font-size:14px;line-height:1.25}}@media(max-height:620px){#paused .opt{margin-bottom:5px}#paused h2{font-size:38px;margin-bottom:5px}#paused{padding-top:24px;padding-bottom:12px}#paused .big{min-height:48px}#paused .row{margin-top:10px}#menu{padding-top:24px}}
 @media(max-height:430px){#end{padding-top:22px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#end h2{font-size:min(34px,var(--fit,34px))}#end .top{margin-bottom:6px}#shirt{display:none}#end .big{min-height:46px;font-size:30px}#end #tale{margin-bottom:10px}#highlights{min-height:44px;margin-bottom:12px;font-size:23px}}
 /* a phone on its side: what to choose on the left, where to go on the right */
-@media(max-height:480px) and (min-width:560px){.two>div{max-width:780px;display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:center}.two .big{margin-top:0}.sheet h1{font-size:min(92px,10.2vw)}.modes{grid-area:1/2/3;margin-top:0}.more{align-self:end;justify-content:flex-start;margin-left:-18px}.more button{padding:0 18px}#practice .row{align-self:end;margin-top:0}.duo-b{margin-bottom:0;align-self:stretch}.duo-b .sweater{width:min(124px,16vw)}#end>div{max-width:780px}.two h2{grid-column:1/-1}}
+@media(max-height:480px) and (min-width:560px){.two>div{max-width:780px;display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:center}.two .big{margin-top:0}.sheet h1{font-size:min(92px,10.2vw)}.modes{grid-area:1/2/3;margin-top:0}.asides{align-self:end;justify-content:flex-start;margin-left:-18px}.asides button{padding:0 18px}#practice .row{align-self:end;margin-top:0}.duo-b{margin-bottom:0;align-self:stretch}.duo-b .sweater{width:min(124px,16vw)}#end>div{max-width:780px}.two h2{grid-column:1/-1}}
 
 /* The season */
 :is(#office,#career,#reel,#night,#logos,#pick){position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;--side:max(16px,calc(50vw - 340px),env(safe-area-inset-left),env(safe-area-inset-right));padding:0 var(--side) max(28px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
@@ -306,7 +306,7 @@ body:not(.d3) #look-b,body:not(.d3) #look,body:not(.d3) #text,body:not(.d3) #wai
 <button id="reel-b"><span>ReelSeason<i id="lamp" role="img" aria-label="A game is waiting" hidden></i></span></button><button id="night-b"><span>Last night’s NHL</span></button>
 <div><button id="quick-b"><span>Quick game</span></button><button id="drills"><span>Practice</span></button><button id="friend-b" hidden><span>Play a friend</span></button></div>
 </div>
-<div class="more"><button id="logos-b"><span>Club logos</span></button><button class="help"><span>How to play</span></button></div>
+<div class="asides"><button id="logos-b"><span>Club logos</span></button><button class="help"><span>How to play</span></button></div>
 </div></section>
 <section class="sheet two" id="quick" hidden><div>
 <h2>Quick game</h2>
