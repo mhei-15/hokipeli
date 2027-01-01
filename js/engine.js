@@ -169,7 +169,7 @@ const LATE = { SEE: 0.26, HID: 0.28, WIDE: [0.8, 1.8], QUICK: 0.22, FAST: [0.35,
 // He cannot see through bodies: peer(), hidden(). With somebody between him and the puck he leans out to look past him. WIDE: a man hides it all up to so many feet from the line from his eyes to the puck, and nothing any more at so many. EYE: how far to one side his eyes get by leaning, in feet, SHIFT: and he steps that way by so much, TILT: how far over his chest goes, RISE: how much lower or taller he makes himself for it, in body units, SLIT: and sees so much more that way, past legs or shoulders
 // NEAR, FAR: only with the puck between so many feet from him. MIND: what is hidden of it before he does anything, HOLD: he stays on a side for so many seconds at least, SEEK: and tries the other one, and up instead of down or the other way round, when he has not had the puck in sight for so long. RATE: how quickly he leans, BEST: a better goalie so much quicker, for all of able(). LOW: past somebody nearer than this, in feet, he looks from below, past anybody else he makes himself tall
 // LOST: with more than this hidden he has lost the puck (g.lost: for how long), GONE: after so many seconds he still thinks it where it was, FIND: and until so many, when he can tell by what the others do. PICK: a shot he has not seen leave takes him so many seconds longer to pick up once it comes into sight
-const PEER = { WIDE: [0.55, 1.45], EYE: 1.1, SHIFT: 0.5, TILT: 0.5, RISE: 0.3, SLIT: 0.2, NEAR: 14, FAR: 70, MIND: 0.25, HOLD: 0.5, SEEK: 0.45, RATE: 7, BEST: 0.3, LOW: 11, LOST: 0.5, GONE: 0.15, FIND: 0.9, PICK: 0.16 };
+const PEER = { WIDE: [0.55, 1.45], EYE: 1.1, SHIFT: 0.5, TILT: 0.5, RISE: 0.3, SLIT: 0.2, NEAR: 21, FAR: 70, MIND: 0.25, HOLD: 0.5, SEEK: 0.45, RATE: 7, BEST: 0.3, LOW: 11, LOST: 0.5, GONE: 0.15, FIND: 0.9, PICK: 0.18 };
 const WITH = 0.8; // how much of the way of a carrier close to the net the goalie goes along with, instead of following the puck a moment late
 // How often a shot does not come off with a checker right on the shooter: a one-timer in front of the net, any other from the doorstep (DOOR: that many feet out).
 // MILD: so much of it when a person's man checks one of the computer's. In full it took a third of the computer's goals on Hard
@@ -244,11 +244,11 @@ function sprawl(w) {
 }
 const SINK = 0.2; // the rods of parts() are round, and go so far under the ice where he lies flat on it. What would go further lifts all of him: parts() says by how much (up), so whoever draws him asks it first
 const mid = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-// How he meets a shot in play (meet()). READ: so many seconds after it has left the stick he goes for it, from 20 ft, DIST: and so much later for every foot further (below 0: sooner, as he sees it come all the way, if he does see it: PEER), ONE: for a one-timer, LATE: give or take; FOOT: so much sooner for every foot of what helps him, see sees().
+// How he meets a shot in play (meet()). READ: so many seconds after it has left the stick he goes for it, from 20 ft, DIST: and so much sooner for every foot nearer, AFAR: later for every foot further (below 0: sooner, as he sees it come all the way, if he does see it: PEER), ONE: for a one-timer, LATE: give or take; FOOT: so much sooner for every foot of what helps him, see sees().
 // HAND, PAD: how long a hand or a pad takes to get out there, FAR: and so much longer for every foot beyond where it waits. LEG: up to what height, in feet, he takes a pad to it. OFF, LOW: how far beside it he goes with a hand or low down, in feet, MEND: how much of that he puts right in a second, all but a third at most.
 // From close in there is no time to read it, and he guesses, wrongly so often (FOOL): down at once for a high one, STAY: later by so many times LATE for a low one. NEAR: from further out he never does, EASY: and within so many feet less it grows to all of it. SHARP: nor from the side, where he only has to hold his post: from about 66 degrees off the middle on not at all, and more and more down to 41. POST: and there he has so many feet of help in reading it. CORNER: how much nearer to the post, in feet, the shooters aim from close in, where he fills more of the net. What a better goalie is better at, for all of able(): GOOD: he guesses wrongly so much less often, SKILL: so many feet of help in reading it, LAG: he follows the play so many seconds sooner, BOLD: he comes so much further out.
 // LEGS: how much further beside a shot between his legs goes than any other, as the gap is small. KNEES: for shots from nearer than that he goes down whatever their height, and the top of the net opens.
-const SAVE = { READ: 0.106, DIST: -0.002, ONE: 0.16, LATE: 0.04, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, NEAR: 24, EASY: 8, SHARP: 0.4, POST: 0.6, CORNER: 0.15, FOOL: 0.58, GOOD: 0.55, STAY: 3, SKILL: 0.42, MEND: 4.5, LAG: 0.07, BOLD: 0.05, LEGS: 2.7 };
+const SAVE = { READ: 0.106, DIST: 0.0033, AFAR: -0.001, ONE: 0.16, LATE: 0.04, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, NEAR: 24, EASY: 8, SHARP: 0.4, POST: 0.6, CORNER: 0.15, FOOL: 0.58, GOOD: 0.55, STAY: 3, SKILL: 0.42, MEND: 4.5, LAG: 0.07, BOLD: 0.05, LEGS: 2.7 };
 // How good a goalie is, 0 for an average one: what he can (def), and what his level gives or takes (reach of his team, in feet that he used to reach further)
 const able = g => clamp(g.a.def - 1 + g.T.reach / 0.48, -1.7, 1);
 // Each part a rod with round ends: what it counts as, from where to where, how thick, in body units: x ahead of him, y to his left, z up
@@ -761,7 +761,7 @@ class Match {
     if (g.away) g.playT = Math.max(g.playT || 0, this.t + 1.2); // he has given it up: home, and no second thoughts
     g.away = false;
     // tracks the puck with a small reaction delay
-    const P = pk.pass, to = P && P.to && P.to.team !== g.team && P.by.pos !== 'G' ? P.to : null; if (to && P.seenT === undefined && P.tx !== undefined) P.seenT = P.t0 + (P.sharp || pk.y * d > -25 ? 0 : this.notice(g, P)); const blind = !!to && !P.sharp && this.t < P.seenT || g.lost > PEER.GONE && g.lost < PEER.FIND;
+    const P = pk.pass, to = P && P.to && P.to.team !== g.team && P.by.pos !== 'G' ? P.to : null; if (to && P.seenT === undefined && P.tx !== undefined) P.seenT = P.t0 + (P.sharp || pk.y * d > -25 ? 0 : this.notice(g, P)); const blind = to ? !P.sharp && this.t < P.seenT : g.lost > PEER.GONE && g.lost < PEER.FIND;
     g.seen = g.seen || []; if (!blind || !g.seen.length) g.seen.push([pk.x, pk.y]); const good = able(g), lag = Math.round((0.15 - SAVE.LAG * good) / dt); /* a better one follows sooner, and comes further out */ while (g.seen.length > lag) g.seen.shift();
     let [sx, sy] = g.seen[0];
     const c = pk.c; if (c && c.team !== g.team) { const near = clamp((32 - hyp(pk.x, pk.y + 89 * d)) / 10, 0, 1) * WITH * lag * dt; sx += c.vx * near; sy += c.vy * near; } // close to the net he moves along with whoever has the puck, instead of after him: only a sudden turn leaves him behind
@@ -1169,7 +1169,7 @@ class Match {
     if (S.one && this.t - (g.ahead === undefined ? -9 : g.ahead) < 0.4) r += LOW.SET; // he has seen this one coming
     r += SAVE.POST * (S.flank || 0); // from the side he sees it all the way, and has only one post to look after
     if (this.wears(D)) r += TIRED.SET - TIRED.NET * dull(D.lineT); // he has been up and down all that time as well
-    return Math.max(0.01, SAVE.READ + S.delay + (S.one ? SAVE.ONE : 0) + S.late * SAVE.LATE - r * SAVE.FOOT + (S.d - 20) * SAVE.DIST);
+    return Math.max(0.01, SAVE.READ + S.delay + (S.one ? SAVE.ONE : 0) + S.late * SAVE.LATE - r * SAVE.FOOT + (S.d - 20) * (S.d < 20 ? SAVE.DIST : SAVE.AFAR));
   }
   // where the puck will come past him: how far to his left, and how high, where his hands are
   comes(g) {
