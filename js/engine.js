@@ -766,7 +766,7 @@ class Match {
     // He faces the puck. While a shot is on its way at him, or has just gone past him, his body stays as it is, and only his eyes and his hands go after the puck (g.arm: how far round from his body they are, in
     // radians), FAR at most. Not when he was sliding across on his pads as it left, or still down on them (S.slid): then all of him turns with it, as it always did
     const S = pk.shot, at = S && !S.solo && !S.slid && S.by.team !== g.team && pk.from, up = d > 0 ? Math.PI / 2 : -Math.PI / 2, most = a => up + clamp(angDiff(a, up), -1.45, 1.45), puck = atan2(pk.y - g.y, pk.x - g.x), was = g.face + g.arm, T9 = 9 * dt;
-    if (!at) { g.face = most(was + clamp(angDiff(puck, was), -T9, T9)); g.arm = 0; } else if (S.done) this.hands(g, dt); else g.arm = clamp(angDiff(most(was + clamp(angDiff(puck, was), -T9, T9)), g.face), -FAR, FAR);
+    if (!at) { const eyes = most(was + clamp(angDiff(puck, was), -T9, T9)); g.face = most(g.face + clamp(angDiff(eyes, g.face), -T9, T9)); g.arm = angDiff(eyes, g.face); this.hands(g, dt); } /* when it is over his body turns after his eyes from where it is, and his hands come back */ else if (S.done) this.hands(g, dt); else g.arm = clamp(angDiff(most(was + clamp(angDiff(puck, was), -T9, T9)), g.face), -FAR, FAR);
   }
 
   hands(g, dt) { if (g.arm) g.arm -= clamp(g.arm, -BACK * dt, BACK * dt); } // his hands come back in front of him
