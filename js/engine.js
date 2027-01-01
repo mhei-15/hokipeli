@@ -159,9 +159,9 @@ const ROOM = 8; // feet of room needed to start a slap shot out of the own zone 
 // LONG, THICK: how much further the sticks of the others reach into its way, in feet, and how much more often they get it
 const LOW = { READ: 0.1, SET: 0.55, POKE: 0.6, LONG: 1.2, THICK: 1.25 };
 // While a shot is on its way a goalie's body stays and his eyes and hands go after the puck (g.arm: how far round from his body they are). FAR: how far at most, in radians; BACK: how fast they come back in front of him once
-// it is past, in radians a second; LEAN: how far he leans after the puck for every radian they are round (1: all the way), as his head and shoulders used to go that way when all of him turned; ELBOW: how much his elbow
+// it is past, in radians a second; SWAY: as they go round his back leans after the puck and his hips go a little the other way, by so many body units a radian (hips, and the tilt of his back): his head is then about where it was when all of him turned, his hips half way (with all of it, 0.72 and 0.77, the person's goalie let in a third more from the slot); ELBOW: how much his elbow
 // drops for every radian, or it would stand out beside his shoulder like a wing
-const BACK = 6, ELBOW = 2, FAR = 1.2, LEAN = 0.5;
+const BACK = 6, ELBOW = 2, FAR = 1.2, SWAY = [0.3, 0.5];
 const WITH = 0.8; // how much of the way of a carrier close to the net the goalie goes along with, instead of following the puck a moment late
 // How often a shot does not come off with a checker right on the shooter: a one-timer in front of the net, any other from the doorstep (DOOR: that many feet out).
 // MILD: so much of it when a person's man checks one of the computer's. In full it took a third of the computer's goals on Hard
@@ -220,7 +220,7 @@ const BULK = 1.18, TALL = 1.2, DROP = 21.4, OUT = 0.13;
 // how far he is into a save (ex, 0 to 1) and which (k), the pad that goes out (kick), how far he leans; sh: his feet as he shuffles. For every view as well (View.guard)
 function guarding(g, t) {
   const v = g.sv, age = v ? t - v.t0 : 9, out = v && v.out || OUT, keep = v && (v.held ? 3.2 : v.keep || 0.5), dn = g.dn || 0, ex = !v || age < 0 || age > keep + 0.35 ? 0 : age < out ? 1 - (1 - age / out) * (1 - age / out) : age < keep ? 1 : 1 - (age - keep) / 0.35, k = ex > 0 ? v.k : '';
-  return { v, ex, k, dn, arm: g.arm || 0, sh: sin(g.stride * 2.2) * clamp(hyp(g.vx, g.vy) / 9, 0, 1) * 0.13 * (1 - dn), kick: k === 'pad' ? sgn(v.off) * ex : g.slide > 0 ? -g.slideX * sgn(sin(g.face) || 1) * -0.75 : 0, lean: clamp((ex > 0 ? clamp(v.off / BODY, -1, 1) * ex * (k === 'chest' || k === 'cover' ? 0.2 : 0.75) : 0) + LEAN * (g.arm || 0), -1, 1) };
+  return { v, ex, k, dn, arm: g.arm || 0, sh: sin(g.stride * 2.2) * clamp(hyp(g.vx, g.vy) / 9, 0, 1) * 0.13 * (1 - dn), kick: k === 'pad' ? sgn(v.off) * ex : g.slide > 0 ? -g.slideX * sgn(sin(g.face) || 1) * -0.75 : 0, lean: ex > 0 ? clamp(v.off / BODY, -1, 1) * ex * (k === 'chest' || k === 'cover' ? 0.2 : 0.75) : 0 };
 }
 // How he meets a shot in play (meet()). READ: so many seconds after it has left the stick he goes for it, from 20 ft, DIST: and so much later for every foot further, ONE: for a one-timer, LATE: give or take; FOOT: so much sooner for every foot of what helps him, see sees().
 // HAND, PAD: how long a hand or a pad takes to get out there, FAR: and so much longer for every foot beyond where it waits. LEG: up to what height, in feet, he takes a pad to it. OFF, LOW: how far beside it he goes with a hand or low down, in feet, MEND: how much of that he puts right in a second, all but a third at most.
@@ -234,7 +234,7 @@ const able = g => clamp(g.a.def - 1 + g.T.reach / 0.48, -1.7, 1);
 function parts(g, S) {
   const { v, ex, k, dn, sh, kick, lean, arm } = S, hs = g.a.left ? 1 : -1, side = lean * 0.62, far = Math.max(1.4, v ? Math.min(Math.abs(v.off), 3.6) : 0) / BULK, high = (v && v.z !== undefined ? clamp(v.z, 0.9, 4.2) : 3) * TALL / BULK, L = [];
   const at = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], unit = a => { const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const hip = [-0.72 + dn * 0.34, side * 0.55 + (k === 'pad' ? kick * 0.25 : 0), lerp(2.42, 1.5, dn)], tilt = lerp(0.88, 0.42, dn), u = unit([sin(tilt), side * 0.42, cos(tilt)]), s = unit([-u[1] * u[0], 1 - u[1] * u[1], -u[1] * u[2]]), neck = at(hip, u, 1.62);
+  const sway = sin(arm), hip = [-0.72 + dn * 0.34, side * 0.55 + (k === 'pad' ? kick * 0.25 : 0) - SWAY[0] * sway, lerp(2.42, 1.5, dn)], tilt = lerp(0.88, 0.42, dn), u = unit([sin(tilt), side * 0.42 + SWAY[1] * sway, cos(tilt)]), s = unit([-u[1] * u[0], 1 - u[1] * u[1], -u[1] * u[2]]), neck = at(hip, u, 1.62);
   for (const [up, w, r] of TRUNK) L.push(['chest', at(at(hip, u, up), s, w), at(at(hip, u, up), s, -w), r]); { const h = [neck[0] + u[0] * 0.2 + 0.13, neck[1] + u[1] * 0.2, neck[2] + u[2] * 0.2 + 0.18]; L.push(['chest', h, h, HEAD]); }
   const zb = lerp(2.15, 1.75, dn), bh = [0.95, -hs * (0.98 + dn * 0.1) + side * 0.5, zb], ch = [0.85, hs * (1.12 + dn * 0.18) + side * 0.5, zb + 0.22];
   if (k === 'glove') { ch[1] = lerp(ch[1], hs * far, ex); ch[2] = lerp(ch[2], high, ex); } if (k === 'blocker') { bh[1] = lerp(bh[1], -hs * far, ex); bh[2] = lerp(bh[2], high, ex); } if (k === 'chest' || k === 'cover') { ch[0] = lerp(ch[0], k === 'cover' ? 1.7 : 1, ex); ch[1] = lerp(ch[1], hs * 0.15, ex); ch[2] = lerp(ch[2], k === 'cover' ? 0.35 : 2.2, ex); bh[1] = lerp(bh[1], -hs * 0.8, ex); }
