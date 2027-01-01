@@ -1,0 +1,50 @@
+# What is different in careers begun since round 122 (S.rated 2), where the three one can sign of an NHL club are its three best by three seasons, and no longer
+# those who stand first in nhl.txt. Who they are follows from the ratings (nhl.py). Each of the three needs somebody of his kind who fills in when he has left, a goalie for
+# a goalie, so 13 clubs get one more man here, and one who has nobody to fill in for any more falls out. nhl.txt and seasons.txt stay as they are: careers that had begun go by them.
+# The new ones are the club's other goalie, or a forward who was not there yet and plays regularly: the one with the most ice time, but in Chicago Donato, who scores more than Cole Smith. Read on 1 Jan 2027 from api-web.nhle.com (club statistics and rosters).
+# - number, last name: falls out
+# + number, first name, last name, position, hand: comes in
+# place, number, last name: has that place from now on. Hedman keeps one of the pairs, as he is better than Cernak by three seasons. Huberdeau is one of the three best now, so he has to play,
+# and so does Forsberg, who came in as Kuemper's second and is better by three seasons
+@CAR
+- 32 Bussi
++ 48 Jordan Martinook W L
+@NJD
+- 5 Dillon
++ 34 Jake Allen G L
+@FLA
+- 7 Kulikov
++ 15 Anton Lundell C L
+@TBL
+- 81 Cernak
+10 77 Hedman
++ 35 Dennis Hildeby G L
+@STL
+- 23 Mailloux
++ 77 Connor McMichael W L
+@MTL
+- 24 Danault
++ 75 Jakub Dobeš G L
+@WSH
+- 29 St._Ivany
++ 79 Charlie Lindgren G R
+@CBJ
+- 83 Garland
++ 33 Cam Talbot G L
+@SJS
+- 6 Dickinson
++ 51 Collin Graf W R
+@PHI
+- 24 Seeler
++ 80 Daniel Vladař G L
+@LAK
+- 90 Perry
++ 31 Anton Forsberg G L
+11 31 Forsberg
+@CGY
+- 44 Hanley
+4 10 Huberdeau
++ 1 Devin Cooley G L
+@CHI
+- 28 Cole
++ 8 Ryan Donato W L

@@ -1,6 +1,6 @@
 # Two lines, two pairs, a goalie and three to fill in of each of the 32 NHL teams, by this season's public scoring numbers (2026-27), and how many points their
 # teams had after the games of 23 Dec 2026, the last before the Christmas break. The career draws eight of the teams.
-# The first three of each team are its three best, those who may want to join the person's team. Chosen and read on 25 and 26 Dec 2026, through a search engine that
+# The first three of each team are its three best, those who may want to join the person's team in careers begun before round 122 (since then three.txt). Chosen and read on 25 and 26 Dec 2026, through a search engine that
 # quotes these pages: nhl.com (standings, club and player statistics), standingstoday.com (both conferences, 23 and 25 Dec), puckexpert.com, pucky.com, hockey.com,
 # hockey-reference.com, breakawaystats.com. Where they differed, the line with the most games counts. So some of their lines are a few games behind (Sanderson, Marner,
 # Eichel, Stone, Celebrini).

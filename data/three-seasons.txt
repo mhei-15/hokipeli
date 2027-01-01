@@ -1,0 +1,28 @@
+# The regular seasons 2026-27, 2025-26, 2024-25 of everybody in three.txt who comes in, from the NHL's own pages (api-web.nhle.com) on 1 Jan 2027. Written by data/seasons.py, do not edit by hand.
+# number, last name, his number at the NHL, and for each of the three seasons, this one first: games, goals, assists, seconds on the ice a game, +/-; a goalie: games, shots at him, goals against
+@CAR
+48 Martinook 8476921 40 9 12 851 17 77 12 17 890 6 79 15 21 918 16
+@NJD
+34 Allen 8474596 15 391 49 37 1031 100 31 819 77
+@FLA
+15 Lundell 8482113 39 11 8 1024 -7 64 18 26 1149 -8 79 17 28 1003 17
+@TBL
+35 Hildeby 8483710 13 328 37 20 548 48 6 156 20
+@STL
+77 McMichael 8481580 37 6 12 897 -9 78 14 32 1014 8 82 26 31 1009 19
+@MTL
+75 Dobeš 8482487 17 435 54 43 1187 117 16 440 40
+@WSH
+79 Lindgren 8479292 9 201 31 21 602 73 39 985 104
+@CBJ
+33 Talbot 8475660 22 551 62 34 797 93 47 1295 129
+@SJS
+51 Graf 8484911 41 3 7 957 -5 81 21 25 987 6 33 5 6 952 -4
+@PHI
+80 Vladař 8478435 16 425 50 52 1283 121 30 810 83
+@LAK
+31 Forsberg 8476341 18 462 42 36 952 87 30 768 76
+@CGY
+1 Cooley 8482445 17 471 50 31 847 77 0 0 0
+@CHI
+8 Donato 8477987 38 6 7 798 -14 82 15 15 884 -16 80 31 31 979 -15
