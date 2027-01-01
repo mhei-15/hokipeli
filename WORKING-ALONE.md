@@ -82,7 +82,7 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 
 Short enough to read on a phone in a minute:
 
-- what changed, in a sentence or two, with a picture of before and after if it can be seen
+- what changed, in a sentence or two, with a picture of before and after if it can be seen. For whatever moves the owner watches a film (1 Jan 2027): name the line of `test/clip.js` that films it, before and after, and teach it the moment if it does not know it. The film itself does not go into the repository
 - released, or not and why, and how it works, if it is something new to use
 - choices made along the way that a player would notice
 - questions only for level C, three at most, each with a recommendation. They are in the backlog too, under "Needs a decision", and no round waits for them
@@ -120,7 +120,7 @@ Its scheduled task holds its instructions, with the address of the board. It kee
 - **Reports.** Every time it runs it looks at the collection `reports`. If one is `new`, or was cut off (`looking` for over three hours with no session at work on it), and no session for reports is running, it opens one, beside the rounds: called "Reports from play: <what it is about>", with the same repository, environment, effort and model as a round and a branch of its own, `claude/reports-<date and time>`. One session for all that wait. Its prompt gives the address of the board and says: read "Reports from the owner" in this file, then `VISION.md`, `CLAUDE.md`, the top of `BACKLOG.md` and the files in `docs/` for the subject; find out whether it is a fault, meant to be so, or a matter of balance, and say honestly when a feeling is wrong; write the answers on the board; small fixes may go to `main` by the rules for releasing, tested and reviewed; no force pushes, no pull requests; three lines at the end, sent to the starter as well.
 - **When a round has finished an item that names a report**, it sets that report to `fixed`, with a plain sentence and the time.
 - **"Needs you" on the board** is everything that waits for the owner: decisions, a report that is `ask` (without its words, as a guest reads the board), and what only the owner can repair, such as a build on Cloudflare that fails, until it is repaired. What is settled goes. Pitch threads are not listed: they may rest for days.
-- **It opens the picture** of a round that changed something to be seen, before it passes the report on, compares it with what the owner asked for, and sends it along with the report. What does not fit is said there and mended, not passed on as done.
+- **It opens the picture** of a round that changed something to be seen, before it passes the report on, compares it with what the owner asked for, and sends it along with the report; for whatever moves it makes a film with `test/clip.js`, looks through it and sends that instead. What does not fit is said there and mended, not passed on as done.
 - **Cards say what is new** and how it is used. No "Look at", no question whether something feels right.
 
 ## Every tenth round: a critic
