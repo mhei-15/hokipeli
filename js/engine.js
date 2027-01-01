@@ -159,7 +159,7 @@ const ROOM = 8; // feet of room needed to start a slap shot out of the own zone 
 // LONG, THICK: how much further the sticks of the others reach into its way, in feet, and how much more often they get it
 const LOW = { READ: 0.1, SET: 0.55, POKE: 0.6, LONG: 1.2, THICK: 1.25 };
 // While a shot from far out is on its way at a goalie who is set, his chest stays towards the shooter, and his eyes, his hands, the stick in them and the leg on the side the puck goes past him go after it (g.arm: how far round
-// from his body they are; the leg turns round his middle as all of him used to: from the middle low shots come out as they did, to the digit, and from the wing fewer go in, as his chest and his other leg stay in their way).
+// from his body they are; the leg turns round his middle as all of him used to: the person's low shots from the middle come out as they did, to the digit; past better goalies and from the wing fewer go in, as his chest and his other leg stay in their way).
 // FAR: how far at most, in radians: with less (0.8) low shots from 31 ft out and further went in a quarter to a half less often, as the leg no longer swung away from them.
 // BACK: how fast his hands and that leg come back in front of him when play has stopped, as after a goal, or he has the puck, in radians a second: unhurried, a quarter of how fast they went (at 6, and coming back
 // already while the puck was on its way into the net behind him, it read as a lunge and a recoil).
