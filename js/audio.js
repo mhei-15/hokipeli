@@ -239,6 +239,8 @@ class Sound {
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; g.gain.value = 0; g.gain.setTargetAtTime(o.vol * gain, t, 0.09); s.connect(g); g.connect(to); s.start(t, o.what === 'roar' ? 0.3 : 0.5); if (o.for) { g.gain.setTargetAtTime(0, t + o.for, 0.6); s.stop(t + o.for + 4); } this.calls = this.calls.slice(-12); this.calls.push({ s, g }); return s;
   }
   stir(e, M) { if (!this.fans || !this.on) return; const o = this.stirs(e, M); if (o) this.cry(o, this.fans, this.shout, LEVEL, R); return o; }
+  // the house is glad without a goal: as the credits of a career begin
+  hail(M) { if (!this.ctx) return; this.mood = 1; this.cheer = this.fill === undefined ? 4 : 1.6 + 2.4 * this.fill; this.handful(0); this.stir({ k: 'goal', team: M.user, g: {} }, M); }
   // whether the house is glad about a goal: whose it has to be is the other way round in an away game
   glad(e, M) { return M.user < 0 || (e.team === M.user) !== !!this.away; }
   // sounds far from the play are quieter
