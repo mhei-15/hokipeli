@@ -223,8 +223,9 @@ function guarding(g, t) {
 // HAND, PAD: how long a hand or a pad takes to get out there, FAR: and so much longer for every foot beyond where it waits. LEG: up to what height, in feet, he takes a pad to it. OFF, LOW: how far beside it he goes with a hand or low down, in feet, MEND: how much of that he puts right in a second, all but a third at most.
 // From close in there is no time to read it, and he guesses, wrongly so often (FOOL): down at once for a high one, STAY: later by so many times LATE for a low one. NEAR: from further out he never does, EASY: and within so many feet less it grows to all of it. SHARP: nor from the side, where he only has to hold his post: from about 66 degrees off the middle on not at all, and more and more down to 41. POST: and there he has so many feet of help in reading it. CORNER: how much nearer to the post, in feet, the shooters aim from close in, where he fills more of the net. What a better goalie is better at, for all of able(): GOOD: he guesses wrongly so much less often, SKILL: so many feet of help in reading it, LAG: he follows the play so many seconds sooner, BOLD: he comes so much further out.
 // PAST: a shot from further out than he guesses at, which he has not read and which is about to get past him: so many feet before it is level with him he goes down after it. (His pad used to swing round behind him as he turned, and caught some of them.)
+// HIGH: from 20 ft out on, and all of it from 26, whoever has had the puck goes for the top of the net so much more often than the 54 in 100 of nearer in: along the ice the pads of a goalie who has had time to set himself square are in the way. Not first time, when he is still on his way across.
 // LEGS: how much further beside a shot between his legs goes than any other, as the gap is small: within 24 ft, and less and less out to 38, as from there it is only a low shot. KNEES: for shots from nearer than that he goes down whatever their height, and the top of the net opens.
-const SAVE = { READ: 0.095, DIST: 0.0045, ONE: 0.07, LATE: 0.04, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, NEAR: 24, EASY: 8, SHARP: 0.4, POST: 0.6, CORNER: 0.15, FOOL: 0.54, GOOD: 0.55, STAY: 3, SKILL: 0.42, MEND: 4.5, LAG: 0.07, BOLD: 0.25, LEGS: 2.1, PAST: 1 };
+const SAVE = { READ: 0.095, DIST: 0.0045, ONE: 0.07, LATE: 0.04, FOOT: 0.17, HAND: 0.2, PAD: 0.1, LEG: 0.75, FAR: 0.11, OFF: 0.6, LOW: 0.6, KNEES: 36, NEAR: 24, EASY: 8, SHARP: 0.4, POST: 0.6, CORNER: 0.15, FOOL: 0.54, GOOD: 0.55, STAY: 3, SKILL: 0.42, MEND: 4.5, LAG: 0.07, BOLD: 0.25, LEGS: 2.1, PAST: 1, HIGH: 0.12 };
 // How good a goalie is, 0 for an average one: what he can (def), and what his level gives or takes (reach of his team, in feet that he used to reach further)
 const able = g => clamp(g.a.def - 1 + g.T.reach / 0.48, -1.7, 1);
 // Each part a rod with round ends: what it counts as, from where to where, how thick, in body units: x ahead of him, y to his left, z up
@@ -717,7 +718,7 @@ class Match {
 
   moveGoalie(g, dt) {
     const pk = this.puck, T = g.T, d = T.dir; g.stun = Math.max(0, g.stun - dt); if (g.clip && this.t - g.clip.t0 > 0.4) g.clip = null;
-    if (g.arm && !this.shotAt(g) && !(pk.c === g && g.how === 'glove')) g.arm -= clamp(g.arm, -BACK * dt, BACK * dt); // his hands come back in front of him, but not with the puck in his glove
+    if (g.arm && !this.shotAt(g) && !(pk.c === g && g.sv && g.sv.held && g.sv.k !== 'cover')) g.arm -= clamp(g.arm, -BACK * dt, BACK * dt); // his hands come back in front of him, but not while they hold the puck he has just stopped
     if (pk.c === g) { this.mind(g, dt); return; }
     if (T.out === 1) { // sprint for the bench, the extra man jumps on when he gets there
       const bx = -40.5, by = -9 * d, dx = bx - g.x, dy = by - g.y, l = hyp(dx, dy) || 1, ac = 30 * dt; g.vx += clamp(dx / l * 23 - g.vx, -ac, ac); g.vy += clamp(dy / l * 23 - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += 9 * dt; g.face += clamp(angDiff(atan2(g.vy, g.vx), g.face), -9 * dt, 9 * dt);
@@ -1031,7 +1032,7 @@ class Match {
     }
     let near = 99; for (const o of opp.sk) near = Math.min(near, hyp(o.x - c.x, o.y - c.y));
     // top corner, bottom corner, or through his legs, more so when he is on the move
-    const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < (this.pucks ? 0.13 : 0.07) + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
+    const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < (this.pucks ? 0.13 : 0.07) + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54 + (one ? 0 : SAVE.HIGH * clamp((d - 20) / 6, 0, 1))));
     if (legs) side = clamp((pk.x + (g.x - pk.x) * clamp((gy - pk.y) / ((g.y - pk.y) || 1), 0, 3)) / 2.45, -0.9, 0.9);
     const tx = side * (opp.out || legs || this.pucks ? 2.45 : 2.45 + SAVE.CORNER * clamp((26 - d) / 8, 0, 1)) /* target practice is played as it was */, tz = legs ? this.pucks ? 0 : 0.4 + this.rand() * 0.4 /* just over the blade of his stick */ : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.004 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1) * (legs && !this.pucks ? lerp(SAVE.LEGS, 1, clamp((d - 24) / 14, 0, 1)) : 1);
     const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
