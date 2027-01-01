@@ -160,12 +160,12 @@ const ROOM = 8; // feet of room needed to start a slap shot out of the own zone 
 const LOW = { READ: 0.1, SET: 0.55, POKE: 0.6, LONG: 1.2, THICK: 1.25 };
 // While a shot from far out is on its way at a goalie who is set, his chest stays towards the shooter, and his eyes, his hands, the stick in them and the leg on the side the puck goes past him go after it (g.arm: how far round
 // from his body they are; the leg turns round his middle as all of him used to, so what it stops and what it lets by are as they were). FAR: how far at most, in radians: with less (0.8) low shots from 31 ft out and
-// further went in a quarter to a half less often, as the leg no longer swung away from them; BACK: how fast his hands come back in front of him once the puck is past and the shot not yet over, in radians a second, slower than
-// they went (9); SWAY: as they go round his back leans after the puck and his hips go a little the other way, by so many body units a radian (hips, and the tilt of his back), no further than with his hands so far round
+// further went in a quarter to a half less often, as the leg no longer swung away from them; BACK: how fast his hands and that leg come back in front of him when play has stopped, as after a goal, or he has the puck, in radians a second: unhurried, a quarter of how fast
+// they went (at 6, and coming back already while the puck was on its way into the net behind him, it read as a lunge and a recoil); SWAY: as they go round his back leans after the puck and his hips go a little the other way, by so many body units a radian (hips, and the tilt of his back), no further than with his hands so far round
 // (the third number, in radians). The lean is what takes his head and shoulders to a high shot, as the turn used to, and it is set to that: with a quarter more of it (0.25 and 0.5) high shots from 26 to 34 ft on the wing
 // went in a fifth to a third less often past a goalie who reads them, the person's own above all, with a step at 24 ft; with a fifth less (0.16, 0.32) twice as many went in from the point. ELBOW: how much his elbow drops
 // for every radian, or it would stand out beside his shoulder like a wing
-const BACK = 6, ELBOW = 2, FAR = 1, SWAY = [0.2, 0.4, 0.6];
+const BACK = 2.5, ELBOW = 2, FAR = 1, SWAY = [0.2, 0.4, 0.6];
 const WITH = 0.8; // how much of the way of a carrier close to the net the goalie goes along with, instead of following the puck a moment late
 // How often a shot does not come off with a checker right on the shooter: a one-timer in front of the net, any other from the doorstep (DOOR: that many feet out).
 // MILD: so much of it when a person's man checks one of the computer's. In full it took a third of the computer's goals on Hard
@@ -786,7 +786,7 @@ class Match {
     // body they are, in radians), FAR at most. Only a shot from where he has time to read it (SAVE.NEAR), and not when he was sliding across on his pads as it left or still down on them: otherwise (S.turns) all of him turns with it, as it always did
     const S = pk.shot, at = S && !S.solo && !S.turns && S.by.team !== g.team && pk.from, up = d > 0 ? Math.PI / 2 : -Math.PI / 2, most = a => up + clamp(angDiff(a, up), -1.45, 1.45), puck = atan2(pk.y - g.y, pk.x - g.x), was = g.face + g.arm, T9 = 9 * dt;
     if (!at && !g.arm) { g.face += clamp(angDiff(puck, g.face), -T9, T9); if (Math.abs(angDiff(g.face, up)) > 1.45) g.face = up + 1.45 * sgn(angDiff(g.face, up)); } // as it always was, to the last bit: a game is the same as before until the first shot he stays towards the shooter for
-    else if (!at) { const eyes = most(was + clamp(angDiff(puck, was), -T9, T9)), far = Math.abs(g.arm); g.face = most(g.face + clamp(angDiff(puck, g.face), -T9, T9)); g.arm = clamp(g.arm + clamp(angDiff(eyes, g.face) - g.arm, -T9, T9), -far, far); } /* when it is over his body turns to the puck from where it is, as fast as ever, and so his hands and his leg are in front of him again, no faster than they went */ else if (S.done) this.hands(g, dt); else g.arm = clamp(angDiff(most(was + clamp(angDiff(puck, was), -T9, T9)), g.face), -FAR, FAR);
+    else if (!at) { const eyes = most(was + clamp(angDiff(puck, was), -T9, T9)), far = Math.abs(g.arm); g.face = most(g.face + clamp(angDiff(puck, g.face), -T9, T9)); g.arm = clamp(g.arm + clamp(angDiff(eyes, g.face) - g.arm, -T9, T9), -far, far); } /* when it is over his body turns to the puck from where it is, as fast as ever, and so his hands and his leg are in front of him again, no faster than they went */ else if (S.done) { /* it is past him: his hands and that leg stay out after it until the shot is over */ } else g.arm = clamp(angDiff(most(was + clamp(angDiff(puck, was), -T9, T9)), g.face), -FAR, FAR);
   }
 
   hands(g, dt) { if (g.arm) g.arm -= clamp(g.arm, -BACK * dt, BACK * dt); } // his hands come back in front of him
