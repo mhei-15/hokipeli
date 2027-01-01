@@ -161,7 +161,7 @@ const LOW = { READ: 0.1, SET: 0.55, POKE: 0.6, LONG: 1.2, THICK: 1.25 };
 // A goalie sees a pass leave the stick only so long after it has, and until then he stays with where the puck was. SEE: seconds, with nothing in the way. HID: and so much later for each body right on the line from him to the stick,
 // fewer and fewer out to WIDE feet from it. QUICK: and when it is passed on at once, all of it after FAST[0] seconds, none of it any more after FAST[1]. ODD: give or take. KEEN: a better goalie so much sooner, for all of able(). TURN: how far round
 // his net a pass has to go, in radians, for him to leave the puck and push off for the man it is on its way to: not at all up to the first, and all the way from the second on. ON: how fast he gets back from a push the wrong way, in ft/s² (on his pads he slides on)
-const LATE = { SEE: 0.27, HID: 0.28, WIDE: [0.8, 1.8], QUICK: 0.18, FAST: [0.35, 0.75], ODD: 0.03, KEEN: 0.16, TURN: [0.4, 0.8], ON: 35, OUT: 0.13, MOST: 6, PUSH: 0.1, SIDE: [1.2, 0.75], NEAR: 45, FRONT: 0.5, SOON: 0.42, GAP: 1.6, PAST: 1.8, MAKE: 0.5, WRONG: -3, ARM: 0.14, SHOVE: 14, FLY: 0.18, HOLD: 0.2, BACK: 0.9, WAYS: 4, OFF: [8, 9], LIE: 0.7, SKID: 26 };
+const LATE = { SEE: 0.27, HID: 0.33, WIDE: [0.8, 1.8], QUICK: 0.22, FAST: [0.35, 0.75], ODD: 0.045, KEEN: 0.16, TURN: [0.4, 0.8], ON: 35, OUT: 0.13, MOST: 6, PUSH: 0.1, SIDE: [1.2, 0.75], NEAR: 45, FRONT: 0.5, SOON: 0.38, GAP: 1.35, PAST: 1.8, MAKE: 0.5, WRONG: -3, ARM: 0.1, SHOVE: 14, FLY: 0.18, HOLD: 0.1, BACK: 0.9, WAYS: 6, OFF: [8, 9], LIE: 0.7, SKID: 26 };
 if (root.process && process.env.TUNE) (globalThis.__T = JSON.parse(process.env.TUNE)); /*TUNE*/ Object.assign(LATE, (globalThis.__T || {}).L); /*TUNE*/
 const WITH = 0.8; // how much of the way of a carrier close to the net the goalie goes along with, instead of following the puck a moment late
 // How often a shot does not come off with a checker right on the shooter: a one-timer in front of the net, any other from the doorstep (DOOR: that many feet out).
@@ -734,12 +734,12 @@ class Match {
   moveGoalie(g, dt) {
     const pk = this.puck, T = g.T, d = T.dir; g.stun = Math.max(0, g.stun - dt); if (g.clip && this.t - g.clip.t0 > 0.4) g.clip = null;
     if (pk.c === g) { this.mind(g, dt); return; }
+    if (this.lies(g)) { this.skid(g, dt); this.netPush(g); g.seen = [[pk.x, pk.y]]; if (this.t - g.sv.t0 > g.sv.keep) g.down = 0.25; return; } // he lies there, and has to get up first
     if (T.out === 1) { // sprint for the bench, the extra man jumps on when he gets there
       const bx = -40.5, by = -9 * d, dx = bx - g.x, dy = by - g.y, l = hyp(dx, dy) || 1, ac = 30 * dt; g.vx += clamp(dx / l * 23 - g.vx, -ac, ac); g.vy += clamp(dy / l * 23 - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += 9 * dt; g.face += clamp(angDiff(atan2(g.vy, g.vx), g.face), -9 * dt, 9 * dt);
       if (l < 6) { T.out = 2; this.emit('pulled', { team: T.id }); this.join(T, -39.5, by); } return;
     }
     g.down = Math.max(0, g.down - dt);
-    if (this.lies(g)) { this.skid(g, dt); this.netPush(g); g.seen = [[pk.x, pk.y]]; if (this.t - g.sv.t0 > g.sv.keep) g.down = Math.max(g.down, 0.25); return; } // he lies there, and has to get up first
     // a loose puck on its way into the net, off the boards or a skate: he stays home and gets in front of it
     let home = null; if (!pk.c && !pk.shot && !pk.inNet && pk.y * d < 0 && pk.vy * d < -4) { const P = root.HockeyAI.path(pk); for (let i = 1; i < P.length; i++) { const y0 = P[i - 1][1] * d, y1 = P[i][1] * d; if (y0 > -88 && y1 <= -88) { const x = lerp(P[i - 1][0], P[i][0], (y0 + 88) / (y0 - y1)); if (Math.abs(x) < 5) home = clamp(x, -2.8, 2.8) * d; break; } } }
     // a loose puck deep with nobody on it: come out, stop it and move it up. Only for one he gets to in good time, and as soon as he sees that he will not, he turns back
@@ -755,7 +755,7 @@ class Match {
     g.away = false;
     // tracks the puck with a small reaction delay
     const P = pk.pass, to = P && P.to && P.to.team !== g.team && P.by.pos !== 'G' ? P.to : null; if (to && P.seenT === undefined && P.tx !== undefined) P.seenT = P.t0 + (P.sharp || pk.y * d > -25 ? 0 : this.notice(g, P)); const blind = !!to && !P.sharp && this.t < P.seenT;
-    g.seen = g.seen || []; if (!blind) g.seen.push([pk.x, pk.y]); const good = able(g), lag = Math.round((0.15 - SAVE.LAG * good) / dt); /* a better one follows sooner, and comes further out */ while (g.seen.length > lag) g.seen.shift();
+    g.seen = g.seen || []; if (!blind || !g.seen.length) g.seen.push([pk.x, pk.y]); const good = able(g), lag = Math.round((0.15 - SAVE.LAG * good) / dt); /* a better one follows sooner, and comes further out */ while (g.seen.length > lag) g.seen.shift();
     let [sx, sy] = g.seen[0];
     const c = pk.c; if (c && c.team !== g.team) { const near = clamp((32 - hyp(pk.x, pk.y + 89 * d)) / 10, 0, 1) * WITH * lag * dt; sx += c.vx * near; sy += c.vy * near; } // close to the net he moves along with whoever has the puck, instead of after him: only a sudden turn leaves him behind
     // a pass out from beside or behind his net: once he has seen it leave the stick he goes for the man it is on its way to, not after the puck, or he would still be at his post when the shot comes
