@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-- On the play: Nobody. Last round: 114. (Not before "The good parts of round 113" is on `main`: its session is changing `engine.js`.)
+- On the play: Nobody. Last round: 114.
 - Beside it: Nobody. Last round: 115.
 
 The critic's last round was 112, the next is 122, then every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.

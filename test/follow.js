@@ -1,5 +1,5 @@
 // Does the goalie follow every pass at once, whoever he is and wherever it goes? And what comes of the plays people really make. Written after round 113, whose goalie was as good as blind while all tests passed
-// Usage: follow.js rules: says good or bad, half a minute. follow.js [tries] [level] [men in the box] [seconds until he taps]: only the play from practice, with its numbers. GAME=<folder> in front: another copy of the game
+// Usage: follow.js rules: says good or bad, a quarter of a minute. follow.js [tries] [level] [men in the box] [seconds until he taps]: only the play from practice, with its numbers. GAME=<folder> in front: another copy of the game
 // Passes: posed, along the blue line and across in close, with nobody in the way, with somebody in the way of his eyes, and passed on at once; for a goalie of beer league, the Liiga and the NHL: how long after the puck has left the stick he has moved a quarter of a foot after it
 // The play: a faceoff won back to a defenceman, across to the other one, a second tap at once. Nobody can block the shot: a block is luck, and a goalie who lets in all that is not blocked is a sure goal. The clip: a pass along the blue line in the career, posed as it was in a report from play
 // Nor may he stop nearly all of them: then nobody shoots from there any more. The press: on Shoot while a shot is on its way or the puck lies loose: whoever gets it shoots
@@ -16,10 +16,10 @@ function sets(a, b, how, def, level, seed) {
 }
 // the play from practice
 function play(N, level, box, pace) {
-  const R = { tries: 0, in: 0, saved: 0, off: [], turned: [], more: [] }; for (let i = 0; i < N; i++) {
+  const R = { tries: 0, in: 0, saved: 0, off: [] }; for (let i = 0; i < N; i++) {
     const M = new H.Match({ teams: HockeyTeams, seed: 900 + i, user: 0, level, solos: false, fouls: 0, auto: true, wins: 0 }), T = M.teams[0], O = M.teams[1], g = O.g, L = O.def.lines, B = O.def.pairs, isD = p => p.pos[1] === 'D', pk = M.puck; M.clock = 1e5; M.period = 2; O.box = [L[L.length - 1][0], B[B.length - 1][1]].slice(0, box).map(a => ({ a, kind: '', t: 25 })); M.why = ''; M.ev.length = 0; M.setupFaceoff((i % 2 ? 1 : -1) * 22, 69);
-    let st = 0, t0 = 0, shot = 0, was = 0; const round = () => Math.abs(H.angDiff(g.face, -Math.PI / 2)) * 57.3; for (let n = 0, over = false; n < 1700 && !over; n++) { M.step(1 / 120); const c = pk.c;
-      for (const e of M.ev) { if (e.k === 'shot' && e.p.team === 0 && st === 1) { st = e.one ? 2 : 3; if (e.one) { if (pk.shot) for (const o of M.players) if (o.pos !== 'G') pk.shot.seen.add(o); /* nobody blocks it: what is asked is what the goalie does with it */ R.tries++; shot = M.t; was = round(); R.off.push(off(g, pk)); } } else if (st === 2 && e.k === 'goal' && e.team === 0) { R.in++; R.more.push(round() - was); over = true; } else if (st === 2 && /^(save|block)$/.test(e.k)) { if (e.k === 'save') R.saved++; over = true; } } M.ev.length = 0;
+    let st = 0, t0 = 0, shot = 0; for (let n = 0, over = false; n < 1700 && !over; n++) { M.step(1 / 120); const c = pk.c;
+      for (const e of M.ev) { if (e.k === 'shot' && e.p.team === 0 && st === 1) { st = e.one ? 2 : 3; if (e.one) { if (pk.shot) for (const o of M.players) if (o.pos !== 'G') pk.shot.seen.add(o); /* nobody blocks it: what is asked is what the goalie does with it */ R.tries++; shot = M.t; R.off.push(off(g, pk)); } } else if (st === 2 && e.k === 'goal' && e.team === 0) { R.in++; over = true; } else if (st === 2 && /^(save|block)$/.test(e.k)) { if (e.k === 'save') R.saved++; over = true; } } M.ev.length = 0;
       if (st === 3 || st === 2 && M.t - shot > 1.2 || M.state === 'dead') break; if (M.state !== 'play' || !c) continue; if (c.team) { if (st) break; continue; } if (!st && isD(c)) { t0 = t0 || M.t + pace; if (M.t >= t0) { const m = T.sk.find(p => p !== c && isD(p)); if (!m) break; M.tapPass(m.x, m.y); M.tapShoot(0); st = 1; } } else if (!st && M.t > 8) break; } } return R;
 }
 // the clip: x, y, speed and the way he faces of everybody, five of team 0, five of team 1 and the goalies, as the left defenceman is about to get the puck
