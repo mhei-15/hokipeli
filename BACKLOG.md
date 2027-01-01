@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-- On the play: Nobody. Last round: 116.
+- On the play: Round 120, "No spinning round to shoot", branch `claude/round-120`, since 1 Jan 2027, 16:08 UTC.
 - Beside it: Nobody. Last round: 118.
 - Career, a third line for now: Round 119, "NHL players rated by three seasons", branch `claude/round-119`, since 1 Jan 2027, 14:42 UTC.
 
