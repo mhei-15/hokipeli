@@ -1,15 +1,12 @@
 # What fails on main, so that no round has to find out again. test (and what it is called with) | how the line begins | why, and since when
 # Mended? Take the line out. A line is only for a fault of the test itself, or for a real one that has an item in BACKLOG.md
 again | FAIL same spot twice | since round 83 he stops the puck first in this scene. Meant, or a double tap that goes missing? In BACKLOG.md, "To be checked"
-gfx | FAIL back to the season | its clock is made up, and the guard against taps from before the result compares it with the real one (before round 64)
-gfx | FAIL and a whole game in it | its bot does not press the button between periods (before round 71)
 climb | BAD  builder: in 30 to 60 games | by chance: he takes 60 on average (docs/career.md)
 climb | BAD  borrowing wisely | by chance with 200 careers (docs/career.md)
 turn | BAD  all of it was seen | by chance of the seed: since 30 Dec 2026 the game of seed 8 has no delayed icing. So it is with about one seed in seven, before that day too (BACKLOG.md, "To be checked")
 pan 14 50 | BAD: more than one pass in thirty to somebody unseen: middle | by chance: it lies at the very edge, 3.3% before and 3.5% after 30 Dec 2026 (294 games each, give or take 0.35), and which side of it depends on the seeds (BACKLOG.md, "To be checked")
 climb | BAD  skill 2.5: whoever buys players is at the title no later | by chance with 200 careers: "dreamer" is about 0.5 games later there, which is the limit. With 1500 careers 25.5 against 25.0 on main and 25.1 with ringers (31 Dec 2026)
 beaten rules | BAD  the same on both phones | by chance: the same goal and the same goalie in the same place, but one of the two pictures is 1.5 of 255 darker and the test allows 1; on main as well (31 Dec 2026)
-solo3d | FAIL played to the end | by chance: which of two shootouts it plays goes by how fast the page loads, and one of them ends level, as practice may; on main as well (31 Dec 2026)
 friend 400 2 | BAD  bad: a pass goes to the man who was tapped | by chance of the seed: the game of seed 2 ends after three periods since 31 Dec 2026, so there are 65 taps where the test wants 67; 63 of them go to the right man. With seeds 1, 3, 4 and 5 it passes
 through rules 105 | BAD  goals through him | by chance: the limit of 2% is what he really lets through, 2.0% of 1243 goals before the rebounds of 1 Jan 2027 and 1.9% of 1217 after (420 games each). Above 3% in rules 105 it is real
 through rules 12 | BAD  goals through him | by chance: the limit of 2% is what he really lets through, 2.0% of 1243 goals before the rebounds of 1 Jan 2027 and 1.9% of 1217 after (420 games each). Above 3% in rules 105 it is real
