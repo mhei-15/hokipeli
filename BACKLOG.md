@@ -6,7 +6,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 - On the play: Round 116, "He faces the shooter", branch `claude/round-116`, since 1 Jan 2027, 12:28 UTC.
 - Beside it: Round 118, the small fixes named under "Small fixes, for now" below, branch `claude/round-118`, since 1 Jan 2027, 12:55 UTC.
-- Career, a third line for now: Nobody. (Next: round 117, "A star stays because you scored on them".)
+- Career, a third line for now: Round 117, "A star stays because you scored on them", branch `claude/round-117`, since 1 Jan 2027, 12:55 UTC.
 
 **The third line** (agreed by the owner on 1 Jan 2027, to use what is left of the week's allowance): rounds on it build three items beside the other two lines, one a round: "A star stays because you scored on them", then "NHL players rated by three seasons", then the credits alone out of "The All-Stars as a final boss, and credits". They change `climb.js`, `climb-ui.js` and the data, never how a match is played. How strong the All-Stars are, and every other item of the career, waits for the line of the play. When the three are done, the line and this paragraph go. What holds for the other lines in `WORKING-ALONE.md` holds for it too, and the three share their numbers.
 
