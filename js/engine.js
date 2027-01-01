@@ -983,7 +983,7 @@ class Match {
     const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !once) { this.sense(aim, high); return; }
     if (!once && !c.about && !this.solo && !this.pucks && c.y * c.T.dir > 25 && !this.teams[1 - c.team].out && (c.viaPass || this.t - c.slipT < 1) && this.t - c.gotT < TURN.SOON && this.off(c) > TURN.OFF) { c.about = { aim, high, fresh: true, quick: undefined }; c.deke = 0; return; } // he has just got it, with his back to the net: he turns first
     if (!once && !c.about && !this.solo && !this.pucks && c.y * c.T.dir > 25 && !this.teams[1 - c.team].out && this.astray(c) > PIVOT.FROM) { c.about = { aim, high, fresh: false, quick: this.t }; c.deke = 0; return; } // he has had it for longer: the same, but he only comes round as far as he has to
-    if (c.about && !this.faces(c)) { c.about.aim = aim; c.about.high = high; return; } /* pressed again meanwhile */ if (c.about && c.about.fresh) c.turnT = c.gotT; c.about = null;
+    if (c.about && !this.faces(c)) { c.about.aim = aim; c.about.high = high; return; } /* pressed again meanwhile */ if (c.about && c.about.fresh !== false /* a note of before round 120 has none */) c.turnT = c.gotT; c.about = null;
     c.shotAim = aim; c.shotHigh = high; c.pick = !!pick; c.load = 0; c.deke = 0; c.fling = null; const a = atan2(gy - c.y, -c.x);
     if (once) { { const W = c.clip && c.clip.k === 'one', b = W ? c.clip.a : a; c.clip = { k: 'one', t0: this.t, a: b, at: this.from(c, b), wide: W ? c.clip.wide : 1 }; } c.kneel = 0.62; this.release(c, true, true); return; }
     // the person always starts a wrist shot, so a tap is quick from anywhere; if the finger is still down when it would go, move() makes it a slap shot
