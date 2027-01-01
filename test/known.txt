@@ -1,11 +1,15 @@
 # What fails on main, so that no round has to find out again. test (and what it is called with) | how the line begins | why, and since when
 # Mended? Take the line out. A line is only for a fault of the test itself, or for a real one that has an item in BACKLOG.md
 again | FAIL same spot twice | since round 83 he stops the puck first in this scene. Meant, or a double tap that goes missing? In BACKLOG.md, "To be checked"
-climb | BAD  builder: in 30 to 60 games | by chance: he takes 60 on average (docs/career.md)
-climb | BAD  borrowing wisely | by chance with 200 careers (docs/career.md)
+climb | BAD  borrowing wisely | by chance: borrowing always and never borrowing are too close for fewer than 1200 careers, before and after tasks paid half (docs/career.md)
 pan 14 50 | BAD: more than one pass in thirty to somebody unseen: middle | by chance: it lies at the very edge, 3.3% before and 3.5% after 30 Dec 2026 (294 games each, give or take 0.35), and which side of it depends on the seeds (BACKLOG.md, "To be checked")
 climb | BAD  skill 2.5: whoever buys players is at the title no later | by chance with 200 careers: "dreamer" is about 0.5 games later there, which is the limit. With 1500 careers 25.5 against 25.0 on main and 25.1 with ringers (31 Dec 2026)
 through rules 105 | BAD  goals through him | by chance: the limit of 2% is what he really lets through, 2.0% of 1243 goals before the rebounds of 1 Jan 2027 and 1.9% of 1217 after (420 games each). Above 3% in rules 105 it is real
 through rules 12 | BAD  goals through him | by chance: the limit of 2% is what he really lets through, 2.0% of 1243 goals before the rebounds of 1 Jan 2027 and 1.9% of 1217 after (420 games each). Above 3% in rules 105 it is real
 through rules 105 | BAD  the puck goes through him, or | by chance, with the line above: it sums up the same test
 through rules 12 | BAD  the puck goes through him, or | by chance, with the line above: it sums up the same test
+pair | BAD  no code: asked for one | by chance: two quick taps in the test, "Play a friend" and then "Join", and the second is sometimes not taken. In 1 run of 2 on main, 4 of 4 on a branch that does not touch it (1 Jan 2027)
+referee page | BAD  375x553 Tripping 0 Teuho-Markkola ["he comes late | by chance: the first card of a page waits for its referee to be made, 5 to 8 pictures where 4 are allowed, on the slow drawing here. On main in 2 runs of 2 (1 Jan 2027), each time at other sizes
+referee page | BAD  667x331 Tripping 0 Teuho-Markkola ["he comes late | by chance, as the line above
+referee page | BAD  844x390 Tripping 0 Teuho-Markkola ["he comes late | by chance, as the line above
+referee page | BAD  320x568 Tripping 0 Teuho-Markkola ["he comes late | by chance, as the line above
