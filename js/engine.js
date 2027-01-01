@@ -176,6 +176,9 @@ const TURN = { HALF: 0.5, FORE: 1, BACK: 0.35, TOP: 16, FAR: 12, CHEST: 0.6, STA
 // EASY: so near to that place, in feet, he comes before anybody has asked for a shot, but only with nobody of theirs as near to him as NEAR. WANT: how often the computer goes for one where it could, but for power plays, which have ATONCE in ai.js.
 // LEAD: how much of the way from him to that place a pass is aimed, FREER: unless the way to his front is so much freer, ROUND: how far his chest may turn back for the swing, in radians, SHORT: but whoever stands with it the other way still winds up at least so much of the whole (wide)
 const ONE = { X: 0.55 * BODY, Y: 2.65 * BODY, REACH: 1.9, PUSH: 31, QUICK: 1.3, LAG: 0.05, SPARE: 0.25, LATE: 0.08, EASY: 1, NEAR: 12, WANT: 0.3, IN: 0.65, LEAD: 0.8, FREER: 0.05, ROUND: 1.1, SHORT: 0.5 }, steps = t => { t = Math.max(0, t - ONE.LAG); return ONE.PUSH / 2 * t * t; }; // steps(): how far he gets to one side in t seconds
+// Whoever has had the puck for a while, or has picked it up loose, and has his back to the net as he is to shoot: he pivots first, as quickly as he can and only so far that the shot can take him the rest of the way, and has the puck come round with him on his forehand (p.about with quick, the time he began). A press must not feel late, so he never turns all the way.
+// AT: where his chest is best, as far round from the net on his forehand side, in radians. FROM: with his chest further than that from there he turns first, TO: and shoots from here, MOST: or after so many seconds. SIDE: how far out on his forehand he has the puck meanwhile, in feet, SLOW: how fast he may still skate, as a share: no slower than in the shot, SPIN: how fast he comes round, in radians a second
+const PIVOT = { AT: 0.4, FROM: 1.65, TO: 1.1, MOST: 0.3, SIDE: 1.9, SLOW: 0.8, SPIN: 8 };
 const TURNED = { ACROSS: [1.75, 1.2], OUT: [1.15, 1.3], BACKHAND: 0.15, SOFT: 0.37, WIDE: 0.1 };
 const rushed = (p, c) => p.jump ? lerp(1, RUSHED, clamp((((p.vx - c.vx) * (c.x - p.x) + (p.vy - c.vy) * (c.y - p.y)) / (hyp(c.x - p.x, c.y - p.y) || 1) - 6) / 8, 0, 1)) : 1; // c: the man he comes at, and how fast the two get nearer is what counts. Skating along with him, or once he is there, he is as good as set
 const ROUGH = { HARD: 11, HELD: 0.5, REST: 12, MISS: 6 }; // somebody who goes looking for hits (rough of a man, see ROUGH in ai.js): HARD: how much harder he hits the one he went for, on a scale where 15 may knock a man down, HELD: he only bumps into a man who got the puck less than so many seconds ago, or nobody would see him coming, REST: after he has, he hits nobody for so many seconds, MISS: and so many after a hit the other one stood up to
@@ -570,13 +573,13 @@ class Match {
     p.stun = Math.max(0, p.stun - dt); p.cool -= dt; p.hitCool -= dt; p.noTouch -= dt; p.stopCool -= dt; p.react = Math.max(0, p.react - dt); p.kneel = Math.max(0, p.kneel - dt); p.dekeCool -= dt;
     if (p.fell) { this.down(p, dt); return; }
     if (p.wind > 0) { if (p.load > this.t && mine && p.T.held && p.clip && p.wind <= PICK.WRIST) p.clip.t0 = this.t + p.wind; /* the stick is back and waits for the finger */ else p.wind -= dt; if (p.wind <= 0) { if (mine && p.fling) this.flung(p); else if (mine && p.T.held && !this.solo && p.clip && p.clip.k !== 'slap' && this.bomb(p)) this.windUp(p, 'slap', p.clip.a); else { if (mine) this.release(p, p.clip && p.clip.k === 'slap'); p.wind = 0; } } }
-    if (p.about && (this.off(p) < TURN.DONE || this.t - p.gotT > TURN.MOST)) this.shoot(p, p.about.aim, false, p.about.high); // he has turned to the net
+    if (p.about && this.faces(p)) this.shoot(p, p.about.aim, false, p.about.high); // he has turned to the net
     const ct = p.clip ? this.t - p.clip.t0 : 9; if (p.clip && ct > (CLIPS[p.clip.k] ? CLIPS[p.clip.k].post : p.clip.k === 'check' || p.clip.k === 'stagger' || p.clip.k === 'rim' ? 0.62 : 0.34)) p.clip = null;
     if (p.clip && p.clip.k === 'rim' && p.rim !== pk.sentT && (pk.c || !pk.dump)) p.clip = null; // somebody else has it: up and on
     const s = hyp(p.vx, p.vy), hx = s > 1.5 ? p.vx / s : cos(p.hip), hy = s > 1.5 ? p.vy / s : sin(p.hip), va = s > 1.5 ? atan2(p.vy, p.vx) : p.hip;
     const past = !mine && pk.c && pk.c.team !== p.team && p.y * dir > pk.c.y * dir; // the man with the puck has got past him: from behind nobody is quicker for pressing, nor for going at the man as long as that one has open ice
     let max = G.vmax * p.a.speed * (1 - weary(p)) * (mine ? laden(p) : past && pk.c.ice ? 1 : p.T.body && p.T.body.p === p || p.T.also === p ? 1.1 : p.hunt && !past ? 1.07 : 1);
-    if (p.bk && !p.open) max *= 0.82; /* not on the few feet to where he waits for a pass: he would be late, and somebody was at the back door a tenth less often */ if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.clip && p.clip.k === 'rim') max *= 0.45; if (mine && (p.jam > 0 || p.lean > 0)) max *= 1 - Math.max(JAM.SLOW * clamp(p.jam / 0.8, 0, 1), p.lean || 0); if (p.one) max *= 0.6; if (p.about) max *= TURN.SLOW;
+    if (p.bk && !p.open) max *= 0.82; /* not on the few feet to where he waits for a pass: he would be late, and somebody was at the back door a tenth less often */ if (p.stun > 0) max *= 0.3; if (p.wind > 0) max *= p.clip && p.clip.k === 'slap' ? 0.5 : 0.8; if (p.kneel > 0) max *= 0.25; if (p.clip && p.clip.k === 'rim') max *= 0.45; if (mine && (p.jam > 0 || p.lean > 0)) max *= 1 - Math.max(JAM.SLOW * clamp(p.jam / 0.8, 0, 1), p.lean || 0); if (p.one) max *= 0.6; if (p.about) max *= p.about.quick ? PIVOT.SLOW : TURN.SLOW;
 
     // where to: a settled player drifts in his spot instead of chasing every small change of it
     const [tx, ty, thru] = this.route(p), dx = tx - p.x, dy = ty - p.y, d = hyp(dx, dy), direct = mine || thru || p.thru || p.slot === 'receiving' || p.slot === 'puck race';
@@ -621,6 +624,7 @@ class Match {
     else if (p.open) open = this.wait(p, s, va);
     if (p.about) open = [this.sight(p, 0.45), this.sight(p, TURN.AIM)]; else if (p.one && !this.pucks) open = [this.sight(p, 1.1 * p.one.wide), this.sight(p, TURN.HIT * p.one.wide)]; // he turns to the net, for the shot
     if (C && ct > -C.pre) wf = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn] * (p.clip.wide || 1);
+    else if (p.about) wf = p.face + clamp(angDiff(open[1], p.hip) + angDiff(p.hip, p.face) + 0.15, -3, 3); // the way his hips turn, and a little further
     else if (open) wf = open[0];
     else if (mine) wf = ns > 4 ? va : atan2(89 * dir - p.y, -p.x);
     else {
@@ -629,10 +633,10 @@ class Match {
       wf = ns < 4.5 ? la : p.bk ? va + Math.PI + clamp(angDiff(la, va + Math.PI), -0.7, 0.7) : va + clamp(rel, -1, 1) * (ns < 14 ? 0.75 : 0.45);
     }
     if (p.brake > 0.25 && !C && !p.about) wf += angDiff(p.hip, wf) * 0.4 * p.brake; // shoulders open up in a stop
-    const kw = C && ct > -C.pre && ct < 0.25 ? 900 : 130; p.fv += (kw * angDiff(wf, p.face) - 2 * Math.sqrt(kw) * p.fv) * dt; p.fv = clamp(p.fv, kw > 200 ? -17 : -7, kw > 200 ? 17 : 7); p.face += p.fv * dt;
+    const kw = C && ct > -C.pre && ct < 0.25 ? 900 : 130; p.fv += (kw * angDiff(wf, p.face) - 2 * Math.sqrt(kw) * p.fv) * dt; { const m = kw > 200 ? 17 : p.about && p.about.quick ? PIVOT.SPIN : 7; p.fv = clamp(p.fv, -m, m); } p.face += p.fv * dt;
     // hips: along the travel, across it in a hockey stop, around in one pivot when going from forward to backward
     let wh = p.face; if (C && ct > -C.pre && ct < C.post * 0.7) wh = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn + 1] * (p.clip.wide || 1); else if (p.brake > 0.25 && ns > 3 && !p.about) wh = va + (angDiff(p.hip, va) > 0 ? 1 : -1) * 1.45; else if (open) wh = open[1]; else if (ns > 3) wh = p.bk ? va + Math.PI : va;
-    p.hv += (110 * angDiff(wh, p.hip) - 21 * p.hv) * dt; { const m = p.about ? TURN.SPIN : 8; p.hv = clamp(p.hv, -m, m); } p.hip += p.hv * dt;
+    p.hv += (110 * angDiff(wh, p.hip) - 21 * p.hv) * dt; { const m = p.about ? p.about.quick ? PIVOT.SPIN : TURN.SPIN : 8; p.hv = clamp(p.hv, -m, m); } p.hip += p.hv * dt;
     const tw = angDiff(p.face, p.hip); if (Math.abs(tw) > 1.45) p.hip += (Math.abs(tw) - 1.45) * sgn(tw) * Math.min(1, dt * 14);
 
     const b = board(p.x, p.y);
@@ -646,6 +650,13 @@ class Match {
 
   // so far round from the net on his forehand side, as an angle on the rink
   sight(p, r) { return atan2(89 * p.T.dir - p.y, -p.x) + (p.a.left ? r : -r); }
+  // so far is his chest from where he can shoot, in radians: see PIVOT
+  astray(p) { return Math.abs(angDiff(this.sight(p, PIVOT.AT), p.face)); }
+  // He is turning to the net for a shot (p.about): is he there, or has he taken long enough? After a pass he has until MOST, and if he still has his back to the net then, he comes round as anybody else
+  faces(p) {
+    const A = p.about; if (!A.quick) { if (this.off(p) < TURN.DONE) return true; if (this.t - p.gotT <= TURN.MOST) return false; if (this.astray(p) <= PIVOT.FROM) return true; A.quick = this.t; }
+    return this.astray(p) < PIVOT.TO || this.t - A.quick > PIVOT.MOST;
+  }
   // How far is his body from where a shot has it? By where his hips are seen: in a fast turn that is a moment behind (pose() in body.js)
   off(p) { return Math.abs(angDiff(this.sight(p, TURN.AIM), p.hip - p.hv * TURN.LAG)); }
   // How somebody waits for a pass he could shoot: [chest, hips]. Between the net and the puck, and with the puck behind him sideways, on his forehand. He skates to his place forwards or backwards, whichever turns him less, but forwards when it is far, with his hips half open, so that the skates still go the way he does
@@ -868,13 +879,13 @@ class Match {
       const on = c.how === 'stick'; c.dribble += dt * 5; const [f, l] = on ? [3.1, hs * 0.25 + sin(c.dribble) * 0.3] : c.at; bx = c.x + cs * f - sn * l; by = c.y + sn * f + cs * l; stiff = on ? 14 : 30;
     } else {
       let near = null, nd = 1e9; for (const o of this.teams[1 - c.team].sk) { const d = hyp(o.x - c.x, o.y - c.y); if (d < nd) { nd = d; near = o; } }
-      const fx = near.x - c.x, fy = near.y - c.y, ahead = fx * cs + fy * sn, lat = -fx * sn + fy * cs, guard = nd < (c.eyes ? OPEN.GUARD : 9) && Math.abs(lat) > 1.2 && ahead < 6;
+      const fx = near.x - c.x, fy = near.y - c.y, ahead = fx * cs + fy * sn, lat = -fx * sn + fy * cs, pivot = !!(c.about && c.about.quick), guard = !pivot && nd < (c.eyes ? OPEN.GUARD : 9) && Math.abs(lat) > 1.2 && ahead < 6;
       // three ways to handle it: pushed ahead in open ice, soft hands side to side, or kept on the far side of a check
       c.rush += ((nd > 13 && sp > 17 ? 1 : 0) - c.rush) * Math.min(1, dt * 5);
-      c.side = lerp(c.side, guard ? -sgn(lat) * 1.9 : hs * (c.eyes ? OPEN.SIDE : 0.7), Math.min(1, dt * (c.eyes && !guard ? 9 : 5)));
-      if (c.deke > 0) c.deke -= dt; else if (!guard && near && ahead > 3 && ahead < 10 && Math.abs(lat) < 4 && c.dekeCool <= 0 && this.rand() < dt * 5 * (c.a.hand * 3 - 2.2)) { c.deke = 0.62; c.dekeDir = lat > 0 ? -1 : 1; c.dekeCool = 2.4; near.cool = Math.max(near.cool, 0.38); }
+      c.side = lerp(c.side, guard ? -sgn(lat) * 1.9 : hs * (pivot ? PIVOT.SIDE : c.eyes ? OPEN.SIDE : 0.7), Math.min(1, dt * (c.eyes && !guard || pivot ? 9 : 5)));
+      if (c.deke > 0) c.deke -= dt; else if (!guard && !pivot && near && ahead > 3 && ahead < 10 && Math.abs(lat) < 4 && c.dekeCool <= 0 && this.rand() < dt * 5 * (c.a.hand * 3 - 2.2)) { c.deke = 0.62; c.dekeDir = lat > 0 ? -1 : 1; c.dekeCool = 2.4; near.cool = Math.max(near.cool, 0.38); }
       const beat = Math.floor(c.dribble / Math.PI - 0.5); c.dribble += dt * lerp(12.5, 6, c.rush); if (Math.floor(c.dribble / Math.PI - 0.5) !== beat) this.emit('tap', { v: guard ? 0.4 : lerp(1, 0.3, c.rush), p: c });
-      const q = sin(c.dribble), amp = guard ? 0.55 : lerp(1.45, 0.55, c.rush); let l = c.side + (q * 1.1 - sin(c.dribble * 3) * 0.1) * amp, f = lerp(4.1, 5.1, c.rush) + cos(c.dribble) * 0.45 * c.rush;
+      const q = sin(c.dribble), amp = guard || pivot ? 0.55 : lerp(1.45, 0.55, c.rush); let l = c.side + (q * 1.1 - sin(c.dribble * 3) * 0.1) * amp, f = lerp(4.1, 5.1, c.rush) + cos(c.dribble) * 0.45 * c.rush;
       if (c.deke > 0) { const u = 1 - c.deke / 0.62; l = c.dekeDir * (u < 0.35 ? -2.1 * sin(u / 0.35 * Math.PI / 2) : lerp(-2.1, 2.9, 0.5 - 0.5 * cos(Math.min(1, (u - 0.35) / 0.35) * Math.PI))); f = 4 - sin(u * Math.PI) * 0.9; stiff = 30; }
       f -= Math.abs(l) * 0.22; bx = c.x + cs * f - sn * l; by = c.y + sn * f + cs * l;
     }
@@ -970,8 +981,9 @@ class Match {
   // aim: -1 or +1 is the side of the net with that sign of x on the rink, 0 picks the open side. Seen by team 0 that is left and right; turn.js swaps them for team 1. high: 1 top of the net, -1 along the ice, 0 he picks. 0 and -1 is between the legs. pick: that corner was picked with a swipe
   shoot(c, aim, once, high, pick) {
     const gy = 89 * c.T.dir; if (c.wind > 0) return; if (this.solo && this.solo.p === c && !once) { this.sense(aim, high); return; }
-    if (!once && !c.about && !this.solo && !this.pucks && c.y * c.T.dir > 25 && !this.teams[1 - c.team].out && (c.viaPass || this.t - c.slipT < 1) && this.t - c.gotT < TURN.SOON && this.off(c) > TURN.OFF) { c.about = { aim, high }; c.deke = 0; return; } // he has just got it, with his back to the net: he turns first
-    if (c.about && this.off(c) >= TURN.DONE && this.t - c.gotT <= TURN.MOST) { c.about.aim = aim; c.about.high = high; return; } /* pressed again meanwhile */ if (c.about) c.turnT = c.gotT; c.about = null;
+    if (!once && !c.about && !this.solo && !this.pucks && c.y * c.T.dir > 25 && !this.teams[1 - c.team].out && (c.viaPass || this.t - c.slipT < 1) && this.t - c.gotT < TURN.SOON && this.off(c) > TURN.OFF) { c.about = { aim, high, fresh: true, quick: 0 }; c.deke = 0; return; } // he has just got it, with his back to the net: he turns first
+    if (!once && !c.about && !this.solo && !this.pucks && c.y * c.T.dir > 25 && this.astray(c) > PIVOT.FROM) { c.about = { aim, high, fresh: false, quick: this.t }; c.deke = 0; return; } // he has had it for longer: the same, but he only comes round as far as he has to
+    if (c.about && !this.faces(c)) { c.about.aim = aim; c.about.high = high; return; } /* pressed again meanwhile */ if (c.about && c.about.fresh) c.turnT = c.gotT; c.about = null;
     c.shotAim = aim; c.shotHigh = high; c.pick = !!pick; c.load = 0; c.deke = 0; c.fling = null; const a = atan2(gy - c.y, -c.x);
     if (once) { { const W = c.clip && c.clip.k === 'one', b = W ? c.clip.a : a; c.clip = { k: 'one', t0: this.t, a: b, at: this.from(c, b), wide: W ? c.clip.wide : 1 }; } c.kneel = 0.62; this.release(c, true, true); return; }
     // the person always starts a wrist shot, so a tap is quick from anywhere; if the finger is still down when it would go, move() makes it a slap shot
@@ -1399,7 +1411,7 @@ class Match {
   // He wins over a teammate beside him, more so if the finger has not moved (same). Out of the zone it does nothing.
   again(x, y, same, u = this.user) {
     const T = this.whose(u); if (!T) return null; const pk = this.puck, c = pk.c, P = pk.pass, q = T.queue, L = [];
-    if (q && q.k === 'pass' && q.to !== c) L.push({ to: q.to, then: true }); if (!c && P && P.to && P.by.team === T.id && !P.fo && P.to.pos !== 'G') L.push({ to: P.to }); if (c && c.team === T.id && c.pos !== 'G' && c.viaPass && (this.t - c.gotT < 0.5 && c.wind <= 0 || c.about || c.wind > 0 && c.turnT === c.gotT /* he has turned first and is about to shoot: that tap means him, not a mate beside him */)) L.push({ to: c, late: true });
+    if (q && q.k === 'pass' && q.to !== c) L.push({ to: q.to, then: true }); if (!c && P && P.to && P.by.team === T.id && !P.fo && P.to.pos !== 'G') L.push({ to: P.to }); if (c && c.team === T.id && c.pos !== 'G' && c.viaPass && (this.t - c.gotT < 0.5 && c.wind <= 0 || c.about && c.about.fresh !== false || c.wind > 0 && c.turnT === c.gotT /* he has turned first and is about to shoot: that tap means him, not a mate beside him */)) L.push({ to: c, late: true });
     const D = p => segNear(p.x - p.vx * 0.5, p.y - p.vy * 0.5, p.x + p.vx * 0.12, p.y + p.vy * 0.12, x, y)[1]; let best = null, bd = 8; for (const o of L) { const d = o.to === same ? Math.min(D(o.to), 1) : D(o.to); if (d < bd) { bd = d; best = o; } }
     if (!best || T.sk.some(p => !L.some(o => o.to === p) && D(p) + 3 < bd)) return null; const ly = best.to.y * T.dir; best.on = ly > 26 && ly < 87; return best.late && !best.on ? null : best;
   }
