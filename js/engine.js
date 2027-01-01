@@ -1024,7 +1024,7 @@ class Match {
     }
     let near = 99; for (const o of opp.sk) near = Math.min(near, hyp(o.x - c.x, o.y - c.y));
     // top corner, bottom corner, or through his legs, more so when he is on the move
-    const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < 0.13 + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
+    const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < 0.07 + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
     if (legs) side = clamp((pk.x + (g.x - pk.x) * clamp((gy - pk.y) / ((g.y - pk.y) || 1), 0, 3)) / 2.45, -0.9, 0.9);
     const tx = side * (opp.out || legs || this.pucks ? 2.45 : 2.45 + SAVE.CORNER * clamp((26 - d) / 8, 0, 1)) /* target practice is played as it was */, tz = legs ? this.pucks ? 0 : 0.4 + this.rand() * 0.4 /* just over the blade of his stick */ : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.004 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1) * (legs && !this.pucks ? lerp(SAVE.LEGS, 1, clamp((d - 24) / 14, 0, 1)) : 1);
     const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
