@@ -12,6 +12,7 @@
 # Some lines are a few games behind: Björck, Barron, Mercer and Lowry have 34 games there, Winnipeg has played 39.
 # Known from elsewhere and not looked up: which hand Logan Thompson catches with and Ross Colton shoots with. Two sources gave Victor Eklund different numbers (38, and 73
 # in training camp). Fowler (St. Louis) has 39 games on one page of nhl.com and 31 on another.
+# These numbers rate everybody as he was in half a season. What careers begun since January 2027 go by is in seasons.txt.
 # A ~ before a goalie's saves and goals: only games, average and save percentage were found, and these are reckoned from them.
 # The order of the teams is by the share of points they have won, as they had played between 34 and 40 games: by points alone Edmonton (58 in 39 games) would be
 # ahead of Carolina (57 in 36). Where that is the same, whoever comes first here.
