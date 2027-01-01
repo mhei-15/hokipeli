@@ -8,3 +8,8 @@ through rules 105 | BAD  goals through him | by chance: the limit of 2% is what 
 through rules 12 | BAD  goals through him | by chance: the limit of 2% is what he really lets through, 2.0% of 1243 goals before the rebounds of 1 Jan 2027 and 1.9% of 1217 after (420 games each). Above 3% in rules 105 it is real
 through rules 105 | BAD  the puck goes through him, or | by chance, with the line above: it sums up the same test
 through rules 12 | BAD  the puck goes through him, or | by chance, with the line above: it sums up the same test
+pair | BAD  no code: asked for one | by chance: two quick taps in the test, "Play a friend" and then "Join", and the second is sometimes not taken. In 1 run of 2 on main, 4 of 4 on a branch that does not touch it (1 Jan 2027)
+referee page | BAD  375x553 Tripping 0 Teuho-Markkola ["he comes late | by chance: the first card of a page waits for its referee to be made, 5 to 8 pictures where 4 are allowed, on the slow drawing here. On main in 2 runs of 2 (1 Jan 2027), each time at other sizes
+referee page | BAD  667x331 Tripping 0 Teuho-Markkola ["he comes late | by chance, as the line above
+referee page | BAD  844x390 Tripping 0 Teuho-Markkola ["he comes late | by chance, as the line above
+referee page | BAD  320x568 Tripping 0 Teuho-Markkola ["he comes late | by chance, as the line above
