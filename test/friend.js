@@ -35,8 +35,8 @@ function play(o, secs, during) {
 }
 const med = L => L.length ? L.slice().sort((a, b) => a - b)[L.length >> 1] : 0;
 const LINES = { good: { ms: 25, uneven: 15 }, mobile: { ms: 60, uneven: 90 }, bad: { ms: 160, uneven: 300 } };
-for (const [name, l] of Object.entries(LINES)) { if (ONLY && ONLY !== name) continue; const { W, A, both, same } = play(Object.assign({ seed: SEED }, l), SECS), [a, b] = A, T = { taps: a.taps + b.taps, right: a.right + b.right };
-  for (let g = 1, t = a.play; t < SECS * 0.9 && g < 5; g++) { const m = play(Object.assign({ seed: SEED + g * 50 }, l), SECS - t).A; t += m[0].play; for (const x of m) { T.taps += x.taps; T.right += x.right; } } // a game that was over before that: the passes of another one as well
+for (const [name, l] of Object.entries(LINES)) { if (ONLY && ONLY !== name) continue; const first = play(Object.assign({ seed: SEED }, l), SECS), { W, A, both } = first, [a, b] = A, T = { taps: a.taps + b.taps, right: a.right + b.right }; let same = first.same;
+  for (let g = 1, t = a.play; t < SECS * 0.9 && g < 5; g++) { const q = play(Object.assign({ seed: SEED + g * 50 }, l), SECS - t), m = q.A; if (!q.same) same = false; t += m[0].play; for (const x of m) { T.taps += x.taps; T.right += x.right; } } // a game that was over before that: the passes of another one as well
   const w = Math.max(a.wait, b.wait) / a.play * 100, lead = A.map(x => x.pair.pace.lead);
   ok(`${name}: the same match on both`, same && both > Math.min(SECS, a.play) && (a.play > SECS * 0.9 || a.M.state === 'over') && !a.ends && !b.ends, `(${both} looks, ${a.M.teams.map(T => T.score).join('-')}, breakaways ${a.solos || 0} and ${b.solos || 0}, shot ${a.fired || 0} and ${b.fired || 0})`); ok(`${name}: hardly ever waiting`, w < { good: 0.6, mobile: 2, bad: 10 }[name] * (SECS < 50 ? 2 : 1), w.toFixed(2) + '% of the time');
   ok(`${name}: flicks arrive, and both teams change their posture by themselves`, a.flicks > 0 && b.flicks > 0 && a.M.teams.every(T => T.post !== 1), `(${a.flicks} and ${b.flicks} flicks, postures ${a.M.teams.map(T => T.post.toFixed(2)).join(' and ')})`);
