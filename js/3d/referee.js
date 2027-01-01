@@ -7,19 +7,19 @@ const UPPER = 1.08, FORE = 1.12, THIGH = 1.52, SHIN = 1.42; // as in body.js
 
 // ---------- hands ----------
 // In a frame of their own, that of a left hand: x along the forearm towards the fingers, y out of its back, z to the thumb. Whatever is nearer to the elbow than CUFF is painted as the black cuff, as on the ice (gl.js, 5)
-const knuckles = [-0.115, -0.04, 0.037, 0.112], wrist = p => cone(p, [-0.42, 0, 0], [-0.06, 0, 0], 0.125, 0.098);
-const HANDS = {
-  fist(x, y, z) { const p = [x, y, z]; let d = smin(box(x - 0.03, y - 0.01, z, 0.13, 0.1, 0.15, 0.08), wrist(p), 0.07); for (const k of knuckles) d = smin(d, cone(p, [0.15, 0.055, k], [0.14, -0.085, k], 0.048, 0.046), 0.022); return smin(d, cone(p, [0.0, -0.08, 0.13], [0.15, -0.13, 0.02], 0.052, 0.045), 0.025); },
-  open(x, y, z) { const p = [x, y, z]; let d = smin(box(x - 0.06, y, z, 0.16, 0.055, 0.15, 0.05), wrist(p), 0.08); knuckles.forEach((k, i) => { d = smin(d, cone(p, [0.18, 0, k], [[0.39, 0.45, 0.47, 0.43][i], -0.01, k * 1.06], 0.043, 0.033), 0.018); }); return smin(d, cone(p, [0.0, -0.01, 0.12], [0.2, -0.03, 0.235], 0.055, 0.038), 0.04); },
+const knuckles = [-0.115, -0.04, 0.037, 0.112], wrist = p => cone(p, [-0.22, 0, 0], [-0.06, 0, 0], 0.098, 0.096);
+const FAR = 0.2, HANDS = { // so far out there are no fingers, which saves most of the work
+  fist(x, y, z) { const p = [x, y, z]; let d = smin(box(x - 0.03, y - 0.01, z, 0.13, 0.1, 0.15, 0.08), wrist(p), 0.07); if (d > FAR) return d; for (const k of knuckles) d = smin(d, cone(p, [0.15, 0.055, k], [0.14, -0.085, k], 0.048, 0.046), 0.022); return smin(d, cone(p, [0.0, -0.08, 0.13], [0.15, -0.13, 0.02], 0.052, 0.045), 0.025); },
+  open(x, y, z) { const p = [x, y, z]; let d = smin(box(x - 0.06, y, z, 0.16, 0.055, 0.15, 0.05), wrist(p), 0.08); if (d > 0.45) return d; knuckles.forEach((k, i) => { d = smin(d, cone(p, [0.18, 0, k], [[0.39, 0.45, 0.47, 0.43][i], -0.01, k * 1.06], 0.043, 0.033), 0.018); }); return smin(d, cone(p, [0.0, -0.01, 0.12], [0.2, -0.03, 0.235], 0.055, 0.038), 0.04); },
   // round a wrist that runs along z
-  clasp(x, y, z) { const p = [x, y, z]; let d = smin(box(x - 0.04, y - 0.06, z, 0.13, 0.055, 0.15, 0.05), wrist(p), 0.08); for (const k of knuckles) d = Math.min(d, smin(cone(p, [0.16, 0.04, k], [0.25, -0.08, k], 0.048, 0.045), cone(p, [0.25, -0.08, k], [0.14, -0.2, k], 0.045, 0.04), 0.02)); return smin(d, cone(p, [0.0, 0, 0.13], [0.09, -0.19, 0.17], 0.052, 0.042), 0.04); },
+  clasp(x, y, z) { const p = [x, y, z]; let d = smin(box(x - 0.04, y - 0.06, z, 0.13, 0.055, 0.15, 0.05), wrist(p), 0.08); if (d > 0.3) return d; for (const k of knuckles) d = Math.min(d, smin(cone(p, [0.16, 0.04, k], [0.25, -0.08, k], 0.048, 0.045), cone(p, [0.25, -0.08, k], [0.14, -0.2, k], 0.045, 0.04), 0.02)); return smin(d, cone(p, [0.0, 0, 0.13], [0.09, -0.19, 0.17], 0.052, 0.042), 0.04); },
 };
 function hand(f, sd, h) { // sd: 1 the left one, -1 the right one, its mirror image
   const F = (x, y, z) => f(x, y * sd, z), m = nets(F, [-0.5, -0.32, -0.24], [0.56, 0.32, 0.32], h), n = m.P.length, flat = (L, k) => { const a = new Float32Array(n * 3); L.forEach((p, i) => a.set(p, i * 3)); return a; }, pos = flat(m.P);
   const ao = m.P.map((p, i) => { let o = 0, k = 1; for (const s of [0.03, 0.07, 0.14]) { o += k * Math.max(0, s - F(...add(p, m.N[i], s))) / s; k *= 0.6; } return clamp(1 - o * 0.7, 0.2, 1); }), wgt = new Uint8Array(n * 4); for (let i = 0; i < n; i++) wgt[i * 4] = 255;
   return { pos, nor: flat(m.N), bind: pos, bone: new Uint8Array(n * 4), wgt, mat: new Uint8Array(n).fill(5), ao: new Float32Array(ao), idx: new Uint32Array(m.I), glass: new Uint32Array(0) };
 }
-let made = null; const hands = () => made || (made = Object.fromEntries(Object.entries(HANDS).map(([k, f]) => [k, [1, -1].map(sd => hand(f, sd, 0.026))])));
+const made = {}, hands = k => made[k] || (made[k] = [1, -1].map(sd => hand(HANDS[k], sd, 0.03))); // both of one kind, kept: if the phone takes the graphics away they only have to be handed over again
 
 // ---------- signals ----------
 // k: how far a stroke has got, 0 to 1: there, back again, and there once more within a second, then it stays
@@ -29,12 +29,12 @@ const ease = (a, b, t) => sm(0, 1, clamp((t - a) / (b - a), 0, 1)), twice = t =>
 const SIGNALS = {
   Tripping: t => { const k = twice(t); return { yaw: 0.7, lean: 0.95, low: 0.62, far: true, R: { leg: lerp(1.05, 0.13, k), as: 'open', out: [-0.6, -1, 0.4] }, L: { thigh: true, out: [-0.3, 1, 0.3] } }; },
   Hooking: t => { const k = twice(t); return { yaw: 0.5, lean: 0.08 - 0.12 * k, R: { at: mix([1.7, -0.22, -0.1], [0.8, -0.3, -0.72], k), to: [1, 0.25, 0.1], up: [0, 0.3, 1], out: [-1, -0.9, -0.5] }, L: { at: mix([1.95, 0.14, -0.05], [0.98, 0.14, -0.7], k), to: [1, -0.35, 0.1], up: [0, -0.3, 1], out: [-1, 0.9, -0.5] } }; },
-  Slashing: t => { const k = twice(t); return { yaw: 0.3, lean: 0.06, R: { at: mix([0.95, -0.62, 0.72], [1.04, 0.06, -0.14], k), to: mix([0.3, 0.35, 0.9], [0.2, 1, -0.06], k), up: mix([-0.9, 0, 0.4], [-0.1, 0.05, 1], k), as: 'open', out: [0, -1, -0.5] }, L: { at: [1.22, -0.42, -0.42], to: [0.5, -0.85, 0], up: [0, 0, 1], out: [-0.3, 1, -0.5] } }; },
-  Holding: t => { const k = twice(t); return { yaw: 0.25, lean: 0.02, L: { at: [1.02, 0.12, 0.3], to: [0.02, -0.12, 1], up: [-0.5, -1, 0], out: [-0.2, 0.5, -1] }, R: { at: mix([1.0, -0.95, -0.3], [1.1, -0.06, 0.02], k), to: [0.12, 1, 0.1], up: [0, -0.1, 1], as: k > 0.8 ? 'clasp' : 'open', out: [-0.1, -1, -0.7] } }; },
-  Interference: t => { const k = ease(0.02, 0.42, t); return { yaw: 0.25, lean: 0.02, R: { at: mix([0.9, -0.95, -0.55], [0.72, 0.5, 0.2], k), to: [-0.1, 0.8, 0.75], up: [-0.3, -0.75, 0.8], out: [0.1, -1, -1] }, L: { at: mix([0.9, 0.95, -0.55], [0.98, -0.5, 0.2], k), to: [-0.1, -0.8, 0.75], up: [-0.3, 0.75, 0.8], out: [0.1, 1, -1] } }; },
+  Slashing: t => { const k = twice(t); return { yaw: 0.3, lean: 0.06, R: { at: mix([1.05, -0.5, 0.7], [1.04, 0.06, -0.14], k), to: mix([0.3, 0.35, 0.9], [0.2, 1, -0.06], k), up: mix([-0.9, 0, 0.4], [-0.1, 0.05, 1], k), as: 'open', out: [0.1, -0.75, -1] }, L: { at: [1.22, -0.42, -0.42], to: [0.5, -0.85, 0], up: [0, 0, 1], out: [-0.3, 1, -0.5] } }; },
+  Holding: t => { const k = twice(t); return { yaw: 0.25, lean: 0.02, L: { at: [1.02, 0.12, 0.3], to: [0.02, -0.12, 1], up: [-0.5, -1, 0], out: [-0.2, 0.5, -1] }, R: { at: mix([1.1, -0.6, -0.4], [1.1, -0.06, 0.02], k), to: [0.12, 1, 0.1], up: [0, -0.1, 1], as: k > 0.8 ? 'clasp' : 'open', out: [-0.1, -0.8, -1] } }; },
+  Interference: t => { const k = ease(0.02, 0.42, t); return { yaw: 0.25, lean: 0.02, R: { at: mix([1.0, -0.42, -0.6], [0.72, 0.5, 0.2], k), to: [-0.1, 0.8, 0.75], up: [-0.3, -0.75, 0.8], out: [0.1, -0.7, -1] }, L: { at: mix([1.0, 0.42, -0.6], [1.08, -0.5, 0.2], k), to: [-0.1, -0.8, 0.75], up: [-0.3, 0.75, 0.8], out: [0.1, 0.7, -1] } }; },
   Roughing: t => { const k = twice(t); return { yaw: 0.85, lean: 0.03, tilt: 0.06 * k, R: { at: mix([0.55, -0.85, -0.1], [0.75, -2.9, 0.06], k), to: mix([0.5, -0.8, 0.3], [0.2, -1, 0], k), up: [1, 0, 0.2], out: [-0.5, -0.4, -1] }, L: { at: [0.35, 0.95, -1.3], to: [0.5, -0.1, -1], up: [1, 0, 0.4], out: [-1, 0.6, 0] } }; },
-  Charging: t => { const a = 0.9 + ease(-0.15, 0.98, t) * TURN * 2, r = 0.27, c = [1.0, 0, -0.3], at = (q, y) => [c[0] + Math.cos(q) * r, y, c[2] + Math.sin(q) * r]; return { yaw: 0.3, lean: 0.04, R: { at: at(a, 0.16), to: [0.1, 1, 0], up: [0.5, 0, 1], out: [0, -1, -0.15] }, L: { at: at(a + Math.PI, -0.16), to: [0.1, -1, 0], up: [0.5, 0, 1], out: [0, 1, -0.15] } }; },
-  Boarding: t => { const k = twice(t); return { yaw: 0.2, lean: 0.04, L: { at: [1.06, 0.4, -0.2], to: [0.2, -0.1, 1], up: [-0.7, -0.75, 0], as: 'open', out: [-0.1, 1, -1] }, R: { at: mix([1.05, -0.98, -0.2], [1.22, 0.06, -0.04], k), to: [-0.3, 1, 0.06], up: [0.2, 0, 1], out: [-0.1, -1, -0.3] } }; },
+  Charging: t => { const a = 0.9 + ease(-0.15, 0.98, t) * TURN * 2, r = 0.27, c = [1.0, 0, -0.3], at = (q, y) => [c[0] + Math.cos(q) * r, y, c[2] + Math.sin(q) * r]; return { yaw: 0.3, lean: 0.04, R: { at: at(a, 0.16), to: [0.1, 1, 0], up: [0.5, 0, 1], out: [0, -1, -0.45] }, L: { at: at(a + Math.PI, -0.16), to: [0.1, -1, 0], up: [0.5, 0, 1], out: [0, 1, -0.45] } }; },
+  Boarding: t => { const k = twice(t); return { yaw: 0.2, lean: 0.04, L: { at: [1.06, 0.4, -0.2], to: [0.2, -0.1, 1], up: [-0.7, -0.75, 0], as: 'open', out: [-0.1, 1, -1] }, R: { at: mix([1.15, -0.54, -0.25], [1.22, 0.06, -0.04], k), to: [-0.3, 1, 0.06], up: [0.2, 0, 1], out: [-0.1, -0.8, -0.9] } }; },
 };
 const bend = (a, b, l1, l2, o) => { let d = add(b, a, -1), l = hyp(...d); const most = l1 + l2 - 0.02; if (l > most) { d = d.map(v => v * most / l); l = most; b = add(a, d); } const m = (l * l + l1 * l1 - l2 * l2) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)), u = unit(d), n = unit(add(o, u, -dot(o, u))); return [add(add(a, u, m), n, h), b]; };
 // his joints as frames() in model.js wants them: he stands at the origin and looks along x
@@ -51,5 +51,5 @@ function pose(kind, t) {
   const { Q, arms, J } = stand(kind, t), man = root.Skater3D.skin(J, 0, 0, 1, new Float32Array(BONES * 16)); return { yaw: Q.yaw, far: !!Q.far, man, hands: [1, -1].map(sd => { const A = arms[sd], b = new Float32Array(BONES * 16); matrix(A.held, man, sd > 0 ? B.haL : B.haR, 0); matrix(A.held, b, 0); return { as: A.as, i: sd > 0 ? 0 : 1, sd, b }; }) };
 }
 // how long it moves. After that the picture stands still
-root.Referee3D = { pose, hands, SIGNALS, LASTS: 1 };
+root.Referee3D = { pose, hands, KINDS: Object.keys(HANDS), SIGNALS, LASTS: 1 };
 })(typeof window !== 'undefined' ? window : globalThis);
