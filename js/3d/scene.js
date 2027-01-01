@@ -75,8 +75,7 @@ class Scene {
   }
   portrait(M, p, e, cv) {
     const A = PORTRAIT, k = Math.min(3, Math.max(1, root.devicePixelRatio || 1)) * A.scale, w = Math.round(A.w * k), h = Math.round(A.h * k), b = new Float32Array(BONES * 16), c = Math.cos(A.tilt), z = (126 - A.y - A.h / 2) / A.foot, L = this.set(p) ? this.set(p).masks : this.masks;
-    const G = this.view.guard(p, M), n = Math.cos(p.face), o = Math.sin(p.face); let x = p.x; if (G.wild) { let l = 9; for (const [, q, r] of root.Hockey.parts(p, G)) for (const a of [q, r]) l = Math.min(l, (p.x + (a[0] * n - a[1] * o) * A.size) * e); x += e * Math.max(0, Math.min(A.shift, -A.wide - l)); }
-    skin(keeper(p, M, G, A.size, 1), x, p.y, A.size, b);
+    skin(keeper(p, M, this.view.guard(p, M), A.size, 1), p.x, p.y, A.size, b);
     const men = [{ mesh: this.pick(L, 2), lite: null, bones: b, look: this.look(p), tag: this.tag(p), logo: this.logo(p), high: HIGH, hand: p.a.left ? 0.4 : -0.4, turned: !p.a.left }];
     this.alone({ men, eye: [0, (89 - A.far * c) * e, z + A.far * Math.sin(A.tilt)], at: [0, 89 * e, z], up: [0, 0, 1], fov: 2 * Math.atan(A.h / A.foot / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: this.S.roof, sun: this.stage.sun.map((v, i) => i < 2 ? v * e : v) /* the light always from the same side, whichever net it is */ }, w, h, cv, o => {
       // a thin line round him in the colour of the net and the words, as white pads are lost on a white banner and a yellow sweater on a yellow one
@@ -107,8 +106,7 @@ class Scene {
 // gap: so many feet from one to the next, edge: more for the outer ones, back: how far behind each other the rows stand, tilt: how steeply it is looked at, at: how high the middle of the picture is, far: from how far away, ratio: wide to high
 const PHOTO = { gap: 3.3, edge: 1, back: 4.6, tilt: 0.3, at: 3.1, far: 60, ratio: 1.5 };
 // w, h: how much of the banner's net he may cover, in its units, 26 to a foot across, with the ice at 126 and its middle at 88; y: where that begins, scale: how large a unit is there on the screen
-// wide: somebody who lies there moves over towards the net by up to shift feet, if he would reach further than that to the left, over the word
-const PORTRAIT = { w: 456, h: 202, y: -46, foot: 26.5, scale: 92 / 176, size: 1.08, far: 70, tilt: 0.06, line: 1.6, wide: 5, shift: 0.9 };
+const PORTRAIT = { w: 324, h: 182, y: -26, foot: 26.5, scale: 92 / 176, size: 1.08, far: 70, tilt: 0.06, line: 1.6 };
 // The counter, and the governor: a phone slows down as it warms up, so when frames start to come late the picture gets a little less sharp, one step at a
 // time. It gets sharper again only after a good while, longer each time that went wrong
 const STEPS = [1, 0.86, 0.74, 0.63, 0.54];

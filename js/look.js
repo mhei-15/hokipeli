@@ -55,7 +55,7 @@ function long(name) {
 }
 // A list of clubs in their order: what stands in front of and as the name in line k. With a logo for any of them the places, the pictures and the names stand below each other, also beside one that has none; without any it is plain text.
 // clubs: anything HockeyLogos.of() knows them by
-function places(clubs) { const P = clubs.map(d => root.HockeyLogos ? root.HockeyLogos.html(d) : ''), any = P.some(Boolean), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); return { any, cell: (k, more = '') => { const n = esc(clubs[k].name); return any || more ? `<span class="place"><i>${k + 1}</i>${any ? `<span>${P[k]}</span>` : ''}<span>${n}${more}</span></span>` : `${k + 1} ${n}`; }, pic: k => any ? `<i>${P[k]}</i>` : '' }; }
+function places(clubs) { const P = clubs.map(d => root.HockeyLogos ? root.HockeyLogos.html(d) : ''), any = P.some(Boolean), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); return { any, cell: (k, more = null) => { const n = esc(clubs[k].name); return any || more !== null ? `<span class="place"><i>${k + 1}</i>${any ? `<span>${P[k]}</span>` : ''}<span>${n}${more || ''}</span></span>` : `${k + 1} ${n}`; }, pic: k => any ? `<i>${P[k]}</i>` : '' }; }
 
 root.HockeyLook = { flag, wear, sweater, fresh, places, BADGES, grade, badge, slide, at, apart, help, long };
 })(window);

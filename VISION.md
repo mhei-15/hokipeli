@@ -159,5 +159,5 @@ What believable means:
 As of 31 Dec 2026, from what the owner has reported while playing. Take a line out once no new report of it has come for some days after the fix.
 
 - One-timers: the shooter twists as nobody can, and the puck leaves without touching his stick. (Rebuilt on 30 Dec 2026, to be watched for some days.)
-- Goalies follow the puck perfectly, even with players screening them or when it moves fast. (Passes: rebuilt on 1 Jan 2027, to be watched for some days. Shots through a screen come next.)
+- Goalies follow the puck perfectly, even with players screening them or when it moves fast.
 - Every now and then the puck goes straight through a goalie. (Rebuilt on 31 Dec 2026, to be watched for some days.)

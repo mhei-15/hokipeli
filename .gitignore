@@ -4,3 +4,4 @@ __pycache__/
 # pictures written by the page tests
 test/*.png
 test/*.jpg
+test/*.mp4

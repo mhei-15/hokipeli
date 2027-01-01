@@ -163,7 +163,7 @@ let clip = null, clips = [], review = null; const cut = () => { tape.length = ta
 // Now and then it is from behind the net, for goals where that shows more than the side (HockeySide.rear), never twice running. struck: where the last shot came from
 let struck = null, rear = false; function shoots(e) { shotN = n; const pk = M.puck, was = tape.filter(q => q.n <= n - 40).pop(), x = Turn.is(M) ? -pk.x : pk.x; struck = { n, x: Math.abs(pk.x), y: pk.y, over: was ? Math.abs(x - was.m.puck.x) : 0, one: !!e.one, solo: !M.solo ? 0 : M.solo.p.team === M.user ? 1 : M.solo.me ? 0 : -1 /* a friend's he has seen from above, like any other goal */ }; }
 // how good a save was: from close in, off a one-timer or alone with him, at full stretch
-function worth(e) { const c = v => Math.max(0, Math.min(1, v)); return c((32 - e.d) / 20) + (e.one ? 0.5 : 0) + (e.solo ? 0.9 : 0) + c((Math.abs(e.off) - 1) / 1.4) * 0.8 + (e.z > 2.4 ? 0.2 : 0) + ({ glove: 0.3, pad: 0.15, blocker: 0.1 }[e.how] || 0) + (e.wild ? 0.6 : 0) /* he has thrown himself across for it */; }
+function worth(e) { const c = v => Math.max(0, Math.min(1, v)); return c((32 - e.d) / 20) + (e.one ? 0.5 : 0) + (e.solo ? 0.9 : 0) + c((Math.abs(e.off) - 1) / 1.4) * 0.8 + (e.z > 2.4 ? 0.2 : 0) + ({ glove: 0.3, pad: 0.15, blocker: 0.1 }[e.how] || 0); }
 const GEM = 1.45, GEMS = 3; let gem = null, gems = [0, -99], gemT = 0; // the best save since the last whistle; how many have been shown this game, and when
 const early = (shot, key) => { const from = Math.min(shot - 230, key - 300); return tape.filter(x => x.n <= from).pop() || tape[0]; };
 const keep = (G, shot, key) => { const t = early(shot, key); return t ? Object.assign(G, { n: t.n, m: t.m, taps: taps.filter(x => x.n >= t.n), shot, key }) : null; };
