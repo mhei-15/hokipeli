@@ -1,7 +1,7 @@
 # What is different in careers begun since round 122 (S.rated 2), where the three one can sign of an NHL club are its three best by three seasons, and no longer
 # those who stand first in nhl.txt. Who they are follows from the ratings (nhl.py). Each of the three needs somebody of his kind who fills in when he has left, a goalie for
 # a goalie, so 13 clubs get one more man here, and one who has nobody to fill in for any more falls out. nhl.txt and seasons.txt stay as they are: careers that had begun go by them.
-# The new ones are the club's other goalie, or the forward with the most ice time who was not there yet and plays regularly. Read on 1 Jan 2027 from api-web.nhle.com (club statistics and rosters).
+# The new ones are the club's other goalie, or a forward who was not there yet and plays regularly: the one with the most ice time, but in Chicago Donato, who scores more than Cole Smith. Read on 1 Jan 2027 from api-web.nhle.com (club statistics and rosters).
 # - number, last name: falls out
 # + number, first name, last name, position, hand: comes in
 # place, number, last name: has that place from now on. Hedman keeps one of the pairs, as he is better than Cernak by three seasons. Huberdeau is one of the three best now, so he has to play,
