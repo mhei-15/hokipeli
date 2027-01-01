@@ -272,7 +272,7 @@ function strip() {
 }
 // t: the words, or a penalty: then it is a card, with the referee who makes the signal of the foul (Scene.signal()). Without 3D he is missing. spoken: what it says just now, to be said again after a replay
 let spoken = '', card = null; const refs = document.createElement('canvas');
-function call(t, s) {
+function call(t = '', s) {
   const b = $('call').firstElementChild; $('call').classList.remove('low', 'mid'); $('call').classList.toggle('calls', !!t.kind); if (t.kind) $('call').classList.remove('away'); /* red, also on a breakaway */ spoken = t; card = null; b.style.fontSize = ''; b.className = '';
   if (t.kind) { const S = view.scene, w = el('span'); w.append(el('strong', t.kind), el('small', t.who)); b.className = 'foul ' + t.kind.toLowerCase(); refs.width = refs.height = 0; if (S && S.ready && window.Referee3D) { const i = el('i'); i.append(refs); b.replaceChildren(i, w); card = { ...t, t: 0, seen: -1 }; } else { b.classList.add('bare'); b.replaceChildren(w); } fit(b, 16); } else b.textContent = t;
   $('call').classList.add('on'); callT = s || 1.3; later = '';
