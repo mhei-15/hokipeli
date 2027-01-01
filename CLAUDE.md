@@ -64,7 +64,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/climb-ui.js` | `HockeyClimber`: the screens of the career, the clock of those who wait, saving |
 | `js/goods.js` | `HockeyGoods`: the pictures of the career's shop, six steps of each kind, drawn as SVG: `picture(kind, step, kit)` |
 | `js/quick.js` | `HockeyQuick`: the clubs of a quick game, all of the Liiga and the NHL, equally strong on average. Runs in Node |
-| `js/front.js` | `HockeyFront`: the front page with the lamp of ReelSeason, the page of the quick game, and the clubs to pick from |
+| `js/front.js` | `HockeyFront`: the front page with the light of ReelSeason, the page of the quick game, and the clubs to pick from |
 | `js/reel.js` | `HockeyReel`: ReelSeason without its page: reading the answers of liiga.fi, which game waits, the table, the match that begins after two periods. Runs in Node |
 | `js/reel-ui.js` | `HockeyReelSeason`: its page, asking liiga.fi |
 | `js/taken.js` | `HockeyTaken`: a real game that is taken over, for ReelSeason and last night: its match, and keeping one that was begun |
