@@ -793,12 +793,12 @@ class Match {
   throws(g, blind) {
     const pk = this.puck, S = pk.shot, d = g.T.dir, P = pk.pass, o = P && P.to && P.to.team !== g.team && P.to.one, c = pk.c; let x = pk.x, y = pk.y, eta = 0; if (blind || this.lies(g) || guarding(g, this.t).ex > LATE.BUSY || g.away || this.solo || pk.y * d > -25) return;
     if (S) { if (S.by.team === g.team || S.solo || S.done || Math.abs(pk.x + pk.vx * (-89 * d - pk.y) / (pk.vy || 1e-6)) > 3.3 || Math.abs(this.comes(g)[0]) < LATE.PAST) return; } /* only after one that is on its way in, and past him */ else if (o) { x = o.cx; y = o.cy; eta = o.eta; } else if (c && c.team !== g.team && c.wind > 0 && !c.fling) eta = c.wind; else return;
-    const ux = -x, uy = -89 * d - y, l = hyp(ux, uy) || 1, far = hyp(x - g.x, y - g.y); if (far > LATE.NEAR || far < 5 || g.post || Math.abs(uy) < l * LATE.FRONT) return; /* against somebody beside the net he holds his post */ eta += far / 125; if (eta > LATE.SOON) return;
+    const ux = -x, uy = -89 * d - y, l = hyp(ux, uy) || 1, far = hyp(x - g.x, y - g.y); if (far > LATE.NEAR || far < 5 || g.post || g.y * d < LATE.LINE / 2 - 89 || Math.abs(uy) < l * LATE.FRONT) return; /* against somebody beside the net he holds his post, and on his way home from behind it he just hurries */ eta += far / 125; if (eta > LATE.SOON) return;
     const off = ((x - g.x) * uy - (y - g.y) * ux) / l, gap = Math.abs(off), nx = uy / l * sgn(off), ny = -ux / l * sgn(off), go = g.vx * nx + g.vy * ny; /* how fast he is on his way there already */ if (gap - Math.max(0, go) * eta * LATE.MAKE < LATE.GAP) return;
     const a = atan2(y - g.y, x - g.x), sd = nx * -sin(a) + ny * cos(a) < 0 ? -1 : 1 /* he may still look at whoever had it, and turns to the shooter as he goes */, k = go < LATE.WRONG || eta < LATE.ARM ? 'reach' : this.rand() < (gap > 3.4 ? 0.65 : 0.35) ? 'dive' : 'stack', v = k === 'reach' ? 5 : Math.max(go, LATE.SHOVE * g.a.speed);
     // he lies across the way of the shot, but never through his net: near it he lies more along the goal line, and slides that way
     const up = d > 0 ? Math.PI / 2 : -Math.PI / 2, far2 = Math.max(0.1, Math.min(1, (89 + g.y * d - LATE.LINE) / LATE.LONG)), b = up + clamp(angDiff(a, up), -far2, far2), lx = -sin(b) * sd, ly = cos(b) * sd;
-    if (k !== 'reach' || go > 0) { g.vx = lx * v; g.vy = ly * v; } g.slide = g.down = 0; g.sv = { k, wild: true, sd, off: sd * gap, z: 0, t0: this.t, hit: 0, a: b, out: k === 'reach' ? 0.14 : LATE.FLY, keep: LATE.LIE }; this.emit('dive', { g, how: k });
+    const on = k !== 'reach' || go > 0 ? v : g.vx * lx + g.vy * ly; g.vx = lx * on; g.vy = ly * on; /* never back into his net */ g.slide = g.down = 0; g.sv = { k, wild: true, sd, off: sd * gap, z: 0, t0: this.t, hit: 0, a: b, out: k === 'reach' ? 0.14 : LATE.FLY, keep: LATE.LIE }; this.emit('dive', { g, how: k });
   }
   lies(g) { const v = g.sv; return !!v && !!v.wild && this.t - v.t0 < (v.held ? 3.2 : v.keep) + 0.35; }
 
@@ -861,7 +861,7 @@ class Match {
       const behind = g.y * d < -88; if (!behind) g.wrap = 0; else if (!g.wrap) g.wrap = sgn(g.vx || g.x || 1); // from behind the net he picks one way round and sticks to it
       g.tx = home ? clamp(g.x, -2, 2) : behind ? g.wrap * 6 : 0; g.ty = -85.3 * d; const [rx, ry] = this.route(g), dx = rx - g.x, dy = ry - g.y, l = hyp(dx, dy) || 1, sp = home ? Math.min(7, l * 3) : T.queue ? 16 : lerp(17, 7, clamp((near - 14) / 24, 0, 1)); wx = dx / l * sp; wy = dy / l * sp; if (!home) face = atan2(dy, dx);
     }
-    const ac = 50 * dt; g.vx += clamp(wx - g.vx, -ac, ac); g.vy += clamp(wy - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4; g.face += clamp(angDiff(face, g.face), -6 * dt, 6 * dt);
+    const ac = 50 * dt; g.vx += clamp(wx - g.vx, -ac, ac); g.vy += clamp(wy - g.vy, -ac, ac); g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4; if (!this.lies(g)) g.face += clamp(angDiff(face, g.face), -6 * dt, 6 * dt);
     const b = board(g.x, g.y); if (b.d < 1.6) { g.x += b.nx * (1.6 - b.d); g.y += b.ny * (1.6 - b.d); } this.netPush(g);
   }
 
