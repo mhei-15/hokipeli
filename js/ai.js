@@ -158,7 +158,6 @@ const AI = {
     for (const p of T.sk) { p.thru = p.hunt = p.mark = false; p.lid = null; if (p.slip && M.t >= p.slip.till) p.slip = null; if (!pk.shot) p.jump = false; /* while a shot is on its way whoever was coming at the shooter is still that: shotPath() asks when the puck gets to him */ p.look = [pk.x, pk.y]; }
     if (T.set && !(T.has && py > 25.3 && T.entryT > EVEN.FROM)) Plays.over(T.ctx, 'lost'); if (!T.has) T.walk = null;
     if (T.sent) this.follow(T.ctx); else if (T.has) this.attack(T.ctx, lead); else this.defend(T.ctx, lead); if (pk.pass && pk.pass.firm && pk.pass.by.team !== T.id || pk.c && pk.c.team !== T.id && pk.c.wind > 0 && pk.c.fling && pk.c.fling.out) this.retreat(T.ctx);
-    { const g = M.teams[1 - T.id].g, c = T.chaser; if (!pk.c && !pk.shot && c && !c.fell && M.lies(g) && g.sv.hit) { c.jump = true; c.react = 0; } } // their goalie lies there and the puck is loose: whoever is first to it goes for it as fast as their defenceman does (JUMP)
     this.ready(T.ctx, lead); this.prowl(T.ctx); this.bodies(T.ctx); this.apart(T.ctx); T.ctx.was = T.ctx.also = T.ctx.book = null; // a man left in here would drag the whole match he belongs to into a copy (freeze() in notes.js)
   },
 
