@@ -65,6 +65,21 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 - Small choices inside an item are made, not asked, the way `VISION.md` points. The report lists those a player would notice.
 - Where `VISION.md` and a decision in `CLAUDE.md` contradict each other, the decision holds and the contradiction goes into the report as a question.
 
+## Changes to the play: what round 113 taught
+
+Round 113 made the goalie as good as blind, passed every test and three reviews, and had to be taken out the same day (`docs/history.md`, round 113). Everything measured was what the round was for; nothing was what people do. So for every change to how a match plays, besides all else:
+
+1. **What must not happen** is written down before building, in the plan: three or more ways in which it could spoil a game for the person, each with how it would show. They are tested like the "done when". (Nobody had written: "he must not be late to an ordinary pass.")
+2. **A number is reached by the cause the item names.** If it only comes by making somebody worse at everything, or by turning what the number counts, stop: that is a finding, not a success. A test whose definition changed after it had failed is named as that to the reviewer and in the report. (The net had to be open after one seam pass in three, so weaker goalies saw every pass late.)
+3. **The same number everywhere, not only where it is aimed for:** each league, each level, every zone with the blue line, five on five, 5 on 4 and 5 on 3 practice. Whatever moves by more than a fifth without being the aim is looked into before anything else is tuned.
+4. **Luck is taken away before a goalie is judged.** What counts is how many of the shots that get to him go in, with nobody blocking them. Blocks, misses and posts come on top: a goalie who lets in everything that is not blocked is a sure goal, however few go in. The same for any other duel: who wins it when nothing helps.
+5. **The plays people really make are a list that only grows:** `test/follow.js`, in `check.js`. Every report from play about a match adds its moment there, and it is run before tuning begins, not at the end.
+6. **New motions are watched as film** (`test/clip.js`), at full speed and as the person sees them, also those where nothing comes of it, and how often a minute they come is counted, in practice too. Single pictures do not show whether a motion is right.
+7. **One cause at a time.** What can be released by itself is, so that it can be taken out by itself. (Five changes went in together, and four good ones had to go with the bad one.)
+8. **One reviewer does not get the "done when".** He gets the game before and after and one task: play it like somebody who wants to win, and say what is worse or too easy now.
+9. **The report says what got worse and how often something is seen**, not only what was aimed for. (It said "about one desperate save a game", and not that he threw himself three times a game and five times a minute in practice.)
+10. **What looks odd in a test's own words is followed up** before going on, also if the test says ok. (A test of that round printed that he sees a pass after half a second.)
+
 ## Releasing
 
 - Merge the latest `main` into the round's branch, run the tests on the result, then merge the branch into `main` as one merge, so that it can be taken out again without the others.
