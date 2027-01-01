@@ -11,20 +11,19 @@ const smooth = q => q * q * (3 - 2 * q), rot = (a, x, y) => { const c = Math.cos
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
 
 // How a goalie waits, which only the 3D view shows: tall and at ease while the puck is far away, lower as it comes near, his weight now on one skate and now on the other, his eyes on
-// the puck, and his head round whoever stands in the way of them. Once a shot is being drawn he is still. All on damped springs by the clock of the match, so it is the same at any
-// rate of frames and stands still in a pause. Kept here and not in the match. tall, deep, peek and set go from 0 to 1 (peek and w to either side), look, nod in radians.
+// the puck, and his head turning this way and that when he has lost it (p.lost: how he leans out to look for it is in the match, peer() in engine.js). Once a shot is being drawn he is still. All on damped springs by the clock of the match, so it is the same at any
+// rate of frames and stands still in a pause. Kept here and not in the match. tall, deep and set go from 0 to 1 (w to either side), look, nod in radians.
 // sad, from 0 to 1, is the goal he has just let in: every view shows that
-const WAIT = new WeakMap(), spring = (o, k, to, w, dt) => { const s = o[k], e = s[0] - to, a = (s[1] + w * e) * dt, f = Math.exp(-w * dt); s[0] = to + (e + a) * f; s[1] = (s[1] - w * a) * f; };
+const SEEK = 0.15, WAIT = new WeakMap(), spring = (o, k, to, w, dt) => { const s = o[k], e = s[0] - to, a = (s[1] + w * e) * dt, f = Math.exp(-w * dt); s[0] = to + (e + a) * f; s[1] = (s[1] - w * a) * f; };
 const ready = (p, M) => {
   let o = WAIT.get(p); const dt = o ? M.t - o.at : 0, jump = !o || dt < 0 || dt > 0.3; if (!jump && dt === 0) return o.out;
-  if (jump) { const s = o || {}; WAIT.set(p, o = { ph: (p.a.num || 1) * 1.7, side: 0, since: 0, until: 0 }); for (const k of ['tall', 'deep', 'w', 'look', 'nod', 'peek', 'set', 'go', 'sad']) o[k] = [s[k] ? s[k][0] : 0, 0]; }
+  if (jump) { const s = o || {}; WAIT.set(p, o = { ph: (p.a.num || 1) * 1.7 }); for (const k of ['tall', 'deep', 'w', 'look', 'nod', 'set', 'go', 'sad']) o[k] = [s[k] ? s[k][0] : 0, 0]; }
   const pk = M.puck, c = Math.cos(p.face), n = Math.sin(p.face), dx = pk.x - p.x, dy = pk.y - p.y, d = hyp(dx, dy), on = M.state === 'play' || M.state === 'faceoff', by = pk.c && pk.c.pos !== 'G' ? pk.c : null, ours = pk.c && pk.c.team === p.team, vl = p.vy * c - p.vx * n, vf = p.vx * c + p.vy * n;
   const tall = !on ? 1 : clamp(smooth(clamp((d - 34) / 34, 0, 1)) + (ours ? 0.35 : 0), 0, 1), deep = on && !ours ? 1 - smooth(clamp((d - 10) / 18, 0, 1)) : 0, set = on && (pk.shot && pk.shot.by.team !== p.team || by && !ours && by.wind > 0 || pk.pass && pk.pass.to && pk.pass.to.one && pk.pass.to.team !== p.team) ? 1 : 0, sad = p.sad !== undefined && (M.state === 'dead' || M.state === 'over') && M.why === 'goal' && M.t - p.sad < 6 && !p.T.out ? 1 : 0;
-  // somebody between him and the puck: he looks round whoever is most in the way, on the side where he sees it sooner, and stays there for a moment
-  let hid = 0, near = 1.3; if (on && !ours && d > 9 && d < 62) for (const T of M.teams) for (const q of T.sk) { if (q === pk.c || q.fell) continue; const a = ((q.x - p.x) * dx + (q.y - p.y) * dy) / d, b = ((q.y - p.y) * dx - (q.x - p.x) * dy) / d; if (a > 3 && a < d - 3 && a < 32 && Math.abs(b) < near) { near = Math.abs(b); hid = b > 0 ? -1 : 1; } }
-  if (hid && hid !== o.side && (!o.side || M.t > o.since + 0.8)) { o.side = hid; o.since = M.t; } if (hid) o.until = M.t + 0.35; else if (M.t > o.until) o.side = 0;
+  // he has lost the puck behind somebody: his head goes this way and that, where he last saw it
+  const seek = on && !ours && p.lost > SEEK ? Math.sin((p.lost - SEEK) * 9) * 0.55 : 0;
   o.ph += jump ? 0 : dt * (on ? 3.4 : 1.5); const rock = Math.sin(o.ph) * 0.62 + Math.sin(o.ph * 0.618 + 1) * 0.38, w = clamp(rock * (on ? lerp(0.75, 0.4, tall) : 0.5) * (1 - o.set[0]) + clamp((pk.vy * c - pk.vx * n) / 30, -1, 1) * (on ? 0.45 : 0) + clamp(vl / 9, -1, 1) * 0.5, -1, 1);
-  const to = { tall, deep, set, sad, w, look: clamp(angDiff(Math.atan2(dy, dx), p.face), -1.1, 1.1), nod: clamp(Math.atan2(4.6 - pk.z, Math.max(4, d)), 0.04, 0.62), peek: o.side, go: clamp((vf - 5) / 8, 0, 1) }, rate = { tall: 3.4, deep: 5, set: 16, sad: 6, w: 7, look: 15, nod: 9, peek: 8, go: 7 };
+  const to = { tall, deep, set, sad, w, look: clamp(angDiff(Math.atan2(dy, dx), p.face) + seek, -1.1, 1.1), nod: clamp(Math.atan2(4.6 - pk.z, Math.max(4, d)), 0.04, 0.62), go: clamp((vf - 5) / 8, 0, 1) }, rate = { tall: 3.4, deep: 5, set: 16, sad: 6, w: 7, look: 15, nod: 9, go: 7 };
   for (const k in to) if (jump) o[k] = [to[k], 0]; else spring(o, k, to[k], rate[k], dt); o.at = M.t; o.out = { breath: Math.sin(o.ph * 0.71 + 2) }; for (const k in to) o.out[k] = o[k][0]; o.out.calm = 1 - clamp(o.set[0] * 1.15, 0, 1); /* set for a shot he stands as parts() in engine.js has him, or it would go in through him */ return o.out;
 };
 
@@ -335,7 +334,7 @@ class View {
     const h = half(s).concat(half(s.reverse())); if (h.length < 3) return; g.moveTo(h[0][0], h[0][1]); for (let i = 1; i < h.length; i++) g.lineTo(h[i][0], h[i][1]); g.closePath();
   }
   goalie(p, M) {
-    const g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad, wild } = this.guard(p, M), Z = wild && (root.Hockey.parts(p, { v, ex, k, dn, sh, kick, lean, wild }), root.Hockey.sprawl(wild)) /* he has thrown himself across, and is laid over as a whole */, go = (a, b) => a.forEach((q, i) => { a[i] = lerp(q, b[i], Z.e); }), [u0, u1] = rot(-p.face, ...this.tilt(p.x, p.y).map(q => q / S)), P = (x, y, z) => { if (Z) [x, y, z] = Z.lay([x, y, z]); return [x + u0 * z, y + u1 * z]; }, EDGE = 'rgba(14,20,30,.6)', one = K.white ? K.trim : K.body, two = K.white ? K.two || K.dark : K.trim;
+    const g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad, wild, peek, rise } = this.guard(p, M), Z = wild && (root.Hockey.parts(p, { v, ex, k, dn, sh, kick, lean, wild }), root.Hockey.sprawl(wild)) /* he has thrown himself across, and is laid over as a whole */, go = (a, b) => a.forEach((q, i) => { a[i] = lerp(q, b[i], Z.e); }), [u0, u1] = rot(-p.face, ...this.tilt(p.x, p.y).map(q => q / S)), P = (x, y, z) => { if (Z) [x, y, z] = Z.lay([x, y, z]); return [x + u0 * z, y + u1 * z]; }, EDGE = 'rgba(14,20,30,.6)', one = K.white ? K.trim : K.body, two = K.white ? K.two || K.dark : K.trim;
     const quad = (L, c) => { g.beginPath(); for (const q of L) g.lineTo(...q); g.closePath(); g.fillStyle = c; g.fill(); };
     this.flat = g.getTransform(); g.save(); g.translate(p.x, p.y); g.rotate(p.face); g.scale(S, S); g.lineJoin = g.lineCap = 'round';
     // Leg pads, 38 by 11 inches: standing, the faces look at the shooter and lean back; down in the butterfly they lie along the ice from the knees
@@ -354,9 +353,9 @@ class View {
     }
     // chest, arms and mask are drawn the way the skaters are; W turns his own x and y into the rink's
     const base = this.flat, B3 = new root.HockeyBody.Painter(this.lens(p.x, p.y, ...this.tilt(p.x, p.y)), p), W = (x, y, z) => { if (Z) [x, y, z] = Z.lay([x, y, z]); return [...rot(p.face, x, y), z]; }, solid = fn => { g.save(); g.setTransform(base); fn(); g.restore(); }, pk = M.puck, look = p.face + clamp(angDiff(Math.atan2(pk.y - p.y, pk.x - p.x), p.face), -1, 1) * (1 - sad);
-    const hold = 1.75 - dn * 0.5, hp = [-0.6 + dn * 0.18, lean * 0.3, lerp(2.3, 1.35, dn)], bow = lerp(0.8, lerp(0.42, 0.8, sad), dn); if (Z) go(hp, Z.hip); const body = Z ? B3.laid(W(...hp), p.face, lerp(bow, Z.tilt, Z.e), look, Z.turn) : B3.trunk(W(...hp), p.face, bow, lean * 0.3, look, lerp(0.18, 0.7, sad)), arm = (h, sd) => { const o = rot(p.face, -0.4, sd); solid(() => B3.sleeve(body.sho(sd), h, [o[0], o[1], -0.7])); };
+    const hold = 1.75 - dn * 0.5, hp = [-0.6 + dn * 0.18, lean * 0.3, lerp(2.3, 1.35, dn) + rise], bow = lerp(0.8, lerp(0.42, 0.8, sad), dn) - rise * 0.6; if (Z) go(hp, Z.hip); const body = Z ? B3.laid(W(...hp), p.face, lerp(bow, Z.tilt, Z.e), look, Z.turn) : B3.trunk(W(...hp), p.face, bow, lean * 0.3 + peek * 0.45, look, lerp(0.18, 0.7, sad)), arm = (h, sd) => { const o = rot(p.face, -0.4, sd); solid(() => B3.sleeve(body.sho(sd), h, [o[0], o[1], -0.7])); };
     // hands: x, y and height. They go where the puck is going, as high as it is
-    const bh = [0.86, -hs * (1.2 + dn * 0.22) + lean * 0.4, hold + 0.7], ch = [0.7 + dn * 0.1, hs * (1.28 + dn * 0.32) + lean * 0.4, hold + 1.1], vz = v && v.z !== undefined ? clamp(v.z, 1, 4.2) : 3;
+    const bh = [0.86, -hs * (1.2 + dn * 0.22) + lean * 0.4 + peek * 0.3, hold + 0.7 + rise * 0.5], ch = [0.7 + dn * 0.1, hs * (1.28 + dn * 0.32) + lean * 0.4 + peek * 0.3, hold + 1.1 + rise * 0.5], vz = v && v.z !== undefined ? clamp(v.z, 1, 4.2) : 3;
     if (k === 'glove') { ch[0] = lerp(ch[0], 0.85, ex); ch[1] = lerp(ch[1], hs * Math.max(1.5, reach), ex); ch[2] = lerp(ch[2], vz, ex); } if (k === 'blocker') { bh[0] = lerp(bh[0], 0.95, ex); bh[1] = lerp(bh[1], -hs * Math.max(1.45, reach), ex); bh[2] = lerp(bh[2], vz, ex); }
     if (k === 'chest' || k === 'cover') { const f = k === 'cover' ? 1.35 : 0.72; ch[0] = lerp(ch[0], f, ex); ch[1] = lerp(ch[1], hs * 0.25, ex); ch[2] = lerp(ch[2], k === 'cover' ? 0.4 : 2.6, ex); bh[1] = lerp(bh[1], -hs * 0.85, ex); } if (Z) { go(bh, Z.hand(-hs)); go(ch, Z.hand(hs)); }
     // the big stick: shaft up behind the blocker, wide paddle, blade flat on the ice in front of the five-hole
