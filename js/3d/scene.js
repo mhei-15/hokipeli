@@ -14,10 +14,10 @@ const model = (h, K) => { const k = h + ' ' + K; if (!MADE.has(k)) MADE.set(k, h
 // lost: they are gone, and until back() everything drawn goes nowhere. After that a new Scene has to be made on the same canvas
 function watch(cv, lost, back) { cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost(); }); cv.addEventListener('webglcontextrestored', back); }
 class Scene {
-  constructor(cv, view) { this.cv = cv; this.view = view; this.stage = new Stage(cv); this.arena = this.usual = root.Arena3D(this.stage); this.places = []; this.hall = new root.Hall3D(this.stage); this.meshes = []; this.masks = []; this.tags = new Map(); this.logos = new Map(); this.looks = new Map(); this.bones = new Map(); this.cloth = new root.Cloth3D.Cloth(); this.ribbons = new root.North3D.Ribbons(); this.S = {}; this.bench = new root.Bench3D.Bench(this); this.worn = new Map(); this.sets = [null, null]; this.ready = this.whole = false; this.low = null; }
+  constructor(cv, view) { this.cv = cv; this.view = view; this.stage = new Stage(cv); this.arena = this.usual = root.Arena3D(this.stage); this.places = []; this.hall = new root.Hall3D(this.stage); this.meshes = []; this.masks = []; this.tags = new Map(); this.logos = new Map(); this.looks = new Map(); this.bones = new Map(); this.cloth = new root.Cloth3D.Cloth(); this.ribbons = new root.North3D.Ribbons(); this.S = {}; this.bench = new root.Bench3D.Bench(this); this.worn = new Map(); this.palms = new Map(); this.sets = [null, null]; this.ready = this.whole = false; this.low = null; }
   // The models take a few seconds to make, nearly all of it for the fine ones. So the rough ones come first, one a step: with those of FIRST there is a picture
   // (ready), and the finer ones can follow when nobody minds (whole). Until then pick() takes the next rougher one
-  *make() { const L = [...FINE.map(f => f[0]), ROUGH], n = L.length - FIRST; this.left = L.length * 2; for (let j = L.length - 1; j >= 0; j--) { for (const K of [false, true]) { (K ? this.masks : this.meshes)[j] = this.stage.mesh(model(L[j], K)); this.left--; yield Math.min(1, (L.length - 1 - j + (K ? 1 : 0.5)) / n); } this.kit(); if (j === FIRST) { this.ready = true; yield 1; this.suit(); this.low = [false, true].map(K => this.stage.mesh(model(BENCH, K))); this.kit(); yield 1; } } this.whole = true; }
+  *make() { const L = [...FINE.map(f => f[0]), ROUGH], n = L.length - FIRST; this.left = L.length * 2; for (let j = L.length - 1; j >= 0; j--) { for (const K of [false, true]) { (K ? this.masks : this.meshes)[j] = this.stage.mesh(model(L[j], K)); this.left--; yield Math.min(1, (L.length - 1 - j + (K ? 1 : 0.5)) / n); } this.kit(); if (j === FIRST) { this.ready = true; yield 1; this.suit(); this.low = [false, true].map(K => this.stage.mesh(model(BENCH, K))); this.kit(); yield 1; if (root.Referee3D) for (const k of root.Referee3D.KINDS) { this.palm(k); yield 1; } } } this.whole = true; }
   // What the two teams wear in a game of the career (gear.js): models of their own, one for each there is of the usual ones. sets: by team, null for the usual gear
   kit(home) {
     if (home) { const g = home.place && home.place.gear, of = q => !Gear || Gear.plain(q) ? null : this.worn.get(q.join()) || { gear: q, men: [], masks: [] }; this.sets = g ? g.map(of) : [null, null]; if (this.sets[1] && this.sets[0] && this.sets[1].gear.join() === this.sets[0].gear.join()) this.sets[1] = this.sets[0]; const old = this.worn; this.worn = new Map(this.sets.filter(Boolean).map(s => [s.gear.join(), s])); for (const [k, s] of old) if (!this.worn.has(k)) for (const m of [...s.men, ...s.masks, ...(s.low || [])]) if (m) this.stage.drop(m); }
@@ -67,6 +67,7 @@ class Scene {
     { let joy = 0; for (let i = 0; i < 2; i++) if (view.lamp[i] > 0) joy = view.crest && M.teams[i ? 0 : 1].def.name === view.crest.name ? 0.9 : 0.1; this.hall.tick(dt, joy, view.gov ? view.gov.sharp : 1); this.hall.board(M, view.crest); S.cube = !!o.cube; S.low = !!o.low; S.front = !!o.front; S.show = o.show; }
     const N = [0, 1].find(i => view.bulge[i] > 0.01), net = N === undefined ? [0, 0, 0] : [view.dent[N][0], view.dent[N][1] * UP, (N ? 1 : -1) * Math.sin(view.bulge[N] * 9) * view.bulge[N] * 1.1];
     Object.assign(S, { men, light: this.ribbons.out, puck: pk.hidden ? [0, 999] : [pk.x, pk.y], flakes: SNOW.subarray(0, n * 4), props: o.props, cast: this.arena.nets, panes: o.panes, twins: [this.arena.still, ...(this.arena.fence || []), ...this.arena.nets], rings: o.rings, net }); this.stage.detail = o.high ? 1 : 0; this.stage.draw(S); if (!this.warm) { this.warm = true; for (const T of M.teams) if (T.g) this.beaten(M, T.g, 1, document.createElement('canvas')); } // for nothing, so that the first goal does not pay for making it ready
+    else if (this.warm !== 'all' && !this.stage.job && view.crew && this.palms.size === 3) { this.warm = 'all'; this.signal(view.crew[0], 'Hooking', 0, document.createElement('canvas'), 46); } // nor the first penalty
   }
   // The goalie who has just been beaten, for the net on the goal banner (#beat): he alone, as he stands at this moment, seen from in front of his net. e: which net, by the sign of its y.
   // The net there is no taller than a real one, and not stretched like the one on the ice (TALL), so he is drawn at the size that fits it (PORTRAIT.size). cv: the canvas he is painted on, a frame or two later
@@ -85,8 +86,21 @@ class Scene {
   // what Stage.apart() draws, as a canvas of its own for done(), and cv at its size, empty
   alone(S, w, h, cv, done) {
     this.stage.apart(S, w, h, px => {
-      const o = document.createElement('canvas'), g = o.getContext('2d'), I = new ImageData(w, h), D = I.data; o.width = cv.width = w; o.height = cv.height = h; for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4, j = (h - 1 - y) * w * 4; x < w; x++, i += 4, j += 4) { const a = px[j + 3]; if (!a) continue; for (let n = 0; n < 3; n++) D[i + n] = px[j + n] * 255 / a; D[i + 3] = a; } g.putImageData(I, 0, 0); done(o);
+      const o = document.createElement('canvas'); o.width = cv.width = w; o.height = cv.height = h; o.getContext('2d').putImageData(this.pixels(px, w, h), 0, 0); done(o);
     });
+  }
+  // what the chip hands over, from the bottom row up and each colour mixed with how much of the pixel is covered, as a picture of the page
+  pixels(px, w, h) {
+    const I = new ImageData(w, h), D = I.data, P = new Uint32Array(px.buffer), E = new Uint32Array(D.buffer); for (let y = 0; y < h; y++) for (let x = 0, i = y * w, j = (h - 1 - y) * w; x < w; x++, i++, j++) { const a = px[j * 4 + 3]; if (!a) continue; if (a === 255) { E[i] = P[j]; continue; } for (let n = 0; n < 3; n++) D[i * 4 + n] = px[j * 4 + n] * 255 / a; D[i * 4 + 3] = a; } return I;
+  }
+  // his hands, left and right: 'fist', 'open' or 'clasp'
+  palm(k) { let L = this.palms.get(k); if (!L) this.palms.set(k, L = root.Referee3D.hands(k).map(m => this.stage.mesh(m))); return L; }
+  // The referee on the card of a penalty (referee.js): o, one of the officials on the ice, makes the signal of that foul, t seconds after the card has come, painted on cv. It asks for no picture while another is on its way, his own or the goalie of the goal banner.
+  // The canvas is CARD.w by CARD.h feet, px css pixels to a foot, with his middle CARD.x from its left edge and its lower edge at his belt; a signal that needs his legs shows him from further away. done is told of which moment a picture was
+  signal(o, kind, t, cv, px, done) {
+    const R = root.Referee3D, A = CARD; if (!this.ready || !R || !R.SIGNALS[kind] || this.stage.job) return; const P = R.pose(kind, Math.min(t, R.LASTS)), k = Math.min(3, Math.max(1, root.devicePixelRatio || 1)) * px, w = Math.round(A.w * k), h = Math.round(A.h * k), zoom = P.far ? A.small : 1, look = this.look(o), tag = this.none, one = { look, tag, logo: null, high: 0, hand: 0 };
+    const c = Math.cos(A.tilt), a = -P.yaw, side = [-Math.sin(a), Math.cos(a)], off = (A.w / 2 - A.x) / zoom, x = side[0] * off, y = side[1] * off, z = (P.far ? A.knee : A.belt) + A.h / zoom / 2, eye = [x + Math.cos(a) * A.far * c, y + Math.sin(a) * A.far * c, z + A.far * Math.sin(A.tilt)];
+    this.stage.apart({ men: [{ ...one, mesh: this.pick(this.meshes, 1), lite: null, bones: P.man, bare: true }, ...P.hands.map(q => ({ ...one, mesh: this.palm(q.as)[q.i], lite: null, bones: q.b }))], visors: true, home: this.S.home, eye, at: [x, y, z], up: [0, 0, 1], fov: 2 * Math.atan(A.h / zoom / 2 / A.far), near: A.far / 2, focus: [0, 0, 0], reach: 40, roof: 1, sun: [Math.cos(a + 0.5) * 0.45, Math.sin(a + 0.5) * 0.45, 0.8] }, w, h, p => { const I = this.pixels(p, w, h); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.getContext('2d').putImageData(I, 0, 0); if (done) done(t); }, 'card');
   }
   // All eleven of team T as for a photograph, for the introduction before the game for the title: rows: the men, row by row from the back, each from left to right. They stand on ice of their own, so nothing in the match knows of it.
   // cv: the canvas they are painted on, wide css pixels wide. Returns false if there are no models yet, then there are only their sweaters
@@ -105,6 +119,8 @@ class Scene {
 }
 // gap: so many feet from one to the next, edge: more for the outer ones, back: how far behind each other the rows stand, tilt: how steeply it is looked at, at: how high the middle of the picture is, far: from how far away, ratio: wide to high
 const PHOTO = { gap: 3.3, edge: 1, back: 4.6, tilt: 0.3, at: 3.1, far: 60, ratio: 1.5 };
+// The card of a penalty, in feet: w, h: how large the picture is, x: where he stands in it, belt: how high above the ice its lower edge is, knee, small: the same and how large he is where his legs are to be seen, far: from how far away, tilt: how steeply
+const CARD = { w: 4.7, h: 3.3, x: 2.5, belt: 2.95, knee: 0.5, small: 0.74, far: 26, tilt: 0.06 };
 // w, h: how much of the banner's net he may cover, in its units, 26 to a foot across, with the ice at 126 and its middle at 88; y: where that begins, scale: how large a unit is there on the screen
 const PORTRAIT = { w: 324, h: 182, y: -26, foot: 26.5, scale: 92 / 176, size: 1.08, far: 70, tilt: 0.06, line: 1.6 };
 // The counter, and the governor: a phone slows down as it warms up, so when frames start to come late the picture gets a little less sharp, one step at a
@@ -134,5 +150,5 @@ async function copy(b, t, text) {
   if (!t.hidden) { t.hidden = true; b.textContent = 'Copy'; return; } t.value = text; let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { }
   if (!ok) { t.hidden = false; t.focus(); t.setSelectionRange(0, text.length); try { ok = document.execCommand('copy'); } catch (e) { } if (ok) t.hidden = true; } b.textContent = ok ? 'Copied' : 'Close'; if (ok) setTimeout(() => { b.textContent = 'Copy'; }, 1600);
 }
-root.Scene3D = { Scene, Governor, copy, watch };
+root.Scene3D = { CARD, Scene, Governor, copy, watch };
 })(window);

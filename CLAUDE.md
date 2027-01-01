@@ -77,7 +77,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/look.js` | `HockeyLook`: what the look of the screens needs beyond the styles in `index.html`: a club's sweater, the badge for a rating in the career (`BADGES`), a club's colours for words, the puck that slides to what is chosen |
 | `js/office.js` | Season and manager screens, saving |
 | `js/main.js` | Game loop, input, score strip, goal replays, power play practice |
-| `js/3d/` | The 3D look: see `docs/3d.md` |
+| `js/3d/` | The 3D look: see `docs/3d.md`. `referee.js` there: the signals of the referee on the card of a penalty |
 | `js/app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | The game as an app on the home screen, kept on the phone for playing offline. `sw.js` reads the list of files out of `index.html` |
 | `js/teams.js` | Two invented teams, used only by the tests |
 
