@@ -19,7 +19,7 @@ class Front {
   // the two teams, and whose rink it is: of a quick game, or behind the front page of the third period that waits in ReelSeason
   match(quick) { let m = null; if (!quick && $('quick').hidden && $('pick').hidden) try { m = this.reel.match(); } catch (e) { /* a save that is damaged must not keep the whole game from opening */ } if (m) return m; const [a, b] = this.pair, home = Q.def(a); return { teams: [home, Q.def(b, true)], crest: home }; }
 
-  // the front page: a red lamp when a third period waits, or was begun
+  // the front page: a red light when a third period waits, or was begun
   show() { this.guess = null; let on = false; try { on = this.reel.waiting; } catch (e) { setTimeout(() => { throw e; }); } $('lamp').toggleAttribute('hidden', !on); }
 
   quick() {
