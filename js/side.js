@@ -217,7 +217,7 @@ class Side {
   }
 
   goalie(p, M) {
-    const B = this.B, g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad, wild } = this.v.guard(p, M), T = p.face, Z = wild && root.Hockey.sprawl(wild) /* he has thrown himself across: laid over as a whole */, go = (a, b, k = B) => a.forEach((q, i) => { a[i] = lerp(q, b[i] * k, Z.e); }), at = (x, y, z) => { if (Z) [x, y, z] = Z.lay([x / B, y / B, z / B]).map(q => q * B); const q = rot(T, x, y); return [p.x + q[0], p.y + q[1], z]; };
+    const B = this.B, g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean, sad, wild } = this.v.guard(p, M), T = p.face, Z = wild && (root.Hockey.parts(p, { v, ex, k, dn, sh, kick, lean, wild }), root.Hockey.sprawl(wild)) /* he has thrown himself across: laid over as a whole */, go = (a, b, k = B) => a.forEach((q, i) => { a[i] = lerp(q, b[i] * k, Z.e); }), at = (x, y, z) => { if (Z) [x, y, z] = Z.lay([x / B, y / B, z / B]).map(q => q * B); const q = rot(T, x, y); return [p.x + q[0], p.y + q[1], z]; };
     const side = lean * BODY * 0.55, hz = lerp(2.05, 1.3, dn) * B, bend = lerp(0.88, lerp(0.38, 0.75, sad), dn), back = lerp(-0.48, -0.3, dn) * B, hp = [back, side * 0.35, hz]; if (Z) go(hp, Z.hip); const hip = at(...hp), neck = Z ? at(hp[0] + Math.sin(Z.tilt) * 1.66 * B, 0, hp[2] + Math.cos(Z.tilt) * 1.66 * B) : at(back + Math.sin(bend) * 1.66 * B, side, hz + Math.cos(bend) * 1.66 * B), D = [], add = (o, f, b = 0) => D.push([this.P(...o)[3] + b, f]);
     // pads: upright in the stance, flat along the ice in the butterfly with the face still to the shooter
     for (const sd of [1, -1]) {
