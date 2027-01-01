@@ -64,7 +64,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/climb-ui.js` | `HockeyClimber`: the screens of the career, the clock of those who wait, saving |
 | `js/goods.js` | `HockeyGoods`: the pictures of the career's shop, six steps of each kind, drawn as SVG: `picture(kind, step, kit)` |
 | `js/quick.js` | `HockeyQuick`: the clubs of a quick game, all of the Liiga and the NHL, equally strong on average. Runs in Node |
-| `js/front.js` | `HockeyFront`: the front page with the lamp of ReelSeason, the page of the quick game, and the clubs to pick from |
+| `js/front.js` | `HockeyFront`: the front page with the light of ReelSeason, the page of the quick game, and the clubs to pick from |
 | `js/reel.js` | `HockeyReel`: ReelSeason without its page: reading the answers of liiga.fi, which game waits, the table, the match that begins after two periods. Runs in Node |
 | `js/reel-ui.js` | `HockeyReelSeason`: its page, asking liiga.fi |
 | `js/taken.js` | `HockeyTaken`: a real game that is taken over, for ReelSeason and last night: its match, and keeping one that was begun |
@@ -101,6 +101,7 @@ After a medium to big feature update, start an independent subagent to review th
 - Independent means a fresh agent, not a fork of the thread that wrote the code. Give it the diff, what the feature should do, its "done when" if it has one, and which files in `docs/` to read, but not your own opinion of the code, nor whether you think the "done when" is met. It reports problems and changes nothing itself.
 - The reviewer judges the "done when", part by part, not whoever wrote the code: it runs the short tests the item names, reads what the long measurements printed, looks at the pictures, and says of each part "met", "not met" or "could not be checked". A part that is not met is a finding like any other.
 - Of a screen it also says whether somebody who reads the tables of the NHL and the Liiga would take every heading, number and short form the usual way. +/− is a number of single players, for example, and a team has GF - GA.
+- A change to how a match plays gets a second reviewer, who does not see the "done when": he gets the game before and after, plays it like somebody who wants to win, 5 on 4 and 5 on 3 practice too, and says what is worse or too easy now. Why, and what else such a change needs, is in `WORKING-ALONE.md`, "Changes to the play: what round 113 taught": it holds for every thread, not only for rounds.
 - It names every change under `test/` that the feature is not about, and every new line in `test/known.txt`, and says of each whether it hides a failure the change itself has made.
 - Before a review `node test/check.js` has to be clean. Check each finding, fix the real ones and rerun the tests they touch. Have the result reviewed again when the fixes were more than a few lines, or touched the play, a save, `sw.js` or a key in the store, however small, with the fixes as what to look at: second reviews found faults that the first fixes had made, third ones nearly never found anything. What counts is that the last such change has been seen by somebody else. Three rounds at most: whatever still has something serious in it then is not released.
 - Say at the end how many rounds it took, what was fixed, and what was left open and why.

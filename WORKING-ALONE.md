@@ -58,12 +58,28 @@ Agreed on 25 Dec 2026: everything is released by itself, unless it is a big chan
 | **B. Goes ahead too, and is told** | Anything a player could like or dislike: motions, models, how the computer plays, scoring balance, layout, wording, new sounds, small changes to controls or screens | `main` as well, once its "done when" is met, the tests pass and it has been reviewed. The report says what is new, and how to have it taken out |
 | **C. Asked first** | Big changes only: a new mode, other controls than pass and shoot, turning round something that has been decided (`CLAUDE.md`, `docs/`), anything that could lose a saved season or shut out phones that can play now, `relay/`, new services or web addresses, anything that costs money | nowhere: a question under "Needs a decision" in the backlog, with a recommendation, and in the report |
 
+- **No film first** (the owner on 1 Jan 2027, after trying the rule for an hour): a new motion or a clearly different goalie is released like the rest of level B, as what it should be like is settled when the idea is pitched. The film goes out with the report, once it is released.
 - In doubt between A and B it makes no difference. In doubt between B and C: if it can be taken out again with nothing lost, it is B.
 - What the owner has already agreed to in the backlog or an issue is not asked again.
 - A change that moves goals for or against by more than 0.2 a game, without that being its aim, is not finished: bring them back first. Measure it with `node test/check.js compare`, which plays 300 games each and as many again when in doubt. Over 100 games two copies of the same game are that far apart one time in four (30 Dec 2026), so fewer say nothing, and nothing is tuned after them.
 - **Side effects are not tuned for hours** (agreed by the owner on 30 Dec 2026: round 83 spent its last two hours and nine variants on a pass that came off a tenth less often). What an item moves without meaning to, such as how often one kind of pass or shot comes off, gets two tries, also where its "done when" says that it stays as it is. If it is still off then, the reviewer says whether somebody playing would notice. If not, it is released as it is, with the number in the report. If so, what is left becomes an item of its own, or the part that causes it is taken out. Goals for and against stay within 0.2 all the same, and what is broken is not a side effect.
 - Small choices inside an item are made, not asked, the way `VISION.md` points. The report lists those a player would notice.
 - Where `VISION.md` and a decision in `CLAUDE.md` contradict each other, the decision holds and the contradiction goes into the report as a question.
+
+## Changes to the play: what round 113 taught
+
+Round 113 made the goalie as good as blind, passed every test and three reviews, and had to be taken out the same day (`docs/history.md`, round 113). Everything measured was what the round was for; nothing was what people do. So for every change to how a match plays, besides all else:
+
+1. **What must not happen** is written down before building, in the plan: three or more ways in which it could spoil a game for the person, each with how it would show. They are tested like the "done when". (Nobody had written: "he must not be late to an ordinary pass.")
+2. **A number is reached by the cause the item names.** If it only comes by making somebody worse at everything, or by turning what the number counts, stop: that is a finding, not a success. A test whose definition changed after it had failed is named as that to the reviewer and in the report. (The net had to be open after one seam pass in three, so weaker goalies saw every pass late.)
+3. **The same number everywhere, not only where it is aimed for:** each league, each level, every zone with the blue line, five on five, 5 on 4 and 5 on 3 practice. Whatever moves by more than a fifth without being the aim is looked into before anything else is tuned.
+4. **Luck is taken away before a goalie is judged.** What counts is how many of the shots that get to him go in, with nobody blocking them. Blocks, misses and posts come on top: a goalie who lets in everything that is not blocked is a sure goal, however few go in. The same for any other duel: who wins it when nothing helps.
+5. **The plays people really make are a list that only grows:** `test/follow.js`, in `check.js`. Every report from play about a match adds its moment there, and it is run before tuning begins, not at the end.
+6. **New motions are watched as film** (`test/clip.js`), at full speed and as the person sees them, also those where nothing comes of it, and how often a minute they come is counted, in practice too. Single pictures do not show whether a motion is right. The owner sees the film with the report, once it is released.
+7. **One cause at a time.** What can be released by itself is, so that it can be taken out by itself. (Five changes went in together, and four good ones had to go with the bad one.)
+8. **One reviewer does not get the "done when".** He gets the game before and after and one task: play it like somebody who wants to win, and say what is worse or too easy now.
+9. **The report says what got worse and how often something is seen**, not only what was aimed for. (It said "about one desperate save a game", and not that he threw himself three times a game and five times a minute in practice.)
+10. **What looks odd in a test's own words is followed up** before going on, also if the test says ok. (A test of that round printed that he sees a pass after half a second.)
 
 ## Releasing
 
