@@ -38,7 +38,7 @@ const KINDS = Object.keys(GEAR), PIECES = ['sticks', 'skates', 'helmets', 'pads'
 const mood = (won, e) => won ? 0.04 + 0.2 * (1 - e) : -0.01 - 0.26 * e, FEW = 0.1, MOVE = 1.35, SULK = 0.1; // FEW: they always come. MOVE: a new rink is worth seeing. SULK: how many more stay away when their team has walked off
 // Stars. The three best of every Liiga and NHL team play for it until they join the person's, and one of the originals makes room for as long as they stay.
 // ask: how likely one of the team that has just been beaten wants to join, in each league: some, and more the less anybody expected that win, and (away) when he was beaten on his own ice. pay: wages after every game, for an average player in Liiga, and how steeply they rise with how good he is
-// buy: what one of an NHL team that has been beaten costs, in his wages, when the person goes and gets him: about two wins in the NHL. The wages come on top
+// buy: what one of an NHL team that has been beaten costs, in his wages, when the person goes and gets him: one or two wins in the NHL. The wages come on top
 const STARS = { best: 3, ask: [0, 0.15, 0.15], more: 0.6, away: 0.3, pay: 400, steep: 18, buy: 40 };
 // The wages cannot be paid: a sausage company does it, once. Until that is paid back the team plays in its pink, and share of all that is earned goes there. Each game in pink is an advert, worth one part of the debt, so it never lasts longer than parts games. If the wages cannot be paid in pink either, the dearest stars go home
 const DEBT = { share: 0.5, parts: 6 }, SAUSAGE = 'Wobbly Sausages', PINK = kit('#ff9ac6', '#e2548f', '#8a3a1c', '#8a3a1c', { num: '#4d0f2b', light: '#4d0f2b', helmet: '#e2548f', deep: '#4d0f2b', ui: '#ff9ac6' });

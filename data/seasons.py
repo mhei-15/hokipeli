@@ -1,4 +1,5 @@
 # Asks the NHL for the last three regular seasons of everybody in nhl.txt and writes them to seasons.txt, for nhl.py. Needs a line, and a folder for the answers: whatever is in it already is not asked for again.
+# Careers that have begun since January 2027 go by what came out on the first of it: newer numbers need a file and a table of their own (docs/career.md).
 #   python3 data/seasons.py <folder>
 import json, os, re, sys, time, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
