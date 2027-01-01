@@ -199,7 +199,7 @@ function replay(G) {
   if (!G) return; const cam = G.cam = place(G), M = G.m.copy(), again = review; if (!again && G.w && !clips.includes(G)) clips.push(G); // a big save that is shown is one of the highlights
   rep = { M, n: G.n, key: G.key, e: G.e, taps: G.taps.slice(), shot: Math.max(G.shot - 42, G.n), end: G.key + (G.g ? 78 : 66), acc: 0, sp: 1, on: 0, rigs: view.rigs, feet: view.feet, side: cam !== 'above', back: cam === 'back', iron: !!G.iron }; mode = 'replay';
   $('rep').firstChild.textContent = again && G.g ? G.g.who.num + ' ' + G.g.who.name : G.say || 'Replay'; $('rep').lastChild.textContent = again && again.list.length > 1 ? again.i + 1 + ' of ' + again.list.length + ', tap to skip' : 'Tap to skip';
-  view.rigs = new Map(); view.feet = new Map(); view.crew = null; view.bottle = [null, null]; view.ring = null; view.swift = 2.5; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('goal').classList.remove('on'); goalT = 0; $('rep').hidden = false; screen(null); up(); if (!again && G.w && callT > 0 && !G.free) rep.call = later || $('call').textContent; /* what the referee called is said again afterwards. After a penalty shot the faceoff follows at once, as nobody else is on the ice */ $('call').classList.remove('on');
+  view.rigs = new Map(); view.feet = new Map(); view.crew = null; view.bottle = [null, null]; view.ring = null; view.swift = 2.5; view.trail.length = view.parts.length = 0; view.lamp = [0, 0]; $('goal').classList.remove('on'); goalT = 0; $('rep').hidden = false; screen(null); up(); if (!again && G.w && callT > 0 && !G.free) rep.call = later || spoken; /* what the referee called is said again afterwards. After a penalty shot the faceoff follows at once, as nobody else is on the ice */ $('call').classList.remove('on');
   for (const i of ['pause', 'ghost', 'shoot', 'pull', 'strip', 'sog', 'who', 'so', 'tip']) $(i).hidden = true; $('leave').hidden = !(again && again.list.length > 1); if (view.scene) view.scene.hall.flash = null; /* the screens over the ice do not know of a goal before it falls */ side.trail.length = 0; side.pz = 0; Turn.on(M); if (again) hudClock(M); /* the copy: how it stood then */ film(M, 0, 0, 0, false, true); fade = 1;
 }
 function replayFrame(dt) {
@@ -234,7 +234,7 @@ const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart
 function hudClock(X = M) { const per = X === M && inter && !inter.from ? inter.p - 1 : X.real ? HockeyReel.per(X) : X.period; /* from the horn until the window between periods has gone it is still the one that ended */ set('s0', String(X.teams[0].score)); set('s1', String(X.teams[1].score)); set('per', X.marks ? 'Round' : per > 3 ? 'OT' : ORD[per]); set('clk', X.marks ? String(round(X)) : clock(X)); }
 const sog = () => { for (const t of [0, 1]) set('g' + t, String(HockeyReel.onGoal(M, t))); }; // shots on goal
 function hud() {
-  if (aiming()) { set('strip', M.part.name); cls('strip', 'off', M.leg === 'after' || M.leg === 'over'); cls('strip', 'c1', false); cls('strip', 'c2', true); } else strip(); view.hot = game && game.career && !duel ? climber.wanted() : null; // whom the task of the career is about: marked on the ice
+  if (aiming()) { $('strip').style.fontSize = ''; set('strip', M.part.name); cls('strip', 'off', M.leg === 'after' || M.leg === 'over'); cls('strip', 'c1', false); cls('strip', 'c2', true); } else strip(); view.hot = game && game.career && !duel ? climber.wanted() : null; // whom the task of the career is about: marked on the ice
   legs(); sog();
   if (aiming()) { set('s0', String(M.points)); set('clk', M.left.toFixed(1)); } else if (drill) { set('s0', String(drill.goals[0])); set('s1', String(drill.goals[1])); set('per', 'Try'); set('clk', drill.of ? drill.tries + '/' + drill.of : String(drill.tries)); } else hudClock();
   if (M.user >= 0) {
@@ -262,14 +262,28 @@ function legs() {
   cls('legs', 'off', !worn); if (!worn) return; const a = $('n' + worn.t), b = $('s' + worn.t), x = a.offsetLeft, w = b.offsetLeft + b.offsetWidth - x, e = $('legs'); if (shown.legs !== x + ' ' + w) { shown.legs = x + ' ' + w; e.style.left = x + 'px'; e.style.width = w + 'px'; }
   const k = Math.round(worn.v * 200) / 200; if (shown.legsK !== k) { shown.legsK = k; e.firstElementChild.style.transform = `scaleX(${k})`; } cls('legs', 'mid', k <= 0.6 && k > 0.3); cls('legs', 'low', k <= 0.3);
 }
+const numbered = a => '#' + a.num + ' ' + a.name; // in the strip and on the card of a penalty, nowhere else
 // power play strip: who is up, and for how long
 function strip() {
   const [A, B] = M.teams, n = Math.max(1, A.sk.length) + ' on ' + B.sk.length, u = M.up(A), sec = L => mmss(M.real ? HockeyReel.penalty(M, Math.max(0, L.box[0].t)) : Math.ceil(Math.max(0, L.box[0].t) - 1e-6)); // beside the clock of a real game a penalty has its two minutes
-  let t = '', c = 0; if (M.free && !M.phase) { t = M.free.kind + ', ' + M.free.by.num + ' ' + M.free.by.name; c = M.free.team; } else if (M.phase) { t = 'Penalty shot, ' + M.teams[M.side].def.short; c = M.side; } else if (M.ic) { t = 'Delayed icing, ' + M.teams[M.ic.team].def.short; c = 1 - M.ic.team; } else if (wavT > 0) { t = 'Icing waved off'; c = 2; } else if (hitT > 0 && !M.delayed) { t = 'Big hit, ' + hitBy.t; c = hitBy.c; } else if (M.delayed) { t = 'Delayed penalty, ' + M.delayed.T.def.short; c = 1 - M.delayed.T.id; } else if (M.period > 3 && !u) { const k = M.freed || A.box.length ? Math.min(5, A.sk.length) : 3; t = k + ' on ' + k; /* more of them while somebody is back from the box, or with one of each in it */ } else if (u) { const T = u > 0 ? A : B, O = u > 0 ? B : A; c = T.id; t = (Math.abs(u) > 1 ? 'Five on three ' : 'Power play ') + (O.box.length ? sec(O) : ''); } else if (A.box.length && (B.box.length || M.state !== 'dead' && M.state !== 'break')) { /* just called, and he is still on the ice: nothing yet */ t = n + ' ' + sec(A); c = 2; }
+  let t = '', c = 0; if (M.free && !M.phase) { t = M.free.kind + ', ' + numbered(M.free.by); c = M.free.team; } else if (M.phase) { t = 'Penalty shot, ' + M.teams[M.side].def.short; c = M.side; } else if (M.ic) { t = 'Delayed icing, ' + M.teams[M.ic.team].def.short; c = 1 - M.ic.team; } else if (wavT > 0) { t = 'Icing waved off'; c = 2; } else if (hitT > 0 && !M.delayed) { t = 'Big hit, ' + hitBy.t; c = hitBy.c; } else if (M.delayed) { t = 'Delayed: ' + M.delayed.kind.toLowerCase() + ', ' + numbered(M.delayed.p); c = 1 - M.delayed.T.id; } else if (M.period > 3 && !u) { const k = M.freed || A.box.length ? Math.min(5, A.sk.length) : 3; t = k + ' on ' + k; /* more of them while somebody is back from the box, or with one of each in it */ } else if (u) { const T = u > 0 ? A : B, O = u > 0 ? B : A; c = T.id; t = (Math.abs(u) > 1 ? 'Five on three ' : 'Power play ') + (O.box.length ? sec(O) : ''); } else if (A.box.length && (B.box.length || M.state !== 'dead' && M.state !== 'break')) { /* just called, and he is still on the ice: nothing yet */ t = n + ' ' + sec(A); c = 2; }
   if (!M.free && (A.out === 2 || B.out === 2)) { t = (t ? t + ', empty net ' : 'Empty net ') + (A.out === 2 ? A : B).def.short; if (!u) c = A.out === 2 ? 1 : 0; }
-  set('strip', t); cls('strip', 'off', !t); cls('strip', 'c1', c === 1); cls('strip', 'c2', c === 2);
+  if (shown.strip !== t) { set('strip', t); fit($('strip'), 12); } cls('strip', 'off', !t); cls('strip', 'c1', c === 1); cls('strip', 'c2', c === 2);
 }
-function call(t, s) { $('call').classList.remove('low', 'mid'); $('call').firstElementChild.textContent = t; $('call').classList.add('on'); callT = s || 1.3; later = ''; }
+// t: the words, or a penalty: then it is a card, with the referee who makes the signal of the foul (Scene.signal()). Without 3D he is missing. spoken: what it says just now, to be said again after a replay
+let spoken = '', card = null; const refs = document.createElement('canvas');
+function call(t, s) {
+  const b = $('call').firstElementChild; $('call').classList.remove('low', 'mid'); spoken = t; card = null; b.style.fontSize = ''; b.className = '';
+  if (t.kind) { const S = view.scene, w = el('span'); w.append(el('strong', t.kind), el('small', t.who)); b.className = 'foul ' + t.kind.toLowerCase(); refs.width = refs.height = 0; if (S && S.ready) { const i = el('i'); i.append(refs); b.replaceChildren(i, w); card = { ...t, t: 0, seen: -1 }; } else { b.classList.add('bare'); b.replaceChildren(w); } fit(b, 16); } else b.textContent = t;
+  $('call').classList.add('on'); callT = s || 1.3; later = '';
+}
+// smaller if it is too wide for the screen, with so many pixels to spare
+function fit(e, rest) { e.style.fontSize = ''; const w = e.offsetWidth, most = innerWidth - rest; if (w > most) e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * most / w * 10) / 10 + 'px'; }
+// his picture, a new one whenever the one before has come, until he stands still
+function referee(dt) {
+  if (!card || callT <= 0) return; const S = view.scene, C = card, R = view.crew && view.crew.filter(o => o.ref)[C.ref]; C.t += dt; if (!S || !R || C.seen >= Referee3D.LASTS) return;
+  try { S.signal(R, C.kind, C.t, refs, parseFloat(getComputedStyle(refs).fontSize), t => { C.seen = t; }); } catch (e) { card = null; setTimeout(() => { throw e; }); } // then only the words are there, and the game goes on
+}
 // goals and assists of the men behind the goal: in this game, and in a season game also so far this season (that counter is only updated after the game)
 function scorers(g) {
   $('dot').setAttribute('cx', Math.max(26, Math.min(150, 88 + g.x * 26)).toFixed(1)); $('dot').setAttribute('cy', Math.max(36, Math.min(96, 122 - g.z * 26.5)).toFixed(1)); // where it went in, seen by the shooter. The net is 26 to a foot across and 26.5 up, its middle at 88 and the ice at 126. The dot is larger than a puck, so it stops where it touches the inside of the frame, the bar along the ice (110) too
@@ -292,8 +306,8 @@ function events() {
     if (e.k === 'setup') { up(); $('call').classList.remove('away'); gem = null; gemT = 0; } if (mode === 'menu') continue; if (e.k === 'save') keepSave(e); if (gem && (e.k === 'whistle' || e.k === 'period')) gemT = Math.max(gem.free ? 1.2 : 0.75, (gem.key + 70 - n) / 120); if (e.k === 'goal') gem = null; if (e.k === 'solo') e.free ? free(e) : alone(e); if (e.k === 'award') { gem = null; gemT = 0; call('Penalty shot', 2.6); $('call').classList.toggle('away', e.team === 1); $('call').classList.add('low'); /* the man on the ice and the referee are to be seen */ } if (e.k === 'save' && e.free) ended = SAVES[e.how]; if (e.k === 'done' && e.res !== 'goal') call(e.res === 'save' ? ended : ENDS[e.res], 2); if (e.k === 'level') { call('Shootout', 1.6); const m = M; setTimeout(() => tie(m), 1700); } if (drill) { drill.heard(e, M); reach(drill.goals[0]); }
     if (/^(whistle|goal|period|level)$/.test(e.k)) hold(); if (e.k === 'final' && third()) host().over(game, ...M.teams.map(T => T.score), M.period > 3 ? 1 : 0);
     if (e.k === 'whistle' && WHY[e.why]) call(WHY[e.why]);
-    if (e.k === 'waved') wavT = 1.4; if (e.k === 'hit' && e.big) { hitT = 1.5; hitBy = { t: e.by.a.num + ' ' + e.by.a.name, c: e.by.team }; } if (e.k === 'setup') hitT = 0;
-    if (e.k === 'penalty') { const t = e.kind + ', ' + M.teams[e.team].def.short + ' ' + e.a.num + ' ' + e.a.name; if (M.state !== 'break') call(t, 2.2); else if (!inter) { later = t; callT = 1.5; /* called at the horn: first that the period is over. With the window between periods it is in there */ } }
+    if (e.k === 'waved') wavT = 1.4; if (e.k === 'hit' && e.big) { hitT = 1.5; hitBy = { t: numbered(e.by.a), c: e.by.team }; } if (e.k === 'setup') hitT = 0;
+    if (e.k === 'penalty') { const t = { kind: e.kind, who: M.teams[e.team].def.short + ' ' + numbered(e.a), ref: Math.max(0, view.crew && view.arm ? view.crew.filter(o => o.ref).indexOf(view.arm) : 0) /* the one whose arm was up */ }; if (M.state !== 'break') call(t, 2.2); else if (!inter) { later = t; callT = 1.5; /* called at the horn: first that the period is over. With the window between periods it is in there */ } }
     if (e.k === 'period') { call(e.period > 3 ? 'Overtime' : 'End of ' + ORD[e.period - 1], 2.6); periodOver(e.period); }
     if (e.k === 'goal') { banner(e, 3.5); if (shotN < n - 360) shotN = n - 90; keepGoal(e); repT = opts.rep && clip ? 2.9 : 0; }
     if (e.k === 'final') { const m = M; setTimeout(() => { if (M === m) finish(); }, 1200); }
@@ -425,7 +439,7 @@ function frame(t) {
   if (mode !== 'menu') { hud(); sound.frame(M, dt); faceoff.frame(M, dt); } net.frame(M, dt, mode === 'play' && !faceoff.on);
   if (wavT > 0) wavT -= dt; if (hitT > 0) hitT -= dt;
   if (callT > 0 && (callT -= dt) <= 0) { if (later) call(later, 2.2); else $('call').classList.remove('on'); } if (goalT > 0 && (goalT -= dt) <= 0) $('goal').classList.remove('on');
-  if (aiming()) aimFrame(dt); else { view.camera(M, dt, !!brk && cheers({ why: brk.s.over, me: brk.s.me })); if (brk) dive(dt); else view.draw(M, dt, acc, mode === 'play'); } melting(dt);
+  if (aiming()) aimFrame(dt); else { view.camera(M, dt, !!brk && cheers({ why: brk.s.over, me: brk.s.me })); if (brk) dive(dt); else view.draw(M, dt, acc, mode === 'play'); } referee(dt); melting(dt);
   veil(dt);
   // the window comes when everything else has had its turn: the horn, a last replay or save, the way up from a breakaway, and whatever fades
   if (inter && !inter.up && mode === 'play' && !gem && repT <= 0 && !brk && fade <= 0 && !(ghost && ghost.a > 0) && (inter.wait -= dt) <= 0) interval();

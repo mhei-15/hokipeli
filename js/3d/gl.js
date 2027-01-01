@@ -177,7 +177,7 @@ class Stage {
     // who is in the picture, and who in its mirror image: a ball of six feet round each
     const sees = (x, y, z, r) => { const w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15], a = VP[0] * x + VP[4] * y + VP[8] * z + VP[12], b = VP[1] * x + VP[5] * y + VP[9] * z + VP[13]; return w > -r && Math.abs(a) < w + r * LENS[0] && Math.abs(b) < w + r * (LENS[5] + Math.abs(LENS[9])); }; for (const m of S.men) { m.on = !m.at || sees(m.at[0], m.at[1], 3, 7); m.twin = !m.at || sees(m.at[0], m.at[1], -3, 7); }
     g.enable(g.DEPTH_TEST); g.disable(g.BLEND); g.enable(g.CULL_FACE); g.cullFace(g.BACK); g.frontFace(g.CCW); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, null);
-    if (out) { g.bindFramebuffer(g.FRAMEBUFFER, out.f); g.viewport(0, 0, W, H); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); use(this.men, VP, eye); men(this.men, 'far'); g.bindVertexArray(null); g.bindFramebuffer(g.FRAMEBUFFER, null); return; }
+    if (out) { g.bindFramebuffer(g.FRAMEBUFFER, out.f); g.viewport(0, 0, W, H); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); use(this.men, VP, eye); men(this.men, 'far'); if (S.visors) { g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); use(this.glass, VP, eye); men(this.glass, 'glass'); g.depthMask(true); g.disable(g.BLEND); } g.bindVertexArray(null); g.bindFramebuffer(g.FRAMEBUFFER, null); return; }
     // shadows: on the ice, and only close up the finer ones that a man throws on himself
     g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, null); g.bindFramebuffer(g.FRAMEBUFFER, this.coverF); g.viewport(0, 0, ...COVER); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.disable(g.DEPTH_TEST); use(this.over, SM, eye); men(this.over, 'shadow'); still(this.over, S.cast || []); g.enable(g.DEPTH_TEST);
     if (close) { g.bindFramebuffer(g.FRAMEBUFFER, this.shadowF); g.viewport(0, 0, this.size, this.size); g.clear(g.DEPTH_BUFFER_BIT); use(this.deep, SM, eye); g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(1.5, 3); men(this.deep, 'shadow'); g.disable(g.POLYGON_OFFSET_FILL); g.invalidateFramebuffer(g.FRAMEBUFFER, []); }
@@ -194,18 +194,18 @@ class Stage {
     use(this.glass, VP, eye); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, S.word); men(this.glass, 'glass'); if (S.panes) { g.enable(g.CULL_FACE); use(this.pane, VP, eye); still(this.pane, S.panes); g.disable(g.CULL_FACE); } g.depthMask(true); g.disable(g.BLEND); g.bindVertexArray(null);
   }
   // Some of the men by themselves, w by h pixels, see-through where nobody is. The chip is asked for the picture and says when it is there, a frame or two later, so that no frame waits for it.
-  // done gets the pixels, from the bottom row up, each colour already mixed with how much of the pixel is covered. Whoever asks again before that gets only the later one
-  apart(S, w, h, done) {
-    const g = this.g, job = this.job = {}; let O = this.out;
+  // done gets the pixels, from the bottom row up, each colour already mixed with how much of the pixel is covered. Whoever asks again before that gets only the later one (job: one is on its way). slot: for pictures of another size that come in between, so that neither has to be made ready again
+  apart(S, w, h, done, slot = 'one') {
+    const g = this.g, job = this.job = {}, outs = this.outs || (this.outs = {}); let O = outs[slot];
     if (!O || O.width !== w || O.height !== h) {
-      if (O) { g.deleteFramebuffer(O.f); g.deleteFramebuffer(O.flat); for (const b of O.own) g.deleteRenderbuffer(b); g.deleteBuffer(O.pixels); } O = this.out = { width: w, height: h, f: g.createFramebuffer(), flat: g.createFramebuffer(), own: [], pixels: g.createBuffer() };
+      if (O) { g.deleteFramebuffer(O.f); g.deleteFramebuffer(O.flat); for (const b of O.own) g.deleteRenderbuffer(b); g.deleteBuffer(O.pixels); } O = outs[slot] = { width: w, height: h, f: g.createFramebuffer(), flat: g.createFramebuffer(), own: [], pixels: g.createBuffer() };
       const n = Math.min(4, g.getParameter(g.MAX_SAMPLES)), part = (f, at, kind, n) => { const b = g.createRenderbuffer(); O.own.push(b); g.bindRenderbuffer(g.RENDERBUFFER, b); g.renderbufferStorageMultisample(g.RENDERBUFFER, n, kind, w, h); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferRenderbuffer(g.FRAMEBUFFER, at, g.RENDERBUFFER, b); };
       part(O.f, g.COLOR_ATTACHMENT0, g.RGBA8, n); part(O.f, g.DEPTH_ATTACHMENT, g.DEPTH_COMPONENT24, n); part(O.flat, g.COLOR_ATTACHMENT0, g.RGBA8, 0);
     }
     this.draw(S, O); g.bindFramebuffer(g.READ_FRAMEBUFFER, O.f); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, O.flat); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST);
     g.bindFramebuffer(g.READ_FRAMEBUFFER, O.flat); g.bindBuffer(g.PIXEL_PACK_BUFFER, O.pixels); g.bufferData(g.PIXEL_PACK_BUFFER, w * h * 4, g.STREAM_READ); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, 0); g.bindBuffer(g.PIXEL_PACK_BUFFER, null); g.bindFramebuffer(g.FRAMEBUFFER, null);
     const there = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); const ask = () => {
-      if (g.isContextLost()) return; const q = this.job === job ? g.clientWaitSync(there, 0, 0) : 0; if (q === g.TIMEOUT_EXPIRED) { requestAnimationFrame(ask); return; } g.deleteSync(there); if (q !== g.ALREADY_SIGNALED && q !== g.CONDITION_SATISFIED) return;
+      if (g.isContextLost()) return; const q = this.job === job ? g.clientWaitSync(there, 0, 0) : 0; if (q === g.TIMEOUT_EXPIRED) { requestAnimationFrame(ask); return; } g.deleteSync(there); if (this.job === job) this.job = null; if (q !== g.ALREADY_SIGNALED && q !== g.CONDITION_SATISFIED) return;
       const px = new Uint8Array(w * h * 4); g.bindBuffer(g.PIXEL_PACK_BUFFER, O.pixels); g.getBufferSubData(g.PIXEL_PACK_BUFFER, 0, px); g.bindBuffer(g.PIXEL_PACK_BUFFER, null); done(px);
     }; requestAnimationFrame(ask);
   }
