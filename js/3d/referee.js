@@ -1,5 +1,5 @@
 // The referee on the card of a penalty (Scene.signal() in scene.js): the one from the ice, by himself, making the signal of the foul twice within a second and then holding it.
-// The signals are after the written descriptions in rulebooks. On the ice his hands are gloves painted as skin; here he has hands of his own, as some signals need an open one.
+// The signals are after the written descriptions in rulebooks, as their pictures could not be opened. On the ice his hands are gloves painted as skin; here he has hands of his own, as some signals need an open one.
 (function (root) {
 'use strict';
 const { tools: { nets, smin, smax, ell, box, cone, sm, lerp, clamp, add, unit, dot, cross, frame }, BONES, B, HEAD } = root.Skater3D, hyp = Math.hypot;
@@ -32,7 +32,7 @@ const SIGNALS = {
   Slashing: t => { const k = twice(t); return { yaw: 0.3, lean: 0.06, R: { at: mix([1.05, -0.5, 0.7], [1.04, 0.06, -0.14], k), to: mix([0.3, 0.35, 0.9], [0.2, 1, -0.06], k), up: mix([-0.9, 0, 0.4], [-0.1, 0.05, 1], k), as: 'open', out: [0.1, -0.75, -1] }, L: { at: [1.22, -0.42, -0.42], to: [0.5, -0.85, 0], up: [0, 0, 1], out: [-0.3, 1, -0.5] } }; },
   Holding: t => { const k = twice(t); return { yaw: 0.25, lean: 0.02, L: { at: [1.02, 0.12, 0.3], to: [0.02, -0.12, 1], up: [-0.5, -1, 0], out: [-0.2, 0.5, -1] }, R: { at: mix([1.1, -0.6, -0.4], [1.1, -0.06, 0.02], k), to: [0.12, 1, 0.1], up: [0, -0.1, 1], as: k > 0.8 ? 'clasp' : 'open', out: [-0.1, -0.8, -1] } }; },
   Interference: t => { const k = ease(0.02, 0.42, t); return { yaw: 0.25, lean: 0.02, R: { at: mix([1.0, -0.42, -0.6], [0.72, 0.5, 0.2], k), to: [-0.1, 0.8, 0.75], up: [-0.3, -0.75, 0.8], out: [0.1, -0.7, -1] }, L: { at: mix([1.0, 0.42, -0.6], [1.08, -0.5, 0.2], k), to: [-0.1, -0.8, 0.75], up: [-0.3, 0.75, 0.8], out: [0.1, 0.7, -1] } }; },
-  Roughing: t => { const k = twice(t); return { yaw: 0.85, lean: 0.03, tilt: 0.06 * k, R: { at: mix([0.55, -0.85, -0.1], [0.75, -2.9, 0.06], k), to: mix([0.5, -0.8, 0.3], [0.2, -1, 0], k), up: [1, 0, 0.2], out: [-0.5, -0.4, -1] }, L: { at: [0.35, 0.95, -1.3], to: [0.5, -0.1, -1], up: [1, 0, 0.4], out: [-1, 0.6, 0] } }; },
+  Roughing: t => { const k = twice(t); return { yaw: 0.45, lean: 0.03, tilt: 0.06 * k, R: { at: mix([0.6, -0.75, -0.1], [2.0, -2.35, 0.06], k), to: mix([0.5, -0.8, 0.3], [0.6, -1, 0], k), up: [1, 0, 0.2], out: [-0.5, -0.4, -1] }, L: { at: [0.35, 0.95, -1.3], to: [0.5, -0.1, -1], up: [1, 0, 0.4], out: [-1, 0.6, 0] } }; },
   Charging: t => { const a = 4.3 + ease(-0.15, 0.98, t) * TURN * 2, r = 0.27, c = [1.0, 0, -0.3], at = (q, y) => [c[0] + Math.cos(q) * r, y, c[2] + Math.sin(q) * r]; return { yaw: 0.3, lean: 0.04, R: { at: at(a, 0.16), to: [0.1, 1, 0], up: [0.5, 0, 1], out: [0, -1, -0.45] }, L: { at: at(a + Math.PI, -0.16), to: [0.1, -1, 0], up: [0.5, 0, 1], out: [0, 1, -0.45] } }; },
   Boarding: t => { const k = twice(t); return { yaw: 0.2, lean: 0.04, L: { at: [1.06, 0.4, -0.2], to: [0.2, -0.1, 1], up: [-0.7, -0.75, 0], as: 'open', out: [-0.1, 1, -1] }, R: { at: mix([1.15, -0.54, -0.25], [1.22, 0.06, -0.04], k), to: [-0.3, 1, 0.06], up: [0.2, 0, 1], out: [-0.1, -0.8, -0.9] } }; },
 };
