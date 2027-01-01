@@ -70,7 +70,7 @@ class View extends Flat {
     for (const p of T.sk) { if (p === star) continue; const u = clamp(2 - hyp(p.x - X, p.y - Y) / JOY.near, 0, 1); x += p.x * u; y += p.y * u; n += u; } J.t = snap ? Math.max(J.t + dt, JOY.wait + JOY.in) : J.t + dt; const k = first ? 1 : 1 - Math.exp(-dt * 5), at = (this.padT + 24 + this.h - this.foot) / 2 / this.h, e = JOY.tilt * RAD, u = clamp((J.t - JOY.wait) / JOY.in, 0, 1), foot = Math.min(this.w / JOY.wide, this.h / JOY.tall) * (1 + JOY.push * clamp(J.t / JOY.time, 0, 1)); // foot: so many pixels
     J.x = lerp(first ? 0 : J.x, x / n, k); J.y = lerp(first ? 0 : J.y, y / n, k); J.D = this.h / 2 / TAN / foot; this.glad = u * u * (3 - 2 * u); this.f.x = lerp(this.was.x, J.x, this.glad); this.f.y = lerp(this.was.y, J.y + 5 / Math.tan(e) - this.ahead(at, e, J.D), this.glad); this.cam.x = this.f.x; this.cam.y = this.f.y; return true;
   }
-  camera(M, dt, snap) { // narrower than 65 ft and teammates on the far side are off the screen too often to pass to
+  camera(M, dt, snap) { if (snap && !(dt > 0)) this.cut = true; /* not while it is held where a breakaway comes back to, in every frame after a goal */ // narrower than 65 ft and teammates on the far side are off the screen too often to pass to
     this.broad = M.user < 0 ? 0 : clamp((this.w / this.h - 1) * 2, 0, 1); if (this.rejoice(M, dt, snap)) return; const draws = this.broad && M.state === 'faceoff' && M.faceoff && M.fo && this.h <= 480; /* on higher screens its window is at the bottom, as in the styles */ this.prep = lerp(this.prep, draws ? 1 : 0, snap ? 1 : 1 - Math.exp(-dt * 3)); // how far it has got ready for a faceoff
     const p = M.puck, dir = M.user === 1 ? -1 : 1, top = this.padT / this.h, bot = this.padB / this.h + lerp(SIDE.up, SIDE.low, this.prep) * this.broad, mid = this.ahead((1 + top - bot) / 2); let ty = p.y + clamp(p.vy * 0.25, -9, 9) * 0.6 + 6 - mid + (M.user >= 0 ? dir * clamp((p.y * dir - 4) * 0.4, 0, 10) : 0);
     const lo = -89 - this.ahead(0.84 - bot * 0.9), hi = 89 - this.ahead(0.2 + top * 0.9); ty = lo > hi ? (lo + hi) / 2 : clamp(ty, lo, hi); const lx = Math.max(0, 47 - this.look.wide / this.zoom / 2), k = snap ? 1 : 1 - Math.exp(-dt * 3.4); this.settle(M, dt, snap); if (snap) this.f.y = this.hang(ty); /* across() reckons with it */ let tx = this.across(M, clamp(p.x * (this.zoom > 1.05 ? 0.9 : 0.6), -lx, lx)); if (draws) tx = M.fo[0] - clamp((SIDE.window + (this.w - SIDE.window) * 0.4 - this.w / 2) * this.far() / (this.h / 2 / TAN), 0, SIDE.off); // to the right of the window
@@ -94,14 +94,17 @@ class View extends Flat {
   }
 
   // ---------- one frame ----------
+  // The screen behind their net is there only while nothing of the page lies over it: on an upright phone the strip with the score would cover half of it, and "Power play" what is left. It fades, and is there or gone at once after a cut.
+  // y: how far down its upper edge is in the picture that is about to be drawn, on the way to a breakaway too. board: how much of it there is, 1 to 0. Once it is gone it needs a little more room to come back, or it would flicker at the edge
+  sign(dt, y) { if (!(dt > 0)) return this.board; /* a paused picture stays as it is */ const e = [$('strip'), $('sog')].find(e => !e.hidden && !e.classList.contains('off')), free = !e || y > e.offsetTop + e.offsetHeight + (this.board > 0.5 ? 0 : 10), step = this.cut ? 1 : dt / 0.25; this.cut = false; return this.board = clamp(this.board + (free ? step : -step), 0, 1); }
   draw(M, dt, fr, ui) {
     if (this.padB > 100 && this.scene && this.scene.ready && dt > 0) { this.owed = (this.owed || 0) + dt; if (this.odd = !this.odd) return; dt = this.owed; this.owed = 0; } // the game behind the menu makes do with 30 frames
-    const c = this.aim(), A = this.scene && this.scene.arena; this.show(M, dt, fr, c, { rings: ui ? this.marksOf(M) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above, ...A.upper.slice(0, 1)], panes: A && [A.glass] }); this.over(M, dt);
+    const c = this.aim(), A = this.scene && this.scene.arena; this.show(M, dt, fr, c, { show: this.sign(dt, this.toScreen(...root.Hall3D.TOP)[1]), rings: ui ? this.marksOf(M) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above, ...A.upper.slice(0, 1)], panes: A && [A.glass] }); this.over(M, dt);
   }
   // an error in here must not leave a game nobody can see: classic then, and the error is still heard of
   show(M, dt, fr, cam, o) { try { this.shoot(M, dt, fr, cam, o); } catch (e) { this.scene = null; setTimeout(() => { throw e; }); if (this.fail) this.fail(); } }
   shoot(M, dt, fr, cam, o) {
-    this.M = M; this.wipe(); if (!this.scene) return; if (!$('office').hidden || !$('career').hidden || this.scene.ready && !($('reel').hidden && $('logos').hidden && $('pick').hidden)) { this.gov.before = 0; return; } // these screens cover everything. Behind the last three the players are still made, as one is soon gone from there
+    this.M = M; if (o.show === undefined) this.cut = true; /* a replay: what comes after it is a cut */ this.wipe(); if (!this.scene) return; if (!$('office').hidden || !$('career').hidden || this.scene.ready && !($('reel').hidden && $('logos').hidden && $('pick').hidden)) { this.gov.before = 0; return; } // these screens cover everything. Behind the last three the players are still made, as one is soon gone from there
     if (!this.scene.ready) { const s = this.make.next(); $('part').style.width = Math.round((s.value || 1) * 100) + '%'; if (this.scene.ready || s.done) $('wait').hidden = true; return; }
     if (!this.scene.whole) this.finer(M, dt);
     if (this.stale) { this.stale = false; this.scene.dress(this.crest); this.idle = 0; } { const kind = o.near ? 1 : cam.at[2] ? 2 : 3; if (kind !== this.kind) { this.kind = kind; this.idle = 0; } } if (dt === 0 && this.idle++ > 1) return; if (dt > 0) this.idle = 0; // a still picture need not be drawn again: the phone can cool down while the game is paused
@@ -129,7 +132,7 @@ class View extends Flat {
     for (let i = 0; i < 2; i++) if (this.lamp[i] > 0) { const [x, y, k] = this.toScreen(0, i ? 97 : -97, 6), r = 34 * k, a = (0.3 + 0.2 * Math.sin(this.time * 14)) * (1 - 0.7 * this.glad) /* not over those who celebrate beside it */, s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, `rgba(240,34,44,${a})`); s.addColorStop(1, 'rgba(240,34,44,0)'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); }
   }
 }
-Object.assign(View.prototype, { broad: 0, prep: 0, glad: 0, joy: null, was: null, foot: 0, deep: 0, vd: 0, stay: 0, into: false, fy: 0, rerun: false });
+Object.assign(View.prototype, { broad: 0, prep: 0, glad: 0, joy: null, was: null, foot: 0, deep: 0, vd: 0, stay: 0, into: false, fy: 0, rerun: false, board: 1, cut: false });
 // something to draw on that draws nothing
 const NONE = new Proxy({}, { get: () => () => { }, set: () => true });
 
@@ -178,7 +181,7 @@ class ShotCam extends root.HockeyShotCam {
     // whoever comes between the camera and the man with the puck is only hinted at
     const fade = p => { if (p === s.p || p === s.g || this.u < 0.5) return 1; const d = this.P(p.x, p.y, 0)[3]; return d < (s.me ? 17 : 9) ? clamp((d - 6) / 11, 0, 0.9) : 1; };
     v.show(M, dt, fr, { eye, at: [eye[0] - this.c * this.cp, eye[1] + this.n * this.cp, eye[2] - this.sp], up: [-this.c * this.sp, this.n * this.sp, this.cp], fov: 2 * Math.atan(H / 2 / F), shift: 2 * this.oy / H - 1, near: lerp(12, 1.5, this.way), reach: lerp(56, 30, this.way), reachY: lerp(88, Math.max(26, Math.abs((s.me ? 95 : -100) - mid) + 6), this.way), focus: [lerp(v.f.x * 0.4, s.p.x * 0.5, this.way), lerp(v.f.y + 22, mid, this.way), 0] },
-      { cs: this.B, puck: lerp(3.4, 2, this.way), rings: on > 0 && v.M === M && !M.phase ? v.marksOf(M).map(q => Object.assign(q, { a: q.a * on })) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above, ...A.upper.slice(0, 1)], panes: A && [A.glass], fade, not: idle, near: true, cube: Z < 21 && this.way > 0.8 }); // the cube only once the camera is well below it
+      { cs: this.B, puck: lerp(3.4, 2, this.way), rings: on > 0 && v.M === M && !M.phase ? v.marksOf(M).map(q => Object.assign(q, { a: q.a * on })) : null, props: A && [A.still, A.far, A.near, ...A.nets, ...A.above, ...A.upper.slice(0, 1)], panes: A && [A.glass], fade, not: idle, near: true, show: M.pucks ? 1 : v.sign(dt, this.P(...root.Hall3D.TOP)[1] / v.d), cube: Z < 21 && this.way > 0.8 }); // the cube only once the camera is well below it
     if (!v.scene || !v.scene.ready) return; this.time += dt; const cue = s.cue && !s.me && !s.over, lamp = v.lamp[0] > 0 || v.lamp[1] > 0 || !!v.ring; if (pk.c || pk.hidden) this.trail.length = 0; else if (dt > 0) { this.trail.push([pk.x, pk.y, pk.z * UP + 0.1]); if (this.trail.length > 9) this.trail.shift(); }
     if (!cue && !this.mark && !lamp && this.trail.length < 2) return; const g = this.g = v.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.lineJoin = 'round'; g.lineCap = 'butt';
     for (let i = 1; i < this.trail.length; i++) { const a = this.P(...this.trail[i - 1]), b = this.P(...this.trail[i]); if (a[3] < 3 || b[3] < 3) continue; g.strokeStyle = `rgba(30,38,48,${0.3 * i / this.trail.length})`; g.lineWidth = 0.34 * b[2]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } // the way of the shot, or it is hard to follow
