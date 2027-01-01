@@ -336,16 +336,17 @@ class View {
   }
   goalie(p, M) {
     const g = this.g, K = p.T.def.kit, hs = p.a.left ? 1 : -1, { v, ex, k, dn, sh, kick, reach, lean: lean0, sad, arm: after = 0 } = this.guard(p, M), [u0, u1] = rot(-p.face, ...this.tilt(p.x, p.y).map(q => q / S)), P = (x, y, z) => [x + u0 * z, y + u1 * z], EDGE = 'rgba(14,20,30,.6)', one = K.white ? K.trim : K.body, two = K.white ? K.two || K.dark : K.trim;
-    const lean = clamp(lean0 + 0.5 * Math.sin(after), -1, 1); /* his back leans after the puck as his hands go round (SWAY in engine.js, roughly) */ const quad = (L, c) => { g.beginPath(); for (const q of L) g.lineTo(...q); g.closePath(); g.fillStyle = c; g.fill(); };
+    const lean = clamp(lean0 + 0.5 * Math.sin(clamp(after, -0.6, 0.6)), -1, 1); /* his back leans after the puck as his hands go round (SWAY in engine.js, roughly) */ const quad = (L, c) => { g.beginPath(); for (const q of L) g.lineTo(...q); g.closePath(); g.fillStyle = c; g.fill(); };
     this.flat = g.getTransform(); g.save(); g.translate(p.x, p.y); g.rotate(p.face); g.scale(S, S); g.lineJoin = g.lineCap = 'round';
     // Leg pads, 38 by 11 inches: standing, the faces look at the shooter and lean back; down in the butterfly they lie along the ice from the knees
     // out, with the face still to him; one is kicked out to a low shot, or laid along the post
     const pads = [1, -1].map(sd => {
+      const open = after * sd > 0 ? after : 0, oc = Math.cos(open), on = Math.sin(open), tw = (x, y, z) => P(x * oc - y * on, x * on + y * oc, z); // the leg on the side the puck goes past him opens after it, with his hands (parts() in engine.js)
       const kk = Math.max(0, kick * sd), at = Math.max(0, (p.pz || 0) * sd), w = dn * (1 - at * 0.35), ext = kk * (k === 'pad' ? clamp(reach - 1.3, 0, 0.7) : 0.3), j = sh * sd, a = [0.42, sd * (lerp(0.43, 0.2, w) + ext * 0.6) + j, lerp(2.9, 0.62, w)], b = [lerp(0.56, 0.36 - at * 0.2, w), sd * (lerp(0.88, 1.86, w) + ext) + j, lerp(0.3, 0.62, w)], wy = (1 - w) * 0.39, wz = w * 0.6;
-      const c = (t, s, f) => P(lerp(a[0], b[0], t) + f * 0.17, lerp(a[1], b[1], t) + s * wy, Math.max(0, lerp(a[2], b[2], t) + s * wz)); return { sd, w, a, b, c };
+      const c = (t, s, f) => tw(lerp(a[0], b[0], t) + f * 0.17, lerp(a[1], b[1], t) + s * wy, Math.max(0, lerp(a[2], b[2], t) + s * wz)); return { sd, w, a, b, c, tw, open };
     });
-    for (const { sd, w, b, c } of pads) { // the skate sticks out at the end of it
-      const s = P(b[0] - 0.1, b[1] + sd * 0.2 * w, 0.2); g.fillStyle = '#14171b'; g.save(); g.translate(...s); g.rotate(sd * w * 1.35); rr(g, -0.3, -0.15, 0.62, 0.3, 0.12); g.fill(); g.fillStyle = '#dfe7ec'; g.fillRect(-0.3, -0.03, 0.72, 0.06); g.restore();
+    for (const { sd, w, b, c, tw, open } of pads) { // the skate sticks out at the end of it
+      const s = tw(b[0] - 0.1, b[1] + sd * 0.2 * w, 0.2); g.fillStyle = '#14171b'; g.save(); g.translate(...s); g.rotate(open + sd * w * 1.35); rr(g, -0.3, -0.15, 0.62, 0.3, 0.12); g.fill(); g.fillStyle = '#dfe7ec'; g.fillRect(-0.3, -0.03, 0.72, 0.06); g.restore();
       const all = []; for (const t of [0, 1]) for (const s of [-1, 1]) for (const f of [-1, 1]) all.push(c(t, s, f)); g.beginPath(); this.hull(all); g.strokeStyle = EDGE; g.lineWidth = 0.27; g.stroke(); g.strokeStyle = g.fillStyle = '#d3dce2'; g.lineWidth = 0.17; g.stroke(); g.fill();
       const face = (t0, t1, col) => { quad([c(t0, -1, 1), c(t0, 1, 1), c(t1, 1, 1), c(t1, -1, 1)], col); quad([c(t0, 1, -1), c(t0, 1, 1), c(t1, 1, 1), c(t1, 1, -1)], col); }, lip = (t0, t1, col) => { quad([c(t0, -1, 1), c(t0, 1, 1), c(t1, 1, 1), c(t1, -1, 1)], col); }; g.lineWidth = 0.09; g.strokeStyle = '#fbfcfd'; face(0, 1, '#fbfcfd'); quad([c(0, -1, -1), c(0, 1, -1), c(0, 1, 1), c(0, -1, 1)], '#eef2f5');
       face(0.1, 0.2, one); face(0.36, 0.5, one); face(0.5, 0.55, two); face(0.8, 0.88, two); lip(0.985, 1, 'rgba(20,30,42,.3)');
