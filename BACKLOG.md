@@ -5,7 +5,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 ## Being worked on
 
 - On the play: Round 123, "He faces the shooter", the first step (shots from far out), branch `claude/round-123`, since 1 Jan 2027, 19:11 UTC.
-- Beside it: Round 124, "The referee calls it", branch `claude/round-124`, since 1 Jan 2027, 19:44 UTC.
+- Beside it: Nobody. Last round: 124.
 
 The highest number used is 124. The critic's last round was 112; 122 is not on the play, so the next is the second round on the play after 120, right behind "He faces the shooter", and then 132 and every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
 
