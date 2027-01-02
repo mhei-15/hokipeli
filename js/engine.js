@@ -168,7 +168,11 @@ const LOW = { READ: 0.1, SET: 0.55, POKE: 0.6, LONG: 1.2, THICK: 1.25 };
 // before it (docs/play.md). Standing, his head is further forward of his middle and the turn carried it further, so he leans further: with one number for both (0.4) high shots from 36 ft on, where he stays on his feet for
 // them, went in a third to a half more often past a goalie who reads them, and with more of it everywhere (0.5) a fifth fewer from 24 to 34 ft on the wing.
 // ELBOW: how much his elbow drops for every radian, or it would stand out beside his shoulder like a wing
-const BACK = 2.5, ELBOW = 2, FAR = 1, SWAY = [0.2, 0.6, 0.365, 0.6];
+// UNDER: a low shot (under so many feet at the goal line) that comes at his feet, within so many feet of his middle: nothing of him goes after that one, and from there on more and more over so many feet further out. While
+// the leg opened after it as well, his pads came apart just as the puck was between them, where the turn had swung the other pad in: a tap between his legs from on the goal line 7 to 10 ft beside the net went in 30 to 34
+// of 300 times where it was 24. With twice as much (0.6 and 0.6) low shots close beside him went in half as often
+// BEHIND: with the puck behind his goal line he looks over his shoulder, see moveGoalie(): from so many feet behind the line on, and all of it so many feet further back
+const BACK = 2.5, ELBOW = 2, FAR = 1, SWAY = [0.2, 0.6, 0.365, 0.6], BEHIND = [0.75, 3], UNDER = [0.9, 0.4, 0.4];
 const WITH = 0.8; // how much of the way of a carrier close to the net the goalie goes along with, instead of following the puck a moment late
 // How often a shot does not come off with a checker right on the shooter: a one-timer in front of the net, any other from the doorstep (DOOR: that many feet out).
 // MILD: so much of it when a person's man checks one of the computer's. In full it took a third of the computer's goals on Hard
@@ -789,11 +793,13 @@ class Match {
     // from his body they are, in radians), FAR at most. Every shot, from anywhere, also one that finds him sliding across on his pads or down on them, and a tipped one. If he was not round to the shooter yet as it left, as
     // after a quick pass, he goes on turning there, as fast as ever. S.turns is only for tests: all of him turns with the puck, as he always did
     const S = pk.shot, at = S && !S.solo && !S.turns && S.by.team !== g.team && pk.from && pk.y * d > -89, /* not once it is over his goal line beside the net: that one has missed, and he turns to it */ up = d > 0 ? Math.PI / 2 : -Math.PI / 2, most = a => up + clamp(angDiff(a, up), -1.45, 1.45), puck = atan2(pk.y - g.y, pk.x - g.x), was = g.face + g.arm, T9 = 9 * dt;
-    // With the puck behind him his body does not go round after it: the further behind, the more he faces up the ice again, and looks over his shoulder (his head is only drawn: ready() in render.js). Straight behind him he faces straight out, so that he does not whirl from one side to the other as it goes round behind his net
-    const off = angDiff(puck, up), body = Math.abs(off) <= 1.45 || S && S.turns /* a test has him turn as he used to, all the way */ ? puck : up + sgn(off) * 1.45 * (Math.PI - Math.abs(off)) / (Math.PI - 1.45);
+    // With the puck behind his goal line his body does not go round after it: the further behind him it is, the more he faces up the ice again, and looks over his shoulder (his head is only drawn: ready() in render.js). Straight
+    // behind him he faces straight out, so that he does not whirl from one side to the other as it goes round behind his net. Only from BEHIND[0] feet behind the line on, and all of it BEHIND[1] feet further back: a puck on the
+    // line beside his post he faces as far round as ever, or a tap from there found more room between his legs. Not while a shot is on its way at him
+    const off = angDiff(puck, up), A = Math.abs(off), deep = A <= 1.45 || S && !S.solo && S.by.team !== g.team ? 0 : clamp((-89 - BEHIND[0] - pk.y * d) / BEHIND[1], 0, 1), body = deep ? up + sgn(off) * 1.45 * (1 - deep * (A - 1.45) / (Math.PI - 1.45)) : puck;
     if (!at && !g.arm) { g.face += clamp(angDiff(body, g.face), -T9, T9); if (Math.abs(angDiff(g.face, up)) > 1.45) g.face = up + 1.45 * sgn(angDiff(g.face, up)); }
     else if (!at) { const eyes = most(was + clamp(angDiff(body, was), -T9, T9)) /* to where his body is going, which is the puck unless it is behind him: after it there, they stayed out beside him for as long as it lay behind his net */, far = Math.abs(g.arm); g.face = most(g.face + clamp(angDiff(body, g.face), -T9, T9)); g.arm = clamp(g.arm + clamp(angDiff(eyes, g.face) - g.arm, -T9, T9), -far, far); } /* when it is over his body turns to the puck from where it is, as fast as ever, and so his hands and his leg are in front of him again, no faster than they went */ else if (S.done) { /* it is past him: his hands and that leg stay out after it until the shot is over */ }
-    else { const eyes = most(was + clamp(angDiff(puck, was), -T9, T9)); g.face = most(g.face + clamp(angDiff(atan2(pk.from[1] - g.y, pk.from[0] - g.x), g.face), -T9, T9)); g.arm = clamp(angDiff(eyes, g.face), -FAR, FAR); }
+    else { const v = hyp(pk.vx, pk.vy) || 1, by = Math.abs((g.x - pk.x) * pk.vy - (g.y - pk.y) * pk.vx) / v, k = S.z < UNDER[0] ? clamp((by - UNDER[1]) / UNDER[2], 0, 1) : 1, /* a low one that comes at his feet: nothing of him goes after that */ to = k < 1 ? g.face + k * angDiff(puck, g.face) : puck, eyes = most(was + clamp(angDiff(to, was), -T9, T9)); g.face = most(g.face + clamp(angDiff(atan2(pk.from[1] - g.y, pk.from[0] - g.x), g.face), -T9, T9)); g.arm = clamp(angDiff(eyes, g.face), -FAR, FAR); }
   }
 
   hands(g, dt) { if (g.arm) g.arm -= clamp(g.arm, -BACK * dt, BACK * dt); } // his hands come back in front of him
