@@ -4,10 +4,10 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-- On the play: Nobody. Last round: 123.
+- On the play: Round 127, the critic's round, branch `claude/round-127`, since 2 Jan 2027, 00:06 UTC.
 - Beside it: Round 126, "Tired legs one can see all the time", branch `claude/round-126`, since 1 Jan 2027, 23:37 UTC.
 
-The highest number used is 126. The critic's last round was 112; 122 was not on the play, so the next round on the play is the critic's, the second after 120, and then 132 and every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
+The highest number used is 127. The critic's last round was 112; 122 was not on the play, so the next round on the play is the critic's, the second after 120, and then 132 and every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
 
 How this works is in `WORKING-ALONE.md`. Two rounds may run, one of each kind; with none running a line says: Nobody, and the number of the last round there.
 
