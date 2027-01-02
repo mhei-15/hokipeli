@@ -238,6 +238,8 @@ Where a "done when" below says that no simple habit does better in `test/tricks.
 
 - `test/again.js`, "a little late: he still shoots", fails about twice in a hundred, before round 30 too (counted then and in the version before): a second tap 0.07 s after he has got the puck then does nothing. It may be the game.
 - In the classic look the ring that closes in on whoever has won the puck is painted over the boards and the crowd when he is right at the boards. In 3D they hide that part of it.
+- **Sure, and words only, for a round on the play:** the comment at `stamina()` in `js/engine.js` still says it is for the bar on the scoreboard. Since round 126 that is worked out in `js/tired.js`, and only `test/tired.js` still asks `stamina()`.
+- `test/title.js`: on 2 Jan 2027 the team photograph was missing once on 667x375 (`photo: false`), in none of 16 runs of that size after it. Most likely the slow drawing here; to be looked at if it comes again. "Widest name 1" on 320x568 is real, by one pixel, and on `main`: a name of the 2000s is a hair too wide there.
 
 ## Needs a decision (C)
 
