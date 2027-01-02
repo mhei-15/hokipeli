@@ -475,7 +475,7 @@ class Match {
         let at = (D ? T.pair : T.line) + 1; if (tired && five) for (let k = 0; k < rows.length; k++) if (!L.some(p => p.shT > most && rows[(at + k) % rows.length].includes(p.a))) { at += k; break; } if (!half && five && this.why !== 'icing' && !rows[at % rows.length].some(a => this.fresher(T, a, L.reduce((s, p) => s + p.shT, 0) / L.length))) continue; /* those on the bench are no better off */ if (D) T.pair = at; else T.line = at; // nobody who has been out for long goes out again, whoever's turn it is
       }
       if (five) for (const p of T.all) if (!T.sk.includes(p)) p.shT = 0;
-      if (T.back || T.out === 1) { T.out = 0; T.back = false; }
+      if (T.back) { T.out = 0; T.back = false; } else if (T.out === 1) T.out = 2; // called to the bench just before the whistle: he walks the rest, and the sixth man is there for the draw
     }
     for (const T of this.teams) { T.subs = null; T.pin = 0; for (const p of T.all) { p.sub = null; p.jump = false; } }
     if (this.freed) this.freed = 0; const were = this.teams.map(T => T.sk); for (const T of this.teams) this.refit(T); for (const T of this.teams) if (!(this.why === 'icing' && this.offender === T.id && (T.thin && this.period > 3 ? T.sk.length === were[T.id].length && T.sk.every(p => were[T.id].includes(p)) : T.sk.length === 5 && !T.box.length) && T.sk.every(p => p.a))) this.dress(T); // after an icing the tired five stay out, and in overtime those of a team without a bench, unless there are to be more or fewer of them now

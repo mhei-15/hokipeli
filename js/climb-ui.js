@@ -314,7 +314,7 @@ class Climber {
   // what it would cost to have star p back once he has gone, or 0: he cannot be bought. A save may have a star the data no longer knows
   worth(p) { const S = this.S, o = p.at && C.known(S).includes(p.i) && C.sale(S, p.i).find(o => C.full(o.p) === C.full(p)); return o ? o.price : 0; }
   // whose place he gets. does: what a tap on one of them does
-  spots(p, does) { const S = this.S, now = C.mine(S), A = C.rooms(S, p).map(({ at, now: v }) => [C.men(S).find(q => q.id % 100 === at), v]); return `<div class="card hero"><h3>${esc(p.name)}</h3><p>Who makes room for him?${A.some(([q]) => this.worth(q)) ? ' A star you send home has to be bought again.' : ''}</p><div class="ps n2">${A.map(([q, v]) => this.card(q, does, `Team ${rise(now, v)}`)).join('')}</div><button class="ghost" data-do="${does === 'hire' ? 'nofetch' : 'noroom'}">Back</button></div>`; }
+  spots(p, does) { const S = this.S, now = C.mine(S), A = C.rooms(S, p).map(({ at, now: v }) => [C.men(S).find(q => q.id % 100 === at), v]); return `<div class="card hero"><h3>${esc(p.name)}</h3><p>${POS[p.pos]}. Who makes room for him?${A.some(([q]) => this.worth(q)) ? ' A star you send home has to be bought again.' : ''}</p><div class="ps n2">${A.map(([q, v]) => this.card(q, does, `Team ${rise(now, v)}`, true)).join('')}</div><button class="ghost" data-do="${does === 'hire' ? 'nofetch' : 'noroom'}">Back</button></div>`; }
 
   // ---------- buying players: the three best of every NHL team that has been beaten ----------
   get chosen() { const m = this.market && this.man; return m && C.known(this.S).includes(m[0]) && C.sale(this.S, m[0])[m[1]] || null; }
@@ -407,7 +407,7 @@ class Climber {
   // the retired numbers, as banners
   roof() { return `<ul class="roof">${this.S.ros.slice().sort((a, b) => a.num - b.num).map(p => `<li><b>${+p.num}</b><strong>${esc(p.name)}</strong><span>${esc(p.job)}</span></li>`).join('')}</ul>`; }
   // a man of the team, to be tapped. does: what a tap does, more: a line instead of his goals
-  card(p, does, more) { const S = this.S, pk = does === 'slot' && C.men(S).find(q => q.id === this.pick); return `<button class="pl${pk && pk.id === p.id ? ' on' : ''}${pk && C.group(pk) !== C.group(p) ? ' off' : ''}${p.at ? ' star' : ''}" data-do="${does}" data-id="${+p.id}">${badge(C.rated(S, p))}<strong>${esc(p.name)}</strong><span>${p.at ? euro(C.wage(p)) + ' a game' : esc(p.job)}</span><span>${more || this.did(p)}</span></button>`; }
+  card(p, does, more, job) { const S = this.S, pk = does === 'slot' && C.men(S).find(q => q.id === this.pick); return `<button class="pl${pk && pk.id === p.id ? ' on' : ''}${pk && C.group(pk) !== C.group(p) ? ' off' : ''}${p.at ? ' star' : ''}" data-do="${does}" data-id="${+p.id}">${badge(C.rated(S, p))}<strong>${esc(p.name)}</strong>${job ? `<span>${POS[p.pos]}</span>` : ''}<span>${p.at ? euro(C.wage(p)) + ' a game' : esc(p.job)}</span><span>${more || this.did(p)}</span></button>`; }
   // the guest: he is in the line-up of beer league only, so he cannot be tapped
   visitor(p) { const S = this.S; return `<div class="pl star">${badge(C.rated(S, p))}<strong>${esc(p.name)}</strong><span>In for ${esc(C.men(S).find(q => q.id % 100 === p.at).name)}</span><span>${this.did(p)}</span></div>`; }
   did(p) { return p.pos === 'G' ? 'Goalie' + (C.saved(p) === null ? '' : `, ${C.saved(p)}% saved`) : `${{ C: 'Centre', W: 'Wing', D: 'Defence' }[p.pos]}, ${+p.g} G ${+p.a} A`; }

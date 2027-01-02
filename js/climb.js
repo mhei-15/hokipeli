@@ -55,7 +55,7 @@ const TASK = { often: 0.5, worth: 0.2, most: 0.75, top: 0.2 }; // how many bring
 const LOAN = { sums: [400, 1000, 2500, 6000, 15000, 40000, 80000], share: 0.5, back: 1.6, games: 5, used: 0.5, most: 3 }, SHARK = 'Aimo Korko';
 // Practice before a game: two drills to choose from, one go, never needed. how: how often an ordinary person meets its aim (test/drills.js aims): the rarer, the more it pays. aim: the points wanted in target practice
 // WARM: what one go is worth to him, as a share of the prize: small, so that nobody has to practise to keep up
-const DRILLS = { power: { how: 0.49 }, shootout: { how: 0.75 }, target: { how: 0.75, aim: 5 } }, WARM = 0.06;
+const DRILLS = { power: { how: 0.49 }, shootout: { how: 0.75 }, target: { how: 0.75, aim: 5, part: 0.5 /* half of what the other two bring: the easiest, and no opponent in it */ } }, WARM = 0.06;
 // A friendly: now and then, while one still plays in beer league, a team of the NHL is in town and asks for a game among the others there, with the periods of beer league: long odds, a big prize and nothing to lose. often: how likely one comes after a game in beer league, from: after so many games at the earliest,
 // at: behind how many others at most it asks. most: only those come whom an ordinary person would beat less often than that, as odds() has it (in real games it was about 3 in 100 more, test/climb-bot.js friendly). Never again after one that was won. games: for how many games one of its stars then stays, for nothing and in beer league only. liked: how likely one of them wants to after a loss in which they were scored on; after a win it is as after any other. says: how many things they may have to say (climb-ui.js)
 const FRIENDLY = { often: 0.17, from: 3, at: 1, most: 0.2, win: 25000, games: [3, 5], liked: 0.45, says: 6 };
@@ -421,7 +421,7 @@ function invite(S) {
   const d = S.drill, A = Object.keys(DRILLS), l = S.log.filter(l => l[3] < 3 && !l[4] /* a friendly is not of their league */).pop(), out = final(S) ? 'shootout' : d && d.on ? d.k : A[Math.floor(L.rng((S.seed ^ 0x2545f491) >>> 0)() * A.length)];
   S.drill = { of: A.filter(k => k !== out), i: l ? l[0] : S.slots[0].q[0], k: null, on: 0, met: false };
 }
-const fee = (k, i) => { const t = TIER(i), u = [10, 100, 1000][t]; return Math.max(u, Math.round(TIERS[t].pay * WARM / DRILLS[k].how / u) * u); }; // what it pays: by the league of the last game, not by whoever comes next
+const fee = (k, i) => { const t = TIER(i), u = [10, 100, 1000][t]; return Math.max(u, Math.round(TIERS[t].pay * WARM / DRILLS[k].how * (DRILLS[k].part || 1) / u) * u); }; // what it pays: by the league of the last game, not by whoever comes next
 // what is offered now, or null: until it has been used, and not while a game waits. A game given up leaves it as it is, used or not
 const warm = S => { const d = S.drill; return d && !d.on && !S.game ? { i: d.i, of: d.of.map(k => ({ k, pay: fee(k, d.i) })) } : null; };
 const train = (S, k) => { if (!warm(S) || !S.drill.of.includes(k)) return false; S.drill.k = k; S.drill.on = 1; return true; }, reached = S => { if (S.drill && S.drill.on === 1) S.drill.met = true; }; // it begins: from here on it is used up; and its aim is reached, which nothing can undo
