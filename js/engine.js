@@ -199,8 +199,9 @@ const PIVOT = { AT: 0.4, FROM: 1.65, TO: 1.1, MOST: 0.3, SIDE: 1.9, SLOW: 0.8, S
 // Nobody goes round like a top before he shoots: with the puck in their zone his chest does not turn on through his back while it was open to the shot a moment ago, see around(). Mostly he had gone half way round before anybody asked for a shot, as he looked to his mates or skated in a curl, and the shot then did the rest.
 // AT: where a shot has his chest as the puck leaves, as far round from the net on his forehand side, in radians: straight away from there is his back. OPEN: turned less far from there than this he is open to the shot. EDGE: so far he goes, HOLD: and stays there until so long after he was last open, in seconds, GO: then he goes on bit by bit, in radians a second, FOR: and from here on as he likes. OVER: that much further he may slide in a fast turn and still counts as come from this side.
 // FRONT: he goes the other way, past the net, if that is no more than so much further, LONG: and with more to go than this his hips go the same way round as his chest. TWIST: at the edge his chest goes along once his hips are further round than this from it, HIPS: and he rather skates backwards than swings them round behind him, as if that were so much further.
-// AWAY: turning to the net for a shot he goes back the way he came, unless that is so much further for chest and hips together, LAST: what the shot itself still turns his chest counted in
-const WHIRL = { AT: 0.7, OPEN: 2.6, EDGE: 2.9, HOLD: 0.7, GO: 0.9, FOR: 1.5, OVER: 0.6, FRONT: 1.1, LONG: 1.5, TWIST: 1.2, HIPS: 1, AWAY: 3, LAST: 0.5 };
+// AWAY: turning to the net for a shot he goes back the way he came, unless that is so much further for chest and hips together, LAST: what the shot itself still turns his chest counted in.
+// FRESH: all of this for so long after he got the puck, in seconds. After that, with one of theirs as near as NEAR, in feet, he turns the short way after all, through his back too, and keeps his body between that man and the puck: held short of it he lost the puck half as often again while he waited with it
+const WHIRL = { AT: 0.7, OPEN: 2.6, EDGE: 2.9, HOLD: 0.7, GO: 0.9, FOR: 1.5, OVER: 0.6, FRONT: 1.1, LONG: 1.5, TWIST: 1.2, HIPS: 1, AWAY: 3, LAST: 0.5, FRESH: 1.2, NEAR: 13 };
 const TURNED = { ACROSS: [1.75, 1.2], OUT: [1.15, 1.3], BACKHAND: 0.15, SOFT: 0.37, WIDE: 0.1 };
 const rushed = (p, c) => p.jump ? lerp(1, RUSHED, clamp((((p.vx - c.vx) * (c.x - p.x) + (p.vy - c.vy) * (c.y - p.y)) / (hyp(c.x - p.x, c.y - p.y) || 1) - 6) / 8, 0, 1)) : 1; // c: the man he comes at, and how fast the two get nearer is what counts. Skating along with him, or once he is there, he is as good as set
 const ROUGH = { HARD: 11, HELD: 0.5, REST: 12, MISS: 6 }; // somebody who goes looking for hits (rough of a man, see ROUGH in ai.js): HARD: how much harder he hits the one he went for, on a scale where 15 may knock a man down, HELD: he only bumps into a man who got the puck less than so many seconds ago, or nobody would see him coming, REST: after he has, he hits nobody for so many seconds, MISS: and so many after a hit the other one stood up to
@@ -643,7 +644,7 @@ class Match {
     // shoulders: eyes on the puck, but the chest mostly follows the skates; skate backwards only when defending
     // Set up in their zone, whoever has the puck keeps his chest to his mates (p.eyes, from carry() in ai.js) whichever way he goes: forwards, backwards, or along the line with his hips half open
     let wf, open = null; const C = p.clip && CLIPS[p.clip.k];
-    if (mine && p.eyes) { const la = atan2(p.eyes[1] - p.y, p.eyes[0] - p.x), far = b => Math.abs(angDiff(la, va + b)) + OPEN.KEEP * Math.abs(angDiff(p.hip, va + b)) + (this.minds(p) && this.behind(p, va + b) ? WHIRL.HIPS : 0); if (s > 2) p.bk = far(Math.PI) < far(0); const on = s > 2 ? va + (p.bk ? Math.PI : 0) : la, r = angDiff(la, on); open = [on + clamp(r, -OPEN.CHEST, OPEN.CHEST), on + clamp(r, -1, 1) * lerp(OPEN.SLOW, OPEN.FAST, clamp((s - 4) / 9, 0, 1))]; }
+    if (mine && p.eyes) { const la = atan2(p.eyes[1] - p.y, p.eyes[0] - p.x), far = b => Math.abs(angDiff(la, va + b)) + OPEN.KEEP * Math.abs(angDiff(p.hip, va + b)) + (this.t - p.gotT < WHIRL.FRESH && this.minds(p) && this.behind(p, va + b) ? WHIRL.HIPS : 0); if (s > 2) p.bk = far(Math.PI) < far(0); const on = s > 2 ? va + (p.bk ? Math.PI : 0) : la, r = angDiff(la, on); open = [on + clamp(r, -OPEN.CHEST, OPEN.CHEST), on + clamp(r, -1, 1) * lerp(OPEN.SLOW, OPEN.FAST, clamp((s - 4) / 9, 0, 1))]; }
     else if (mine) p.bk = false;
     else if (p.open) open = this.wait(p, s, va);
     if (p.about) open = [this.sight(p, 0.45), this.sight(p, TURN.AIM)]; else if (p.one && !this.pucks) open = [this.sight(p, 1.1 * p.one.wide), this.sight(p, TURN.HIT * p.one.wide)]; // he turns to the net, for the shot
@@ -680,12 +681,14 @@ class Match {
   turned(p) { const r = angDiff(p.face, this.sight(p, WHIRL.AT)); p.wound = (this.t - p.openT < WHIRL.FOR || p.about && p.about.back) && Math.abs(p.wound) < Math.PI + WHIRL.OVER ? p.wound + angDiff(r, p.wound) : r; if (Math.abs(p.wound) < WHIRL.OPEN) p.openT = this.t; }
   // does he mind turning on through his back just now? Behind the net, on breakaways and in target practice nobody does
   minds(p) { const y = p.y * p.T.dir; return y > 25 && y < 87 && !this.solo && !this.pucks && this.t - p.openT < WHIRL.FOR; }
+  // he has had the puck for a while, and somebody is near: then keeping it comes first
+  shields(p) { return this.t - p.gotT > WHIRL.FRESH && this.crowded(p, WHIRL.NEAR); }
   // would his hips go round through his back to get there?
   behind(p, to) { const n = this.sight(p, WHIRL.AT); return Math.abs(angDiff(to, n) - angDiff(p.hip, n)) > Math.PI; }
   // How far and which way his chest turns to face that way, without going through his back: the other way round, or only as far as the edge
   around(p, to) {
     const a = p.wound, short = angDiff(to, p.face); if (Math.abs(a) > WHIRL.EDGE && short * a > 0 && short * angDiff(to, p.hip) > 0 && short * angDiff(p.face, p.hip) <= 0.1) return short; // he stands right with his back to the shot, and his hips are no less far round that way: then on he goes
-    let d = angDiff(to, this.sight(p, WHIRL.AT)) - a;
+    let d = angDiff(to, this.sight(p, WHIRL.AT)) - a; if (Math.abs(d) > Math.PI && this.shields(p)) return short;
     if (Math.abs(d) > Math.PI && Math.abs(d) > Math.abs(short) + WHIRL.FRONT) { const e = WHIRL.EDGE + WHIRL.GO * Math.max(0, this.t - p.openT - WHIRL.HOLD); d = a > 0 ? Math.max(0, e - a) : Math.min(0, -e - a); const t = angDiff(p.face + d, p.hip); if (Math.abs(t) > WHIRL.TWIST && t * short < 0) d += sgn(t) * WHIRL.TWIST - t; }
     return clamp(d, -3, 3); // half a turn and more would be taken for the short way round, through his back
   }
