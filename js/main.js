@@ -257,7 +257,7 @@ function covers() { const [x, y] = view.toScreen(M.puck.x, M.puck.y, 0); if (y <
 // What both teams have left in their legs, under name and score (tired.js): all through a game, at whistles and faceoffs too, where one sees it fill up as they change. Not in a replay, a penalty shot or the shootout, nor once it is over
 function legs() {
   const on = (mode === 'play' || mode === 'paused' || mode === 'rest') && !!M && Tired.ice(M) && M.state !== 'over';
-  for (const t of [0, 1]) { const id = 'legs' + t; cls(id, 'off', !on); if (!on) continue; const k = Math.round(Tired.team(M.teams[t]) * 200) / 200, n = Tired.stage(k); if (shown[id] !== k) { shown[id] = k; $(id).firstElementChild.style.transform = `scaleX(${k})`; } cls(id, 'mid', n === 1); cls(id, 'low', n === 2); }
+  for (const t of [0, 1]) { const id = 'legs' + t; cls(id, 'off', !on); if (!on) continue; const v = Math.round(Tired.team(M.teams[t]) * 200) / 200, n = Tired.stage(v), k = Math.max(0.05, v); /* never wholly empty, or the red would be gone when it is at its worst */ if (shown[id] !== k) { shown[id] = k; $(id).firstElementChild.style.transform = `scaleX(${k})`; } cls(id, 'mid', n === 1); cls(id, 'low', n === 2); }
 }
 const numbered = a => '#' + a.num + ' ' + a.name; // in the strip and on the card of a penalty, nowhere else
 // power play strip: who is up, and for how long

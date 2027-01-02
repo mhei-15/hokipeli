@@ -40,6 +40,7 @@ object on `window` (or `globalThis`, so the engine also runs in Node).
 | `js/plays.js` | `HockeyPlays`: the playbook, with a man more and five on five: what sets a play off, who goes where, what it opens. Loaded before `ai.js` |
 | `js/ai.js` | `HockeyAI`: roles and spots for each team, decisions of the computer's puck carrier, `path` / `reach` / `lane` helpers |
 | `js/body.js` | `HockeyBody`: the skaters. `pose()` works out a skeleton in three dimensions once a frame, `Painter` draws it, for both cameras; the goalies borrow its trunk, arms and mask |
+| `js/tired.js` | `HockeyTired`: what one sees of tired legs: how much a team has left for the bars on the scoreboard, and who has an orange or red ring on the ice, for both looks. Runs in Node |
 | `js/render.js` | `View`: canvas drawing. `paintIce()` paints rink, boards, benches and crowd once; players are posed every frame |
 | `js/side.js` | `HockeySide`: the TV camera, for now only for goal replays. Borrows ice, skate marks and poses from the `View` and gives them height |
 | `js/solo.js` | One against one, added to `Match`: shooter, goalie, saves, `watch()`, which finds breakaways in a game, and penalty shots. Loaded after `ai.js`, before `shootout.js` |
