@@ -14,3 +14,4 @@ referee page | BAD  667x331 Tripping 0 Teuho-Markkola ["he comes late | by chanc
 referee page | BAD  844x390 Tripping 0 Teuho-Markkola ["he comes late | by chance, as the line above
 referee page | BAD  320x568 Tripping 0 Teuho-Markkola ["he comes late | by chance, as the line above
 title | BAD  320x568 2000s All-Stars widest name | by chance: a name on the team photograph sticks out by a pixel on the smallest phone. On main in 2 runs of 3 (2 Jan 2027)
+front | BAD  page.tap: Timeout 6000ms exceeded. Call log: | not from the play: on 2 Jan 2027 at 07:30 UTC it fails the same way on a copy of main from 03:36 UTC that day, which had passed it at 03:29, run alone: after the shootout of a quick game the tap on "5 on 4" of the practice page finds the button but cannot press it. Not looked into (BACKLOG.md, "To be checked")
