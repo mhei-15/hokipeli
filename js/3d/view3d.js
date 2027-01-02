@@ -116,10 +116,10 @@ class View extends Flat {
   finer(M, dt) { const calm = this.padB > 100 || dt === 0; if (!calm && (this.scene.left < 3 || !(M.state === 'dead' || M.state === 'break' || M.phase === 'ready' || M.phase === 'after' || M.pucks && (M.leg === 'after' || M.leg === 'over'))) || (this.rest = (this.rest || 0) + 1) < (calm ? 8 : 40)) return; this.rest = 0; try { this.make.next(); } catch (e) { this.scene.whole = true; } this.idle = 0; }
   marksOf(M) {
     const L = [], u = M.user, T = M.teams[u], c = M.puck.c, live = M.state === 'play'; if (!T) return L; const C = this.col && this.col[0] === T.def.color ? this.col[1] : (this.col = [T.def.color, rgb(T.def.color).map(v => Math.pow(v, 1 / 2.2))])[1], INK = [0.07, 0.09, 0.12];
-    const spent = (this.worn = this.worn || new root.HockeyTired.Rings()).look(M), own = new Map(spent.map(q => [q.p, q.k]));
+    const spent = (this.worn = this.worn || new root.HockeyTired.Rings()).look(M, T), own = new Map(spent.map(q => [q.p, q.k]));
     if (live) for (const p of T.sk) if (p !== c) L.push({ x: p.x, y: p.y, r: 2.8, w: 0.22, c: C, a: (T.has ? 0.6 : 0.3) * (1 - (own.get(p) || 0)) });
-    // whoever is tired, of either team (tired.js). Between the two rings of the man of the task, if it is him
-    for (const { p, k, red } of spent) L.push({ x: p.x, y: p.y, r: this.hot && p.T === T && p.a.id === this.hot ? 3.3 : 3, w: 0.6, c: WORN[0].map((v, i) => lerp(v, WORN[1][i], red)), a: 0.9 * k });
+    // whoever is tired, of either team (tired.js). Between the two rings of the man of the task, if it is him, and thinner, or the three would be one in a red club
+    for (const { p, k, red } of spent) { const his = this.hot && p.T === T && p.a.id === this.hot; L.push({ x: p.x, y: p.y, r: his ? 3.3 : 3, w: his ? 0.3 : 0.6, c: WORN[0].map((v, i) => lerp(v, WORN[1][i], red)), a: 0.9 * k * this.worn.loud }); }
     if ((live || M.state === 'faceoff') && this.hot) for (const p of T.sk) if (p !== c && p.a.id === this.hot) for (const r of [2.8, 3.8]) L.push({ x: p.x, y: p.y, r, w: 0.36, c: C, a: 0.95 }); // whom the task of the career is about: two rings
     // whoever has it stands in a yellow spot, over the rings of the others and in no club's colour: brighter when he has just won it, and a ring closes in on him from around
     const now = this.won(M); if (live && T.sk.includes(c)) { const R = 3.9, far = R + now * now * 13; L.push({ x: c.x, y: c.y, r: R / 2, w: R, c: LIT, a: 0.4 + 0.6 * Math.min(1, now * 2) }, { x: c.x, y: c.y, r: R, w: 0.75, c: LIT, a: 1 }, { x: c.x, y: c.y, r: R + 0.52, w: 0.3, c: INK, a: 0.9 }); if (now) L.push({ x: c.x, y: c.y, r: far, w: 1.1, c: LIT, a: 1 }, { x: c.x, y: c.y, r: far + 0.7, w: 0.3, c: INK, a: 0.9 }); }
