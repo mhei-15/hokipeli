@@ -563,7 +563,6 @@ class Match {
     if (this.state === 'play') this.rules(dt);
     if (this.state === 'play' && !pk.c) this.pickups(dt);
     if (this.state === 'play' && pk.c) this.checks(dt);
-    if (this.delayed && this.state === 'play' && this.t - this.delayed.t > 9) this.penalise();
     this.runQueue();
   }
 
@@ -1396,8 +1395,9 @@ class Match {
   icing(dt) {
     const pk = this.puck, I = this.ic, F = pk.from;
     if (!I) {
+      if (F && !pk.c && F[3] === undefined) F[3] = this.up(this.teams[F[2]]) < 0 ? 1 : 0; /* how many men they are counts as it leaves the stick: a penalty that runs out while it slides makes no icing of it */
       if (pk.c || !F || F[3] || pk.inNet || (pk.shot && !pk.shot.wide && this.teams[1 - F[2]].out)) return; const T = this.teams[F[2]], d = T.dir; if (F[1] * d >= 0 || pk.y * d < 30) return;
-      F[3] = 1; if (this.up(T) < 0 || !pk.last || pk.last.team !== T.id) return;
+      F[3] = 1; if (!pk.last || pk.last.team !== T.id) return;
       if (root.HockeyAI.path(pk).some(q => q[1] * d > 89)) { this.ic = { team: T.id, x: F[0], over: 0 }; this.emit('iceup', { team: T.id }); } return;
     }
     const T = this.teams[I.team], D = this.teams[1 - T.id], d = T.dir, call = () => { this.ic = null; this.whistle('icing', sgn(I.x || 1) * 22, -69 * d, { offender: T.id }); }, wave = why => { this.ic = null; this.emit('waved', { team: T.id, why }); };
