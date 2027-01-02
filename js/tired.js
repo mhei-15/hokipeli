@@ -17,7 +17,7 @@ class Rings {
   // [{ p, k: how much of it is there, red: how far it has turned red }], the latter two 0 to 1. At a faceoff they are there at once, as the picture cuts to it. T: the person's team. How strong all of them are is in loud: wholly while that team has the puck, which is when one looks for somebody to attack
   look(M, T) {
     const dt = this.M === M ? clamp(M.t - this.t, 0, 1) : 9, was = this.of, now = this.of = new Map(), out = []; this.M = M; this.t = M.t; if (!ice(M) || M.state !== 'play' && M.state !== 'faceoff') return out;
-    const step = M.state === 'play' ? dt / IN : 1, to = T.has ? 1 : FAINT; this.loud += clamp(to - this.loud, -step, step); for (const U of M.teams) for (const p of U.sk) { const n = p === M.puck.c ? 0 : man(p); if (!n) continue; let r = was.get(p); if (!r || r.a !== p.a) r = { p, a: p.a, k: 0, red: n - 1 }; r.k = Math.min(1, r.k + step); r.red = clamp(r.red + (n > 1 ? step : -step), 0, 1); now.set(p, r); out.push(r); }
+    const step = M.state === 'play' ? dt / IN : 1, to = T.has && M.state === 'play' ? 1 : FAINT; /* at a faceoff nobody has it yet */ this.loud += clamp(to - this.loud, -step, step); for (const U of M.teams) for (const p of U.sk) { const n = p === M.puck.c ? 0 : man(p); if (!n) continue; let r = was.get(p); if (!r || r.a !== p.a) r = { p, a: p.a, k: 0, red: n - 1 }; r.k = Math.min(1, r.k + step); r.red = clamp(r.red + (n > 1 ? step : -step), 0, 1); now.set(p, r); out.push(r); }
     return out;
   }
 }
