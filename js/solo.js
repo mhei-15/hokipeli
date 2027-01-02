@@ -167,7 +167,7 @@ const solo = {
   },
   // Your goalie follows the puck by himself, a step behind. Theirs does it in pushes (GAP), and s.off is how far he is from where he should be, to the side that is open (Match.moveGoalie() without the loose pucks and passes)
   track(g, dt) {
-    const s = this.solo, pk = this.puck, e = s.e, mine = !s.me, now = [pk.x, pk.y, s.p.x + stick(s.p, e)]; g.down = Math.max(0, g.down - dt); (g.seen = g.seen || []).push(now); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
+    const s = this.solo, pk = this.puck, e = s.e, mine = !s.me, now = [pk.x, pk.y, s.p.x + stick(s.p, e)]; g.down = Math.max(0, g.down - dt); this.hands(g, dt); /* hands that were after a shot in play come back in front of him */ (g.seen = g.seen || []).push(now); const lag = Math.round((mine ? 0.16 : this.lv.lag * (2 - g.a.def)) / dt); while (g.seen.length > lag) g.seen.shift();
     const busy = g.sv && this.t - g.sv.t0 < 0.6, [sx, sy, hx = sx + now[2] - pk.x /* seen before the breakaway began */] = g.seen[0], [px, ty] = this.post(sx, sy, hx, mine); let tx = px;
     if (!mine) {
       if (pk.c === s.p) s.off = this.post(...now)[0] - g.x; const S = s.set = s.set || [sx, hx]; // whom he has squared up to: somebody there, coming straight in
