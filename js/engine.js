@@ -785,11 +785,13 @@ class Match {
     const m = g.slide > 0 ? 16.5 * g.a.speed : g.down > 0.15 ? 7 : far ? 21 : 13.5 * g.a.speed, k = (sp > m ? m / sp : 1) * step;
     const ac = 70 * dt; g.vx += clamp(wx * k - g.vx, -ac, ac); g.vy += clamp(wy * k - g.vy, -ac, ac);
     g.x += g.vx * dt; g.y += g.vy * dt; g.stride += hyp(g.vx, g.vy) * dt * 0.4;
-    // He faces the puck. While a shot is on its way at him, or has just gone past him, his body stays as it is, and only his eyes, his hands and the leg on that side go after the puck (g.arm: how far round from his
-    // body they are, in radians), FAR at most. Only a shot from where he has time to read it (SAVE.NEAR), and not when he was sliding across on his pads as it left or still down on them: otherwise (S.turns) all of him turns with it, as it always did
+    // He faces the puck. While a shot is on its way at him, or has just gone past him, his body stays towards where it came from, and only his eyes, his hands and the leg on that side go after the puck (g.arm: how far round
+    // from his body they are, in radians), FAR at most. Every shot, from anywhere, also one that finds him sliding across on his pads or down on them, and a tipped one. If he was not round to the shooter yet as it left, as
+    // after a quick pass, he goes on turning there, as fast as ever. S.turns is only for tests: all of him turns with the puck, as he always did
     const S = pk.shot, at = S && !S.solo && !S.turns && S.by.team !== g.team && pk.from && pk.y * d > -89, /* not once it is over his goal line beside the net: that one has missed, and he turns to it */ up = d > 0 ? Math.PI / 2 : -Math.PI / 2, most = a => up + clamp(angDiff(a, up), -1.45, 1.45), puck = atan2(pk.y - g.y, pk.x - g.x), was = g.face + g.arm, T9 = 9 * dt;
-    if (!at && !g.arm) { g.face += clamp(angDiff(puck, g.face), -T9, T9); if (Math.abs(angDiff(g.face, up)) > 1.45) g.face = up + 1.45 * sgn(angDiff(g.face, up)); } // as it always was, to the last bit: a game is the same as before until the first shot he stays towards the shooter for
-    else if (!at) { const eyes = most(was + clamp(angDiff(puck, was), -T9, T9)), far = Math.abs(g.arm); g.face = most(g.face + clamp(angDiff(puck, g.face), -T9, T9)); g.arm = clamp(g.arm + clamp(angDiff(eyes, g.face) - g.arm, -T9, T9), -far, far); } /* when it is over his body turns to the puck from where it is, as fast as ever, and so his hands and his leg are in front of him again, no faster than they went */ else if (S.done) { /* it is past him: his hands and that leg stay out after it until the shot is over */ } else g.arm = clamp(angDiff(most(was + clamp(angDiff(puck, was), -T9, T9)), g.face), -FAR, FAR);
+    if (!at && !g.arm) { g.face += clamp(angDiff(puck, g.face), -T9, T9); if (Math.abs(angDiff(g.face, up)) > 1.45) g.face = up + 1.45 * sgn(angDiff(g.face, up)); } // as it always was
+    else if (!at) { const eyes = most(was + clamp(angDiff(puck, was), -T9, T9)), far = Math.abs(g.arm); g.face = most(g.face + clamp(angDiff(puck, g.face), -T9, T9)); g.arm = clamp(g.arm + clamp(angDiff(eyes, g.face) - g.arm, -T9, T9), -far, far); } /* when it is over his body turns to the puck from where it is, as fast as ever, and so his hands and his leg are in front of him again, no faster than they went */ else if (S.done) { /* it is past him: his hands and that leg stay out after it until the shot is over */ }
+    else { const eyes = most(was + clamp(angDiff(puck, was), -T9, T9)); g.face = most(g.face + clamp(angDiff(atan2(pk.from[1] - g.y, pk.from[0] - g.x), g.face), -T9, T9)); g.arm = clamp(angDiff(eyes, g.face), -FAR, FAR); }
   }
 
   hands(g, dt) { if (g.arm) g.arm -= clamp(g.arm, -BACK * dt, BACK * dt); } // his hands come back in front of him
@@ -1058,12 +1060,12 @@ class Match {
     }
     let near = 99; for (const o of opp.sk) near = Math.min(near, hyp(o.x - c.x, o.y - c.y));
     // top corner, bottom corner, or through his legs, more so when he is on the move
-    const turns = opp.out || g.slide > 0 || g.down > 0 || d < SAVE.NEAR, high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < (this.pucks ? 0.13 : 0.07) + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
+    const high = c.shotHigh, legs = !opp.out && !aim && (high ? high < 0 : this.rand() < (this.pucks ? 0.13 : 0.07) + clamp(Math.abs(g.vx) - 3, 0, 8) * 0.03), up = !legs && !opp.out && (high ? high > 0 : this.rand() < (slap && !one ? 0.42 : d < 16 ? 0.64 : 0.54));
     if (legs) side = clamp((pk.x + (g.x - pk.x) * clamp((gy - pk.y) / ((g.y - pk.y) || 1), 0, 3)) / 2.45, -0.9, 0.9);
     const tx = side * (opp.out || legs || this.pucks ? 2.45 : 2.45 + SAVE.CORNER * clamp((26 - d) / 8, 0, 1)) /* target practice is played as it was */, tz = legs ? this.pucks ? 0 : 0.4 + this.rand() * 0.4 /* just over the blade of his stick */ : up ? 3 + this.rand() * 0.65 : opp.out ? this.rand() * 1.5 : this.rand() * 0.7, sig = (0.034 + (slap ? 0.012 : 0) + (one ? 0.004 : 0) + (near < 5 ? 0.014 : 0)) * (2 - c.a.shot) * T.stray * (c.pick ? PICK.SURE : 1) * (legs && !this.pucks ? lerp(SAVE.LEGS, 1, clamp((d - 24) / 14, 0, 1)) : 1);
     const a = atan2(gy - pk.y, tx - pk.x) + this.gauss() * sig, v = (slap ? G.slap : G.wrist) * (0.93 + this.rand() * 0.1) * (0.6 + 0.4 * c.a.shot) * (one ? 1.04 : 1);
     pk.c = null; pk.pass = null; pk.vx = cos(a) * v; pk.vy = sin(a) * v; pk.last = c; pk.lastT = this.t; pk.from = [pk.x, pk.y, c.team]; pk.dump = false;
-    pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: 0, delay: 0, counted: false, turns }; // turns: it leaves from nearer than he can read a shot from, or their goalie is sliding across on his pads or still down on them: then all of him turns with it, as it always was (moveGoalie())
+    pk.shot = { by: c, t0: this.t, d, slap, one, seen: new Set(), z: 0, delay: 0, counted: false, turns: false }; // turns: only a test sets it, to lay the same shot beside itself: all of him turns with it, as he did for every shot until round 123 and for those from nearer than 24 ft, at a goalie who slid across or was down and tipped ones until round 128 (moveGoalie())
     c.pick = false;
     this.loft(Math.max(0, tz + this.gauss() * (0.28 + d * 0.018) * (2 - c.a.shot) * (slap ? 1.2 : 1)), Math.abs(gy - pk.y) / Math.max(0.2, Math.abs(sin(a)))); pk.wob = slap ? 0.5 * this.rand() : 0;
     T.st.att++; this.touch(c);
@@ -1094,7 +1096,7 @@ class Match {
       } else if (off < 3 && left < 22 && left > 2) {
         S.delay += 0.07; // screen
         if (this.rand() < 0.24) { // tip
-          const tx = (this.rand() * 2 - 1) * 3.6, a = atan2(89 * T.dir - pk.y, tx - pk.x), w = v * 0.8; pk.vx = cos(a) * w; pk.vy = sin(a) * w; S.t0 = this.t - 0.03; S.tip = p; S.turns = true; /* it comes from close in now: he turns with it as he always did */ S.read = false; S.late = undefined; /* he has to read it again */ S.by = p; S.d = Math.max(4, left); this.loft(this.rand() * 3.4, left / Math.max(0.3, Math.abs(sin(a)))); pk.wob = 0.8; this.touch(p); this.emit('tip', { v }); return true;
+          const tx = (this.rand() * 2 - 1) * 3.6, a = atan2(89 * T.dir - pk.y, tx - pk.x), w = v * 0.8; pk.vx = cos(a) * w; pk.vy = sin(a) * w; S.t0 = this.t - 0.03; S.tip = p; S.read = false; S.late = undefined; /* he has to read it again */ S.by = p; S.d = Math.max(4, left); this.loft(this.rand() * 3.4, left / Math.max(0.3, Math.abs(sin(a)))); pk.wob = 0.8; this.touch(p); this.emit('tip', { v }); return true;
         }
       } else if (off < 1.2 && this.rand() < 0.2) { pk.shot = null; pk.vx *= 0.2; pk.vy *= 0.2; pk.vz = 0; pk.wob = 0.8; this.emit('block', { v }); return true; }
     }
