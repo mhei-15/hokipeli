@@ -195,6 +195,7 @@ const TURN = { HALF: 0.5, FORE: 1, BACK: 0.35, TOP: 16, FAR: 12, CHEST: 0.6, STA
 const ONE = { X: 0.55 * BODY, Y: 2.65 * BODY, REACH: 1.9, PUSH: 31, QUICK: 1.3, LAG: 0.05, SPARE: 0.25, LATE: 0.08, EASY: 1, NEAR: 12, WANT: 0.3, IN: 0.65, LEAD: 0.8, FREER: 0.05, ROUND: 1.1, SHORT: 0.5 }, steps = t => { t = Math.max(0, t - ONE.LAG); return ONE.PUSH / 2 * t * t; }; // steps(): how far he gets to one side in t seconds
 // Whoever has had the puck for a while, or has picked it up loose, and has his back to the net as he is to shoot: he pivots first, as quickly as he can and only so far that the shot can take him the rest of the way, and has the puck come round with him on his forehand (p.about with quick, the time he began). A press must not feel late, so he never turns all the way.
 // AT: where his chest is best, as far round from the net on his forehand side, in radians. FROM: with his chest further than that from there he turns first, TO: and shoots from here, MOST: or after so many seconds. SIDE: how far out on his forehand he has the puck meanwhile, in feet, SLOW: how fast he may still skate, as a share: no slower than in the shot, SPIN: how fast he comes round, in radians a second, SAFE: how often a stick finds the puck meanwhile, against else: it goes round with him and is hard to time, and without this he lost it far more often before a shot, and power plays scored less
+const WOUND = globalThis.WOUND_ || Object.assign({ OPEN: 2.6, FOR: 0.9, EDGE: 2.9, FRONT: 0.5, SEES: 0, MID: 0.7, TWIST: 0.95, HIPS: 0 }, JSON.parse(globalThis.process && process.env.W || '{}'));
 const PIVOT = { AT: 0.4, FROM: 1.65, TO: 1.1, MOST: 0.3, SIDE: 1.9, SLOW: 0.8, SPIN: 8, SAFE: 0.5 }, pivots = p => !!p.about && p.about.quick !== undefined;
 const TURNED = { ACROSS: [1.75, 1.2], OUT: [1.15, 1.3], BACKHAND: 0.15, SOFT: 0.37, WIDE: 0.1 };
 const rushed = (p, c) => p.jump ? lerp(1, RUSHED, clamp((((p.vx - c.vx) * (c.x - p.x) + (p.vy - c.vy) * (c.y - p.y)) / (hyp(c.x - p.x, c.y - p.y) || 1) - 6) / 8, 0, 1)) : 1; // c: the man he comes at, and how fast the two get nearer is what counts. Skating along with him, or once he is there, he is as good as set
@@ -317,7 +318,7 @@ class Match {
       stun: 0, cool: 0, hitCool: 0, noTouch: 0, stride: this.rand() * 6, brake: 0, stopCool: 0, side: 1, swing: 0, wind: 0, gotT: 0, thinkT: 0,
       role: '', slot: null, down: 0, react: 0, a: null, shT: 0, sub: null, subT: 0, pushing: 0, dribble: 0, wx: 0, wy: 0, gx: 0, gy: 0, ax: 0, ay: 0, hip: 0, hv: 0, fv: 0, bk: false, rest: false, clip: null, one: null, open: false, about: null, slipT: -9 /* when a pass last jumped off his stick */, kneel: 0, rush: 0, jam: 0, lean: 0, kept: 0, fling: null, fell: null, deke: 0, dekeCool: 0, seed: this.rand() * 10,
       // What they get only later on. It is named here all the same: a browser finds a field quickly only while everybody has the same ones, in the same order. Without this here and in the constructor a game takes about twice as long. A new field of a man belongs here too (test/same.js looks)
-      l: _, rt: _, plan: _, mark: _, hunt: _, thru: _, jump: _, lid: _, slip: _, busy: _, lastC: _, viaPass: _, carryA: _, oneHit: _, driving: _, alone: _, ice: _, taste: _, dumpT: _, dumpQ: _, backQ: _, spot: _, shotAim: _, shotHigh: _, pick: _, load: _, man: _, dekeDir: _, rim: _, turnT: _,
+      l: _, rt: _, plan: _, mark: _, hunt: _, thru: _, jump: _, lid: _, slip: _, busy: _, lastC: _, viaPass: _, carryA: _, oneHit: _, driving: _, alone: _, ice: _, taste: _, dumpT: _, dumpQ: _, backQ: _, spot: _, shotAim: _, shotHigh: _, pick: _, load: _, man: _, dekeDir: _, rim: _, turnT: _, openT: _,
       seen: _, sv: _, how: _, slide: _, slideX: _, away: _, post: _, savT: _, reb: _, at: _, heldT: _, why: _, coverT: _, roamT: _, roam: _, ahead: _, sad: _, wrap: _, playT: _, dn: 0, pz: 0, arm: 0 }; // these are the goalie's
   }
 
@@ -638,12 +639,12 @@ class Match {
     // shoulders: eyes on the puck, but the chest mostly follows the skates; skate backwards only when defending
     // Set up in their zone, whoever has the puck keeps his chest to his mates (p.eyes, from carry() in ai.js) whichever way he goes: forwards, backwards, or along the line with his hips half open
     let wf, open = null; const C = p.clip && CLIPS[p.clip.k];
-    if (mine && p.eyes) { const la = atan2(p.eyes[1] - p.y, p.eyes[0] - p.x), far = b => Math.abs(angDiff(la, va + b)) + OPEN.KEEP * Math.abs(angDiff(p.hip, va + b)); if (s > 2) p.bk = far(Math.PI) < far(0); const on = s > 2 ? va + (p.bk ? Math.PI : 0) : la, r = angDiff(la, on); open = [on + clamp(r, -OPEN.CHEST, OPEN.CHEST), on + clamp(r, -1, 1) * lerp(OPEN.SLOW, OPEN.FAST, clamp((s - 4) / 9, 0, 1))]; }
+    if (mine && p.eyes) { const la = atan2(p.eyes[1] - p.y, p.eyes[0] - p.x), near = this.minds(p), far = b => Math.abs(angDiff(la, va + b)) + OPEN.KEEP * Math.abs(angDiff(p.hip, va + b)) + (near && this.behind(p, p.hip, va + b) ? WOUND.HIPS : 0); if (s > 2) p.bk = far(Math.PI) < far(0); const on = s > 2 ? va + (p.bk ? Math.PI : 0) : la, r = angDiff(la, on); open = [on + clamp(r, -OPEN.CHEST, OPEN.CHEST), on + clamp(r, -1, 1) * lerp(OPEN.SLOW, OPEN.FAST, clamp((s - 4) / 9, 0, 1))]; }
     else if (mine) p.bk = false;
     else if (p.open) open = this.wait(p, s, va);
     if (p.about) open = [this.sight(p, 0.45), this.sight(p, TURN.AIM)]; else if (p.one && !this.pucks) open = [this.sight(p, 1.1 * p.one.wide), this.sight(p, TURN.HIT * p.one.wide)]; // he turns to the net, for the shot
     if (C && ct > -C.pre) wf = p.clip.a + (p.a.left ? 1 : -1) * clipAt(C, ct)[AT.turn] * (p.clip.wide || 1);
-    else if (pivots(p)) { const [c, h] = this.pivot(p); wf = p.face + c; open[1] = p.hip + h; }
+    else if (p.about) { const [c, h] = this.pivot(p); wf = p.face + c; open[1] = p.hip + h; }
     else if (open) wf = open[0];
     else if (mine) wf = ns > 4 ? va : atan2(89 * dir - p.y, -p.x);
     else {
@@ -651,6 +652,7 @@ class Match {
       if (!p.bk && can && Math.abs(rel) > 1.95 && ns > 3 && ns < 21) p.bk = true; else if (p.bk && (!can || Math.abs(rel) < 1.25 || ns > 25 || ns < 1.2)) p.bk = false;
       wf = ns < 4.5 ? la : p.bk ? va + Math.PI + clamp(angDiff(la, va + Math.PI), -0.7, 0.7) : va + clamp(rel, -1, 1) * (ns < 14 ? 0.75 : 0.45);
     }
+    if (mine || pk.pass && pk.pass.to === p) { if (Math.abs(angDiff(p.face, this.sight(p, WOUND.MID))) < WOUND.OPEN) p.openT = this.t; if (mine && !C && !p.about && this.minds(p)) wf = p.face + this.around(p, p.face, wf); }
     if (p.brake > 0.25 && !C && !p.about) wf += angDiff(p.hip, wf) * 0.4 * p.brake; // shoulders open up in a stop
     const kw = C && ct > -C.pre && ct < 0.25 ? 900 : 130; p.fv += (kw * angDiff(wf, p.face) - 2 * Math.sqrt(kw) * p.fv) * dt; { const m = kw > 200 ? 17 : pivots(p) ? PIVOT.SPIN : 7; p.fv = clamp(p.fv, -m, m); } p.face += p.fv * dt;
     // hips: along the travel, across it in a hockey stop, around in one pivot when going from forward to backward
@@ -669,10 +671,15 @@ class Match {
 
   // so far round from the net on his forehand side, as an angle on the rink
   sight(p, r) { return atan2(89 * p.T.dir - p.y, -p.x) + (p.a.left ? r : -r); }
+  minds(p) { const y = p.y * p.T.dir; return y > 25 && y < 87 && !this.solo && !this.pucks && this.t - p.openT < WOUND.FOR; }
+  around(p, from, to) { const n = this.sight(p, WOUND.MID), a = angDiff(from, n), d = angDiff(to, n) - a, q = angDiff(to, from); return Math.abs(d) <= Math.PI || Math.abs(a + d) < WOUND.SEES || Math.abs(d) <= Math.abs(q) + WOUND.FRONT ? d : this.twisted(p, from, a > 0 ? Math.max(0, WOUND.EDGE - a) : Math.min(0, -WOUND.EDGE - a), q); }
+  behind(p, from, to) { const n = this.sight(p, WOUND.MID); return Math.abs(angDiff(to, n) - angDiff(from, n)) > Math.PI; }
+  twisted(p, from, h, q) { const t = angDiff(from + h, p.hip); return Math.abs(t) > WOUND.TWIST && t * q < 0 ? h - t + sgn(t) * WOUND.TWIST : h; }
   // so far is his chest from where he can shoot, in radians: see PIVOT
   astray(p) { return Math.abs(angDiff(this.sight(p, PIVOT.AT), p.face)); }
   // Which way he comes round, and how far chest and hips still have to go, in radians: both the same way, the one that turns them less in all. Each by its own shortest way they came apart, or the chest went the long way after the hips
   pivot(p) {
+    if (this.minds(p)) { const n = this.sight(p, WOUND.MID), a = angDiff(p.face, n), c = angDiff(this.sight(p, 0.45), n) - a; let h = c + angDiff(p.face, p.hip) - (p.a.left ? 0.15 : -0.15); return [clamp(c, -3, 3), clamp(h, -3, 3)]; }
     const c = angDiff(this.sight(p, 0.45), p.face), h = c + angDiff(p.face, p.hip) - (p.a.left ? 0.15 : -0.15), o = (c > 0 ? -2 : 2) * Math.PI, back = Math.abs(c + o) + Math.abs(h + o) < Math.abs(c) + Math.abs(h) ? o : 0; return [clamp(c + back, -3, 3), clamp(h + back, -3, 3)];
   }
   // He is turning to the net for a shot (p.about): is he there, or has he taken long enough? After a pass he has until MOST, and if he still has his back to the net then, until he no longer has
