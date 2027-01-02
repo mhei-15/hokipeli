@@ -4,7 +4,7 @@ The top item of "Next" is done first. Items are goals, not instructions: how to 
 
 ## Being worked on
 
-- On the play: Round 129, "Once round before a shot", branch `claude/round-129`, since 2 Jan 2027, 07:38 UTC: being released.
+- On the play: Nobody. Last round: 129.
 - Beside it: Round 130, "The other teams play as often as you", branch `claude/round-130`, since 2 Jan 2027, 12:07 UTC.
 
 The highest number used is 130. The critic's last round was 127, in place of 122, which was not on the play; the next is 132, and then every tenth. What earlier rounds did is in `docs/history.md`; when a round is over, its item goes from here to there, in a line or two, with its numbers in the file of its subject.
