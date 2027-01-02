@@ -69,18 +69,24 @@ function tips(me) { const n = told[me]++; tell(n < 2 ? TIPS[me] : [], !me); }
 let ended = ''; // what became of a penalty shot
 // A penalty shot: the next man is not from the bench, but the camera, the words and the taps are those of the shootout. It starts down on the ice
 function free(e) {
-  if (!e.on) { if (brk) brk.hold = cheers(e) ? RISE : 99; $('tip').replaceChildren(); return; } /* the camera stays until they line up again */ const s = M.solo, me = s.me ? 0 : 1; ghost = null; brk = { s, u: 1, hold: 0 }; ended = ''; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, 1); fade = 1; tips(me); call(me ? 'You\u2019re in goal' : 'You shoot', 1.3); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel');
+  if (!e.on) { if (brk) brk.hold = cheers(e) ? RISE : 99; $('tip').replaceChildren(); return; } /* the camera stays until they line up again */ const s = M.solo, me = s.me ? 0 : 1; ghost = null; brk = { s, u: 1, hold: 0 }; ended = ''; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, 1); fade = 1; tips(me); call(me ? 'You\u2019re in goal' : 'You shoot', 1.3); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel'); aside();
 }
 const ENDS = { post: 'Off the iron', miss: 'Wide', poke: 'Poked away' };
 function alone(e) {
-  if (e.on) { if (!M.solo) return; const s = M.solo; if (s.me && s.p.team !== M.user) { call('Breakaway against you', 1.1); return; } /* the friend's: he has the camera, his shot meets our goalie by himself */ melt(); brk = { s, u: brk && brk.s.me === s.me ? brk.u : 0, hold: 0 }; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, brk.u); const me = s.me ? 0 : 1; tips(me); call(me ? 'Breakaway, you\u2019re in goal' : 'Breakaway', 1.1); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel'); }
+  if (e.on) { if (!M.solo) return; const s = M.solo; if (s.me && s.p.team !== M.user) { call('Breakaway against you', 1.1); return; } /* the friend's: he has the camera, his shot meets our goalie by himself */ melt(); brk = { s, u: brk && brk.s.me === s.me ? brk.u : 0, hold: 0 }; cam.trail.length = 0; cam.pz = 0; cam.mark = null; cam.follow(s, 0, true, brk.u); const me = s.me ? 0 : 1; tips(me); call(me ? 'Breakaway, you\u2019re in goal' : 'Breakaway', 1.1); $('call').classList.toggle('away', !!me); $('call').classList.toggle('mid', !me); document.body.classList.add('duel'); aside(); }
   else if (brk && brk.s.over && !brk.hold) { brk.hold = { goal: cheers(e) ? RISE : 99, save: 0.4, poke: 0.4, shot: 0.7 }[e.why] || 0.05; $('tip').replaceChildren(); }
+}
+// the word on a breakaway or penalty shot stands on the ice between his skates and the shooter's helmet, smaller when they are close, and goes along as they close in. Where there is no room it is the shooter it lies on, never the goalie
+function aside() {
+  const c = $('call'), s = brk.s, d = view.d; if (callT <= 0 || s.over || !c.classList.contains('mid')) return;
+  const b = c.firstElementChild, top = Math.max(106 /* below the word of the strip */, cam.P(s.g.x, s.g.y - 3 * s.e, 0)[1] / d + 6), room = cam.P(s.p.x, s.p.y, 6.5)[1] / d - top - 6, was = parseFloat(b.style.fontSize) || 46, size = Math.max(24, Math.min(was, Math.floor(room - 19 /* its edges */)));
+  c.style.top = top.toFixed(1) + 'px'; if (size < was) b.style.fontSize = size + 'px';
 }
 function up() { if (!brk) return; brk = null; $('tip').replaceChildren(); document.body.classList.toggle('duel', !!duel); if (!M.free) $('call').classList.remove('away'); /* the word of a penalty shot is still up there */ }
 function dive(dt) { // the camera on its way down, down there, or on its way back
   view.won(M); // the rings are not drawn down there, but it has to see every pass
   if (!brk.s.over) brk.u = Math.min(1, brk.u + dt / DOWN); else if ((brk.hold -= dt) <= 0) brk.u -= dt / BACK;
-  if (brk.u <= 0) { cam.follow(brk.s, dt, false, 0); cam.frame(M, brk.s, dt, acc); melt(); up(); return; } cam.follow(brk.s, dt, false, brk.u); cam.frame(M, brk.s, dt, acc);
+  if (brk.u <= 0) { cam.follow(brk.s, dt, false, 0); cam.frame(M, brk.s, dt, acc); melt(); up(); return; } cam.follow(brk.s, dt, false, brk.u); aside(); cam.frame(M, brk.s, dt, acc);
 }
 // a tap while somebody is alone with a goalie. Returns false if it was for nobody there
 function wing(s, X, Y) { return M.teams[M.user].sk.find(p => { if (p === s.p) return false; const o = cam.P(p.x, p.y, 2.5); return o[3] > 18 && Math.hypot(o[0] - X, o[1] - Y) < 36 * view.d; }); } // the teammate there
@@ -270,7 +276,7 @@ function strip() {
 // t: the words, or a penalty: then it is a card, with the referee who makes the signal of the foul (Scene.signal()). Without 3D he is missing. spoken: what it says just now, to be said again after a replay
 let spoken = '', card = null; const refs = document.createElement('canvas');
 function call(t = '', s) {
-  const b = $('call').firstElementChild; $('call').classList.remove('low', 'mid'); $('call').classList.toggle('calls', !!t.kind); if (t.kind) $('call').classList.remove('away'); /* red, also on a breakaway */ spoken = t; card = null; b.style.fontSize = ''; b.className = '';
+  const b = $('call').firstElementChild; $('call').classList.remove('low', 'mid'); $('call').style.top = ''; $('call').classList.toggle('calls', !!t.kind); if (t.kind) $('call').classList.remove('away'); /* red, also on a breakaway */ spoken = t; card = null; b.style.fontSize = ''; b.className = '';
   if (t.kind) { const S = view.scene, w = el('span'); w.append(el('strong', t.kind), el('small', t.who)); b.className = 'foul ' + t.kind.toLowerCase(); refs.width = refs.height = 0; if (S && S.ready && window.Referee3D) { const i = el('i'); i.append(refs); b.replaceChildren(i, w); card = { ...t, t: 0, seen: -1 }; } else { b.classList.add('bare'); b.replaceChildren(w); } fit(b, 16); } else b.textContent = t;
   $('call').classList.add('on'); callT = s || 1.3; later = '';
 }
